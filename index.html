@@ -12100,12 +12100,13 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #creditPage .credit-phone-na:active{transform:scale(.97);}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields .credit-field.credit-empty-glow *{animation:none!important;}}
 </style>
-<script id="teamrer-credit-application-empty-glow-phone-na-v1">
+<script id="teamrer-credit-application-empty-glow-phone-na-v2">
 (()=>{
  const root=document.getElementById('creditFormFields');
  if(!root||root.dataset.creditEnhancementsInstalled==='yes')return;
  root.dataset.creditEnhancementsInstalled='yes';
- const isPhoneField=el=>el instanceof HTMLInputElement && (el.type==='tel'||/telephone|mobile number|tel\. no/i.test((el.closest('.credit-field')?.querySelector('label')?.textContent||'')));
+ const fieldLabel=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||'').trim();
+ const isCompanyTelephone=el=>el instanceof HTMLInputElement && /company\s*telephone\s*number/i.test(fieldLabel(el)) && !/mobile\s*number/i.test(fieldLabel(el));
  const updateWrap=wrap=>{
    const control=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');
    if(!control)return;
@@ -12115,24 +12116,35 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  };
  const installPhone=el=>{
    if(el.dataset.naPhoneInstalled==='yes')return;
-   el.dataset.naPhoneInstalled='yes';
-   el.type='tel'; el.inputMode='numeric'; el.autocomplete='tel';
-   const wrap=el.closest('.credit-field'); if(!wrap)return;
+   el.dataset.naPhoneInstalled='yes';el.type='tel';el.inputMode='numeric';
+   const wrap=el.closest('.credit-field');if(!wrap)return;
    const row=document.createElement('div');row.className='credit-phone-control';
    el.parentNode.insertBefore(row,el);row.appendChild(el);
-   const button=document.createElement('button');button.type='button';button.className='credit-phone-na';button.textContent='N/A';button.setAttribute('aria-label','Set telephone number to N/A');row.appendChild(button);
-   button.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.focus();});
+   const button=document.createElement('button');button.type='button';button.className='credit-phone-na';button.textContent='N/A';button.setAttribute('aria-label','Set company telephone number to N/A');row.appendChild(button);
+   button.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
  };
  const scan=()=>root.querySelectorAll('.credit-field').forEach(wrap=>{
-   const el=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');
-   if(!el)return;
-   if(isPhoneField(el))installPhone(el);
+   const el=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');if(!el)return;
+   if(isCompanyTelephone(el))installPhone(el);
    updateWrap(wrap);
  });
  root.addEventListener('input',e=>{const wrap=e.target.closest('.credit-field');if(wrap)updateWrap(wrap);});
  root.addEventListener('change',e=>{const wrap=e.target.closest('.credit-field');if(wrap)updateWrap(wrap);});
- const observer=new MutationObserver(scan);observer.observe(root,{childList:true,subtree:true});
- scan();
+ const observer=new MutationObserver(scan);observer.observe(root,{childList:true,subtree:true});scan();
 })();
 </script>
 
+
+<style id="teamrer-credit-application-label-contrast-and-compact-company-na-v2">
+/* Targeted correction: labels must be legible; N/A control only for Company Telephone Number and compact. */
+#creditPage #creditFormFields .credit-field>label,
+#creditPage #creditFormFields .credit-section h3,
+#creditPage #creditFormFields h2,
+#creditPage #creditFormFields h3,
+#creditPage #creditFormFields .credit-instructions,
+#creditPage #creditFormFields .helper-text,
+#creditPage #creditFormFields .description { color:#123451!important;-webkit-text-fill-color:#123451!important;opacity:1!important;text-shadow:none!important;font-weight:750!important; }
+#creditPage #creditFormFields .credit-phone-control{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;}
+#creditPage #creditFormFields .credit-phone-control input{flex:1 1 auto!important;min-width:0!important;}
+#creditPage #creditFormFields .credit-phone-na{flex:0 0 54px!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;font-size:13px!important;line-height:1!important;border-radius:10px!important;}
+</style>
