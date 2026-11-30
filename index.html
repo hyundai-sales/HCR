@@ -6149,9 +6149,7 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
         if (value && value.toUpperCase() !== "N/A" && !validPhone(value)) {
           missingItems.push({cell,label:label + " (enter a valid phone number or N/A if unavailable)"});
         }
-        if (!optionalLine && value.toUpperCase() === "N/A") {
-          missingItems.push({cell,label:label + " (a valid phone number is required)"});
-        }
+        // N/A is accepted for every telephone field; the field is still required unless optionalLine is true, where blank is also allowed.
       });
       const email = String(data.values["E43"] || "").trim();
       if (email && email.toUpperCase() !== "N/A" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -8268,6 +8266,7 @@ body .card :is(h1,h2,h3,h4,p,label,small),body .module-card :is(h1,h2,h3,h4,p,la
 }
 @media(prefers-reduced-motion:reduce){#cplPage .cpl-mode-card,#promoPage .promo-tabs button,#pdfPage .pricelist-sheet-buttons button,#quotePage .quote-type-switches .quote-type-switch{transition:none!important}}
 </style>
+
 
 </body></html>`);
       printWin.document.close();
@@ -12065,3 +12064,75 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 }
 @media(prefers-reduced-motion:reduce){#appSection :is(#auditPage,#userManagementPage,#orgChartPage,#cplPage,#promoPage,#pdfPage,#quotePage,#creditPage,#creditHistoryPage) *{transition:none!important;animation:none!important}}
 </style>
+
+<style id="teamrer-credit-application-contrast-empty-glow-phone-na-v1">
+/* Credit Application only: improve typography contrast and softly illuminate incomplete controls. */
+#creditPage .credit-freeze-pane::before,
+#creditPage .credit-page-title,
+#creditPage h2,#creditPage h3,#creditPage .credit-section h3,
+#creditPage .credit-field label,
+#creditPage .credit-instructions,
+#creditPage .credit-module-frame,
+#creditPage #startNewCreditApplication,
+#creditPage #openSavedCreditApplications,
+#creditPage [data-credit-landing-action] { color:#102F50!important; }
+#creditPage .credit-module-frame{color:#DDEBFA!important;}
+#creditPage .credit-instructions{color:#DDEBFA!important;}
+#creditPage #creditFormFields .credit-section{color:#102F50!important;}
+#creditPage #creditFormFields .credit-section h3{color:#123B64!important;text-shadow:none!important;font-weight:750!important;}
+#creditPage #creditFormFields .credit-field>label{color:#173B5B!important;font-weight:700!important;opacity:1!important;text-shadow:none!important;}
+#creditPage #creditFormFields input:not([type=radio]):not([type=checkbox]),
+#creditPage #creditFormFields select,
+#creditPage #creditFormFields textarea{color:#152E45!important;}
+#creditPage #creditFormFields input::placeholder,
+#creditPage #creditFormFields textarea::placeholder{color:#64788B!important;opacity:1!important;}
+#creditPage #creditFormFields .credit-field.credit-empty-glow input:not([type=radio]):not([type=checkbox]),
+#creditPage #creditFormFields .credit-field.credit-empty-glow select,
+#creditPage #creditFormFields .credit-field.credit-empty-glow textarea,
+#creditPage #creditFormFields .credit-field.credit-empty-glow .credit-phone-control{border-color:#65B9FF!important;box-shadow:0 0 0 2px rgba(69,164,245,.22),0 0 14px rgba(69,164,245,.40)!important;animation:creditEmptyPulse 2.6s ease-in-out infinite;}
+#creditPage #creditFormFields .credit-field.credit-filled-state input:not([type=radio]):not([type=checkbox]),
+#creditPage #creditFormFields .credit-field.credit-filled-state select,
+#creditPage #creditFormFields .credit-field.credit-filled-state textarea{box-shadow:none!important;animation:none!important;}
+@keyframes creditEmptyPulse{0%,100%{box-shadow:0 0 0 2px rgba(69,164,245,.18),0 0 9px rgba(69,164,245,.28)}50%{box-shadow:0 0 0 3px rgba(69,164,245,.3),0 0 17px rgba(69,164,245,.48)}}
+#creditPage .credit-phone-control{display:flex;align-items:stretch;gap:7px;width:100%;}
+#creditPage .credit-phone-control input{flex:1;min-width:0;width:100%;}
+#creditPage .credit-phone-na{flex:0 0 auto;min-width:48px;padding:8px 12px!important;border-radius:12px!important;background:linear-gradient(145deg,#164A80,#0B2D4C)!important;color:#fff!important;border:1px solid rgba(96,165,235,.7)!important;font-weight:800!important;}
+#creditPage .credit-phone-na:active{transform:scale(.97);}
+@media(prefers-reduced-motion:reduce){#creditPage #creditFormFields .credit-field.credit-empty-glow *{animation:none!important;}}
+</style>
+<script id="teamrer-credit-application-empty-glow-phone-na-v1">
+(()=>{
+ const root=document.getElementById('creditFormFields');
+ if(!root||root.dataset.creditEnhancementsInstalled==='yes')return;
+ root.dataset.creditEnhancementsInstalled='yes';
+ const isPhoneField=el=>el instanceof HTMLInputElement && (el.type==='tel'||/telephone|mobile number|tel\. no/i.test((el.closest('.credit-field')?.querySelector('label')?.textContent||'')));
+ const updateWrap=wrap=>{
+   const control=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');
+   if(!control)return;
+   const filled=control.value.trim()!=='';
+   wrap.classList.toggle('credit-empty-glow',!filled&&!control.disabled&&!control.readOnly);
+   wrap.classList.toggle('credit-filled-state',filled);
+ };
+ const installPhone=el=>{
+   if(el.dataset.naPhoneInstalled==='yes')return;
+   el.dataset.naPhoneInstalled='yes';
+   el.type='tel'; el.inputMode='numeric'; el.autocomplete='tel';
+   const wrap=el.closest('.credit-field'); if(!wrap)return;
+   const row=document.createElement('div');row.className='credit-phone-control';
+   el.parentNode.insertBefore(row,el);row.appendChild(el);
+   const button=document.createElement('button');button.type='button';button.className='credit-phone-na';button.textContent='N/A';button.setAttribute('aria-label','Set telephone number to N/A');row.appendChild(button);
+   button.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.focus();});
+ };
+ const scan=()=>root.querySelectorAll('.credit-field').forEach(wrap=>{
+   const el=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');
+   if(!el)return;
+   if(isPhoneField(el))installPhone(el);
+   updateWrap(wrap);
+ });
+ root.addEventListener('input',e=>{const wrap=e.target.closest('.credit-field');if(wrap)updateWrap(wrap);});
+ root.addEventListener('change',e=>{const wrap=e.target.closest('.credit-field');if(wrap)updateWrap(wrap);});
+ const observer=new MutationObserver(scan);observer.observe(root,{childList:true,subtree:true});
+ scan();
+})();
+</script>
+
