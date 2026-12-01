@@ -11183,9 +11183,10 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   lines.forEach(l=>l.words.sort((a,b)=>a.x-b.x));
   const lineText=l=>l.words.map(w=>w.t).join(' ');
   const dpHeaders=[];let headerLine=null;
-  for(const l of lines){for(const w of l.words){const m=w.t.match(/^(20|25|30|35|40|45|50)%?$/);if(m)dpHeaders.push({dp:+m[1],x:w.x,y:w.y,line:l});}}
-  const unique=new Map();dpHeaders.forEach(h=>unique.set(h.dp,h));
-  if([20,25,30,35,40,45,50].every(d=>unique.has(d))){headerLine=dpHeaders.reduce((a,h)=>a+h.y,0)/dpHeaders.length;}
+  // Flexible header recognition: OCR may return "20%", "20 %", or separate numeric/% words.
+  for(const l of lines){for(let i=0;i<l.words.length;i++){const w=l.words[i];const m=w.t.replace(/[^0-9%]/g,'').match(/^(20|25|30|35|40|45|50)%?$/);if(m){dpHeaders.push({dp:+m[1],x:w.x,y:w.y,line:l});continue;}const n=w.t.replace(/[^0-9]/g,'');if(/^(20|25|30|35|40|45|50)$/.test(n)){const nearby=l.words.slice(i+1,i+3).some(z=>z.t.replace(/[^%]/g,'').includes('%')&&Math.abs(z.x-w.x)<Math.max(24,(w.x1-w.x0)*2));if(nearby)dpHeaders.push({dp:+n,x:w.x,y:w.y,line:l});}}}
+  const unique=new Map();dpHeaders.forEach(h=>{if(!unique.has(h.dp))unique.set(h.dp,h)});
+  if([20,25,30,35,40,45,50].every(d=>unique.has(d))){headerLine=[20,25,30,35,40,45,50].reduce((a,d)=>a+unique.get(d).y,0)/7;}
   if(!headerLine)return null;
   const dpCenters=[20,25,30,35,40,45,50].map(d=>unique.get(d).x);
   const headerWords=lines.filter(l=>Math.abs(l.cy-headerLine)<24).flatMap(l=>l.words);
@@ -11194,7 +11195,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   // Use header-row bank table data rows, not arbitrary text lines. Require one visible amount per DP column.
   const candidates=lines.filter(l=>l.cy>headerLine+8 && l.words.some(w=>/BANK|BDO|RCBC|OTHER/i.test(w.t)) && l.cy<headerLine+240);
   const accepted=[];
-  for(const l of candidates){const rowVals=[];for(let i=0;i<7;i++){const center=dpCenters[i];const band=words.filter(w=>w.y>l.cy-18&&w.y<l.cy+18&&Math.abs(w.x-center)<(i===0?35:30));const toks=band.map(w=>w.t.replace(/[|]/g,'')).filter(t=>/\d[\d,.]*\s*[Kk]?/.test(t));rowVals.push(toks.length===1?toks[0]:toks.length?null:null);}if(rowVals.every(v=>v!==null)){let label=l.words.filter(w=>w.x<dpCenters[0]-25).map(w=>w.t).join(' ').replace(/\b(?:BANK|BANKS)\b/ig,'').trim();if(!label)label=l.words.filter(w=>w.x<dpCenters[0]-25).map(w=>w.t).join(' ').trim();let extra='';if(feeX!==null){const ft=l.words.filter(w=>w.x>feeX-35).map(w=>w.t);if(ft.length)extra=ft.join(' ');}accepted.push({label:label||'Bank group',values:rowVals,extra});}}
+  for(const l of candidates){const rowVals=[];for(let i=0;i<7;i++){const center=dpCenters[i];const band=words.filter(w=>w.y>l.cy-26&&w.y<l.cy+26&&Math.abs(w.x-center)<(i===0?48:42));const toks=band.map(w=>w.t.replace(/[|]/g,'').replace(/\s+/g,'')).filter(t=>/\d[\d,.]*[Kk]?/.test(t));rowVals.push(toks.length===1?toks[0]:null);}if(rowVals.every(v=>v!==null)){let label=l.words.filter(w=>w.x<dpCenters[0]-25).map(w=>w.t).join(' ').replace(/\b(?:BANK|BANKS)\b/ig,'').trim();if(!label)label=l.words.filter(w=>w.x<dpCenters[0]-25).map(w=>w.t).join(' ').trim();let extra='';if(feeX!==null){const ft=l.words.filter(w=>w.x>feeX-35).map(w=>w.t);if(ft.length)extra=ft.join(' ');}accepted.push({label:label||'Bank group',values:rowVals,extra});}}
   if(accepted.length){bankRows=accepted.slice(0,6).map(r=>({label:r.label,values:r.values,extra:r.extra}));renderBankRows();}
   // Identify SRP numbers by the left-side unit-price column, if word geometry supports it.
   const numericWords=words.filter(w=>/^(?:\d{1,3}(?:,\d{3}){2,}|\d{6,})$/.test(w.t.replace(/[^0-9,]/g,''))&&w.y>headerLine&&w.y<headerLine+250);
@@ -11205,7 +11206,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  }
  function autoFillFromOCR(){
   const raw=(el('mptOcrText').value||'').trim();if(!raw){el('mptParseStatus').textContent='Run OCR first or enter OCR text manually.';return;}
-  if(mptOcrWords.length>25){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Position-aware extraction attempt: '+positional+' detected from OCR word coordinates. Verify every field and amount; uncertain values may remain blank.';return;}}
+  if(mptOcrWords.length>25){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Position-aware extraction attempt: '+positional+' detected from OCR word coordinates. Verify every field and amount; uncertain values may remain blank.';return;}el('mptParseStatus').textContent='Position-aware extraction could not map the table headers/rows. Trying text-only fallback; figures may remain blank.';}
   const lines=raw.split(/\n/).map(x=>x.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   let detected=[];
   // Date: supports MM.DD.YY, MM/DD/YYYY and DD-MM-YYYY formats as commonly printed.
