@@ -12148,3 +12148,41 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #creditPage #creditFormFields .credit-phone-control input{flex:1 1 auto!important;min-width:0!important;}
 #creditPage #creditFormFields .credit-phone-na{flex:0 0 54px!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;font-size:13px!important;line-height:1!important;border-radius:10px!important;}
 </style>
+
+
+<style id="teamrer-credit-radio-contrast-and-na-cell-target-fix">
+/* Definitive scoped correction for Credit Application radio labels and telephone cells */
+#creditPage #creditFormFields .credit-choice,
+#creditPage #creditFormFields .credit-choice label,
+#creditPage #creditFormFields .credit-choice label * ,
+#creditPage #creditFormFields .credit-choice label input + span,
+#creditPage #creditFormFields .credit-choice label input + text {
+ color:#183651!important;-webkit-text-fill-color:#183651!important;opacity:1!important;text-shadow:none!important;font-weight:650!important;
+}
+#creditPage #creditFormFields .credit-choice label{font-size:14px!important;line-height:1.45!important;}
+#creditPage #creditFormFields .credit-choice input[type=radio],
+#creditPage #creditFormFields .credit-choice input[type=checkbox]{opacity:1!important;filter:none!important;}
+#creditPage #creditFormFields .credit-phone-control{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;}
+#creditPage #creditFormFields .credit-phone-control input{flex:1 1 0!important;width:auto!important;min-width:0!important;}
+#creditPage #creditFormFields .credit-phone-na{flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;font-size:12px!important;line-height:1!important;border-radius:9px!important;}
+</style>
+<script id="teamrer-credit-exact-telephone-cell-na-fix">
+(()=>{
+ const root=document.getElementById('creditFormFields');if(!root)return;
+ const cells=['T37:W37','U51:W51','U59:W59'];
+ const install=()=>cells.forEach(cell=>{
+   const el=root.querySelector(`[data-cell="${cell}"]`);if(!el||!(el instanceof HTMLInputElement))return;
+   if(el.dataset.exactNaInstalled==='yes')return;el.dataset.exactNaInstalled='yes';
+   el.type='tel';el.inputMode='numeric';
+   const wrap=el.closest('.credit-field');if(!wrap)return;
+   let row=el.closest('.credit-phone-control');
+   if(!row){row=document.createElement('div');row.className='credit-phone-control';el.parentNode.insertBefore(row,el);row.appendChild(el);}
+   if(!row.querySelector('.credit-phone-na')){
+     const btn=document.createElement('button');btn.type='button';btn.className='credit-phone-na';btn.textContent='N/A';btn.setAttribute('aria-label','Set telephone field to N/A');row.appendChild(btn);
+     btn.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+   }
+ });
+ const contrast=()=>root.querySelectorAll('.credit-choice label').forEach(label=>{label.style.setProperty('color','#183651','important');label.style.setProperty('-webkit-text-fill-color','#183651','important');label.style.setProperty('opacity','1','important');label.style.setProperty('font-weight','650','important');});
+ const scan=()=>{install();contrast();};scan();new MutationObserver(scan).observe(root,{childList:true,subtree:true});
+})();
+</script>
