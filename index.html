@@ -3339,8 +3339,9 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
               </select>
             </div>
             <div class="field hidden" id="quoteBankField">
-              <label for="quotePartnerBank">Partner Bank</label>
-              <select id="quotePartnerBank"><option value="">Loading partner banks...</option></select>
+              <label>Partner Bank</label>
+              <select id="quotePartnerBank" class="quote-bank-value-select" aria-hidden="true" tabindex="-1"><option value="">Loading partner banks...</option></select>
+              <div id="quotePartnerBankLogoGrid" class="quote-bank-logo-grid" role="group" aria-label="Select partner bank"></div>
             </div>
             <div class="field">
               <label for="quoteFreebies">Freebies / inclusions</label>
@@ -4886,20 +4887,44 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
 
     function refreshQuotePartnerBanks() {
       const select = $("quotePartnerBank");
+      const grid = $("quotePartnerBankLogoGrid");
       if (!select) return;
       const previous = select.value;
 
-      // Vehicle Quotation must offer every currently Active partner bank for
-      // both BANK PO and BANK FINANCING, even when that bank has no promo
-      // configured for the selected vehicle/variant.
+      // Retain the original Active-bank data and value handling; only the visible
+      // selector is replaced by logo tiles.
       const banks = getOrderedPartnerBanks()
         .filter(bank => String(bank.status || "Active").trim().toLowerCase() === "active")
         .map(bank => String(bank.bankName || "").trim())
         .filter(Boolean);
-      const choices = [...new Set([...banks, "OTHER BANKS"])];
-
+      const choices = [...new Set([...banks, "OTHER BANKS"] )];
       fillSelect(select, choices, "Select partner bank");
       if (choices.includes(previous)) select.value = previous;
+
+      if (!grid) return;
+      const logoMarkup = {
+        "BDO": `<svg viewBox="0 0 300 100" role="img" aria-label="BDO logo"><rect x="8" y="8" width="284" height="84" rx="13" fill="#06447f"/><text x="150" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="64" fill="#fff">BD<tspan fill="#ffb20c">O</tspan></text></svg>`,
+        "RCBC": `<svg viewBox="0 0 300 100" role="img" aria-label="RCBC logo"><g transform="translate(25 17)"><path d="M30 0 L57 16 L57 48 L30 64 L3 48 L3 16 Z" fill="none" stroke="#164b87" stroke-width="7"/><text x="30" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="26" fill="#164b87">R</text></g><text x="112" y="67" font-family="Arial,sans-serif" font-weight="900" font-size="54" fill="#164b87">RCBC</text></svg>`,
+        "EastWest": `<svg viewBox="0 0 300 100" role="img" aria-label="EastWest logo"><g transform="translate(12 25)"><path d="M0 22 L24 0 L48 22 L24 44 Z" fill="#a3268a"/><path d="M22 22 L46 0 L70 22 L46 44 Z" fill="#6a2c91"/><path d="M44 22 L68 0 L92 22 L68 44 Z" fill="#78b52b"/></g><text x="110" y="63" font-family="Arial,sans-serif" font-weight="700" font-size="42" fill="#63308a">eastwest</text></svg>`,
+        "BPI": `<svg viewBox="0 0 300 100" role="img" aria-label="BPI logo"><g transform="translate(28 13)"><path d="M26 0 L52 9 L48 38 L26 57 L4 38 L0 9 Z" fill="#d3a541" stroke="#b28b29" stroke-width="2"/><path d="M12 13 L26 6 L40 13 L37 32 L26 42 L15 32 Z" fill="#fff"/><path d="M26 12 L30 22 L26 32 L22 22 Z" fill="#d3a541"/></g><text x="102" y="68" font-family="Arial,sans-serif" font-weight="900" font-size="58" fill="#c52330">BPI</text></svg>`,
+        "OTHER BANKS": `<svg viewBox="0 0 300 100" role="img" aria-label="Other banks"><g fill="#15456b"><path d="M32 20 L72 20 L72 30 L32 30 Z M32 38 L72 38 L72 48 L32 48 Z M32 56 L72 56 L72 66 L32 66 Z"/><text x="95" y="61" font-family="Arial,sans-serif" font-weight="800" font-size="35">OTHER BANKS</text></g></svg>`
+      };
+      const canonical = ["BDO", "RCBC", "EastWest", "BPI", "OTHER BANKS"];
+      const visibleChoices = canonical.filter(name => name === "OTHER BANKS" || banks.some(b => b.toLowerCase() === name.toLowerCase()));
+      grid.innerHTML = visibleChoices.map(name => {
+        const exactBank = banks.find(b => b.toLowerCase() === name.toLowerCase()) || name;
+        const svg = logoMarkup[name] || logoMarkup["OTHER BANKS"];
+        return `<button type="button" class="quote-bank-logo-button${select.value===exactBank?' selected':''}" data-bank-value="${promoEsc(exactBank)}" aria-pressed="${select.value===exactBank?'true':'false'}" aria-label="Select ${promoEsc(exactBank)}"><span class="quote-bank-logo-art">${svg}</span></button>`;
+      }).join("");
+      grid.querySelectorAll(".quote-bank-logo-button").forEach(button => button.addEventListener("click", () => {
+        select.value = button.dataset.bankValue;
+        select.dispatchEvent(new Event("change", {bubbles:true}));
+        grid.querySelectorAll(".quote-bank-logo-button").forEach(tile => {
+          const active = tile.dataset.bankValue === select.value;
+          tile.classList.toggle("selected", active);
+          tile.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+      }));
     }
 
     function quotePromoDateKey(value) {
@@ -8303,6 +8328,17 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   body.printing-quote #quotePreview .quote-contact { margin-top:2mm !important; padding-top:2mm !important; font-size:7.5pt !important; line-height:1.2 !important; }
   body.printing-quote #quotePreview img { width:46px !important; height:auto !important; }
 }
+</style>
+
+<style id="TEAMRER-VQ-PARTNER-BANK-LOGO-SELECTOR">
+#quoteBankField .quote-bank-value-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;left:-9999px!important;}
+#quoteBankField .quote-bank-logo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;}
+#quoteBankField .quote-bank-logo-button{min-height:96px;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:18px;border:1px solid rgba(143,174,199,.45);background:rgba(255,255,255,.92);box-shadow:inset 0 1px 2px rgba(255,255,255,.75),0 5px 14px rgba(9,40,67,.12);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;cursor:pointer;}
+#quoteBankField .quote-bank-logo-button:active{transform:scale(.97);}
+#quoteBankField .quote-bank-logo-button.selected{border:3px solid #13a5f3;box-shadow:0 0 0 2px rgba(19,165,243,.22),0 0 22px rgba(19,165,243,.32),inset 0 1px 2px rgba(255,255,255,.85);transform:scale(1.015);}
+#quoteBankField .quote-bank-logo-art{width:100%;height:66px;display:flex;align-items:center;justify-content:center;}
+#quoteBankField .quote-bank-logo-art svg{width:100%;height:100%;max-width:270px;max-height:68px;display:block;}
+@media(max-width:480px){#quoteBankField .quote-bank-logo-grid{gap:10px;}#quoteBankField .quote-bank-logo-button{min-height:88px;padding:8px;border-radius:15px;}#quoteBankField .quote-bank-logo-art{height:58px;}}
 </style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
