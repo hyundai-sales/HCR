@@ -8332,16 +8332,18 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 </style>
 
 <style id="TEAMRER-VQ-PARTNER-BANK-LOGO-SELECTOR">
-#quoteBankField .quote-bank-value-select{display:none!important;}
-#quoteBankField .quote-bank-logo-grid{display:flex;flex-flow:row nowrap;align-items:center;justify-content:flex-start;gap:9px;margin-top:10px;overflow-x:auto;overflow-y:hidden;padding:7px 4px 12px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
-#quoteBankField .quote-bank-logo-button{position:relative;flex:0 0 68px;width:68px;height:68px;min-height:68px;display:flex;align-items:center;justify-content:center;padding:4px;border-radius:19px;border:1px solid rgba(149,184,211,.75);background:linear-gradient(145deg,#f9fcff,#dce8f4);box-shadow:5px 6px 10px rgba(8,35,58,.26),inset 2px 2px 3px rgba(255,255,255,.96),inset -2px -2px 4px rgba(75,105,135,.18);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;cursor:pointer;overflow:hidden;}
-#quoteBankField .quote-bank-logo-button::after{content:"";position:absolute;inset:1px;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.3),transparent 42%,rgba(0,0,0,.08));pointer-events:none;}
+/* VQ bank selector: hide the native select; compact, bounded logo tiles only. */
+#quoteBankField select.quote-bank-value-select{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;width:0!important;margin:0!important;padding:0!important;border:0!important;}
+#quoteBankField .quote-bank-logo-grid{display:flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:flex-start;gap:8px;margin:8px 0 4px!important;max-width:100%;width:100%;min-width:0;box-sizing:border-box;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 3px 10px!important;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+#quoteBankField .quote-bank-logo-button{position:relative;flex:0 0 62px!important;width:62px!important;max-width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;max-height:62px!important;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:3px;border-radius:16px;border:1px solid rgba(149,184,211,.75);background:linear-gradient(145deg,#f9fcff,#dce8f4);box-shadow:4px 5px 9px rgba(8,35,58,.22),inset 2px 2px 3px rgba(255,255,255,.96),inset -2px -2px 4px rgba(75,105,135,.18);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,opacity .18s ease;cursor:pointer;overflow:hidden;}
+#quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1) brightness(.78);opacity:.58;}
+#quoteBankField .quote-bank-logo-button::after{content:"";position:absolute;inset:1px;border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.22),transparent 42%,rgba(0,0,0,.08));pointer-events:none;}
 #quoteBankField .quote-bank-logo-button:active{transform:translateY(2px) scale(.96);}
-#quoteBankField .quote-bank-logo-button.selected{border:2px solid #16a6f2;box-shadow:0 0 0 2px rgba(19,165,243,.22),0 0 16px rgba(19,165,243,.35),4px 5px 10px rgba(8,35,58,.28),inset 2px 2px 3px rgba(255,255,255,.95);transform:translateY(-2px);}
-#quoteBankField .quote-bank-logo-art{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;}
-#quoteBankField .quote-bank-logo-art img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block;}
+#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #16a6f2;box-shadow:0 0 0 2px rgba(19,165,243,.22),0 0 12px rgba(19,165,243,.3),3px 4px 9px rgba(8,35,58,.24),inset 2px 2px 3px rgba(255,255,255,.95);transform:translateY(-1px);}
+#quoteBankField .quote-bank-logo-art{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;}
+#quoteBankField .quote-bank-logo-art img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:center!important;border-radius:12px;display:block;}
 #quoteBankField .quote-bank-other-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#16466c;font-size:9px;font-weight:800;letter-spacing:.3px;width:100%;height:100%;}
-#quoteBankField .quote-bank-other-art svg{width:35px;height:35px;display:block;}
+#quoteBankField .quote-bank-other-art svg{width:30px;height:30px;max-width:100%;display:block;}
 #quoteBankField .quote-bank-other-art small{font-size:9px;line-height:1;}
 </style>
 </head><body><div id="quotePreview">${html}</div>
