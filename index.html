@@ -11176,38 +11176,39 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  async function runOCR(){const file=el('mptImage').files?.[0];if(!file){msg('Upload an image first.');return}const status=el('mptOcrStatus');const btn=el('mptOcrBtn');btn.disabled=true;status.textContent='Loading OCR engine...';try{if(!window.Tesseract){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load OCR engine. Check internet connection.'));document.head.append(script)})}status.textContent='Preparing enlarged, high-contrast image...';const processed=await preprocessImage(file);status.textContent='Recognizing enlarged table — this may take a moment...';const result=await window.Tesseract.recognize(processed,'eng',{logger:m=>{if(m.status==='recognizing text')status.textContent='OCR progress: '+Math.round((m.progress||0)*100)+'%'}});el('mptOcrText').value=result.data.text||'';mptOcrWords=(result.data.words||[]).filter(w=>w.text&&w.bbox);mptOcrImageWidth=Math.max(0,...mptOcrWords.map(w=>w.bbox.x1));status.textContent='OCR complete. Word positions captured. Use Analyze OCR & Populate Matrix; verify every figure.'}catch(e){status.textContent=e.message||'OCR failed.'}finally{btn.disabled=false}}
  function preprocessImage(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{try{const c=document.createElement('canvas'),scale=Math.min(3,Math.max(1.8,1800/img.width));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);const im=ctx.getImageData(0,0,c.width,c.height);for(let i=0;i<im.data.length;i+=4){const v=Math.round(.299*im.data[i]+.587*im.data[i+1]+.114*im.data[i+2]);const q=v>180?255:v<120?0:v;im.data[i]=im.data[i+1]=im.data[i+2]=q;}ctx.putImageData(im,0,0);c.toBlob(b=>{URL.revokeObjectURL(url);b?resolve(b):reject(new Error('Could not prepare image for OCR.'))},'image/png')}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read uploaded image.'))};img.src=url})}
  function autoFillFromWordPositions(){
-  // Fixed-schema row reconstruction independent of OCR header recognition.
-  // Each bank row is isolated by its bank-label y-coordinate. Within that row,
-  // numeric tokens are split (including OCR tokens joined by pipes) and ordered
-  // physically left-to-right: SRP, seven DP columns, Cash/PO. Mapping is accepted
-  // only when exactly nine numeric values are recovered for the row.
-  const words=mptOcrWords.map(w=>({t:String(w.text||'').trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,h:w.bbox.y1-w.bbox.y0,confidence:Number(w.confidence||0)})).filter(w=>w.t);
+  // Fixed schema + calibrated horizontal cell positions. Never shift values by sequence.
+  const words=mptOcrWords.map(w=>({t:String(w.text||'').trim(),x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0,c:Number(w.confidence||0)})).filter(w=>w.t);
   if(!words.length)return null;
-  const norm=t=>String(t).replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/\s/g,'').replace(/,/g,'');
-  const amountRe=/(?:\d{1,3}(?:\.\d{1,3})?|[0-9]+)\s*[Kk]|\d{1,3}(?:,\d{3}){1,4}|[OoIl]{1,3}\s*[Kk]/g;
-  const amountValue=t=>{let z=norm(t);if(/[Kk]$/.test(z)){const n=Number(z.slice(0,-1));return Number.isFinite(n)&&n>0?String(Math.round(n*1000)):'';}z=z.replace(/[^0-9]/g,'');return z&&Number(z)>0?z:'';};
-  const dateText=el('mptOcrText').value||'',dm=dateText.match(/(?:PROMO\s+)?AS\s+OF\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i);
+  const text=el('mptOcrText').value||'',dm=text.match(/(?:PROMO\s+)?AS\s+OF\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i);
   if(dm){const a=dm[1].split(/[./-]/);let yy=a[2];if(yy.length===2)yy='20'+yy;let mm=a[0],dd=a[1];if(+mm>12){dd=a[0];mm=a[1]}el('mptDate').value=yy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');}
   const sorted=words.slice().sort((a,b)=>a.y-b.y||a.x-b.x);
-  const title=sorted.filter(w=>w.y<Math.min(...sorted.map(q=>q.y))+500).map(w=>w.t).join(' '),roots=['STARIA','STARGAZER','PALISADE','SANTA FE','TUCSON','CRETA','VENUE','KONA','CUSTIN','H-100','H100'];
-  const root=roots.find(r=>title.toUpperCase().includes(r));if(root){const ix=title.toUpperCase().indexOf(root);const v=title.slice(ix).replace(/\b(?:UNIT|PRICE|FINANCING|PROMO|CASH|PO|DISC|SRP)\b/ig,' ').replace(/\s+/g,' ').trim();const rm=v.match(/^(STARIA|STARGAZER|PALISADE|SANTA\s*FE|TUCSON|CRETA|VENUE|KONA|CUSTIN|H\s*[-]?100)(.*)$/i);if(rm){el('mptModel').value=rm[1].trim();if(rm[2].trim())el('mptVariant').value=rm[2].trim();}}
-  const labels=words.filter(w=>/^(?:BDO\s*\/\s*RCBC|RCBC\s*\/\s*BDO|OTHER|BANKS?|[A-Z]{2,})$/i.test(w.t)&&w.x<words.reduce((a,b)=>Math.min(a,b.x),Infinity)+words.reduce((a,b)=>Math.max(a,b.x),0)*.45&&w.y>Math.min(...words.map(q=>q.y))+100);
-  // Anchor rows on recognized bank-label words; merge multiword label tokens by y.
-  const anchors=[];for(const w of labels){let a=anchors.find(z=>Math.abs(z.y-w.y)<Math.max(12,w.h*1.5));if(!a){a={y:w.y,h:w.h,items:[]};anchors.push(a)}a.items.push(w);a.y=a.items.reduce((sum,q)=>sum+q.y,0)/a.items.length;}
+  const titleWords=sorted.filter(w=>w.y<Math.min(...sorted.map(q=>q.y))+520).map(w=>w.t).join(' ');
+  const roots=['STARIA','STARGAZER','PALISADE','SANTA FE','TUCSON','CRETA','VENUE','KONA','CUSTIN','H-100','H100'];const root=roots.find(r=>titleWords.toUpperCase().includes(r));
+  if(root){const ix=titleWords.toUpperCase().indexOf(root),v=titleWords.slice(ix).replace(/\b(?:UNIT|PRICE|FINANCING|PROMO|CASH|PO|DISC|SRP)\b/ig,' ').replace(/\s+/g,' ').trim();const rm=v.match(/^(STARIA|STARGAZER|PALISADE|SANTA\s*FE|TUCSON|CRETA|VENUE|KONA|CUSTIN|H\s*[-]?100)(.*)$/i);if(rm){el('mptModel').value=rm[1].trim();if(rm[2].trim())el('mptVariant').value=rm[2].trim();}}
+  // Bank labels anchor y rows. Merge tokens on a common baseline.
+  const bankWords=words.filter(w=>/^(BDO\s*\/\s*RCBC|RCBC\s*\/\s*BDO|OTHER|BANKS?|[A-Z]{2,})$/i.test(w.t)&&w.x<700&&w.y>480);
+  const anchors=[];for(const w of bankWords){let a=anchors.find(z=>Math.abs(z.y-w.y)<Math.max(14,w.h*1.6));if(!a){a={y:w.y,h:w.h,items:[]};anchors.push(a)}a.items.push(w);a.y=a.items.reduce((q,z)=>q+z.y,0)/a.items.length;}
   anchors.sort((a,b)=>a.y-b.y);if(!anchors.length)return null;
-  const rows=[],diagnostics=[];
+  // Calibrated centers in OCR image coordinates for this Management table format:
+  // SRP, 20/25/30/35/40/45/50 DP, Cash/PO. Scale with captured width.
+  const base=[509,679,821,953,1094,1246,1459,1588,1656],width=Math.max(mptOcrImageWidth,1656),scale=width/1656,centers=base.map(x=>x*scale);
+  const rowData=[];const diagnostics=[];
+  const numRe=/\d+(?:\.\d+)?\s*[Kk]|\d{1,3}(?:,\d{3}){1,4}|\d{4,}/g;
+  const normAmount=t=>{let z=String(t).replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/,/g,'').trim();if(/[Kk]$/.test(z)){const n=parseFloat(z);return n>0?String(Math.round(n*1000)):'';}z=z.replace(/[^0-9]/g,'');return z&&Number(z)>0?z:'';};
   for(let ai=0;ai<anchors.length;ai++){
-    const a=anchors[ai],gap=anchors.length>1?(anchors[ai+1]?.y-a.y||a.y-anchors[ai-1]?.y):Math.max(40,a.h*4),half=Math.max(16,Math.min(gap*.42,a.h*5));
-    const rw=words.filter(w=>Math.abs(w.y-a.y)<=half),label=rw.filter(w=>w.x<Math.max(...rw.map(q=>q.x))*.38).map(w=>w.t).join(' ').replace(/\s+/g,' ').trim();
+    const a=anchors[ai],gap=anchors.length>1?(anchors[ai+1]?.y-a.y||a.y-anchors[ai-1]?.y):Math.max(48,a.h*5),half=Math.max(22,Math.min(gap*.45,a.h*6));
+    const rw=words.filter(w=>Math.abs(w.y-a.y)<=half),label=rw.filter(w=>w.x<700*scale).sort((q,z)=>q.x-z.x).map(w=>w.t).join(' ').replace(/\s+/g,' ').trim();
     const bank=/BDO.*RCBC|RCBC.*BDO/i.test(label)?'BDO/RCBC':/OTHER/i.test(label)?'OTHER BANKS':label||'Bank group';
-    const numeric=[];for(const w of rw.sort((q,z)=>q.x-z.x)){const pieces=w.t.split(/[|]/).map(x=>x.trim()).filter(Boolean);for(const piece of pieces){const matches=piece.match(amountRe)||[];for(const m of matches){const val=amountValue(m);if(val)numeric.push({x:w.x,t:m,v:val});}}}
-    // A valid row has nine distinct numeric cells in physical order. Otherwise
-    // leave the row unassigned and report its token count; never shift partials.
-    if(numeric.length!==9){diagnostics.push(`${bank}: ${numeric.length}/9 numeric cells found (not mapped)`);continue;}
-    rows.push({label:bank,srp:numeric[0].v,values:numeric.slice(1,8).map(q=>q.v),extra:numeric[8].v});diagnostics.push(`${bank}: 9/9 cells mapped by row order (verify)`);
+    const slots=Array(9).fill(''); // SRP, seven DP cells, cash/PO
+    const amounts=[];
+    for(const w of rw){let chunks=w.t.split(/[|]/).map(z=>z.trim()).filter(Boolean);if(chunks.length>1){const matches=chunks.flatMap(z=>z.match(numRe)||[]);if(matches.length>1){const span=Math.max(1,w.x1-w.x0);matches.forEach((v,i)=>amounts.push({v,x:w.x0+span*(i+.5)/matches.length}));continue;}}
+      const matches=w.t.match(numRe)||[];matches.forEach(v=>amounts.push({v,x:w.x}));}
+    for(const q of amounts){const v=normAmount(q.v);if(!v)continue;let nearest=0,dist=Infinity;centers.forEach((c,i)=>{const d=Math.abs(q.x-c);if(d<dist){dist=d;nearest=i}});if(nearest<slots.length&&dist<Math.max(70*scale,Math.abs(centers[Math.min(nearest+1,8)]-centers[nearest])*.6)){if(!slots[nearest])slots[nearest]=v;else diagnostics.push(`${bank}: duplicate candidate near cell ${nearest+1}`);}}
+    // Require SRP, at least one mapped DP, and Cash/PO. DP blanks remain blank; no shifting.
+    if(slots[0]&&slots[8]&&slots.slice(1,8).some(Boolean)){rowData.push({label:bank,srp:slots[0],values:slots.slice(1,8),extra:slots[8]});diagnostics.push(`${bank}: mapped by horizontal cell location; blank DP cells preserved`);}else diagnostics.push(`${bank}: row not accepted (SRP/Cash/DP anchor incomplete)`);
   }
-  if(rows.length){bankRows=rows.slice(0,8).map(r=>({label:r.label,values:r.values,extra:r.extra?'Cash/PO Discount — '+r.extra:''}));renderBankRows();if(rows[0].srp)el('mptSrp').value=rows[0].srp;}
-  return rows.length?`${rows.length} bank row(s) reconstructed from isolated rows: ${diagnostics.join(' || ')}`:null;
+  if(rowData.length){bankRows=rowData.slice(0,8).map(r=>({label:r.label,values:r.values,extra:r.extra?'Cash/PO Discount — '+r.extra:''}));renderBankRows();el('mptSrp').value=rowData[0].srp;}
+  return rowData.length?`${rowData.length} bank row(s) mapped by fixed horizontal positions. Missing cells remain blank. ${diagnostics.join(' | ')}`:null;
  }
  function autoFillFromOCR(){
   const raw=(el('mptOcrText').value||'').trim();if(!raw){el('mptParseStatus').textContent='Run OCR first or enter OCR text manually.';return;}
