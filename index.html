@@ -2950,6 +2950,12 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
   opacity:1 !important;
 }
 </style>
+
+<style id="teamrer-superadmin-management-promo-test-css">
+#teamRerManagementPromoTest{margin:14px 0;padding:18px;border-radius:22px;border:1px solid rgba(153,188,215,.45);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(235,245,252,.92));color:#143b5b;box-shadow:0 14px 36px rgba(15,50,80,.12)}
+#teamRerManagementPromoTest h2,#teamRerManagementPromoTest h3{color:#143b5b}#teamRerManagementPromoTest .mpt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#teamRerManagementPromoTest .mpt-field{display:flex;flex-direction:column;gap:5px}#teamRerManagementPromoTest label{font-weight:700;font-size:13px}#teamRerManagementPromoTest input,#teamRerManagementPromoTest select,#teamRerManagementPromoTest textarea{min-height:42px;padding:9px;border-radius:10px;border:1px solid #9bb8ce;background:#fff;color:#143b5b;font-size:16px;width:100%;box-sizing:border-box}#teamRerManagementPromoTest .mpt-tablewrap{overflow:auto;border:1px solid #c5d7e5;border-radius:12px;background:#fff;margin-top:10px}#teamRerManagementPromoTest table{border-collapse:collapse;min-width:820px;width:100%}#teamRerManagementPromoTest th,#teamRerManagementPromoTest td{padding:8px;border:1px solid #dce8f0;text-align:center}#teamRerManagementPromoTest th{background:#e7f1f8;color:#143b5b}#teamRerManagementPromoTest td input{min-width:95px;text-align:center}#teamRerManagementPromoTest .mpt-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#teamRerManagementPromoTest button{width:auto;min-height:42px;padding:10px 14px}#teamRerManagementPromoTest .mpt-note{font-size:12px;color:#536f86;line-height:1.5}#teamRerManagementPromoTest .mpt-warning{padding:12px;border-radius:12px;background:#fff4dd;color:#78500a;font-weight:700;margin:12px 0}#teamRerManagementPromoTest .mpt-preview{margin-top:12px}#teamRerManagementPromoTest .mpt-bankrow{border:1px solid #c6d9e7;border-radius:14px;padding:12px;margin:12px 0;background:#f7fbfe}#teamRerManagementPromoTest .mpt-bankrow h3{margin:0 0 8px}@media(max-width:600px){#teamRerManagementPromoTest .mpt-grid{grid-template-columns:1fr}#teamRerManagementPromoTest{padding:12px}}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -4914,7 +4920,7 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
       const bankStyles = {
         "BDO": { bg: "#00529B", fg: "#ffffff", label: "BDO" },
         "RCBC": { bg: "#0072BC", fg: "#ffffff", label: "RCBC" },
-        "EastWest": { bg: "#57257F", fg: "#ffffff", label: "EW" },
+        "EastWest": { bg: "#57257F", fg: "#54205f", label: "EW" },
         "BPI": { bg: "#D32F2F", fg: "#ffffff", label: "BPI" },
         "OTHER BANKS": { bg: "#475569", fg: "#ffffff", label: "OTHER" }
       };
@@ -5092,8 +5098,8 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
         const totalCashout = dpAmount + (tplIncluded ? 1700 : 0);
         rows.push(`<div class="quote-total"><span>TOTAL CASHOUT</span><span>${money2(totalCashout)}</span></div>`);
       }
-      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${insuranceIncluded ? "FREE" : money2(Number(String($("quoteInsuranceAmount").value || "0").replace(/,/g, "")) || 0)}</strong></div>`);
-      rows.push(`<div class="quote-line"><span>LTO Registration</span><strong>${$("quoteLto").checked ? "FREE" : "Not included"}</strong></div>`);
+      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${insuranceIncluded ? "Included" : money2(Number(String($("quoteInsuranceAmount").value || "0").replace(/,/g, "")) || 0)}</strong></div>`);
+      rows.push(`<div class="quote-line"><span>LTO Registration</span><strong>${$("quoteLto").checked ? "Included" : "Not included"}</strong></div>`);
       if (freebies.length) rows.push(`<div class="quote-line"><span>Freebies / Inclusions</span><strong>${freebies.map(escapeHtml).join("<br>")}</strong></div>`);
       const selectedConsultantName = financing ? selectedQuotationConsultant() : String(authorizedUser?.name || "TEAM RER Sales Consultant");
       const consultantDetails = financing ? (quotationConsultantDetails.find(c => String(c.name||"").trim().toLowerCase() === String(selectedConsultantName||"").trim().toLowerCase()) || {}) : {};
@@ -11152,6 +11158,25 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 @media(prefers-reduced-motion:reduce){#cplPage .cpl-mode-card,#promoPage .promo-tabs button,#pdfPage .pricelist-sheet-buttons button,#quotePage .quote-type-switches .quote-type-switch{transition:none!important}}
 </style>
 
+
+<script id="teamrer-superadmin-management-promo-test-script">
+(()=>{
+ const ROLE_OK=()=>{const r=document.getElementById('welcomeRoleLabel');return !!r&&(r.classList.contains('role-super-admin')||String(r.textContent||'').trim().toLowerCase()==='super admin');};
+ const DP=[20,25,30,35,40,45,50];
+ let bankRows=[];
+ function el(id){return document.getElementById(id)}
+ function addBank(label=''){bankRows.push({label,values:Array(7).fill(''),extra:''});renderBankRows()}
+ function renderBankRows(){const host=el('mptBanks');if(!host)return;host.innerHTML='';bankRows.forEach((row,i)=>{const card=document.createElement('div');card.className='mpt-bankrow';card.innerHTML=`<h3>Bank Group ${i+1}</h3><div class="mpt-field"><label>Bank group name</label><input data-mpt-label="${i}" value="${esc(row.label)}" placeholder="e.g. BDO / RCBC"></div><div class="mpt-tablewrap"><table><thead><tr>${DP.map(d=>`<th>${d}%</th>`).join('')}</tr></thead><tbody><tr>${DP.map((d,j)=>`<td><input data-mpt-dp="${i}-${j}" value="${esc(row.values[j])}" placeholder="Amount"></td>`).join('')}</tr></tbody></table></div><div class="mpt-field" style="margin-top:10px"><label>Cash / PO discount or fee label and amount</label><input data-mpt-extra="${i}" value="${esc(row.extra)}" placeholder="e.g. Cash/PO Discount — 20,000 or LTO — 15K"></div><button type="button" class="secondary" data-mpt-remove="${i}" style="margin-top:10px">Remove bank group</button>`;host.append(card)});host.querySelectorAll('[data-mpt-label]').forEach(x=>x.oninput=()=>bankRows[+x.dataset.mptLabel].label=x.value);host.querySelectorAll('[data-mpt-dp]').forEach(x=>x.oninput=()=>{const [i,j]=x.dataset.mptDp.split('-').map(Number);bankRows[i].values[j]=x.value});host.querySelectorAll('[data-mpt-extra]').forEach(x=>x.oninput=()=>bankRows[+x.dataset.mptExtra].extra=x.value);host.querySelectorAll('[data-mpt-remove]').forEach(x=>x.onclick=()=>{bankRows.splice(+x.dataset.mptRemove,1);renderBankRows()})}
+ function esc(s){return String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
+ function getPayload(){return {sourceDate:el('mptDate').value,model:el('mptModel').value.trim(),variant:el('mptVariant').value.trim(),srp:el('mptSrp').value,bankGroups:bankRows.map(r=>({bankGroup:r.label,downpayments:Object.fromEntries(DP.map((d,i)=>[`${d}%`,r.values[i]])),extra:r.extra}))}}
+ function preview(){const p=getPayload();el('mptPreview').innerHTML=`<h3>Review matrix</h3><p><b>${esc(p.model)} ${esc(p.variant)}</b> · SRP: ${esc(p.srp)} · ${esc(p.sourceDate)}</p>${p.bankGroups.map(g=>`<div class="mpt-tablewrap"><table><thead><tr><th>Bank Group</th>${DP.map(d=>`<th>${d}%</th>`).join('')}<th>Discount / Fee</th></tr></thead><tbody><tr><th>${esc(g.bankGroup)}</th>${DP.map(d=>`<td>${esc(g.downpayments[d])}</td>`).join('')}<td>${esc(g.extra)}</td></tr></tbody></table></div>`).join('')}`;el('mptPreview').classList.remove('hidden')}
+ function install(){const nav=document.querySelector('#appNav .app-nav');const app=el('appSection');if(!nav||!app||el('mptTabBtn'))return;const btn=document.createElement('button');btn.id='mptTabBtn';btn.type='button';btn.innerHTML='<span class="nav-icon" aria-hidden="true">▦</span><span class="nav-copy"><span class="nav-title">Management Promo Import (TEST)</span><span class="nav-description">Super Admin only · manual matrix test</span></span>';btn.classList.add('hidden');nav.append(btn);const page=document.createElement('section');page.id='teamRerManagementPromoTest';page.className='hidden';page.innerHTML=`<button type="button" class="secondary" id="mptBack">Back to Menu</button><h2 class="section-title">Management Promo Import — TEST</h2><div class="mpt-warning">TEST MODE ONLY — This screen does not save to Google Sheets, TEAM RER Promos, or any existing module.</div><p class="mpt-note">Index-only test: enter/transcribe management figures into this matrix. This version does not perform automatic OCR of image/PDF uploads.</p><div class="mpt-grid"><div class="mpt-field"><label>Promo date / announcement as of</label><input id="mptDate" type="date"></div><div class="mpt-field"><label>Vehicle model</label><input id="mptModel" placeholder="e.g. Palisade 2.5 HEV"></div><div class="mpt-field"><label>Variant</label><input id="mptVariant" placeholder="e.g. Calligraphy 6AT Hybrid"></div><div class="mpt-field"><label>Unit Price / SRP</label><input id="mptSrp" inputmode="numeric" placeholder="4,010,000"></div></div><h3>Financing promo matrix</h3><div id="mptBanks"></div><div class="mpt-actions"><button type="button" id="mptAddBank">＋ Add Bank Group</button><button type="button" id="mptPreviewBtn">Preview Matrix</button><button type="button" id="mptCopy">Copy JSON</button><button type="button" id="mptDownload">Download JSON</button><button type="button" class="secondary" id="mptReset">Reset Test</button></div><div id="mptPreview" class="mpt-preview hidden"></div><div id="mptMessage" class="message hidden" role="status"></div>`;app.append(page);
+ btn.addEventListener('click',()=>{if(!ROLE_OK()){alert('Super Admin access only.');return}const pages=app.querySelectorAll('section[id$="Page"],section[id="teamRerManagementPromoTest"]');pages.forEach(x=>x.classList.add('hidden'));const navHost=el('appNav');if(navHost)navHost.classList.add('hidden');page.classList.remove('hidden');window.scrollTo(0,0)});el('mptBack').onclick=()=>{page.classList.add('hidden');el('appNav')?.classList.remove('hidden');window.scrollTo(0,0)};el('mptAddBank').onclick=()=>addBank();el('mptPreviewBtn').onclick=preview;el('mptCopy').onclick=async()=>{const json=JSON.stringify(getPayload(),null,2);try{await navigator.clipboard.writeText(json);msg('JSON copied.')}catch(e){msg('Copy was blocked by the browser. Use Download JSON instead.')}};el('mptDownload').onclick=()=>{const blob=new Blob([JSON.stringify(getPayload(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='management-promo-test.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};el('mptReset').onclick=()=>{el('mptDate').value='';el('mptModel').value='';el('mptVariant').value='';el('mptSrp').value='';bankRows=[];renderBankRows();el('mptPreview').classList.add('hidden');msg('Test matrix cleared.')};addBank('');}
+ function msg(t){const x=el('mptMessage');x.textContent=t;x.classList.remove('hidden');setTimeout(()=>x.classList.add('hidden'),4000)}
+ function sync(){const b=el('mptTabBtn');if(b){const allowed=ROLE_OK();b.classList.toggle('hidden',!allowed);b.setAttribute('aria-hidden',allowed?'false':'true')}}
+ const observer=new MutationObserver(sync);observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class']});document.addEventListener('DOMContentLoaded',install);setTimeout(install,1200);setTimeout(sync,1800);
+})();
+</script>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
