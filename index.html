@@ -4914,10 +4914,10 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
 
       if (!grid) return;
       const bankStyles = {
-        "BDO": { bg: "#00529B", fg: "#ffffff", label: "BDO" },
-        "RCBC": { bg: "#0072BC", fg: "#ffffff", label: "RCBC" },
-        "EastWest": { bg: "#57257F", fg: "#ffffff", label: "EW" },
-        "BPI": { bg: "#D32F2F", fg: "#ffffff", label: "BPI" },
+        "BDO": { bg: "#0057A8", fg: "#ffffff", label: "BDO" },
+        "RCBC": { bg: "#1F66B1", fg: "#ffffff", label: "RCBC" },
+        "EastWest": { bg: "#C2188B", fg: "#ffffff", label: "EW" },
+        "BPI": { bg: "#D9272E", fg: "#ffffff", label: "BPI" },
         "OTHER BANKS": { bg: "#475569", fg: "#ffffff", label: "OTHER" }
       };
       const canonical = ["BDO", "RCBC", "EastWest", "BPI", "OTHER BANKS"];
@@ -4927,6 +4927,7 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
         const style = bankStyles[name] || { bg: "#425d75", fg: "#ffffff", label: name.slice(0,4).toUpperCase() };
         return `<button type="button" class="quote-bank-logo-button${select.value===exactBank?' selected':''}" data-bank-value="${promoEsc(exactBank)}" aria-pressed="${select.value===exactBank?'true':'false'}" aria-label="Select ${promoEsc(exactBank)}" style="--bank-tile-bg:${style.bg};--bank-tile-fg:${style.fg}"><span class="quote-bank-logo-art">${promoEsc(style.label)}</span></button>`;
       }).join("");
+      grid.classList.toggle("has-bank-selection", !!select.value);
       grid.querySelectorAll(".quote-bank-logo-button").forEach(button => button.addEventListener("click", () => {
         select.value = button.dataset.bankValue;
         select.dispatchEvent(new Event("change", {bubbles:true}));
@@ -4935,6 +4936,7 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
           tile.classList.toggle("selected", active);
           tile.setAttribute("aria-pressed", active ? "true" : "false");
         });
+        grid.classList.toggle("has-bank-selection", !!select.value);
       }));
     }
 
@@ -12332,4 +12334,11 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.34!important;}
 #quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
 @media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
+</style>
+<style id="TEAMRER-VQ-BANK-BRAND-COLOR-SELECTION-FINAL">
+/* Brand colors remain visible when no bank is selected; only unselected tiles are muted after a selection. */
+#quoteBankField .quote-bank-logo-button{filter:none!important;opacity:1!important;background:var(--bank-tile-bg)!important;color:var(--bank-tile-fg)!important;}
+#quoteBankField .quote-bank-logo-grid.has-bank-selection .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.38!important;}
+#quoteBankField .quote-bank-logo-grid:not(.has-bank-selection) .quote-bank-logo-button{filter:none!important;opacity:1!important;}
+#quoteBankField .quote-bank-logo-grid.has-bank-selection .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;}
 </style>
