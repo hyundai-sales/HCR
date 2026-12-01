@@ -4986,7 +4986,7 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
         rows.push(`<div class="quote-line"><span>Downpayment (${Math.round(dpRate*100)}%)</span><strong class="${dpClass}">${dpDisplay}</strong></div>`);
         if (hasPromoDownpayment) rows.push(`<div class="quote-line"><span>Promotional Downpayment Offer</span><strong>Applied</strong></div>`);
         rows.push(`<div class="quote-line"><span>Financed Balance</span><strong>${money2(balance)}</strong></div>`);
-        const terms = [{months:36,factor:1.379},{months:48,factor:1.4515},{months:60,factor:1.553}];
+        const terms = [{months:36,factor:1.3889},{months:48,factor:1.4608},{months:60,factor:1.5733}];
         rows.push(`<div style="margin-top:15px;font-weight:bold;color:#003b70">ESTIMATED MONTHLY AMORTIZATION</div>`);
         terms.forEach(t => { const monthly = Math.ceil((balance * t.factor) / t.months); rows.push(`<div class="quote-line"><span>${t.months} months</span><strong>${money(monthly)} / month</strong></div>`); });
       }
