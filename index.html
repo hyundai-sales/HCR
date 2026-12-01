@@ -12343,16 +12343,27 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #quotePage #quoteFreebies{font-size:16px!important;color:#123451!important;-webkit-text-fill-color:#123451!important;}
 </style>
 
-<style id="TEAMRER-PROMO-EDITOR-FONT-CONTRAST-ONLY-FIX">
-/* Promo editor only: restore readable dark typography and control text on the pale editor surface. */
-body #variantPromoEditor, body #variantPromoEditor * { text-shadow:none!important; }
-body #variantPromoEditor { color:#173b56!important; background:#f1f6fb!important; }
-body #variantPromoEditor :is(h3,h4,label,.field label,.promo-editor-vehicle,.promo-note,.promo-copy-tools,.field,.promo-form-actions) { color:#173b56!important; -webkit-text-fill-color:#173b56!important; opacity:1!important; font-size:15px!important; line-height:1.5!important; font-weight:600!important; }
-body #variantPromoEditor :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { color:#142b40!important; -webkit-text-fill-color:#142b40!important; background:#f9fcff!important; border:1px solid #8eabc3!important; opacity:1!important; font-size:16px!important; line-height:1.45!important; font-weight:500!important; text-shadow:none!important; }
-body #variantPromoEditor textarea { min-height:112px!important; }
-body #variantPromoEditor :is(input,textarea)::placeholder { color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important; }
-body #variantPromoEditor :is(input,select,textarea):disabled { color:#142b40!important; -webkit-text-fill-color:#142b40!important; background:#edf3f8!important; opacity:1!important; }
-body #variantPromoEditor select option { color:#142b40!important; background:#f9fcff!important; }
-body #variantPromoEditor .promo-form-actions button { color:#fff!important; -webkit-text-fill-color:#fff!important; font-size:15px!important; opacity:1!important; }
-@media(max-width:600px){body #variantPromoEditor :is(input,select,textarea){font-size:16px!important;min-height:46px!important;} body #variantPromoEditor :is(label,.field label){font-size:15px!important;}}
+<style id="TEAMRER-PROMO-EDITOR-LABEL-CONTRAST-FIX">
+/* Fix promo editor field labels washed out by the global module label styling. Scoped exclusively to this editor. */
+#appSection #promoPage #variantPromoEditor .field > label,
+#appSection #promoPage #variantPromoEditor .field label,
+#appSection #promoPage #variantPromoEditor label[for],
+html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
+  display:block!important; visibility:visible!important; opacity:1!important;
+  color:#173b56!important; -webkit-text-fill-color:#173b56!important;
+  font-size:15px!important; font-weight:750!important; line-height:1.45!important;
+  text-shadow:none!important; margin:0 0 7px!important;
+}
+#appSection #promoPage #variantPromoEditor .field textarea,
+#appSection #promoPage #variantPromoEditor .field input,
+#appSection #promoPage #variantPromoEditor .field select {
+  color:#142b40!important; -webkit-text-fill-color:#142b40!important;
+  background:#f9fcff!important; opacity:1!important;
+  font-size:16px!important; font-weight:500!important; line-height:1.5!important;
+  border:1px solid #8eabc3!important; text-shadow:none!important;
+}
+#appSection #promoPage #variantPromoEditor .field textarea {min-height:112px!important;}
+#appSection #promoPage #variantPromoEditor .field :is(input,select,textarea)::placeholder {
+  color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important;
+}
 </style>
