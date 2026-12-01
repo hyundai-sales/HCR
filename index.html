@@ -2908,6 +2908,33 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
   filter:none !important;
 }
 </style>
+<style id="teamrer-vq-live-preview-contrast-only-fix">
+/* Vehicle Quotation preview only: restore readable text contrast without changing typography or other modules. */
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-line,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-line span,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-line strong,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-date,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-terms,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-contact,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview p {
+  color:#24384b !important;
+  -webkit-text-fill-color:#24384b !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+  filter:none !important;
+}
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quote-dp-adjusted {
+  color:#B8860B !important;
+  -webkit-text-fill-color:#B8860B !important;
+}
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-total,
+body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quotePreview .quote-total * {
+  color:#123d63 !important;
+  -webkit-text-fill-color:#123d63 !important;
+  opacity:1 !important;
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
