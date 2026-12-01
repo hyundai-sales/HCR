@@ -5092,8 +5092,8 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
         const totalCashout = dpAmount + (tplIncluded ? 1700 : 0);
         rows.push(`<div class="quote-total"><span>TOTAL CASHOUT</span><span>${money2(totalCashout)}</span></div>`);
       }
-      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${insuranceIncluded ? "Included" : money2(Number(String($("quoteInsuranceAmount").value || "0").replace(/,/g, "")) || 0)}</strong></div>`);
-      rows.push(`<div class="quote-line"><span>LTO Registration</span><strong>${$("quoteLto").checked ? "Included" : "Not included"}</strong></div>`);
+      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${insuranceIncluded ? "FREE" : money2(Number(String($("quoteInsuranceAmount").value || "0").replace(/,/g, "")) || 0)}</strong></div>`);
+      rows.push(`<div class="quote-line"><span>LTO Registration</span><strong>${$("quoteLto").checked ? "FREE" : "Not included"}</strong></div>`);
       if (freebies.length) rows.push(`<div class="quote-line"><span>Freebies / Inclusions</span><strong>${freebies.map(escapeHtml).join("<br>")}</strong></div>`);
       const selectedConsultantName = financing ? selectedQuotationConsultant() : String(authorizedUser?.name || "TEAM RER Sales Consultant");
       const consultantDetails = financing ? (quotationConsultantDetails.find(c => String(c.name||"").trim().toLowerCase() === String(selectedConsultantName||"").trim().toLowerCase()) || {}) : {};
