@@ -11208,7 +11208,9 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  }
  function autoFillFromOCR(){
   const raw=(el('mptOcrText').value||'').trim();if(!raw){el('mptParseStatus').textContent='Run OCR first or enter OCR text manually.';return;}
-  if(mptOcrWords.length>25){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Position-based table extraction: '+positional+'. Verify all fields and figures before use.';return;}el('mptParseStatus').textContent='Position-based extraction could not confidently locate the percentage header and rows. No matrix values were guessed or populated.';return;}
+  // Attempt the positional reader whenever OCR returned word boxes. Word count is not a reliable switch.
+  let positionalAttempt='';
+  if(mptOcrWords.length){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Position-based table extraction: '+positional+'. Verify all fields and figures before use.';return;}positionalAttempt='Position-based alignment did not confidently resolve all table columns; text fallback was attempted. ';}
   const lines=raw.split(/\n/).map(x=>x.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   let detected=[];
   // Date: supports MM.DD.YY, MM/DD/YYYY and DD-MM-YYYY formats as commonly printed.
@@ -11228,7 +11230,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   const feeLines=lines.filter(l=>/(?:CASH\s*\/\s*PO|CASH\s+AND\s+PO|CASH\/PO|CASH\s*\/|DISCOUNT|LTO\s*(?:FEE)?)/i.test(l));
   const feeAmountMatches=[];for(const l of feeLines){const nums=l.match(/\b\d{1,3}(?:,\d{3})+\b/g)||[];if(nums.length)feeAmountMatches.push(nums[nums.length-1]);}
   if(feeAmountMatches.length&&bankRows.length){bankRows.forEach(r=>r.extra='Cash/PO or fee: '+feeAmountMatches[0]);renderBankRows();detected.push('fee amount');}
-  el('mptParseStatus').textContent='Conservative extraction: '+detected.join('; ')+'. Figures not confidently identified were left unchanged/blank. Please verify the OCR and all fields.';
+  el('mptParseStatus').textContent=positionalAttempt+'Conservative text extraction: '+detected.join('; ')+'. Figures not confidently identified were left unchanged/blank. Please verify the OCR and all fields.';
  }
  function msg(t){const x=el('mptMessage');x.textContent=t;x.classList.remove('hidden');setTimeout(()=>x.classList.add('hidden'),4000)}
  function sync(){const b=el('mptTabBtn');if(b){const allowed=ROLE_OK();b.classList.toggle('hidden',!allowed);b.setAttribute('aria-hidden',allowed?'false':'true')}}
