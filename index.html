@@ -1647,6 +1647,15 @@
     .promo-form label{font-size:11px}
     .promo-form input,.promo-form select,.promo-form textarea{min-height:40px;font-size:13px}
     .promo-form textarea{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical}
+    /* Mobile readability fix: promo editor controls, including read-only view fields */
+    .promo-form input,.promo-form select,.promo-form textarea{color:#102f49!important;background:#fff!important;-webkit-text-fill-color:#102f49!important;opacity:1!important;font-size:16px!important;font-weight:500!important;line-height:1.5!important;text-shadow:none!important;border-color:#7897b2!important;}
+    .promo-form textarea{min-height:112px!important;overflow-y:auto!important;}
+    .promo-form select:disabled,.promo-form input:disabled,.promo-form textarea:disabled{color:#102f49!important;-webkit-text-fill-color:#102f49!important;background:#f8fbfe!important;opacity:1!important;}
+    .promo-form button,.promo-form button.secondary{font-size:16px!important;font-weight:700!important;line-height:1.4!important;color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;}
+    .promo-form button.secondary{background:#315f83!important;border-color:#315f83!important;}
+    .promo-form .promo-form-actions{flex-wrap:wrap;}
+    .promo-form .promo-form-actions button{min-height:46px;}
+    @media(max-width:520px){.promo-form input,.promo-form select,.promo-form textarea{font-size:16px!important}.promo-form .promo-note{font-size:13px!important;}}
     .promo-form-actions{display:flex;gap:8px;margin-top:8px}
     .promo-form-actions button{margin:0}
     .promo-note{color:#71869a;font-size:11px;line-height:1.45;margin:8px 0}
@@ -3344,10 +3353,6 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
               <div id="quotePartnerBankLogoGrid" class="quote-bank-logo-grid" role="group" aria-label="Select partner bank"></div>
             </div>
             <div class="field">
-              <label for="quoteFreebies">Freebies / inclusions</label>
-              <input id="quoteFreebies" type="text" placeholder="Enter freebies or inclusions">
-            </div>
-            <div class="field">
               <label for="quoteValidity">Quotation validity (days)</label>
               <input id="quoteValidity" type="number" min="1" max="90" value="7">
             </div>
@@ -3366,6 +3371,10 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
             <div class="field hidden" id="quoteInsuranceAmountField">
               <label for="quoteInsuranceAmount">Insurance amount</label>
               <input id="quoteInsuranceAmount" type="text" inputmode="decimal" placeholder="Enter amount">
+            </div>
+            <div class="field">
+              <label for="quoteFreebies">Freebies / inclusions</label>
+              <input id="quoteFreebies" type="text" placeholder="Enter freebies or inclusions">
             </div>
           </div>
           <button id="printQuoteBtn" type="button" style="margin-top:14px">Print / Save PDF</button>
@@ -12320,7 +12329,16 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #quoteBankField .quote-bank-logo-art{font-size:clamp(10px,3vw,13px)!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;}
 /* Keep bank brand colors visible when no bank has been selected. Once a bank is selected, mute only the other tiles. */
 #quoteBankField .quote-bank-logo-grid:not(:has(.quote-bank-logo-button.selected)) .quote-bank-logo-button{filter:none!important;opacity:1!important;}
-#quoteBankField .quote-bank-logo-grid:has(.quote-bank-logo-button.selected) .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.34!important;}
+#quoteBankField .quote-bank-logo-grid:has(.quote-bank-logo-button.selected) .quote-bank-logo-button:not(.selected){filter:none!important;opacity:1!important;}
 #quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
 @media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
+</style>
+<style id="TEAMRER-VQ-BANK-BRAND-COLOR-RESTORE-FREEBIES-ORDER">
+/* Vehicle Quotation: preserve bank tile brand colors; freebies field follows the insurance controls. */
+#quoteBankField .quote-bank-logo-button{background:var(--bank-tile-bg,#425d75)!important;color:var(--bank-tile-fg,#fff)!important;-webkit-text-fill-color:var(--bank-tile-fg,#fff)!important;border:1px solid rgba(255,255,255,.28)!important;filter:none!important;}
+#quoteBankField .quote-bank-logo-button .quote-bank-logo-art{color:var(--bank-tile-fg,#fff)!important;-webkit-text-fill-color:var(--bank-tile-fg,#fff)!important;font-weight:800!important;}
+#quoteBankField .quote-bank-logo-grid:not(:has(.quote-bank-logo-button.selected)) .quote-bank-logo-button{filter:none!important;opacity:1!important;}
+#quoteBankField .quote-bank-logo-grid:has(.quote-bank-logo-button.selected) .quote-bank-logo-button:not(.selected){filter:none!important;opacity:1!important;}
+#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;}
+#quotePage #quoteFreebies{font-size:16px!important;color:#123451!important;-webkit-text-fill-color:#123451!important;}
 </style>
