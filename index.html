@@ -2941,17 +2941,6 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
   opacity:1 !important;
 }
 </style>
-
-<style id="vq-bank-tiles-final-fix">
-/* Final Vehicle Quotation partner-bank tiles: keep select hidden for logic only. */
-#quoteBankField select.quote-bank-value-select{display:none!important;visibility:hidden!important;position:absolute!important;left:-10000px!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important;border:0!important;}
-#quoteBankField .quote-bank-logo-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:8px!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;max-width:100%!important;overflow:visible!important;box-sizing:border-box!important;margin:8px 0 4px!important;padding:4px 2px 8px!important;}
-#quoteBankField .quote-bank-logo-button{display:flex!important;position:relative!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:none!important;height:clamp(44px,12vw,58px)!important;min-height:44px!important;max-height:58px!important;flex:none!important;box-sizing:border-box!important;padding:2px!important;border-radius:12px!important;overflow:hidden!important;border:1px solid rgba(149,184,211,.75)!important;background:var(--bank-tile-bg,#425d75)!important;color:var(--bank-tile-fg,#fff)!important;box-shadow:3px 4px 8px rgba(8,35,58,.22),inset 2px 2px 3px rgba(255,255,255,.25),inset -2px -2px 4px rgba(0,0,0,.14)!important;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,opacity .18s ease!important;cursor:pointer!important;}
-#quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.36!important;}
-#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(19,165,243,.22),0 0 12px rgba(19,165,243,.3),3px 4px 9px rgba(8,35,58,.24),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
-#quoteBankField .quote-bank-logo-art{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;overflow:hidden!important;color:var(--bank-tile-fg,#fff)!important;font-size:clamp(10px,3vw,13px)!important;font-weight:850!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;}
-@media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
-</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3355,6 +3344,10 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
               <div id="quotePartnerBankLogoGrid" class="quote-bank-logo-grid" role="group" aria-label="Select partner bank"></div>
             </div>
             <div class="field">
+              <label for="quoteFreebies">Freebies / inclusions</label>
+              <input id="quoteFreebies" type="text" placeholder="Enter freebies or inclusions">
+            </div>
+            <div class="field">
               <label for="quoteValidity">Quotation validity (days)</label>
               <input id="quoteValidity" type="number" min="1" max="90" value="7">
             </div>
@@ -3373,10 +3366,6 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
             <div class="field hidden" id="quoteInsuranceAmountField">
               <label for="quoteInsuranceAmount">Insurance amount</label>
               <input id="quoteInsuranceAmount" type="text" inputmode="decimal" placeholder="Enter amount">
-            </div>
-            <div class="field">
-              <label for="quoteFreebies">Freebies / inclusions</label>
-              <input id="quoteFreebies" type="text" placeholder="Enter freebies or inclusions">
             </div>
           </div>
           <button id="printQuoteBtn" type="button" style="margin-top:14px">Print / Save PDF</button>
@@ -4914,10 +4903,10 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
 
       if (!grid) return;
       const bankStyles = {
-        "BDO": { bg: "#0057A8", fg: "#ffffff", label: "BDO" },
-        "RCBC": { bg: "#1F66B1", fg: "#ffffff", label: "RCBC" },
-        "EastWest": { bg: "#C2188B", fg: "#ffffff", label: "EW" },
-        "BPI": { bg: "#D9272E", fg: "#ffffff", label: "BPI" },
+        "BDO": { bg: "#00529B", fg: "#ffffff", label: "BDO" },
+        "RCBC": { bg: "#0072BC", fg: "#ffffff", label: "RCBC" },
+        "EastWest": { bg: "#57257F", fg: "#54205f", label: "EW" },
+        "BPI": { bg: "#D32F2F", fg: "#ffffff", label: "BPI" },
         "OTHER BANKS": { bg: "#475569", fg: "#ffffff", label: "OTHER" }
       };
       const canonical = ["BDO", "RCBC", "EastWest", "BPI", "OTHER BANKS"];
@@ -4927,7 +4916,6 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
         const style = bankStyles[name] || { bg: "#425d75", fg: "#ffffff", label: name.slice(0,4).toUpperCase() };
         return `<button type="button" class="quote-bank-logo-button${select.value===exactBank?' selected':''}" data-bank-value="${promoEsc(exactBank)}" aria-pressed="${select.value===exactBank?'true':'false'}" aria-label="Select ${promoEsc(exactBank)}" style="--bank-tile-bg:${style.bg};--bank-tile-fg:${style.fg}"><span class="quote-bank-logo-art">${promoEsc(style.label)}</span></button>`;
       }).join("");
-      grid.classList.toggle("has-bank-selection", !!select.value);
       grid.querySelectorAll(".quote-bank-logo-button").forEach(button => button.addEventListener("click", () => {
         select.value = button.dataset.bankValue;
         select.dispatchEvent(new Event("change", {bubbles:true}));
@@ -4936,7 +4924,6 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
           tile.classList.toggle("selected", active);
           tile.setAttribute("aria-pressed", active ? "true" : "false");
         });
-        grid.classList.toggle("has-bank-selection", !!select.value);
       }));
     }
 
@@ -5096,7 +5083,7 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
         const totalCashout = dpAmount + (tplIncluded ? 1700 : 0);
         rows.push(`<div class="quote-total"><span>TOTAL CASHOUT</span><span>${money2(totalCashout)}</span></div>`);
       }
-      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${escapeHtml($("quoteInsurance").value)}</strong></div>`);
+      rows.push(`<div class="quote-line"><span>Insurance</span><strong>${insuranceIncluded ? "Included" : money2(Number(String($("quoteInsuranceAmount").value || "0").replace(/,/g, "")) || 0)}</strong></div>`);
       rows.push(`<div class="quote-line"><span>LTO Registration</span><strong>${$("quoteLto").checked ? "Included" : "Not included"}</strong></div>`);
       if (freebies.length) rows.push(`<div class="quote-line"><span>Freebies / Inclusions</span><strong>${freebies.map(escapeHtml).join("<br>")}</strong></div>`);
       const selectedConsultantName = financing ? selectedQuotationConsultant() : String(authorizedUser?.name || "TEAM RER Sales Consultant");
@@ -12334,11 +12321,4 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.34!important;}
 #quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
 @media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
-</style>
-<style id="TEAMRER-VQ-BANK-BRAND-COLOR-SELECTION-FINAL">
-/* Brand colors remain visible when no bank is selected; only unselected tiles are muted after a selection. */
-#quoteBankField .quote-bank-logo-button{filter:none!important;opacity:1!important;background:var(--bank-tile-bg)!important;color:var(--bank-tile-fg)!important;}
-#quoteBankField .quote-bank-logo-grid.has-bank-selection .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.38!important;}
-#quoteBankField .quote-bank-logo-grid:not(.has-bank-selection) .quote-bank-logo-button{filter:none!important;opacity:1!important;}
-#quoteBankField .quote-bank-logo-grid.has-bank-selection .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;}
 </style>
