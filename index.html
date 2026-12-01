@@ -8133,30 +8133,30 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
       const html=source.innerHTML;
       printWin.document.open();
       printWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Bank Financing Quotation</title><style>
-        @page{size:A4 portrait;margin:12mm 14mm}
+        @page{size:auto;margin:5mm}
         html,body{margin:0;padding:0;background:#fff;color:#182838;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        #quotePreview{box-sizing:border-box;width:100%;padding:0;font-size:10pt;color:#182838;line-height:1.42}
+        #quotePreview{box-sizing:border-box;width:100%;padding:0;font-size:8.5pt;color:#182838;line-height:1.15}
         #quotePreview *{box-sizing:border-box;color:#182838!important;box-shadow:none!important}
-        #quotePreview>div:first-child{text-align:center!important;margin:0 auto 2mm!important}
-        #quotePreview>div:first-child img{width:58px!important;height:34px!important;object-fit:contain!important}
-        #quotePreview h2{font-size:19pt!important;letter-spacing:1.2px!important;margin:2mm 0 1mm!important;text-align:center!important;font-weight:800!important;color:#123d64!important}
-        #quotePreview .quote-sub{text-align:center!important;font-size:9pt!important;letter-spacing:2px!important;font-weight:700!important;margin:0 0 7mm!important;color:#47708f!important;text-transform:uppercase!important}
-        #quotePreview .quote-date{font-size:9pt!important;text-align:right!important;margin:0 0 5mm!important;color:#506477!important}
-        #quotePreview p{margin:2.5mm 0!important;font-size:10pt!important}
-        #quotePreview p:has(strong){padding:3mm 0 4mm!important;border-bottom:1px solid #d5dee7!important}
-        #quotePreview .quote-line{display:grid!important;grid-template-columns:minmax(38%,42%) minmax(0,58%)!important;justify-content:initial!important;align-items:start!important;gap:0!important;padding:3.1mm 3mm!important;font-size:10pt!important;line-height:1.4!important;border:1px solid #d4dfe8!important;border-top:0!important;background:#fff!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+        #quotePreview>div:first-child{text-align:center!important;margin:0 auto 1mm!important}
+        #quotePreview>div:first-child img{width:42px!important;height:24px!important;object-fit:contain!important}
+        #quotePreview h2{font-size:14pt!important;letter-spacing:1px!important;margin:1mm 0!important;text-align:center!important;font-weight:800!important;color:#123d64!important;line-height:1.1!important}
+        #quotePreview .quote-sub{text-align:center!important;font-size:7.5pt!important;letter-spacing:1.5px!important;font-weight:700!important;margin:0 0 2mm!important;color:#47708f!important;text-transform:uppercase!important}
+        #quotePreview .quote-date{font-size:7.5pt!important;text-align:right!important;margin:0 0 2mm!important;color:#506477!important}
+        #quotePreview p{margin:1mm 0!important;font-size:8.5pt!important;line-height:1.15!important}
+        #quotePreview p:has(strong){padding:1.5mm 0 2mm!important;border-bottom:1px solid #d5dee7!important}
+        #quotePreview .quote-line{display:grid!important;grid-template-columns:minmax(38%,42%) minmax(0,58%)!important;justify-content:initial!important;align-items:start!important;gap:0!important;padding:1.35mm 2mm!important;font-size:8.3pt!important;line-height:1.12!important;border:1px solid #d4dfe8!important;border-top:0!important;background:#fff!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
         #quotePreview .quote-line:first-of-type{border-top:1px solid #d4dfe8!important}
         #quotePreview .quote-line:nth-of-type(odd){background:#f4f7fa!important}
-        #quotePreview .quote-line span{width:auto!important;flex:none!important;font-weight:600!important;color:#40566b!important;padding-right:4mm!important}
+        #quotePreview .quote-line span{width:auto!important;flex:none!important;font-weight:600!important;color:#40566b!important;padding-right:2mm!important}
         #quotePreview .quote-line strong{width:auto!important;flex:none!important;text-align:right!important;font-weight:600!important;white-space:normal!important;overflow-wrap:anywhere!important}
-        #quotePreview .quote-total{display:grid!important;grid-template-columns:42% 58%!important;justify-content:initial!important;gap:0!important;padding:4mm 3mm!important;margin:3mm 0 5mm!important;font-size:11pt!important;font-weight:800!important;background:#e6eff6!important;border:1.5px solid #7796b2!important;border-radius:2mm!important}
+        #quotePreview .quote-total{display:grid!important;grid-template-columns:42% 58%!important;justify-content:initial!important;gap:0!important;padding:2mm!important;margin:1.5mm 0 2mm!important;font-size:9pt!important;font-weight:800!important;background:#e6eff6!important;border:1.5px solid #7796b2!important;border-radius:2mm!important}
         #quotePreview .quote-total span:first-child{font-weight:800!important;color:#123d64!important}
         #quotePreview .quote-total span:last-child{text-align:right!important;color:#123d64!important}
-        #quotePreview .quote-terms{margin-top:6mm!important;padding:3mm 0 0!important;border-top:1px solid #b9c8d5!important;font-size:8pt!important;line-height:1.5!important;color:#455463!important}
-        #quotePreview .quote-contact{margin-top:7mm!important;padding:4mm 0 0!important;border-top:2px solid #123d64!important;font-size:9pt!important;line-height:1.45!important}
-        #quotePreview .quote-contact strong{font-size:10.5pt!important;color:#123d64!important}
-        #quotePreview img{width:58px;height:34px;object-fit:contain}
-        @media print{.quote-line,.quote-total,.quote-contact,.quote-terms{break-inside:avoid;page-break-inside:avoid}}
+        #quotePreview .quote-terms{margin-top:2mm!important;padding:1.5mm 0 0!important;border-top:1px solid #b9c8d5!important;font-size:6.5pt!important;line-height:1.15!important;color:#455463!important}
+        #quotePreview .quote-contact{margin-top:2mm!important;padding:1.5mm 0 0!important;border-top:1.5px solid #123d64!important;font-size:7.5pt!important;line-height:1.15!important}
+        #quotePreview .quote-contact strong{font-size:8.5pt!important;color:#123d64!important}
+        #quotePreview img{width:42px;height:24px;object-fit:contain}
+        @media print{#quotePreview,.quote-line,.quote-total,.quote-contact,.quote-terms{break-inside:avoid;page-break-inside:avoid}html,body{height:auto!important;overflow:visible!important}}
       </style>
 <style id="pricelist-liquid-glass-worksheet-buttons">
   .pricelist-sheet-buttons { display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; }
@@ -8219,16 +8219,15 @@ body .card :is(h1,h2,h3,h4,p,label,small),body .module-card :is(h1,h2,h3,h4,p,la
 <style id="team-rer-vq-preview-readability-print-compact-fix">
 /* Vehicle Quotation preview only: restore readable text without changing app-wide typography. */
 body:not(.printing-quote) #quotePreviewWrap #quotePreview,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line span,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-date,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-contact,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-terms {
+body:not(.printing-quote) #quotePreviewWrap #quotePreview * {
   color:#24384b !important;
   -webkit-text-fill-color:#24384b !important;
   opacity:1 !important;
   text-shadow:none !important;
   filter:none !important;
+}
+body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quote-dp-adjusted {
+  color:#9a6700 !important;-webkit-text-fill-color:#9a6700 !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-sub {
   color:#52677b !important; -webkit-text-fill-color:#52677b !important; opacity:1 !important;
