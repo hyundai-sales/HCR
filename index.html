@@ -1785,7 +1785,7 @@
     }
   
 
-    .quote-color-checkboxes{display:flex;flex-wrap:wrap;gap:10px;padding:8px 2px}.quote-color-checkboxes label{display:inline-flex;align-items:center;gap:9px;padding:11px 14px;border:1px solid #49647d;border-radius:12px;background:linear-gradient(145deg,#14283a,#1b3449);color:#eaf4ff;font-weight:600;cursor:pointer;transition:all .15s ease;box-shadow:0 2px 5px rgba(0,0,0,.18);min-height:44px}.quote-color-checkboxes label:has(input:checked){border-color:#38bdf8;background:linear-gradient(145deg,#075985,#0369a1);box-shadow:0 0 0 2px rgba(56,189,248,.22)}.quote-color-checkboxes label:hover{border-color:#7dd3fc}.quote-color-checkboxes input{width:20px;height:20px;accent-color:#38bdf8;flex:0 0 auto}
+    .quote-color-checkboxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 2px}.quote-color-checkboxes label{position:relative;display:block;min-width:0;padding:5px;border:1px solid #526b82;border-radius:16px;background:linear-gradient(145deg,#14283a,#1b3449);cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;box-shadow:0 3px 8px rgba(0,0,0,.20);overflow:hidden}.quote-color-checkboxes label:hover{border-color:#7dd3fc;transform:translateY(-1px)}.quote-color-checkboxes label:has(input:checked){border:3px solid #19b5ff;padding:3px;box-shadow:0 0 0 2px rgba(25,181,255,.22),0 0 16px rgba(25,181,255,.42);transform:scale(1.025)}.quote-color-checkboxes input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}.quote-color-checkboxes .quote-paint-swatch{height:76px;border-radius:11px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -7px 12px rgba(0,0,0,.14)}.quote-color-checkboxes .quote-paint-swatch:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.12) 28%,transparent 52%,rgba(0,0,0,.08) 100%);pointer-events:none}.quote-color-checkboxes label:focus-within{outline:2px solid #7dd3fc;outline-offset:2px}
 
     /* CPL Add workspace: wait for Add Entry before exposing fields; no Client Entry numbered heading */
     #cplPage #cplEntryRows.hidden, #cplPage .cpl-form-bottom.hidden { display:none!important; }
@@ -4834,13 +4834,30 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
       const container = $("quoteColor");
       const previous = selectedQuoteColors();
       if (!colors.length) { container.innerHTML = '<span>Select variant first</span>'; return; }
-      container.innerHTML = colors.map(color => `<label><input type="checkbox" value="${escapeHtml(color)}" ${previous.includes(String(color))?'checked':''}> ${escapeHtml(color)}</label>`).join('');
+      container.innerHTML = colors.map(color => `<label title="${escapeHtml(color)}" aria-label="${escapeHtml(color)}"><input type="checkbox" value="${escapeHtml(color)}" ${previous.includes(String(color))?'checked':''}><div class="quote-paint-swatch" aria-hidden="true" style="background:${quotePaintStyle(color)}"></div></label>`).join('');
       container.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.addEventListener('change',()=>{
         if($("quoteType").value==="financing" && cb.checked){
           container.querySelectorAll('input[type="checkbox"]').forEach(other=>{if(other!==cb)other.checked=false;});
         }
         updateQuotePreview();
       }));
+    }
+    function quotePaintStyle(color){
+      const c=String(color||'').toLowerCase();
+      const paint=[
+        [/white|ivory|cream|pearl white|polar white/, 'linear-gradient(135deg,#ffffff 0%,#f6f8fb 38%,#dfe6ee 72%,#ffffff 100%)'],
+        [/black|onyx|phantom|dark/, 'linear-gradient(135deg,#35383d 0%,#15171b 38%,#050607 75%,#2a2d31 100%)'],
+        [/silver|metallic silver/, 'linear-gradient(135deg,#f1f3f5 0%,#c8cdd2 35%,#929ba5 68%,#e7eaed 100%)'],
+        [/gray|grey|steel|graphite|cement/, 'linear-gradient(135deg,#c2c5c9 0%,#90969d 40%,#626b74 72%,#b2b7bc 100%)'],
+        [/blue|navy|teal|cyan/, 'linear-gradient(135deg,#65b9ee 0%,#2876b7 38%,#12456f 72%,#5295c4 100%)'],
+        [/red|crimson|burgundy|maroon/, 'linear-gradient(135deg,#f36b6b 0%,#bd242b 38%,#710f19 72%,#d34a50 100%)'],
+        [/orange|copper/, 'linear-gradient(135deg,#ffb46d 0%,#f07822 38%,#b94c08 72%,#f59a46 100%)'],
+        [/green|olive/, 'linear-gradient(135deg,#9bd4a4 0%,#438652 38%,#205033 72%,#77b58a 100%)'],
+        [/brown|bronze|tan|beige|gold|champagne/, 'linear-gradient(135deg,#e5c69b 0%,#a98252 38%,#72502d 72%,#c9a878 100%)'],
+        [/violet|purple|lilac/, 'linear-gradient(135deg,#c5a6e7 0%,#7851a8 38%,#442c65 72%,#9b7ac2 100%)']
+      ];
+      for(const [pattern,style] of paint){if(pattern.test(c))return style;}
+      return 'linear-gradient(135deg,#e5e7eb 0%,#aab3bd 45%,#687583 78%,#d3d8dd 100%)';
     }
     function selectedQuoteColors(){ return Array.from($("quoteColor").querySelectorAll('input[type="checkbox"]:checked')).map(cb=>String(cb.value||'').trim()).filter(Boolean); }
 
@@ -11790,24 +11807,12 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
   -webkit-text-fill-color:#eaf4ff!important;
   opacity:1!important;
 }
-/* Quotation available-color chips have dark glass backgrounds: force legible light text. */
+/* Vehicle Quotation color picker: paint-only swatches, with selection shown by blue outline/glow. */
 #appSection #quotePage .quote-color-checkboxes label,
 #appSection #quotePage #quoteColor label,
-#appSection #quoteColor.quote-color-checkboxes label {
-  color:#f4f9ff!important;
-  -webkit-text-fill-color:#f4f9ff!important;
-  opacity:1!important;
-  text-shadow:0 1px 2px rgba(0,0,0,.42)!important;
-  font-size:14px!important;
-  line-height:1.4!important;
-  font-weight:700!important;
-}
-/* Preserve contrast and sizing of swatch labels when selected, hovered, or nested. */
-#appSection #quoteColor label *,
-#appSection #quotePage .quote-color-checkboxes label * {
-  color:#f4f9ff!important;
-  -webkit-text-fill-color:#f4f9ff!important;
-}
+#appSection #quoteColor.quote-color-checkboxes label { color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important; }
+#appSection #quoteColor label .quote-paint-swatch,
+#appSection #quotePage .quote-color-checkboxes label .quote-paint-swatch { color:transparent!important;-webkit-text-fill-color:transparent!important; }
 /* CPL page heading text in the overlapping glass title pill. */
 #appSection #cplPage .section-title,
 #appSection #cplPage .cpl-heading,
