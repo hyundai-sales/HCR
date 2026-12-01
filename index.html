@@ -11178,38 +11178,41 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  function autoFillFromWordPositions(){
   const words=mptOcrWords.map(w=>({t:String(w.text||'').trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,h:w.bbox.y1-w.bbox.y0})).filter(w=>w.t);
   if(!words.length)return null;
-  // Build OCR lines using vertically overlapping word boxes (not a fixed pixel distance).
-  const lines=[];for(const w of [...words].sort((a,b)=>a.y-b.y)){let l=lines.find(z=>Math.abs(z.cy-w.y)<Math.max(8,Math.min(24,(z.h+w.h)/2)));if(!l){l={cy:w.y,h:w.h,words:[]};lines.push(l)}l.words.push(w);l.cy=l.words.reduce((a,b)=>a+b.y,0)/l.words.length;l.h=l.words.reduce((a,b)=>a+b.h,0)/l.words.length;}lines.forEach(l=>l.words.sort((a,b)=>a.x-b.x));
-  const lineText=l=>l.words.map(w=>w.t).join(' ');
-  // Match percentage header words, including OCR splits such as "20" + "%".
-  const dpList=[20,25,30,35,40,45,50], found=[];
-  for(const l of lines){for(let i=0;i<l.words.length;i++){let t=l.words[i].t.replace(/[^0-9%]/g,'');let m=t.match(/^(20|25|30|35|40|45|50)%?$/);if(m){found.push({dp:+m[1],x:l.words[i].x,y:l.cy,line:l});continue;}let n=l.words[i].t.replace(/[^0-9]/g,'');if(dpList.map(String).includes(n)&&l.words.slice(i+1,i+3).some(z=>z.t.includes('%')&&Math.abs(z.x-l.words[i].x)<Math.max(18,l.words[i].h*2)))found.push({dp:+n,x:l.words[i].x,y:l.cy,line:l});}}
-  const uniq={};found.forEach(h=>{if(!uniq[h.dp]||h.line.words.length>uniq[h.dp].line.words.length)uniq[h.dp]=h});if(!dpList.every(d=>uniq[d]))return null;
-  const dpCenters=dpList.map(d=>uniq[d].x), headerY=dpList.reduce((a,d)=>a+uniq[d].y,0)/7;
-  const hdr=lines.filter(l=>Math.abs(l.cy-headerY)<Math.max(22,l.h*1.6)).flatMap(l=>l.words);
-  const unit=hdr.filter(w=>/UNIT|PRICE|SRP/i.test(w.t));const srpX=unit.length?unit.reduce((a,w)=>a+w.x,0)/unit.length:null;
-  const cash=hdr.filter(w=>/CASH|PO|DISC/i.test(w.t));const cashX=cash.length?cash.reduce((a,w)=>a+w.x,0)/cash.length:null;
-  // Cell boundaries are midway between percentage header centers. Leftmost DP band is widened modestly.
-  const bounds=dpCenters.map((x,i)=>i===0?x-(dpCenters[1]-x)/2:x-(x-dpCenters[i-1])/2);bounds.push(dpCenters[6]+(dpCenters[6]-dpCenters[5])/2);
-  const numericToken=t=>{let z=String(t).replace(/[|]/g,'').replace(/[Oo]/g,'0').replace(/[Il]/g,'1').replace(/\s/g,'');return /^\d[\d,.]*[Kk]?$/.test(z)&&/[0-9]/.test(z)?z:null};
-  const cellTokens=(row,x0,x1)=>row.words.filter(w=>w.x>=x0&&w.x<x1).map(w=>numericToken(w.t)).filter(Boolean);
-  // Identify data lines below the percentage header. Row text can be a bank name or an OCR-misread name.
-  const candidates=lines.filter(l=>l.cy>headerY+Math.max(8,l.h*.5)&&l.cy<headerY+Math.max(360,headerY*.55)&&l.words.some(w=>numericToken(w.t)));
-  const accepted=[];for(const l of candidates){const rowVals=dpCenters.map((c,i)=>{const x0=i===0?c-(dpCenters[1]-c)*.48:(dpCenters[i-1]+c)/2;const x1=i===6?c+(c-dpCenters[5])*.48:(c+dpCenters[i+1])/2;const ts=cellTokens(l,x0,x1);return ts.length===1?ts[0]:ts.length>1?ts.join(' '):'';});
-    const anyDp=rowVals.some(v=>v!==''),labelWords=l.words.filter(w=>srpX===null?w.x<dpCenters[0]:(w.x<srpX-(dpCenters[0]-srpX)*.2)).map(w=>w.t);let label=labelWords.join(' ').trim();
-    // Exclude header/footnote lines and require a recognizable bank label or numeric values within DP bands.
-    if(anyDp&&l.cy>headerY+8){let srpTokens=srpX!==null?cellTokens(l,srpX-(dpCenters[0]-srpX)*.48,dpCenters[0]-(dpCenters[0]-srpX)*.18):[];let feeTokens=cashX!==null?cellTokens(l,cashX-(cashX-dpCenters[6])*.5,cashX+(cashX-dpCenters[6])*.5):[];let extra=feeTokens.length?feeTokens.join(' '):'';accepted.push({label:label||'Bank group',values:rowVals,extra,srp:srpTokens.length===1?srpTokens[0]:''});}}
-  // Extract promo date from the announcement header independently.
+  const DP=[20,25,30,35,40,45,50];
+  // Header candidates: tolerate OCR splitting percent sign or interpreting it as punctuation.
+  const headerCandidates=[];
+  for(const w of words){const n=w.t.replace(/[^0-9]/g,'');if(DP.includes(+n)&&n.length<=2)headerCandidates.push({dp:+n,x:w.x,y:w.y,h:w.h});}
+  const groupsByY=[];headerCandidates.sort((a,b)=>a.y-b.y);for(const h of headerCandidates){let g=groupsByY.find(q=>Math.abs(q.y-h.y)<=Math.max(12,h.h*1.3));if(!g){g={y:h.y,h:h.h,items:[]};groupsByY.push(g)}g.items.push(h);g.y=g.items.reduce((a,b)=>a+b.y,0)/g.items.length;g.h=g.items.reduce((a,b)=>a+b.h,0)/g.items.length;}
+  const header=groupsByY.filter(g=>new Set(g.items.map(z=>z.dp)).size>=3).sort((a,b)=>new Set(b.items.map(z=>z.dp)).size-new Set(a.items.map(z=>z.dp)).size)[0];if(!header)return null;
+  const hmap={};header.items.forEach(h=>{if(!hmap[h.dp]||Math.abs(h.x-hmap[h.dp].x)<1)hmap[h.dp]=h});
+  // Estimate missing DP header centers by interpolation/extrapolation from detected positions.
+  const known=DP.map(d=>hmap[d]).filter(Boolean);if(known.length<3)return null;
+  const xs=known.map(k=>k.x),ys=known.map(k=>k.y),spacing=[];for(let i=1;i<known.length;i++){const a=known[i-1],b=known[i];if(b.dp>a.dp)spacing.push((b.x-a.x)/(DP.indexOf(b.dp)-DP.indexOf(a.dp)))}const step=spacing.sort((a,b)=>a-b)[Math.floor(spacing.length/2)]||0;if(!step)return null;
+  const base=known.reduce((a,b)=>a+b.x-DP.indexOf(b.dp)*step,0)/known.length;const centers=DP.map((d,i)=>hmap[d]?.x??(base+i*step));
+  const headerY=header.y;
+  const headerWords=words.filter(w=>Math.abs(w.y-headerY)<Math.max(30,header.h*2.2));
+  const findX=(re)=>{const q=headerWords.filter(w=>re.test(w.t));return q.length?q.reduce((a,b)=>a+b.x,0)/q.length:null};
+  const srpX=findX(/UNIT|PRICE|SRP/i),cashX=findX(/CASH|PO|DISC/i);
+  // Build broad vertical row bands from words below the DP header, allowing multiple OCR baselines per bank row.
+  const below=words.filter(w=>w.y>headerY+Math.max(10,header.h*.5)&&w.y<headerY+Math.max(500,headerY*.9));if(!below.length)return null;
+  const medianH=below.map(w=>w.h).sort((a,b)=>a-b)[Math.floor(below.length/2)]||header.h||12;const rowGap=Math.max(18,medianH*2.4);
+  below.sort((a,b)=>a.y-b.y);const clusters=[];for(const w of below){let c=clusters.find(z=>Math.abs(z.cy-w.y)<rowGap);if(!c){c={cy:w.y,words:[]};clusters.push(c)}c.words.push(w);c.cy=c.words.reduce((a,b)=>a+b.y,0)/c.words.length;}
+  // Merge vertically adjacent clusters that represent wrapped bank labels / numbers in the same table row.
+  const merged=[];for(const c of clusters){let m=merged.find(z=>Math.abs(z.cy-c.cy)<rowGap*1.6);if(!m){m={cy:c.cy,words:[]};merged.push(m)}m.words.push(...c.words);m.cy=m.words.reduce((a,b)=>a+b.y,0)/m.words.length;}
+  const leftBoundary=centers[0]-step*.52,rightBoundary=centers[6]+step*.52;const numeric=w=>{let t=w.t.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/[,]/g,'').replace(/\s/g,'');if(/[Kk]$/.test(t)){t=t.slice(0,-1);const v=Number(t);return Number.isFinite(v)?String(Math.round(v*1000)):''}t=t.replace(/[^0-9.]/g,'');return t&&Number(t)>0?t:''};
+  const rows=[];for(const c of merged){const rowWords=c.words.sort((a,b)=>a.x-b.x);const vals=DP.map((d,i)=>{const lo=i===0?centers[i]-step*.52:(centers[i-1]+centers[i])/2,hi=i===6?centers[i]+step*.52:(centers[i]+centers[i+1])/2;const tokens=rowWords.filter(w=>w.x>=lo&&w.x<hi).map(numeric).filter(Boolean);return tokens.length===1?tokens[0]:tokens.length?tokens.join(' '):''});if(!vals.some(Boolean))continue;
+    const label=rowWords.filter(w=>w.x<leftBoundary).map(w=>w.t).join(' ').replace(/\s+/g,' ').trim();const srpWords=srpX!==null?rowWords.filter(w=>w.x>srpX-step*.55&&w.x<centers[0]-step*.25):[];const feeWords=cashX!==null?rowWords.filter(w=>w.x>cashX-step*.4&&w.x<cashX+step*.55):[];rows.push({label:label||'Bank group',values:vals,srp:srpWords.map(numeric).filter(Boolean).join(' '),extra:feeWords.map(numeric).filter(Boolean).join(' ')});
+  }
+  // Date and vehicle are independent from row mapping.
   const raw=el('mptOcrText').value||'',dm=raw.match(/(?:PROMO\s+)?AS\s+OF\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i);if(dm){const a=dm[1].split(/[./-]/);let yy=a[2];if(yy.length===2)yy='20'+yy;el('mptDate').value=yy+'-'+a[0].padStart(2,'0')+'-'+a[1].padStart(2,'0');}
-  // Vehicle title words above the header, but omit merged-table header vocabulary.
-  const title=lines.filter(l=>l.cy<headerY-8).map(lineText).join(' ').replace(/\s+/g,' ').trim(),roots=['STARIA','STARGAZER','PALISADE','SANTA FE','TUCSON','CRETA','VENUE','KONA','CUSTIN','H-100','H100'];const root=roots.find(r=>title.toUpperCase().includes(r));if(root){const ix=title.toUpperCase().indexOf(root);const vehicle=title.slice(ix).replace(/\b(?:UNIT|PRICE|FINANCING|PROMO|CASH|PO|DISC|SRP)\b/ig,' ').replace(/\s+/g,' ').trim();const rm=vehicle.match(/^(STARIA|STARGAZER|PALISADE|SANTA\s*FE|TUCSON|CRETA|VENUE|KONA|CUSTIN|H\s*[-]?100)(.*)$/i);if(rm){el('mptModel').value=rm[1].replace(/\s+/g,' ').trim();if(rm[2].trim())el('mptVariant').value=rm[2].trim();}}
-  if(accepted.length){bankRows=accepted.slice(0,8).map(r=>({label:r.label,values:r.values,extra:r.extra}));renderBankRows();const prices=accepted.map(r=>r.srp).filter(Boolean);if(prices.length)el('mptSrp').value=prices[0].replace(/[^0-9,]/g,'');}
-  return accepted.length?accepted.length+' row(s) aligned to DP header positions; blanks preserved for uncertain cells':null;
+  const title=words.filter(w=>w.y<headerY-8).sort((a,b)=>a.y-b.y).map(w=>w.t).join(' ');const roots=['STARIA','STARGAZER','PALISADE','SANTA FE','TUCSON','CRETA','VENUE','KONA','CUSTIN','H-100','H100'];const root=roots.find(r=>title.toUpperCase().includes(r));if(root){const ix=title.toUpperCase().indexOf(root);const v=title.slice(ix).replace(/\b(?:UNIT|PRICE|FINANCING|PROMO|CASH|PO|DISC|SRP)\b/ig,' ').replace(/\s+/g,' ').trim();const rm=v.match(/^(STARIA|STARGAZER|PALISADE|SANTA\s*FE|TUCSON|CRETA|VENUE|KONA|CUSTIN|H\s*[-]?100)(.*)$/i);if(rm){el('mptModel').value=rm[1].trim();if(rm[2].trim())el('mptVariant').value=rm[2].trim();}}
+  if(rows.length){bankRows=rows.slice(0,8).map(r=>({label:r.label,values:r.values,extra:r.extra?('Cash/PO — '+r.extra):''}));renderBankRows();const price=rows.map(r=>r.srp).find(Boolean);if(price)el('mptSrp').value=price.replace(/[^0-9]/g,'');}
+  return rows.length?rows.length+' row(s) reconstructed using DP column centers; inspect blank/uncertain cells':null;
  }
  function autoFillFromOCR(){
   const raw=(el('mptOcrText').value||'').trim();if(!raw){el('mptParseStatus').textContent='Run OCR first or enter OCR text manually.';return;}
   // First attempt position-aware extraction; if it fails, continue to the text fallback instead of aborting.
-  if(mptOcrWords.length>25){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Position-based extraction: '+positional+'. Verify all fields and figures.';return;}}
+  if(mptOcrWords.length){const positional=autoFillFromWordPositions();if(positional){el('mptParseStatus').textContent='Structured extraction: '+positional+'. Verify every mapped cell before use.';return;}}
   const lines=raw.split(/\n/).map(x=>x.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   const detected=[];
   const dateMatch=raw.match(/(?:PROMO\s+)?AS\s+OF\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i);
