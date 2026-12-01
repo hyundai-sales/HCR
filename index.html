@@ -2897,52 +2897,46 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
 #appSection #teamRerModuleCarousel .rer-carousel-card.is-active{box-shadow:0 0 0 3px rgba(122,205,255,.2),0 28px 58px rgba(0,35,85,.25),inset 0 2px 4px rgba(255,255,255,.98),inset 0 -14px 28px rgba(40,120,190,.07)!important}
 </style>
 
-<style id="teamrer-vehicle-quotation-preview-contrast-isolation">
-/* Scoped fix ONLY for the live Vehicle Quotation preview; does not affect other modules. */
+
+<style id="team-rer-vq-preview-contrast-only">
+/* Isolated Vehicle Quotation preview contrast fix. No font-family, size, weight, or layout rules. */
 body:not(.printing-quote) #quotePreviewWrap #quotePreview,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview *:not(img) {
-  color:#172b43 !important;
-  -webkit-text-fill-color:#172b43 !important;
-  opacity:1 !important;
-  text-shadow:none !important;
-  filter:none !important;
+body:not(.printing-quote) #quotePreviewWrap #quotePreview * {
+  color: #172b43 !important;
+  -webkit-text-fill-color: #172b43 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview {
-  background:#ffffff !important;
-  border-color:#cbd5e1 !important;
+  background: #ffffff !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview h2,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-sub,
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-total,
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-total * {
-  color:#003b70 !important;
-  -webkit-text-fill-color:#003b70 !important;
+  color: #003b70 !important;
+  -webkit-text-fill-color: #003b70 !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-sub,
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-terms {
-  color:#52677c !important;
-  -webkit-text-fill-color:#52677c !important;
+  color: #52677c !important;
+  -webkit-text-fill-color: #52677c !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line,
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line span,
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong {
-  color:#172b43 !important;
-  -webkit-text-fill-color:#172b43 !important;
-  border-color:#d5dee8 !important;
+  color: #172b43 !important;
+  -webkit-text-fill-color: #172b43 !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quote-dp-adjusted {
-  color:#9a6700 !important;
-  -webkit-text-fill-color:#9a6700 !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-total {
-  background:#e8f1fa !important;
+  color: #9a6700 !important;
+  -webkit-text-fill-color: #9a6700 !important;
 }
 body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-contact {
-  color:#172b43 !important;
-  -webkit-text-fill-color:#172b43 !important;
-  border-color:#003b70 !important;
+  color: #172b43 !important;
+  -webkit-text-fill-color: #172b43 !important;
 }
 </style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -8250,8 +8244,6 @@ body .card :is(h1,h2,h3,h4,p,label,small),body .module-card :is(h1,h2,h3,h4,p,la
  #appSection #teamRerModuleCarousel .rer-carousel-card::after{border-color:rgba(255,255,255,.35)!important}
 }
 </style>
-
-
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* Correct top anchoring: title remains visible; preview floats beneath it. */
