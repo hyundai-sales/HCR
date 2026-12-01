@@ -11208,6 +11208,10 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  }
  function autoFillFromOCR(){
   const raw=(el('mptOcrText').value||'').trim();if(!raw){el('mptParseStatus').textContent='Run OCR first or enter OCR text manually.';return;}
+  // Prefer the captured word positions from the uploaded image: align OCR tokens to the table's columns.
+  // Text-only OCR can lose separators or merge adjacent figures, so it is a fallback only.
+  const positionResult=autoFillFromWordPositions();
+  if(positionResult){el('mptParseStatus').textContent='Position-based extraction: '+positionResult+'. Verify all fields and figures.';return;}
   // OCR text fallback: group continuation lines, then parse each bank row as a stream of values.
   // This intentionally tolerates pipes, missing separators, and OCR line-wraps without shifting columns.
   const lines=raw.split(/\n/).map(x=>x.replace(/[|]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
