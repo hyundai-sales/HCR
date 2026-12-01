@@ -2898,45 +2898,16 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
 </style>
 
 
-<style id="team-rer-vq-preview-contrast-only">
-/* Isolated Vehicle Quotation preview contrast fix. No font-family, size, weight, or layout rules. */
-body:not(.printing-quote) #quotePreviewWrap #quotePreview,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview * {
-  color: #172b43 !important;
-  -webkit-text-fill-color: #172b43 !important;
-  opacity: 1 !important;
-  text-shadow: none !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview {
-  background: #ffffff !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview h2,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-total,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-total * {
-  color: #003b70 !important;
-  -webkit-text-fill-color: #003b70 !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-sub,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-terms {
-  color: #52677c !important;
-  -webkit-text-fill-color: #52677c !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line span,
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong {
-  color: #172b43 !important;
-  -webkit-text-fill-color: #172b43 !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quote-dp-adjusted {
-  color: #9a6700 !important;
-  -webkit-text-fill-color: #9a6700 !important;
-}
-body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-contact {
-  color: #172b43 !important;
-  -webkit-text-fill-color: #172b43 !important;
+<style id="team-rer-vq-label-contrast-isolated-fix">
+/* Isolated fix: Vehicle Quotation form labels only. No global font or layout changes. */
+#quotePage #quoteControls .field > label:not(.quote-toggle) {
+  color:#173b58 !important;
+  -webkit-text-fill-color:#173b58 !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+  filter:none !important;
 }
 </style>
-
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
