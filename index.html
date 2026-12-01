@@ -12311,3 +12311,14 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  const scan=()=>{install();contrast();};scan();new MutationObserver(scan).observe(root,{childList:true,subtree:true});
 })();
 </script>
+
+<style id="TEAMRER-VQ-PARTNER-BANK-HORIZONTAL-TILES-FINAL">
+/* Vehicle Quotation only: remove the native partner-bank dropdown from view and force a compact horizontal row. */
+#quoteBankField select.quote-bank-value-select{display:none!important;visibility:hidden!important;position:absolute!important;left:-10000px!important;width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important;}
+#quoteBankField .quote-bank-logo-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;flex:none!important;flex-direction:unset!important;flex-wrap:unset!important;align-items:stretch!important;justify-content:stretch!important;gap:6px!important;margin:8px 0 4px!important;padding:4px 0 8px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;box-sizing:border-box!important;overflow:visible!important;}
+#quoteBankField .quote-bank-logo-button{display:flex!important;position:relative!important;flex:none!important;width:100%!important;max-width:none!important;min-width:0!important;height:48px!important;min-height:48px!important;max-height:48px!important;aspect-ratio:1/1!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;padding:2px!important;border-radius:12px!important;overflow:hidden!important;}
+#quoteBankField .quote-bank-logo-art{font-size:clamp(10px,3vw,13px)!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;}
+#quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.34!important;}
+#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
+@media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
+</style>
