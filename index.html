@@ -2941,6 +2941,17 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
   opacity:1 !important;
 }
 </style>
+
+<style id="vq-bank-tiles-final-fix">
+/* Final Vehicle Quotation partner-bank tiles: keep select hidden for logic only. */
+#quoteBankField select.quote-bank-value-select{display:none!important;visibility:hidden!important;position:absolute!important;left:-10000px!important;width:0!important;height:0!important;opacity:0!important;pointer-events:none!important;border:0!important;}
+#quoteBankField .quote-bank-logo-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:8px!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;max-width:100%!important;overflow:visible!important;box-sizing:border-box!important;margin:8px 0 4px!important;padding:4px 2px 8px!important;}
+#quoteBankField .quote-bank-logo-button{display:flex!important;position:relative!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:none!important;height:clamp(44px,12vw,58px)!important;min-height:44px!important;max-height:58px!important;flex:none!important;box-sizing:border-box!important;padding:2px!important;border-radius:12px!important;overflow:hidden!important;border:1px solid rgba(149,184,211,.75)!important;background:var(--bank-tile-bg,#425d75)!important;color:var(--bank-tile-fg,#fff)!important;box-shadow:3px 4px 8px rgba(8,35,58,.22),inset 2px 2px 3px rgba(255,255,255,.25),inset -2px -2px 4px rgba(0,0,0,.14)!important;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,opacity .18s ease!important;cursor:pointer!important;}
+#quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.36!important;}
+#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(19,165,243,.22),0 0 12px rgba(19,165,243,.3),3px 4px 9px rgba(8,35,58,.24),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
+#quoteBankField .quote-bank-logo-art{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;overflow:hidden!important;color:var(--bank-tile-fg,#fff)!important;font-size:clamp(10px,3vw,13px)!important;font-weight:850!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;}
+@media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -4904,8 +4915,8 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
       if (!grid) return;
       const bankStyles = {
         "BDO": { bg: "#00529B", fg: "#ffffff", label: "BDO" },
-        "RCBC": { bg: "#0055A4", fg: "#ffffff", label: "RCBC" },
-        "EastWest": { bg: "#D60078", fg: "#ffffff", label: "EW" },
+        "RCBC": { bg: "#0072BC", fg: "#ffffff", label: "RCBC" },
+        "EastWest": { bg: "#57257F", fg: "#ffffff", label: "EW" },
         "BPI": { bg: "#D32F2F", fg: "#ffffff", label: "BPI" },
         "OTHER BANKS": { bg: "#475569", fg: "#ffffff", label: "OTHER" }
       };
@@ -12319,16 +12330,6 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
 #quoteBankField .quote-bank-logo-button{display:flex!important;position:relative!important;flex:none!important;width:100%!important;max-width:none!important;min-width:0!important;height:48px!important;min-height:48px!important;max-height:48px!important;aspect-ratio:1/1!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;padding:2px!important;border-radius:12px!important;overflow:hidden!important;}
 #quoteBankField .quote-bank-logo-art{font-size:clamp(10px,3vw,13px)!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;}
 #quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.34!important;}
-#quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
-@media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
-</style>
-<style id="TEAMRER-VQ-BANK-TILE-COLOR-AND-FREEBIES-FINAL">
-/* Definitive Vehicle Quotation bank tile layout/color overrides; native select remains hidden for app logic. */
-#quoteBankField select.quote-bank-value-select{display:none!important;visibility:hidden!important;position:absolute!important;left:-10000px!important;width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important;}
-#quoteBankField .quote-bank-logo-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:6px!important;align-items:stretch!important;justify-content:stretch!important;margin:8px 0 4px!important;padding:4px 0 8px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;box-sizing:border-box!important;overflow:visible!important;}
-#quoteBankField .quote-bank-logo-button{display:flex!important;position:relative!important;flex:none!important;width:100%!important;max-width:none!important;min-width:0!important;height:48px!important;min-height:48px!important;max-height:48px!important;aspect-ratio:1/1!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;padding:2px!important;border-radius:12px!important;overflow:hidden!important;background:var(--bank-tile-bg)!important;color:var(--bank-tile-fg,#fff)!important;}
-#quoteBankField .quote-bank-logo-art{font-size:clamp(10px,3vw,13px)!important;letter-spacing:0!important;line-height:1!important;text-align:center!important;overflow-wrap:anywhere!important;color:var(--bank-tile-fg,#fff)!important;}
-#quoteBankField .quote-bank-logo-button:not(.selected){filter:grayscale(1)!important;opacity:.38!important;}
 #quoteBankField .quote-bank-logo-button.selected{filter:none!important;opacity:1!important;border:2px solid #20b5ff!important;box-shadow:0 0 0 2px rgba(32,181,255,.28),0 0 10px rgba(32,181,255,.32),inset 2px 2px 3px rgba(255,255,255,.25)!important;transform:translateY(-1px)!important;}
 @media(max-width:360px){#quoteBankField .quote-bank-logo-grid{gap:4px!important;}#quoteBankField .quote-bank-logo-button{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:10px!important;}}
 </style>
