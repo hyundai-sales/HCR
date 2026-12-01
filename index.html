@@ -4903,11 +4903,11 @@ body:not(.printing-quote):not(.printing-financing-quote) #quotePreviewWrap #quot
 
       if (!grid) return;
       const bankStyles = {
-        "BDO": { bg: "#0755a5", fg: "#ffffff", label: "BDO" },
-        "RCBC": { bg: "#1765ad", fg: "#ffffff", label: "RCBC" },
-        "EastWest": { bg: "#c9e34b", fg: "#54205f", label: "EW" },
-        "BPI": { bg: "#d83b40", fg: "#ffffff", label: "BPI" },
-        "OTHER BANKS": { bg: "#334b60", fg: "#ffffff", label: "OTHER" }
+        "BDO": { bg: "#00529B", fg: "#ffffff", label: "BDO" },
+        "RCBC": { bg: "#0072BC", fg: "#ffffff", label: "RCBC" },
+        "EastWest": { bg: "#57257F", fg: "#54205f", label: "EW" },
+        "BPI": { bg: "#D32F2F", fg: "#ffffff", label: "BPI" },
+        "OTHER BANKS": { bg: "#475569", fg: "#ffffff", label: "OTHER" }
       };
       const canonical = ["BDO", "RCBC", "EastWest", "BPI", "OTHER BANKS"];
       const visibleChoices = canonical.filter(name => name === "OTHER BANKS" || banks.some(b => b.toLowerCase() === name.toLowerCase()));
