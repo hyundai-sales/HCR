@@ -2897,6 +2897,23 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
 #appSection #teamRerModuleCarousel .rer-carousel-card.is-active{box-shadow:0 0 0 3px rgba(122,205,255,.2),0 28px 58px rgba(0,35,85,.25),inset 0 2px 4px rgba(255,255,255,.98),inset 0 -14px 28px rgba(40,120,190,.07)!important}
 </style>
 
+
+<style id="teamrer-vehicle-quotation-readable-labels-screen-fix">
+/* Quotation screen contrast corrections; visual-only. */
+@media screen {
+  #quotePage #quoteControls label, #quotePage #quoteControls .field > label,
+  #quotePage #quoteControls .quote-switch-field > label:first-child,
+  #quotePage #quoteControls .quote-color-checkboxes,
+  #quotePage #quoteControls .quote-color-checkboxes label {
+    color:#123b5d!important; -webkit-text-fill-color:#123b5d!important; opacity:1!important;
+    text-shadow:none!important; filter:none!important; font-weight:700!important;
+  }
+  #quotePage #quoteControls input, #quotePage #quoteControls select,
+  #quotePage #quoteControls textarea, #quotePage #quoteControls option {
+    color:#163a56!important; -webkit-text-fill-color:#163a56!important; opacity:1!important;
+  }
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -8122,29 +8139,29 @@ body:not(.printing-quote) .app-nav button .nav-title,body:not(.printing-quote) .
       const html=source.innerHTML;
       printWin.document.open();
       printWin.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Bank Financing Quotation</title><style>
-        @page{size:A4 portrait;margin:12mm 14mm}
+        @page{size:A4 portrait;margin:7mm 9mm}
         html,body{margin:0;padding:0;background:#fff;color:#182838;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        #quotePreview{box-sizing:border-box;width:100%;padding:0;font-size:10pt;color:#182838;line-height:1.42}
+        #quotePreview{box-sizing:border-box;width:100%;padding:0;font-size:9pt;color:#182838;line-height:1.22}
         #quotePreview *{box-sizing:border-box;color:#182838!important;box-shadow:none!important}
-        #quotePreview>div:first-child{text-align:center!important;margin:0 auto 2mm!important}
-        #quotePreview>div:first-child img{width:58px!important;height:34px!important;object-fit:contain!important}
-        #quotePreview h2{font-size:19pt!important;letter-spacing:1.2px!important;margin:2mm 0 1mm!important;text-align:center!important;font-weight:800!important;color:#123d64!important}
-        #quotePreview .quote-sub{text-align:center!important;font-size:9pt!important;letter-spacing:2px!important;font-weight:700!important;margin:0 0 7mm!important;color:#47708f!important;text-transform:uppercase!important}
-        #quotePreview .quote-date{font-size:9pt!important;text-align:right!important;margin:0 0 5mm!important;color:#506477!important}
-        #quotePreview p{margin:2.5mm 0!important;font-size:10pt!important}
-        #quotePreview p:has(strong){padding:3mm 0 4mm!important;border-bottom:1px solid #d5dee7!important}
-        #quotePreview .quote-line{display:grid!important;grid-template-columns:minmax(38%,42%) minmax(0,58%)!important;justify-content:initial!important;align-items:start!important;gap:0!important;padding:3.1mm 3mm!important;font-size:10pt!important;line-height:1.4!important;border:1px solid #d4dfe8!important;border-top:0!important;background:#fff!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+        #quotePreview>div:first-child{text-align:center!important;margin:0 auto 1mm!important}
+        #quotePreview>div:first-child img{width:46px!important;height:27px!important;object-fit:contain!important}
+        #quotePreview h2{font-size:16pt!important;letter-spacing:1px!important;margin:1mm 0!important;text-align:center!important;font-weight:800!important;color:#123d64!important}
+        #quotePreview .quote-sub{text-align:center!important;font-size:8pt!important;letter-spacing:1.5px!important;font-weight:700!important;margin:0 0 3mm!important;color:#47708f!important;text-transform:uppercase!important}
+        #quotePreview .quote-date{font-size:8pt!important;text-align:right!important;margin:0 0 2mm!important;color:#506477!important}
+        #quotePreview p{margin:1.5mm 0!important;font-size:9pt!important}
+        #quotePreview p:has(strong){padding:1mm 0 2mm!important;border-bottom:1px solid #d5dee7!important}
+        #quotePreview .quote-line{display:grid!important;grid-template-columns:minmax(38%,42%) minmax(0,58%)!important;justify-content:initial!important;align-items:start!important;gap:0!important;padding:1.8mm 2.5mm!important;font-size:9pt!important;line-height:1.18!important;border:1px solid #d4dfe8!important;border-top:0!important;background:#fff!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
         #quotePreview .quote-line:first-of-type{border-top:1px solid #d4dfe8!important}
         #quotePreview .quote-line:nth-of-type(odd){background:#f4f7fa!important}
         #quotePreview .quote-line span{width:auto!important;flex:none!important;font-weight:600!important;color:#40566b!important;padding-right:4mm!important}
         #quotePreview .quote-line strong{width:auto!important;flex:none!important;text-align:right!important;font-weight:600!important;white-space:normal!important;overflow-wrap:anywhere!important}
-        #quotePreview .quote-total{display:grid!important;grid-template-columns:42% 58%!important;justify-content:initial!important;gap:0!important;padding:4mm 3mm!important;margin:3mm 0 5mm!important;font-size:11pt!important;font-weight:800!important;background:#e6eff6!important;border:1.5px solid #7796b2!important;border-radius:2mm!important}
+        #quotePreview .quote-total{display:grid!important;grid-template-columns:42% 58%!important;justify-content:initial!important;gap:0!important;padding:2mm 2.5mm!important;margin:1.5mm 0 2mm!important;font-size:10pt!important;font-weight:800!important;background:#e6eff6!important;border:1.5px solid #7796b2!important;border-radius:2mm!important}
         #quotePreview .quote-total span:first-child{font-weight:800!important;color:#123d64!important}
         #quotePreview .quote-total span:last-child{text-align:right!important;color:#123d64!important}
-        #quotePreview .quote-terms{margin-top:6mm!important;padding:3mm 0 0!important;border-top:1px solid #b9c8d5!important;font-size:8pt!important;line-height:1.5!important;color:#455463!important}
-        #quotePreview .quote-contact{margin-top:7mm!important;padding:4mm 0 0!important;border-top:2px solid #123d64!important;font-size:9pt!important;line-height:1.45!important}
-        #quotePreview .quote-contact strong{font-size:10.5pt!important;color:#123d64!important}
-        #quotePreview img{width:58px;height:34px;object-fit:contain}
+        #quotePreview .quote-terms{margin-top:2mm!important;padding:1.5mm 0 0!important;border-top:1px solid #b9c8d5!important;font-size:7pt!important;line-height:1.2!important;color:#455463!important}
+        #quotePreview .quote-contact{margin-top:2mm!important;padding:1.5mm 0 0!important;border-top:2px solid #123d64!important;font-size:8pt!important;line-height:1.2!important}
+        #quotePreview .quote-contact strong{font-size:9pt!important;color:#123d64!important}
+        #quotePreview img{width:46px;height:27px;object-fit:contain}
         @media print{.quote-line,.quote-total,.quote-contact,.quote-terms{break-inside:avoid;page-break-inside:avoid}}
       </style>
 <style id="pricelist-liquid-glass-worksheet-buttons">
@@ -8202,6 +8219,26 @@ body .card :is(h1,h2,h3,h4,p,label,small),body .module-card :is(h1,h2,h3,h4,p,la
  }
  #appSection #teamRerModuleCarousel .rer-carousel-card::before{background:linear-gradient(125deg,rgba(255,255,255,.34),rgba(255,255,255,.035) 40%,transparent 62%,rgba(90,170,230,.09))!important}
  #appSection #teamRerModuleCarousel .rer-carousel-card::after{border-color:rgba(255,255,255,.35)!important}
+}
+</style>
+
+<style id="teamrer-vehicle-quotation-readable-labels-and-compact-pdf-fix">
+/* Quotation-only contrast corrections; no handlers, fields, or calculations changed. */
+@media screen {
+  #quotePage #quoteControls label, #quotePage #quoteControls .field > label,
+  #quotePage #quoteControls .quote-switch-field > label:first-child,
+  #quotePage #quoteControls .quote-color-checkboxes,
+  #quotePage #quoteControls .quote-color-checkboxes label {
+    color:#123b5d!important; -webkit-text-fill-color:#123b5d!important; opacity:1!important;
+    text-shadow:none!important; filter:none!important; font-weight:700!important;
+  }
+  #quotePage #quoteControls input, #quotePage #quoteControls select,
+  #quotePage #quoteControls textarea, #quotePage #quoteControls option {
+    color:#163a56!important; -webkit-text-fill-color:#163a56!important; opacity:1!important;
+  }
+  #quotePage #quotePreview .quote-line span, #quotePage #quotePreview .quote-line strong,
+  #quotePage #quotePreview .quote-date, #quotePage #quotePreview .quote-terms,
+  #quotePage #quotePreview .quote-contact { opacity:1!important; text-shadow:none!important; filter:none!important; }
 }
 </style>
 </head><body><div id="quotePreview">${html}</div>
