@@ -3062,7 +3062,6 @@ body:has(#promoPage.promo-landing-active) #teamRerEdgeNav,
 body:has(#promoPage.promo-landing-active) .page-jump-controls{
   display:none!important;
 }
-html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{display:none!important}
 #promoPage.promo-landing-active #promoVehicleLanding{
   display:block!important;
   margin-top:18px!important;
@@ -3400,12 +3399,12 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
           <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
             <div class="promo-landing-heading"><span>TEAM RER</span><h3>Promos and Vehicle Info</h3><p>Select a workspace to continue.</p></div>
             <div class="promo-landing-grid">
-              <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon">％</span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon">▤</span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="banig"><span class="promo-landing-icon">▧</span><strong>BANIG</strong><small>Original promo image gallery</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="srp"><span class="promo-landing-icon">₱</span><strong>SRP Editor</strong><small>Vehicle price management</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="stock"><span class="promo-landing-icon">🚘</span><strong>Vehicle Availability</strong><small>Manage available units</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="banks"><span class="promo-landing-icon">▥</span><strong>Partner Banks</strong><small>Manage financing partners</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5 5 19M7 7h.01M17 17h.01"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="banig"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m7 15 4-4 3 3 3-5M8 8h.01"/></svg></span><strong>BANIG</strong><small>Original promo image gallery</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="srp"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20V4h6a4 4 0 0 1 0 8H7m-2-4h12M5 15h10"/></svg></span><strong>SRP Editor</strong><small>Vehicle price management</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="stock"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 13 1.5-5h13L20 13v5h-2v-2H6v2H4zM5.5 13h13M7 8l1-3h8l1 3"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg></span><strong>Vehicle Availability</strong><small>Manage available units</small></button>
+              <button type="button" class="promo-landing-card" data-promo-view="banks"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v10m4-10v10m6-10v10m4-10v10M3 20h18M12 3 3 8h18z"/></svg></span><strong>Partner Banks</strong><small>Manage financing partners</small></button>
             </div>
             <button id="promoLandingBackToMenu" class="secondary promo-landing-back" type="button">← Back to Menu</button>
           </section>
@@ -4008,7 +4007,7 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
       });
       saveLastAppView({
         page,
-        tab: page === "promoPage" ? ($("promoPage").classList.contains("promo-landing-active") ? "" : (promoActiveView || "promos")) : "",
+        tab: page === "promoPage" ? (promoActiveView || "promos") : "",
         windowX: window.scrollX || 0,
         windowY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
         scrolls
@@ -4031,10 +4030,8 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
       if (view.page === "promoPage") {
-        const savedPromoTab = view.tab;
         setPromoView("promos");
         showPromoVehicleLanding();
-        if (savedPromoTab && promoLandingTabIds[savedPromoTab]) openPromoLandingView(savedPromoTab);
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
@@ -6544,12 +6541,8 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"});
     };
     function setPromoView(view) {
-      if (view === "srp" && !isAdminSession()) {
+      if ((view === "srp" || view === "mpt") && !isAdminSession()) {
         showAccessDenied("Team RER Admin Access Only.");
-        return;
-      }
-      if (view === "mpt" && !isSuperAdminSession()) {
-        showAccessDenied("SUPER ADMIN access only.");
         return;
       }
       promoActiveView = view;
@@ -7527,27 +7520,17 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
-      saveLastAppView({page:"promos",tab:""});
       $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
+      $("promo-tabs")?.classList.add("hidden");
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
       promoLandingPanelIds.forEach(id=>$(id)?.classList.add("hidden"));
-      document.querySelectorAll("#promoPage .promo-panel-back").forEach(button=>button.remove());
       $("promoModuleMessage")?.classList.add("hidden");
       const mptCard=document.querySelector('#promoVehicleLanding [data-promo-view="mpt"]');
       if(mptCard)mptCard.classList.toggle("hidden",!isSuperAdminSession());
       const srpCard=document.querySelector('#promoVehicleLanding [data-promo-view="srp"]');
       if(srpCard)srpCard.classList.toggle("hidden",!isAdminSession());
       window.scrollTo(0,0);
-    }
-    function addPromoPanelBack(panel) {
-      if(!panel || panel.querySelector(":scope > .promo-panel-back")) return;
-      const button=document.createElement("button");
-      button.type="button";
-      button.className="promo-panel-back";
-      button.textContent="← Back to Promos and Vehicle Info";
-      button.addEventListener("click",showPromoVehicleLanding);
-      panel.insertBefore(button,panel.firstChild);
     }
     function openPromoLandingView(view) {
       if(view==="mpt"&&!isSuperAdminSession()){showAccessDenied("SUPER ADMIN access only.");return;}
@@ -7560,7 +7543,7 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
       const panelId=({promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"})[view];
       const panel=$(panelId);
-      if(panel){panel.classList.remove("hidden");addPromoPanelBack(panel);}
+      if(panel){panel.classList.remove("hidden");}
       window.scrollTo(0,0);
     }
     document.querySelectorAll("#promoVehicleLanding [data-promo-view]").forEach(card=>{
@@ -8533,7 +8516,6 @@ html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{dis
     }));
     $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Opening Promos and Vehicle Info...",()=>{
       showPromoVehicleLanding();
-      window.scrollTo(0,0);
     }));
 
     $("pdfTabBtn").addEventListener("click", () => runPageTransition("Opening Price List...",() => {
@@ -11747,6 +11729,72 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 })();
 </script>
 
+
+<style id="teamrer-promo-landing-controlled-final">
+/* Dedicated landing state: legacy page chrome is not part of this screen. */
+#appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo,
+#appSection #promoPage:not(.hidden).promo-landing-active > .section-title,
+#appSection #promoPage:not(.hidden).promo-landing-active > .app-caption,
+#appSection #promoPage:not(.hidden).promo-landing-active > .promo-tabs,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoOffersPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoStockPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoBanksPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoSrpPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoBanigPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoMptPanel,
+#appSection #promoPage:not(.hidden).promo-landing-active > #promoModuleMessage{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+body:has(#appSection #promoPage.promo-landing-active) #teamRerEdgeNav,
+body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+#appSection #promoPage.promo-landing-active > #promoVehicleLanding{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  margin:18px auto 12px!important;
+}
+#appSection #promoPage .promo-landing-icon svg{
+  display:block;width:29px;height:29px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+#appSection #promoPage .promo-landing-card small{
+  color:#f4f9ff!important;opacity:1!important;font-size:12px!important;
+  font-weight:650!important;text-shadow:0 1px 4px rgba(0,12,30,.9)!important;
+}
+#appSection #promoPage .promo-landing-heading p{
+  color:#edf6ff!important;opacity:1!important;font-weight:600!important;
+  text-shadow:0 1px 4px rgba(0,12,30,.8)!important;
+}
+#appSection #promoPage .promo-landing-card{
+  min-height:142px!important;position:relative!important;overflow:hidden!important;
+  border:1px solid rgba(205,235,255,.78)!important;
+  background:
+    radial-gradient(circle at 16% 8%,rgba(255,255,255,.38),transparent 35%),
+    linear-gradient(145deg,#2388c4 0%,#09639e 48%,#07375f 100%)!important;
+  box-shadow:0 7px 0 rgba(2,27,52,.76),0 16px 25px rgba(0,10,28,.32),
+    inset 0 2px 0 rgba(255,255,255,.42),inset 0 -8px 15px rgba(0,18,44,.22)!important;
+}
+#appSection #promoPage .promo-landing-icon{
+  color:#fff!important;width:54px!important;height:54px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(115,190,240,.2))!important;
+  border:1px solid rgba(255,255,255,.62)!important;
+  box-shadow:0 5px 11px rgba(0,15,35,.26),inset 0 1px 0 rgba(255,255,255,.7)!important;
+}
+#appSection #promoPage .promo-landing-card strong{
+  color:#fff!important;font-size:16px!important;font-weight:850!important;
+  text-shadow:0 1px 3px rgba(0,15,35,.8)!important;
+}
+#appSection #promoPage #promoLandingBackToMenu{
+  min-height:48px!important;background:linear-gradient(180deg,#fff,#dcecf8)!important;
+  color:#123d60!important;font-weight:800!important;
+  box-shadow:0 5px 0 rgba(1,24,46,.35),0 9px 18px rgba(0,10,28,.18)!important;
+}
+@media(max-width:700px){
+  #appSection #promoPage .promo-landing-card{min-height:132px!important}
+  #appSection #promoPage .promo-landing-card small{font-size:11px!important}
+}
+</style>
+
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
@@ -11816,7 +11864,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 #appSection #userManagementPage:not(.hidden) > #backToMenuFromUsers,
 #appSection #orgChartPage:not(.hidden) > #backToMenuFromOrg,
 #appSection #cplPage:not(.hidden) > #backToMenuFromCpl,
-#appSection #promoPage:not(.hidden) > #backToMenuFromPromo,
+#appSection #promoPage:not(.hidden):not(.promo-landing-active) > #backToMenuFromPromo,
 #appSection #pdfPage:not(.hidden) > #backToMenuFromPdf,
 #appSection #quotePage:not(.hidden) > #backToMenuFromQuote,
 #appSection #creditPage:not(.hidden) > #backToMenuFromCredit,
@@ -11903,7 +11951,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   #appSection #userManagementPage:not(.hidden) > #backToMenuFromUsers,
   #appSection #orgChartPage:not(.hidden) > #backToMenuFromOrg,
   #appSection #cplPage:not(.hidden) > #backToMenuFromCpl,
-  #appSection #promoPage:not(.hidden) > #backToMenuFromPromo,
+  #appSection #promoPage:not(.hidden):not(.promo-landing-active) > #backToMenuFromPromo,
   #appSection #pdfPage:not(.hidden) > #backToMenuFromPdf,
   #appSection #quotePage:not(.hidden) > #backToMenuFromQuote,
   #appSection #creditPage:not(.hidden) > #backToMenuFromCredit,
