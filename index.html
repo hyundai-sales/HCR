@@ -3288,6 +3288,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
             <button id="promoStockTab" type="button" role="tab" aria-selected="false">Vehicle Availability</button>
             <button id="promoSrpTab" type="button" role="tab" aria-selected="false">SRP Editor</button>
             <button id="promoBanksTab" type="button" role="tab" aria-selected="false">Partner Banks</button>
+            <button id="promoBanigTab" type="button" role="tab" aria-selected="false">BANIG Gallery</button>
           </div>
           <div id="promoOffersPanel">
             <button id="batchPromoBtn" class="secondary hidden" type="button">Batch Edit</button>
@@ -3327,8 +3328,58 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
             <div id="promoBanksList"></div>
             <div id="bankFormHost"></div>
           </div>
+          <div id="promoBanigPanel" class="hidden">
+            <div class="banig-upload-card">
+              <h3>Save Original Management Promo Image</h3>
+              <p>Archive the original HCR promo image. BANIG keeps previous versions and marks the newest image for each exact vehicle variant as LATEST.</p>
+              <div class="banig-upload-grid">
+                <label for="banigVehicleSelect">Vehicle model and variant<select id="banigVehicleSelect"><option value="">Loading official vehicle variants…</option></select></label>
+                <label for="banigPromoDate">HCR promo as-of date<input id="banigPromoDate" type="date"></label>
+                <label class="banig-file-field" for="banigImageFile">Original promo image (JPEG, PNG, WEBP)<input id="banigImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              </div>
+              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>
+              <p class="banig-note">The selected original image is saved without cropping or compression. Maximum file size: 6 MB. Extracted table data and Preview Matrix are not archived.</p>
+            </div>
+            <div class="banig-gallery-toolbar">
+              <label for="banigVariantFilter">Browse variant history<select id="banigVariantFilter"><option value="">All vehicle variants</option></select></label>
+              <button id="banigRefreshBtn" type="button" class="secondary">Refresh Gallery</button>
+            </div>
+            <div id="banigGalleryStatus" class="banig-gallery-status" aria-live="polite">Open BANIG Gallery to load archived images.</div>
+            <div id="banigGallery" class="banig-gallery hidden"></div>
+          </div>
           <div id="promoModuleMessage" class="message hidden" aria-live="polite"></div>
         </section>
+        <style id="teamrer-banig-gallery-styles">
+          #promoBanigPanel{display:grid;gap:15px;text-align:left}
+          #promoBanigPanel .banig-upload-card{padding:16px;border:1px solid rgba(135,190,231,.34);border-radius:16px;background:linear-gradient(145deg,rgba(17,57,91,.82),rgba(8,31,54,.9));box-shadow:0 10px 26px rgba(0,0,0,.16)}
+          #promoBanigPanel h3{margin:0 0 7px;color:#fff;font-size:16px}
+          #promoBanigPanel p{margin:0 0 12px;color:#d9eaff;font-size:12px;line-height:1.55}
+          #promoBanigPanel .banig-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+          #promoBanigPanel label{display:block;color:#f1f7ff;font-weight:750;font-size:12px;min-width:0}
+          #promoBanigPanel label select,#promoBanigPanel label input{display:block;width:100%;margin-top:6px;min-width:0;min-height:44px;padding:9px 10px;border:1px solid #7898b5;border-radius:10px;background:#f8fbff;color:#17334d;font-size:14px}
+          #promoBanigPanel .banig-file-field{grid-column:1/-1}
+          #promoBanigPanel #banigSaveBtn{margin-top:12px;background:linear-gradient(135deg,#087bd0,#003b70);border:1px solid #8ed0ff;border-radius:12px;color:#fff;font-weight:800}
+          #promoBanigPanel .banig-note{margin:9px 0 0;color:#bcd4e9;font-size:11px}
+          #promoBanigPanel .banig-gallery-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+          #promoBanigPanel #banigRefreshBtn{width:auto;min-width:108px;margin:0}
+          #promoBanigPanel .banig-gallery-status{padding:12px;border:1px solid rgba(143,190,225,.3);border-radius:12px;color:#dcecff;background:rgba(13,43,70,.7);font-size:13px}
+          #promoBanigPanel .banig-gallery{display:grid;gap:10px}
+          #promoBanigPanel .banig-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:2px 1px 12px;overscroll-behavior-x:contain}
+          #promoBanigPanel .banig-slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;border:1px solid rgba(150,199,235,.35);border-radius:16px;background:linear-gradient(145deg,rgba(17,55,87,.88),rgba(7,28,49,.96));overflow:hidden}
+          #promoBanigPanel .banig-image-wrap{display:flex;align-items:center;justify-content:center;min-height:210px;max-height:64vh;padding:8px;background:#071a2b}
+          #promoBanigPanel .banig-image-wrap img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain;border-radius:5px}
+          #promoBanigPanel .banig-slide-meta{padding:12px 14px;color:#eff7ff}
+          #promoBanigPanel .banig-slide-title{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;font-weight:800}
+          #promoBanigPanel .banig-latest{flex:0 0 auto;padding:4px 8px;border-radius:99px;background:#d6a83d;color:#1e293b;font-size:10px;font-weight:900}
+          #promoBanigPanel .banig-slide-details{margin-top:6px;color:#c6d9ea;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+          #promoBanigPanel .banig-slide-actions{display:flex;gap:8px;margin-top:10px}
+          #promoBanigPanel .banig-slide-actions button{width:auto;min-height:36px;padding:7px 11px;font-size:12px;margin:0}
+          #promoBanigPanel .banig-slide-actions .banig-delete{background:#8b2635;border:1px solid #d98b96}
+          #promoBanigPanel .banig-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+          #promoBanigPanel .banig-carousel-controls button{width:auto;min-width:92px;min-height:38px;padding:8px 12px;margin:0}
+          #promoBanigPanel .banig-position{color:#e5f1fc;font-size:12px;font-weight:750;text-align:center}
+          @media(max-width:560px){#promoBanigPanel .banig-upload-grid{grid-template-columns:1fr}#promoBanigPanel .banig-file-field{grid-column:auto}#promoBanigPanel .banig-gallery-toolbar{grid-template-columns:1fr}#promoBanigPanel #banigRefreshBtn{width:100%}#promoBanigPanel .banig-image-wrap{min-height:160px}}
+        </style>
 
         <section id="pdfPage" class="hidden">
           <button id="backToMenuFromPdf" class="secondary" type="button">Back to Menu</button>
@@ -3851,7 +3902,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
       if (view.page === "promoPage") {
-        setPromoView(["promos","stock","banks","srp"].includes(view.tab) ? view.tab : "promos");
+        setPromoView(["promos","stock","banks","srp","banig"].includes(view.tab) ? view.tab : "promos");
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
@@ -4291,7 +4342,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
         pendingNonce = null;
         pendingAction = null;
         pendingRequestTimeout = null;
-        if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
+        if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
         $("tokenField").value = "";
         $("nonceField").value = "";
         if (showRequestLoading || action === "cplBlankPdf" || action === "cplMonthlyPdf") hideLoading();
@@ -4309,7 +4360,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
           showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
-      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") ? 240000 : 45000);
+      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240000 : 45000);
       return new Promise((resolve, reject) => { pendingBridgeResolve = resolve; pendingBridgeReject = reject; $("bridgeForm").submit(); });
     }
 
@@ -4398,6 +4449,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
       if (!event.data.success) {
         const error = event.data.error || "Request failed.";
+        if (["banigGet","banigSave","banigDelete"].includes(action)) return;
         if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
         if (action === "authorize") {
           authorizationInProgress = false;
@@ -6360,14 +6412,151 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       }
       promoActiveView = view;
       saveLastAppView({page:"promos",tab:view});
-      const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel"};
-      const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab"};
+      const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel"};
+      const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab"};
       Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==view));
       Object.entries(tabs).forEach(([key,id]) => {
         $(id).classList.toggle("active",key===view);
         $(id).setAttribute("aria-selected",String(key===view));
       });
+      if (view === "banig") {
+        populateBanigVehicleSelect();
+        loadBanigGallery();
+      }
     }
+    // BANIG archive: original image bytes only; metadata is indexed server-side.
+    let banigItems = [];
+    let banigCanDelete = false;
+    let banigActiveSlide = 0;
+    let banigFilteredItems = [];
+    function populateBanigVehicleSelect() {
+      const select = $("banigVehicleSelect");
+      if (!select) return;
+      const previous = select.value;
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = promoVehicleOptions.length ? "Select exact model and variant…" : "Vehicle list is loading…";
+      select.appendChild(placeholder);
+      promoVehicleOptions.forEach((item, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = item.model + " — " + item.variant;
+        select.appendChild(option);
+      });
+      if (previous && promoVehicleOptions[Number(previous)]) select.value = previous;
+    }
+    async function loadBanigGallery() {
+      const status = $("banigGalleryStatus");
+      if (status) status.textContent = "Loading BANIG archive…";
+      try {
+        const response = await submitRequest("banigGet", {silent:true});
+        const data = response && response.banig ? response.banig : {};
+        banigItems = Array.isArray(data.items) ? data.items : [];
+        banigCanDelete = data.canDelete === true;
+        renderBanigGallery();
+      } catch (error) {
+        if (status) status.textContent = error.message || "Could not load BANIG archive.";
+        $("banigGallery").classList.add("hidden");
+      }
+    }
+    function renderBanigGallery() {
+      const gallery = $("banigGallery");
+      const status = $("banigGalleryStatus");
+      const filter = $("banigVariantFilter");
+      if (!gallery || !status || !filter) return;
+      const previousFilter = filter.value;
+      const groups = new Map();
+      banigItems.forEach(item => {
+        const key = item.model + "\u001f" + item.variant;
+        if (!groups.has(key)) groups.set(key, {model:item.model,variant:item.variant});
+      });
+      filter.replaceChildren();
+      const all = document.createElement("option"); all.value = ""; all.textContent = "All vehicle variants"; filter.appendChild(all);
+      [...groups.entries()].sort((a,b)=>a[1].model.localeCompare(b[1].model)||a[1].variant.localeCompare(b[1].variant)).forEach(([key,item])=>{
+        const option=document.createElement("option");option.value=key;option.textContent=item.model+" — "+item.variant;filter.appendChild(option);
+      });
+      if (previousFilter && groups.has(previousFilter)) filter.value = previousFilter;
+      const chosen = filter.value;
+      banigFilteredItems = banigItems.filter(item => !chosen || (item.model+"\u001f"+item.variant)===chosen);
+      banigActiveSlide = Math.min(banigActiveSlide, Math.max(0,banigFilteredItems.length-1));
+      gallery.replaceChildren();
+      if (!banigFilteredItems.length) {
+        gallery.classList.add("hidden");
+        status.textContent = banigItems.length ? "No archived images for this variant yet." : "BANIG is ready. No original management promo images have been archived yet.";
+        return;
+      }
+      gallery.classList.remove("hidden");
+      status.textContent = banigFilteredItems.length + " archived image version(s). Swipe left or right to browse.";
+      const track = document.createElement("div"); track.className = "banig-carousel"; track.id = "banigCarouselTrack";
+      banigFilteredItems.forEach((item,index)=>{
+        const slide=document.createElement("article");slide.className="banig-slide";slide.dataset.index=String(index);
+        const imageWrap=document.createElement("div");imageWrap.className="banig-image-wrap";
+        const img=document.createElement("img");img.src=item.imageUrl;img.alt=item.model+" "+item.variant+" management promo image";img.loading=index<2?"eager":"lazy";
+        img.onerror=()=>{imageWrap.textContent="Image could not be loaded. Refresh or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
+        const meta=document.createElement("div");meta.className="banig-slide-meta";
+        const title=document.createElement("div");title.className="banig-slide-title";
+        const name=document.createElement("span");name.textContent=item.model+" — "+item.variant;title.appendChild(name);
+        if(item.isLatest){const latest=document.createElement("span");latest.className="banig-latest";latest.textContent="LATEST";title.appendChild(latest);}
+        const details=document.createElement("div");details.className="banig-slide-details";
+        const uploaded=item.uploadedAt?new Date(item.uploadedAt).toLocaleString("en-PH"):"—";
+        details.textContent="HCR PROMO AS OF: "+(item.promoAsOf||"—")+" · Uploaded: "+uploaded+" · By: "+(item.uploadedBy||"TEAM RER user");
+        meta.append(title,details);
+        const actions=document.createElement("div");actions.className="banig-slide-actions";
+        const open=document.createElement("button");open.type="button";open.className="secondary";open.textContent="View Original";open.addEventListener("click",()=>window.open(item.originalUrl||item.imageUrl,"_blank","noopener"));actions.appendChild(open);
+        if(banigCanDelete){const del=document.createElement("button");del.type="button";del.className="banig-delete";del.textContent="Delete";del.addEventListener("click",()=>deleteBanigImage(item));actions.appendChild(del);}
+        meta.appendChild(actions);slide.append(imageWrap,meta);track.appendChild(slide);
+      });
+      const controls=document.createElement("div");controls.className="banig-carousel-controls";
+      const prev=document.createElement("button");prev.type="button";prev.className="secondary";prev.textContent="← Previous";prev.disabled=banigFilteredItems.length<2;prev.addEventListener("click",()=>scrollBanigSlide(-1));
+      const position=document.createElement("span");position.className="banig-position";position.id="banigPosition";position.textContent=(banigActiveSlide+1)+" / "+banigFilteredItems.length;
+      const next=document.createElement("button");next.type="button";next.textContent="Next →";next.disabled=banigFilteredItems.length<2;next.addEventListener("click",()=>scrollBanigSlide(1));
+      controls.append(prev,position,next);gallery.append(track,controls);
+      track.addEventListener("scroll",()=>{
+        const index=Math.round(track.scrollLeft/Math.max(1,track.clientWidth+12));
+        banigActiveSlide=Math.max(0,Math.min(index,banigFilteredItems.length-1));
+        const p=$("banigPosition");if(p)p.textContent=(banigActiveSlide+1)+" / "+banigFilteredItems.length;
+        prev.disabled=banigFilteredItems.length<2||banigActiveSlide===0;next.disabled=banigFilteredItems.length<2||banigActiveSlide===banigFilteredItems.length-1;
+      },{passive:true});
+      requestAnimationFrame(()=>{track.scrollLeft=banigActiveSlide*(track.clientWidth+12);});
+    }
+    function scrollBanigSlide(direction) {
+      const track=$("banigCarouselTrack");if(!track)return;
+      const target=Math.max(0,Math.min(banigFilteredItems.length-1,banigActiveSlide+direction));
+      track.scrollTo({left:target*(track.clientWidth+12),behavior:"smooth"});
+    }
+    async function saveBanigOriginal() {
+      const select=$("banigVehicleSelect"), fileInput=$("banigImageFile"), date=$("banigPromoDate"), button=$("banigSaveBtn");
+      const vehicle=select&&select.value!==""?promoVehicleOptions[Number(select.value)]:null;
+      const file=fileInput&&fileInput.files&&fileInput.files[0];
+      if(!vehicle){setMessage($("promoModuleMessage"),"Select the exact vehicle model and variant before saving.","error");return;}
+      if(!date.value){setMessage($("promoModuleMessage"),"Select the HCR promo as-of date.","error");return;}
+      if(!file){setMessage($("promoModuleMessage"),"Choose the original management promo image.","error");return;}
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setMessage($("promoModuleMessage"),"Only JPEG, PNG, or WEBP images are accepted.","error");return;}
+      if(file.size>6*1024*1024){setMessage($("promoModuleMessage"),"The original image must be 6 MB or smaller.","error");return;}
+      button.disabled=true;button.textContent="Saving original image…";
+      try{
+        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Could not read the selected original image."));reader.readAsDataURL(file);});
+        const payload={model:vehicle.model,variant:vehicle.variant,promoAsOf:date.value,fileName:file.name,mimeType:file.type,imageBase64:dataUrl};
+        const response=await submitRequest("banigSave",{payload:JSON.stringify(payload)});
+        const saved=response&&response.banigSave||{};
+        setMessage($("promoModuleMessage"),saved.message||(saved.duplicate?"This image is already archived.":"Original image saved to BANIG."),"success");
+        fileInput.value="";
+        await loadBanigGallery();
+        const key=vehicle.model+"\u001f"+vehicle.variant;$("banigVariantFilter").value=key;renderBanigGallery();
+      }catch(error){setMessage($("promoModuleMessage"),error.message||"Could not save the original image.","error");}
+      finally{button.disabled=false;button.textContent="Save Original Image to BANIG";}
+    }
+    async function deleteBanigImage(item) {
+      if(!banigCanDelete)return;
+      if(!window.confirm("Move this BANIG image to Trash and remove its archive entry? Older versions will remain."))return;
+      try{
+        await submitRequest("banigDelete",{payload:JSON.stringify({imageId:item.imageId})});
+        setMessage($("promoModuleMessage"),"BANIG image deleted.","success");
+        await loadBanigGallery();
+      }catch(error){setMessage($("promoModuleMessage"),error.message||"Could not delete BANIG image.","error");}
+    }
+
     function promoBadgeClass(status) {
       const v = String(status || "").toLowerCase().replace(/\s+/g,"-");
       return ["inactive","incoming","reserved","sold-out"].includes(v) ? v : "";
@@ -6440,6 +6629,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       renderStockCards();
       renderPartnerBankCards();
       renderSrpEditorCards();
+      populateBanigVehicleSelect();
       refreshQuotePartnerBanks();
       updateQuotePreview();
       setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","success");
@@ -7190,6 +7380,10 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
     $("promoStockTab").addEventListener("click",()=>setPromoView("stock"));
     $("promoBanksTab").addEventListener("click",()=>setPromoView("banks"));
     $("promoSrpTab").addEventListener("click",()=>setPromoView("srp"));
+    $("promoBanigTab").addEventListener("click",()=>setPromoView("banig"));
+    $("banigSaveBtn").addEventListener("click",saveBanigOriginal);
+    $("banigRefreshBtn").addEventListener("click",loadBanigGallery);
+    $("banigVariantFilter").addEventListener("change",()=>{banigActiveSlide=0;renderBanigGallery();});
     $("srpSearch").addEventListener("input",renderSrpEditorCards);
     $("refreshSrpBtn").addEventListener("click",()=>submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error")));
     $("promoVehicleSelect").addEventListener("change",renderPromoCards);
