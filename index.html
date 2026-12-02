@@ -1979,7 +1979,6 @@
     /* TEAM RER — floating Liquid Glass Edge Panel */
     /* Keep module navigation on the floating Quick Switch only.
        The original buttons remain in the DOM for their existing handlers. */
-    #backToMenuFromPromo,
     #backToMenuFromPdf,
     #backToMenuFromQuote,
     #backToMenuFromCredit {
@@ -3023,7 +3022,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 #promoPage .promo-landing-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(80,156,214,.22));border:1px solid rgba(255,255,255,.36);font-size:25px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.2)}
 #promoPage .promo-landing-card strong{font-size:15px;line-height:1.25;text-align:center;color:#fff!important}
 #promoPage .promo-landing-card small{font-size:11px;line-height:1.35;text-align:center;color:#d7eafb!important;font-weight:550}
-#promoPage #promoLandingBackToMenu{display:block;margin:18px auto 0;min-height:42px;padding:9px 22px;border:1px solid rgba(255,255,255,.38);border-radius:13px;background:rgba(255,255,255,.12);color:#fff}
 #promoPage .promo-landing-card.hidden{display:none!important}
 #promoPage .promo-tabs.hidden{display:none!important}
 #promoPage .promo-panel-back{display:inline-flex;align-items:center;justify-content:center;margin:0 0 14px;padding:9px 15px;min-height:40px;border:1px solid #9bb8cf;border-radius:12px;background:#edf5fb;color:#174363;font-weight:750}
@@ -3100,13 +3098,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 #promoPage .promo-landing-card strong{
   color:#fff!important;font-size:16px!important;font-weight:850!important;
   text-shadow:0 1px 3px rgba(0,15,35,.7)!important;
-}
-#promoPage #promoLandingBackToMenu{
-  min-height:48px!important;
-  background:linear-gradient(180deg,#fff,#dcecf8)!important;
-  color:#123d60!important;
-  font-weight:800!important;
-  box-shadow:0 5px 0 rgba(1,24,46,.35),0 9px 18px rgba(0,10,28,.18)!important;
 }
 @media(max-width:700px){
   #promoPage .promo-landing-card{min-height:132px!important}
@@ -3393,7 +3384,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 
 
         <section id="promoPage" class="hidden">
-          <button id="backToMenuFromPromo" class="secondary" type="button">Back to Promos and Vehicle Info</button>
+          <button id="backToMenuFromPromo" class="secondary" type="button">Back to Menu</button>
           <h2 class="section-title">Promos and Vehicle Info</h2>
           <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
           <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
@@ -3406,7 +3397,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
               <button type="button" class="promo-landing-card" data-promo-view="stock"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 13 1.5-5h13L20 13v5h-2v-2H6v2H4zM5.5 13h13M7 8l1-3h8l1 3"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg></span><strong>Vehicle Availability</strong><small>Manage available units</small></button>
               <button type="button" class="promo-landing-card" data-promo-view="banks"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18M5 9v10m4-10v10m6-10v10m4-10v10M3 20h18M12 3 3 8h18z"/></svg></span><strong>Partner Banks</strong><small>Manage financing partners</small></button>
             </div>
-            <button id="promoLandingBackToMenu" class="secondary promo-landing-back" type="button">← Back to Menu</button>
           </section>
           <div class="promo-tabs hidden" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
             <button id="promoOffersTab" class="active" type="button" role="tab" aria-selected="true">Promotions</button>
@@ -7520,6 +7510,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
+      $("backToMenuFromPromo").textContent = "Back to Menu";
       $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
       $("promo-tabs")?.classList.add("hidden");
@@ -7538,6 +7529,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
       $("promoPage").classList.remove("promo-landing-active");
+      $("backToMenuFromPromo").textContent = "Back to Promos and Vehicle Info";
       $("promoVehicleLanding").classList.add("hidden");
       tab.click(); // Existing setPromoView and data-loading behavior remain in charge.
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
@@ -7549,12 +7541,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     document.querySelectorAll("#promoVehicleLanding [data-promo-view]").forEach(card=>{
       card.addEventListener("click",()=>openPromoLandingView(card.dataset.promoView));
     });
-    $("promoLandingBackToMenu").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{
-      $("promoPage").classList.remove("promo-landing-active");
-      $("promoPage").classList.add("hidden");
-      $("appNav").classList.remove("hidden");
-      window.scrollTo(0,0);
-    }));
     $("promoOffersTab").addEventListener("click",()=>setPromoView("promos"));
     $("promoStockTab").addEventListener("click",()=>setPromoView("stock"));
     $("promoBanksTab").addEventListener("click",()=>setPromoView("banks"));
@@ -8514,9 +8500,20 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       $("promoModuleMessage").classList.add("hidden");
       submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error"));
     }));
-    $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Opening Promos and Vehicle Info...",()=>{
-      showPromoVehicleLanding();
-    }));
+    $("backToMenuFromPromo").addEventListener("click",()=>{
+      if($("promoPage").classList.contains("promo-landing-active")){
+        runPageTransition("Returning to Main Menu...",()=>{
+          $("promoPage").classList.remove("promo-landing-active");
+          $("promoPage").classList.add("hidden");
+          $("appNav").classList.remove("hidden");
+          window.scrollTo(0,0);
+        });
+      } else {
+        runPageTransition("Opening Promos and Vehicle Info...",()=>{
+          showPromoVehicleLanding();
+        });
+      }
+    });
 
     $("pdfTabBtn").addEventListener("click", () => runPageTransition("Opening Price List...",() => {
       $("appNav").classList.add("hidden");
@@ -11784,11 +11781,6 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
   color:#fff!important;font-size:16px!important;font-weight:850!important;
   text-shadow:0 1px 3px rgba(0,15,35,.8)!important;
 }
-#appSection #promoPage #promoLandingBackToMenu{
-  min-height:48px!important;background:linear-gradient(180deg,#fff,#dcecf8)!important;
-  color:#123d60!important;font-weight:800!important;
-  box-shadow:0 5px 0 rgba(1,24,46,.35),0 9px 18px rgba(0,10,28,.18)!important;
-}
 @media(max-width:700px){
   #appSection #promoPage .promo-landing-card{min-height:132px!important}
   #appSection #promoPage .promo-landing-card small{font-size:11px!important}
@@ -11864,7 +11856,7 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
 #appSection #userManagementPage:not(.hidden) > #backToMenuFromUsers,
 #appSection #orgChartPage:not(.hidden) > #backToMenuFromOrg,
 #appSection #cplPage:not(.hidden) > #backToMenuFromCpl,
-#appSection #promoPage:not(.hidden):not(.promo-landing-active) > #backToMenuFromPromo,
+#appSection #promoPage:not(.hidden) > #backToMenuFromPromo,
 #appSection #pdfPage:not(.hidden) > #backToMenuFromPdf,
 #appSection #quotePage:not(.hidden) > #backToMenuFromQuote,
 #appSection #creditPage:not(.hidden) > #backToMenuFromCredit,
@@ -11951,7 +11943,7 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
   #appSection #userManagementPage:not(.hidden) > #backToMenuFromUsers,
   #appSection #orgChartPage:not(.hidden) > #backToMenuFromOrg,
   #appSection #cplPage:not(.hidden) > #backToMenuFromCpl,
-  #appSection #promoPage:not(.hidden):not(.promo-landing-active) > #backToMenuFromPromo,
+  #appSection #promoPage:not(.hidden) > #backToMenuFromPromo,
   #appSection #pdfPage:not(.hidden) > #backToMenuFromPdf,
   #appSection #quotePage:not(.hidden) > #backToMenuFromQuote,
   #appSection #creditPage:not(.hidden) > #backToMenuFromCredit,
