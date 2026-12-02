@@ -3993,7 +3993,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       });
       saveLastAppView({
         page,
-        tab: page === "promoPage" ? (promoActiveView || "promos") : "",
+        tab: page === "promoPage"
+          ? ($("promoPage").classList.contains("promo-landing-active") ? "landing" : (promoActiveView || "promos"))
+          : "",
         windowX: window.scrollX || 0,
         windowY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
         scrolls
@@ -4016,8 +4018,22 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
       if (view.page === "promoPage") {
-        setPromoView("promos");
-        showPromoVehicleLanding();
+        const savedPromoTab = String(view.tab || "landing");
+        const validPromoTabs = ["promos","stock","banks","srp","banig","mpt"];
+        const canRestoreSavedPromoTab =
+          validPromoTabs.includes(savedPromoTab) &&
+          (savedPromoTab !== "srp" || isAdminSession()) &&
+          (savedPromoTab !== "mpt" || isSuperAdminSession());
+
+        if (savedPromoTab === "landing" || !canRestoreSavedPromoTab) {
+          setPromoView("promos");
+          showPromoVehicleLanding();
+        } else {
+          setPromoView(savedPromoTab);
+          $("promoPage").classList.remove("promo-landing-active");
+          $("promoVehicleLanding").classList.add("hidden");
+          document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
+        }
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
