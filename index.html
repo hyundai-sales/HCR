@@ -3062,6 +3062,7 @@ body:has(#promoPage.promo-landing-active) #teamRerEdgeNav,
 body:has(#promoPage.promo-landing-active) .page-jump-controls{
   display:none!important;
 }
+html body #appSection #promoPage.promo-landing-active > #backToMenuFromPromo{display:none!important}
 #promoPage.promo-landing-active #promoVehicleLanding{
   display:block!important;
   margin-top:18px!important;
@@ -4007,7 +4008,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       });
       saveLastAppView({
         page,
-        tab: page === "promoPage" ? (promoActiveView || "promos") : "",
+        tab: page === "promoPage" ? ($("promoPage").classList.contains("promo-landing-active") ? "" : (promoActiveView || "promos")) : "",
         windowX: window.scrollX || 0,
         windowY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
         scrolls
@@ -4030,8 +4031,10 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
       if (view.page === "promoPage") {
+        const savedPromoTab = view.tab;
         setPromoView("promos");
         showPromoVehicleLanding();
+        if (savedPromoTab && promoLandingTabIds[savedPromoTab]) openPromoLandingView(savedPromoTab);
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
@@ -7524,9 +7527,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
+      saveLastAppView({page:"promos",tab:""});
       $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
-      $("promo-tabs")?.classList.add("hidden");
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
       promoLandingPanelIds.forEach(id=>$(id)?.classList.add("hidden"));
       document.querySelectorAll("#promoPage .promo-panel-back").forEach(button=>button.remove());
@@ -8528,8 +8531,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       $("promoModuleMessage").classList.add("hidden");
       submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error"));
     }));
-    $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Opening Promotions...",()=>{
-      setPromoView("promos");
+    $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Opening Promos and Vehicle Info...",()=>{
+      showPromoVehicleLanding();
       window.scrollTo(0,0);
     }));
 
