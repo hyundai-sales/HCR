@@ -11550,7 +11550,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
    {rx:/^RCBC$/i,to:['RCBC'],label:'RCBC'},
    {rx:/^(BPI|BPI\s*BANK)$/i,to:['BPI'],label:'BPI'},
    {rx:/^(EWB|EAST\s*WEST|EAST\s*WEST\s*BANK)$/i,to:['EWB'],label:'EWB'},
-   {rx:/^OTHER\s*BANKS?$/i,to:['ALL BANKS'],label:'ALL BANKS coverage'},
+   {rx:/^OTHER(?:\s*BANKS?)?$/i,to:['ALL BANKS'],label:'ALL BANKS coverage'},
    {rx:/^BDO\s*\/\s*RCBC$/i,to:['BDO','RCBC'],label:'Combined BDO + RCBC'},
    {rx:/^BPI\s*&\s*EWB$/i,to:['BPI','EWB'],label:'Combined BPI + EWB'}
   ];
