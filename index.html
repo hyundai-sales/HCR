@@ -6496,7 +6496,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
         const slide=document.createElement("article");slide.className="banig-slide";slide.dataset.index=String(index);
         const imageWrap=document.createElement("div");imageWrap.className="banig-image-wrap";
         const img=document.createElement("img");img.src=item.imageUrl;img.alt=item.model+" "+item.variant+" management promo image";img.loading=index<2?"eager":"lazy";
-        img.onerror=()=>{imageWrap.textContent="Image could not be loaded. Refresh or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
+        img.onerror=()=>{if(!img.dataset.banigFallbackTried&&item.imageFallbackUrl){img.dataset.banigFallbackTried="1";img.src=item.imageFallbackUrl;return;}imageWrap.textContent="Image could not be loaded. Open View Original or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
         const meta=document.createElement("div");meta.className="banig-slide-meta";
         const title=document.createElement("div");title.className="banig-slide-title";
         const name=document.createElement("span");name.textContent=item.model+" — "+item.variant;title.appendChild(name);
