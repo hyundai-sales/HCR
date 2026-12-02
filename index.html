@@ -3291,19 +3291,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
           <button id="backToMenuFromPromo" class="secondary" type="button">Back to Promos and Vehicle Info</button>
           <h2 class="section-title">Promos and Vehicle Info</h2>
           <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
-          <div id="promoVehicleLanding" class="promo-vehicle-landing">
-            <div class="promo-landing-heading"><span>TEAM RER</span><h3>Promos and Vehicle Info</h3><p>Select a workspace to continue.</p></div>
-            <div class="promo-landing-grid">
-              <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon">％</span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon">▤</span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="banig"><span class="promo-landing-icon">▧</span><strong>BANIG</strong><small>Original promo image gallery</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="srp"><span class="promo-landing-icon">₱</span><strong>SRP Editor</strong><small>Vehicle price management</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="stock"><span class="promo-landing-icon">🚘</span><strong>Vehicle Availability</strong><small>Manage available units</small></button>
-              <button type="button" class="promo-landing-card" data-promo-view="banks"><span class="promo-landing-icon">▥</span><strong>Partner Banks</strong><small>Manage financing partners</small></button>
-            </div>
-            <button id="promoLandingBackToMenu" class="secondary promo-landing-back" type="button">← Back to Menu</button>
-          </div>
-          <div class="promo-tabs hidden" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
+          <div class="promo-tabs" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
             <button id="promoOffersTab" class="active" type="button" role="tab" aria-selected="true">Promotions</button>
             <button id="promoStockTab" type="button" role="tab" aria-selected="false">Vehicle Availability</button>
             <button id="promoSrpTab" type="button" role="tab" aria-selected="false">SRP Editor</button>
@@ -6817,18 +6805,11 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       const host=$("promoFormHost"); host.replaceChildren();
       const form=document.createElement("form"); form.className="promo-form promo-hcr-frame"; form.id="variantPromoEditor";
       const bankHeaders=["ALL BANKS",...allPartnerBankNames];
-      const vehiclePrice=quotationVehicles.find(v=>v.model===model&&v.variant===variant)||{};
-      const srpValue=vehiclePrice.srp||vehiclePrice.SRP||vehiclePrice.unitPrice||vehiclePrice.price||"";
-      const dpHeaders=dps.map(dp=>`<th>${promoEsc(dp)}%</th>`).join("");
-      let matrix=`<div class="promo-matrix-wrap promo-hcr-edit-wrap"><table class="promo-matrix promo-hcr-edit-table"><thead><tr><th rowspan="2" class="promo-hcr-model-head">${promoEsc(model)}<br>${promoEsc(variant)}</th><th rowspan="2">UNIT PRICE</th><th colspan="7">FINANCING PROMO</th><th rowspan="2">CASH / BANK P.O.<br>DISCOUNT</th></tr><tr>${dpHeaders}</tr></thead><tbody>`;
-      bankHeaders.forEach(bank=>{
-        const bankKey=bank==="ALL BANKS"?"ALL_BANKS":bank;
-        const dpCells=dps.map(dp=>{const rec=existing(dp,bankKey);const value=rec?.downpaymentOffer||"";return `<td><input class="promo-matrix-input" type="text" inputmode="decimal" data-dp="${promoEsc(dp)}" data-bank="${promoEsc(bank)}" value="${promoEsc(value)}" placeholder="—" aria-label="${promoEsc(dp)} percent ${promoEsc(bank)} offer"></td>`;}).join("");
-        const cashRec=existing("CASH",bankKey),poRec=existing("BANK_PO",bankKey);
-        const cashInput=`<label class="promo-hcr-discount-label">CASH<input class="promo-matrix-input promo-cash-input" type="text" inputmode="decimal" data-dp="CASH" data-bank="${promoEsc(bank)}" value="${promoEsc(cashRec?.cashDiscount||"")}" placeholder="—" aria-label="Cash transaction discount for ${promoEsc(bank)}"></label>`;
-        const poInput=`<label class="promo-hcr-discount-label">BANK P.O.<input class="promo-matrix-input promo-bankpo-input" type="text" inputmode="decimal" data-bank="${promoEsc(bank)}" value="${promoEsc(poRec?.cashDiscount||"")}" placeholder="—" aria-label="Bank PO discount for ${promoEsc(bank)}"></label>`;
-        matrix+=`<tr><th class="promo-hcr-bank-label">${promoEsc(bank==="ALL BANKS"?bank:bankDisplayName(bank))}</th><td class="promo-hcr-srp">${promoEsc(srpValue)}</td>${dpCells}<td class="promo-hcr-discount-cell">${cashInput}${poInput}</td></tr>`;
-      });
+      let matrix=`<div class="promo-matrix-wrap"><table class="promo-matrix"><thead><tr><th>DP %</th>${bankHeaders.map(b=>`<th>${promoEsc(b==="ALL BANKS"?b:bankDisplayName(b))}</th>`).join("")}</tr></thead><tbody>`;
+      dps.forEach(dp=>{matrix+=`<tr><th>${promoEsc(dp)}%</th>${bankHeaders.map(bank=>{const rec=existing(dp,bank==="ALL BANKS"?"ALL_BANKS":bank);const value=rec?.downpaymentOffer||"";return `<td><input class="promo-matrix-input" type="text" inputmode="decimal" data-dp="${promoEsc(dp)}" data-bank="${promoEsc(bank)}" value="${promoEsc(value)}" placeholder="—" aria-label="${promoEsc(dp)} percent ${promoEsc(bank)} offer"></td>`;}).join("")}</tr>`;});
+      // CASH and BANK PO are separate transaction discounts, each configurable by bank.
+      matrix+=`<tr class="promo-cashpo-row"><th>CASH DISCOUNT</th>${bankHeaders.map(bank=>{const rec=existing("CASH",bank==="ALL BANKS"?"ALL_BANKS":bank);return `<td><input class="promo-matrix-input promo-cash-input" type="text" inputmode="decimal" data-dp="CASH" data-bank="${promoEsc(bank)}" value="${promoEsc(rec?.cashDiscount||"")}" placeholder="—" aria-label="Cash transaction discount for ${promoEsc(bank)}"></td>`;}).join("")}</tr>`;
+      matrix+=`<tr class="promo-cashpo-row"><th>BANK PO DISCOUNT</th>${bankHeaders.map(bank=>{const rec=existing("BANK_PO",bank==="ALL BANKS"?"ALL_BANKS":bank);return `<td><input class="promo-matrix-input promo-bankpo-input" type="text" inputmode="decimal" data-bank="${promoEsc(bank)}" value="${promoEsc(rec?.cashDiscount||"")}" placeholder="—" aria-label="Bank PO discount for ${promoEsc(bank)}"></td>`;}).join("")}</tr>`;
       matrix+=`</tbody></table></div>`;
       const copyOptions=partnerBanks.map(b=>{const name=String(b.bankName).trim();return `<option value="${promoEsc(name)}">${promoEsc(bankDisplayName(name))}</option>`;}).join("");
       form.innerHTML=`<div class="promo-hcr-top"><span>HCR MONTHLY PROMOTIONS</span><small>HYUNDAI CAINTA</small></div>
@@ -12799,130 +12780,3 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
   color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important;
 }
 </style>
-
-
-<style id="teamrer-promo-vehicle-landing-and-hcr-editor">
-#promoPage .promo-vehicle-landing{display:block;width:100%;max-width:1000px;margin:18px auto 10px;padding:clamp(14px,3vw,24px);box-sizing:border-box;border:1px solid rgba(142,193,230,.28);border-radius:24px;background:linear-gradient(145deg,rgba(8,43,76,.96),rgba(8,29,53,.98));box-shadow:0 18px 42px rgba(0,12,30,.25),inset 0 1px 0 rgba(255,255,255,.12)}
-#promoPage .promo-landing-heading{text-align:center;margin:0 0 18px}
-#promoPage .promo-landing-heading>span{display:inline-block;color:#9ed9ff;font-size:11px;font-weight:850;letter-spacing:2px}
-#promoPage .promo-landing-heading h3{margin:5px 0;color:#fff;font-size:clamp(20px,4vw,27px);font-weight:850}
-#promoPage .promo-landing-heading p{margin:0;color:#d5e8f7;font-size:14px}
-#promoPage .promo-landing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-#promoPage .promo-landing-card{display:flex;min-width:0;min-height:132px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;border:1px solid rgba(193,226,250,.54);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(93,164,216,.13) 48%,rgba(3,29,55,.64));color:#fff!important;box-shadow:0 12px 24px rgba(0,8,25,.25),inset 0 1px 0 rgba(255,255,255,.36),inset 0 -8px 16px rgba(0,20,45,.12);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);transition:transform .18s ease,filter .18s ease}
-#promoPage .promo-landing-card:active{transform:translateY(2px) scale(.985)}
-#promoPage .promo-landing-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(80,156,214,.22));border:1px solid rgba(255,255,255,.36);font-size:25px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.2)}
-#promoPage .promo-landing-card strong{font-size:15px;line-height:1.25;text-align:center;color:#fff!important}
-#promoPage .promo-landing-card small{font-size:11px;line-height:1.35;text-align:center;color:#d7eafb!important;font-weight:550}
-#promoPage #promoLandingBackToMenu{display:block;margin:18px auto 0;min-height:42px;padding:9px 22px;border:1px solid rgba(255,255,255,.38);border-radius:13px;background:rgba(255,255,255,.12);color:#fff}
-#promoPage .promo-vehicle-landing.hidden{display:none!important}
-#promoPage .promo-tabs.hidden{display:none!important}
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoOffersPanel,
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoStockPanel,
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoSrpPanel,
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoBanksPanel,
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoBanigPanel,
-#promoPage:has(#promoVehicleLanding:not(.hidden)) #promoMptPanel{display:none!important}
-#promoPage .promo-panel-back{display:inline-flex;align-items:center;justify-content:center;margin:0 0 14px;padding:9px 15px;min-height:40px;border:1px solid #9bb8cf;border-radius:12px;background:#edf5fb;color:#174363;font-weight:750}
-#promoPage .promo-hcr-edit-wrap{max-height:62vh;overflow:auto}
-#promoPage .promo-hcr-edit-table{width:100%;min-width:820px;table-layout:fixed;font-size:11px}
-#promoPage .promo-hcr-edit-table thead tr:first-child th{background:#b8cde5!important;color:#111!important;font-weight:850!important;text-align:center;vertical-align:middle;white-space:normal}
-#promoPage .promo-hcr-edit-table thead tr:nth-child(2) th{background:#fff200!important;color:#111!important;font-weight:850!important;text-align:center}
-#promoPage .promo-hcr-edit-table th,#promoPage .promo-hcr-edit-table td{border:1px solid #263746!important;padding:5px 4px!important;vertical-align:middle;text-align:center}
-#promoPage .promo-hcr-edit-table .promo-hcr-model-head{width:150px;min-width:150px;background:#b8cde5!important;color:#111!important;overflow-wrap:anywhere}
-#promoPage .promo-hcr-edit-table .promo-hcr-bank-label{background:#f4bd8b!important;color:#111!important;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
-#promoPage .promo-hcr-edit-table .promo-hcr-srp{background:#fff!important;color:#111!important;font-weight:750}
-#promoPage .promo-hcr-edit-table input.promo-matrix-input{display:block;width:100%;min-width:0;min-height:34px;box-sizing:border-box;padding:5px 3px;border:1px solid #879bad;border-radius:5px;background:#fff!important;color:#172b3c!important;-webkit-text-fill-color:#172b3c!important;font-size:12px;font-weight:650;text-align:center}
-#promoPage .promo-hcr-edit-table .promo-hcr-discount-cell{min-width:125px;background:#fff}
-#promoPage .promo-hcr-edit-table .promo-hcr-discount-label{display:block;margin:0 0 5px;color:#243e53;font-size:9px;font-weight:850;text-align:left}
-#promoPage .promo-hcr-edit-table .promo-hcr-discount-label:last-child{margin-bottom:0}
-@media(max-width:700px){#promoPage .promo-landing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#promoPage .promo-landing-card{min-height:124px;padding:13px 7px}#promoPage .promo-landing-card strong{font-size:14px}#promoPage .promo-landing-card small{font-size:10px}}
-@media(prefers-reduced-motion:reduce){#promoPage .promo-landing-card{transition:none}}
-</style>
-
-
-
-<script id="teamrer-promo-vehicle-landing-controller">
-(()=>{
-  if(window.__teamRerPromoLandingV2)return;
-  window.__teamRerPromoLandingV2=true;
-  const $=id=>document.getElementById(id);
-  const page=$('promoPage'),landing=$('promoVehicleLanding'),tabs=page?.querySelector('.promo-tabs');
-  if(!page||!landing||!tabs)return;
-  const panels={promos:'promoOffersPanel',mpt:'promoMptPanel',banig:'promoBanigPanel',srp:'promoSrpPanel',stock:'promoStockPanel',banks:'promoBanksPanel'};
-  const tabIds={promos:'promoOffersTab',mpt:'promoMptTab',banig:'promoBanigTab',srp:'promoSrpTab',stock:'promoStockTab',banks:'promoBanksTab'};
-  const superAdmin=()=>{
-    const r=$('welcomeRoleLabel');
-    const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');
-    return !!r&&(r.classList.contains('role-super-admin')||role==='super admin');
-  };
-  function addPanelBack(panel){
-    if(!panel||panel.querySelector(':scope > .promo-panel-back'))return;
-    const b=document.createElement('button');
-    b.type='button';b.className='promo-panel-back';b.textContent='← Back to Promos and Vehicle Info';
-    b.addEventListener('click',showLanding);
-    panel.insertBefore(b,panel.firstChild);
-  }
-  function showLanding(){
-    landing.classList.remove('hidden');
-    tabs.classList.add('hidden');
-    Object.values(panels).forEach(id=>$(id)?.classList.add('hidden'));
-    page.querySelectorAll('.promo-panel-back').forEach(b=>b.remove());
-    page.querySelector('#teamrerManagementPromoTest')?.classList.add('hidden');
-    page.querySelector('#promoModuleMessage')?.classList.add('hidden');
-    $('backToMenuFromPromo')?.classList.remove('hidden');
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-  function openView(view){
-    if(view==='mpt'&&!superAdmin()){
-      window.alert('Management Promo is available to SUPER ADMIN only.');
-      return;
-    }
-    const tab=$(tabIds[view]);
-    if(!tab||tab.classList.contains('hidden'))return;
-    landing.classList.add('hidden');
-    tabs.classList.add('hidden');
-    tab.click(); // Existing module handlers and setPromoView remain responsible for loading.
-    const panel=$(panels[view]);
-    if(panel){panel.classList.remove('hidden');addPanelBack(panel);}
-    if(view==='mpt'){
-      const dynamic=$('teamrerManagementPromoTest');
-      if(dynamic){dynamic.classList.remove('hidden');addPanelBack(dynamic);}
-    }
-    $('backToMenuFromPromo')?.classList.add('hidden');
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-  landing.querySelectorAll('[data-promo-view]').forEach(card=>{
-    card.addEventListener('click',()=>openView(card.dataset.promoView));
-  });
-  const backMenu=$('promoLandingBackToMenu');
-  backMenu?.addEventListener('click',()=>{
-    page.classList.add('hidden');
-    $('appNav')?.classList.remove('hidden');
-    $('backToMenuFromPromo')?.classList.add('hidden');
-    window.scrollTo({top:0,behavior:'smooth'});
-  });
-  // Override the legacy top button only while the landing is displayed.
-  $('backToMenuFromPromo')?.addEventListener('click',e=>{
-    if(!landing.classList.contains('hidden')){
-      e.preventDefault();e.stopImmediatePropagation();
-      page.classList.add('hidden');$('appNav')?.classList.remove('hidden');
-    }
-  },true);
-  // Keep Management Promo strictly SUPER ADMIN-only without altering the
-  // original setPromoView, data, or save functions.
-  const syncMpt=()=>{
-    const card=landing.querySelector('[data-promo-view="mpt"]');
-    const allowed=superAdmin();
-    if(card)card.classList.toggle('hidden',!allowed);
-    if(!allowed)$('teamrerManagementPromoTest')?.classList.add('hidden');
-  };
-  const observer=new MutationObserver(()=>{
-    syncMpt();
-  });
-  observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-  $('promoTabBtn')?.addEventListener('click',()=>{setTimeout(showLanding,480);});
-  syncMpt();
-  if(!page.classList.contains('hidden'))showLanding();
-})();
-</script>
-
