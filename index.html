@@ -3009,26 +3009,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 @media(max-width:560px){#promoPage .promo-tabs button{font-size:12px!important;padding:10px 13px!important}.mpt-section-heading{font-size:19px!important;margin:16px 0 12px!important}}
 </style>
 
-
-<style id="teamrer-promo-vehicle-landing-ui">
-  #promoPage #promoVehicleLanding{display:block;margin:18px 0 22px}
-  #promoPage #promoVehicleLanding.hidden{display:none!important}
-  #promoPage .promo-landing-back{width:auto;min-width:145px;min-height:42px;margin:0 0 18px;padding:10px 15px;font-size:13px}
-  #promoPage .promo-landing-heading{margin:0 0 15px;color:var(--text-primary,#edf6ff);font-size:19px;font-weight:800;letter-spacing:.2px}
-  #promoPage .promo-landing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-  #promoPage .promo-landing-card{display:flex;min-width:0;min-height:145px;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:17px!important;border:1px solid rgba(144,205,255,.48)!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(185,224,255,.19),rgba(28,105,170,.26) 48%,rgba(4,30,56,.55))!important;color:#f4f9ff!important;text-align:left!important;white-space:normal;box-shadow:0 11px 25px rgba(0,10,28,.2),inset 0 1px 0 rgba(255,255,255,.27)!important;backdrop-filter:blur(15px) saturate(155%);-webkit-backdrop-filter:blur(15px) saturate(155%);transition:transform .18s ease,box-shadow .18s ease}
-  #promoPage .promo-landing-card:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(0,10,28,.27),inset 0 1px 0 rgba(255,255,255,.32)!important}
-  #promoPage .promo-landing-icon{display:grid;place-items:center;width:45px;height:45px;border:1px solid rgba(191,226,250,.35);border-radius:13px;background:linear-gradient(145deg,rgba(226,244,255,.23),rgba(74,145,195,.18));color:#fff;font-size:24px;font-weight:800}
-  #promoPage .promo-landing-title{display:block;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:15px;font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-  #promoPage .promo-landing-subtitle{display:block;color:#d6e8f7!important;-webkit-text-fill-color:#d6e8f7!important;font-size:11px;font-weight:500;line-height:1.4;opacity:1}
-  #promoPage .promo-landing-back,#promoPage .promo-landing-card{font-family:inherit}
-  #promoPage .promo-panel-back{width:auto;min-height:40px;margin:0 0 14px;padding:9px 14px;font-size:12px}
-  #promoPage .promo-tabs.hidden{display:none!important}
-  @media(max-width:620px){#promoPage .promo-landing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#promoPage .promo-landing-card{min-height:132px;padding:13px!important;border-radius:16px!important}#promoPage .promo-landing-title{font-size:14px}#promoPage .promo-landing-subtitle{font-size:10.5px}}
-  @media(max-width:360px){#promoPage .promo-landing-grid{grid-template-columns:1fr}#promoPage .promo-landing-card{min-height:92px;flex-direction:row;justify-content:flex-start;flex-wrap:wrap}#promoPage .promo-landing-icon{flex:0 0 42px}}
-  @media(prefers-reduced-motion:reduce){#promoPage .promo-landing-card{transition:none}}
-</style>
-
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3311,19 +3291,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
           <button id="backToMenuFromPromo" class="secondary" type="button">Back to Promos and Vehicle Info</button>
           <h2 class="section-title">Promos and Vehicle Info</h2>
           <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
-          <div id="promoVehicleLanding" class="promo-vehicle-landing">
-            <button id="promoLandingBackToMenu" class="secondary promo-landing-back" type="button">← Back to Menu</button>
-            <div class="promo-landing-heading">Promos and Vehicle Info</div>
-            <div class="promo-landing-grid">
-              <button class="promo-landing-card" type="button" data-promo-view="promos"><span class="promo-landing-icon">％</span><span class="promo-landing-title">Promotions</span><span class="promo-landing-subtitle">Manage financing offers and discounts</span></button>
-              <button class="promo-landing-card" type="button" data-promo-view="mpt"><span class="promo-landing-icon">▤</span><span class="promo-landing-title">Management Promo</span><span class="promo-landing-subtitle">Import and review HCR promo data</span></button>
-              <button class="promo-landing-card" type="button" data-promo-view="banig"><span class="promo-landing-icon">▧</span><span class="promo-landing-title">BANIG</span><span class="promo-landing-subtitle">Browse archived original promo images</span></button>
-              <button class="promo-landing-card" type="button" data-promo-view="srp"><span class="promo-landing-icon">₱</span><span class="promo-landing-title">SRP Editor</span><span class="promo-landing-subtitle">Update vehicle retail prices</span></button>
-              <button class="promo-landing-card" type="button" data-promo-view="stock"><span class="promo-landing-icon">▦</span><span class="promo-landing-title">Vehicle Availability</span><span class="promo-landing-subtitle">Manage available vehicle units</span></button>
-              <button class="promo-landing-card" type="button" data-promo-view="banks"><span class="promo-landing-icon">🏦</span><span class="promo-landing-title">Partner Banks</span><span class="promo-landing-subtitle">Manage financing partners</span></button>
-            </div>
-          </div>
-          <div class="promo-tabs hidden" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
+          <div class="promo-tabs" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
             <button id="promoOffersTab" class="active" type="button" role="tab" aria-selected="true">Promotions</button>
             <button id="promoStockTab" type="button" role="tab" aria-selected="false">Vehicle Availability</button>
             <button id="promoSrpTab" type="button" role="tab" aria-selected="false">SRP Editor</button>
@@ -8704,63 +8672,6 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 @media(prefers-reduced-motion:reduce){#cplPage .cpl-mode-card,#promoPage .promo-tabs button,#pdfPage .pricelist-sheet-buttons button,#quotePage .quote-type-switches .quote-type-switch{transition:none!important}}
 </style>
 
-
-
-<script id="teamrer-promo-vehicle-landing-controller">
-(()=>{
-  const $=id=>document.getElementById(id);
-  const landing=$("promoVehicleLanding"),tabs=$("promoPage")?.querySelector(".promo-tabs");
-  if(!landing||!tabs||landing.dataset.controllerInstalled==="1")return;
-  landing.dataset.controllerInstalled="1";
-  const panelIds=["promoOffersPanel","promoStockPanel","promoSrpPanel","promoBanksPanel","promoBanigPanel","promoMptPanel"];
-  const tabIds={promos:"promoOffersTab",stock:"promoStockTab",srp:"promoSrpTab",banks:"promoBanksTab",banig:"promoBanigTab",mpt:"promoMptTab"};
-  const showLanding=()=>{
-    landing.classList.remove("hidden");
-    tabs.classList.add("hidden");
-    panelIds.forEach(id=>$(id)?.classList.add("hidden"));
-    $("promoModuleMessage")?.classList.add("hidden");
-    $("teamrerManagementPromoTest")?.classList.add("hidden");
-    window.scrollTo({top:0,behavior:"smooth"});
-  };
-  const openView=view=>{
-    const tab=$(tabIds[view]);
-    if(!tab||tab.classList.contains("hidden"))return;
-    landing.classList.add("hidden");
-    tabs.classList.remove("hidden");
-    tab.click();
-    const panel=$(panelIds[({promos:"promos",stock:"stock",srp:"srp",banks:"banks",banig:"banig",mpt:"mpt"})[view]]);
-    if(panel){
-      let back=panel.querySelector(":scope > .promo-panel-back");
-      if(!back){back=document.createElement("button");back.type="button";back.className="secondary promo-panel-back";back.textContent="← Back to Promos and Vehicle Info";panel.insertBefore(back,panel.firstChild);back.addEventListener("click",showLanding);}
-    }
-    if(view==="mpt"){
-      const mptPage=$("teamrerManagementPromoTest");
-      if(mptPage){let back=mptPage.querySelector(":scope > .promo-panel-back");if(!back){back=document.createElement("button");back.type="button";back.className="secondary promo-panel-back";back.textContent="← Back to Promos and Vehicle Info";mptPage.insertBefore(back,mptPage.firstChild);back.addEventListener("click",showLanding);}}
-    }
-    window.scrollTo({top:0,behavior:"smooth"});
-  };
-  landing.querySelectorAll("[data-promo-view]").forEach(card=>card.addEventListener("click",()=>openView(card.dataset.promoView)));
-  $("promoLandingBackToMenu")?.addEventListener("click",()=>{
-    $("promoPage")?.classList.add("hidden");
-    $("appNav")?.classList.remove("hidden");
-    window.scrollTo({top:0,behavior:"smooth"});
-  });
-  // Preserve the existing module-entry action, but start at the new landing page.
-  const promoTab=$("promoTabBtn");
-  promoTab?.addEventListener("click",()=>setTimeout(showLanding,0));
-  // If the module is restored from a saved tab, show the landing page first.
-  if(!$("promoPage")?.classList.contains("hidden"))showLanding();
-  // Management Promo remains governed by its existing role-controlled tab visibility.
-  const roleObserver=new MutationObserver(()=>{
-    const mptCard=landing.querySelector('[data-promo-view="mpt"]');
-    const mptTab=$("promoMptTab");
-    if(mptCard&&mptTab)mptCard.classList.toggle("hidden",mptTab.classList.contains("hidden"));
-  });
-  roleObserver.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
-  const mptCard=landing.querySelector('[data-promo-view="mpt"]'),mptTab=$("promoMptTab");
-  if(mptCard&&mptTab)mptCard.classList.toggle("hidden",mptTab.classList.contains("hidden"));
-})();
-</script>
 
 </body></html>`);
       printWin.document.close();
