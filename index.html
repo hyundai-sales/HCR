@@ -3001,14 +3001,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
 </style>
 
-
-<style id="teamrer-promo-tabs-mobile-fit">
-#promoPage .promo-tabs{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:6px!important}
-#promoPage .promo-tabs button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;padding:10px 15px!important;font-size:13px!important;line-height:1.2!important}
-#promoPage .section-title,.mpt-section-heading{max-width:100%;width:auto;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25}
-@media(max-width:560px){#promoPage .promo-tabs button{font-size:12px!important;padding:10px 13px!important}.mpt-section-heading{font-size:19px!important;margin:16px 0 12px!important}}
-</style>
-
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3288,16 +3280,20 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
 
         <section id="promoPage" class="hidden">
-          <button id="backToMenuFromPromo" class="secondary" type="button">Back to Promos and Vehicle Info</button>
+          <button id="backToMenuFromPromo" class="secondary" type="button">Back to Menu</button>
           <h2 class="section-title">Promos and Vehicle Info</h2>
           <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
+          <div id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info submodules">
+            <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon" aria-hidden="true">％</span><strong>Promotions</strong><small>Manage vehicle offers</small></button>
+            <button type="button" class="promo-landing-card" data-promo-view="stock"><span class="promo-landing-icon" aria-hidden="true">🚘</span><strong>Vehicle Availability</strong><small>Manage available units</small></button>
+            <button type="button" class="promo-landing-card" data-promo-view="srp"><span class="promo-landing-icon" aria-hidden="true">₱</span><strong>SRP Editor</strong><small>Manage vehicle SRPs</small></button>
+            <button type="button" class="promo-landing-card" data-promo-view="banks"><span class="promo-landing-icon" aria-hidden="true">🏦</span><strong>Partner Banks</strong><small>Manage bank partners</small></button>
+          </div>
           <div class="promo-tabs" role="tablist" aria-label="Promotions, vehicle information, partner banks and SRP editor">
             <button id="promoOffersTab" class="active" type="button" role="tab" aria-selected="true">Promotions</button>
             <button id="promoStockTab" type="button" role="tab" aria-selected="false">Vehicle Availability</button>
             <button id="promoSrpTab" type="button" role="tab" aria-selected="false">SRP Editor</button>
             <button id="promoBanksTab" type="button" role="tab" aria-selected="false">Partner Banks</button>
-            <button id="promoBanigTab" type="button" role="tab" aria-selected="false">BANIG</button>
-            <button id="promoMptTab" type="button" role="tab" aria-selected="false">Management Promo</button>
           </div>
           <div id="promoOffersPanel">
             <button id="batchPromoBtn" class="secondary hidden" type="button">Batch Edit</button>
@@ -3337,60 +3333,8 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
             <div id="promoBanksList"></div>
             <div id="bankFormHost"></div>
           </div>
-          <div id="promoBanigPanel" class="hidden">
-            <div class="banig-upload-card">
-              <h3>Save Original Management Promo Image</h3>
-              <p>Archive the original HCR promo image. BANIG keeps previous versions and marks the newest image for each exact vehicle variant as LATEST.</p>
-              <div class="banig-upload-grid">
-                <label for="banigVehicleSelect">Vehicle model and variant<select id="banigVehicleSelect"><option value="">Loading official vehicle variants…</option></select></label>
-                <label for="banigPromoDate">HCR promo as-of date<input id="banigPromoDate" type="date"></label>
-                <label class="banig-file-field" for="banigImageFile">Original promo image (JPEG, PNG, WEBP)<input id="banigImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-              </div>
-              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>
-              <p class="banig-note">The selected original image is saved without cropping or compression. Maximum file size: 6 MB. Extracted table data and Preview Matrix are not archived.</p>
-            </div>
-            <div class="banig-gallery-toolbar">
-              <label for="banigVariantFilter">Browse variant history<select id="banigVariantFilter"><option value="">All vehicle variants</option></select></label>
-              <button id="banigRefreshBtn" type="button" class="secondary">Refresh Gallery</button>
-            </div>
-            <div id="banigGalleryStatus" class="banig-gallery-status" aria-live="polite">Open BANIG to view archived promo images.</div>
-            <div id="banigGallery" class="banig-gallery hidden"></div>
-          </div>
-          <div id="promoMptPanel" class="hidden"></div>
           <div id="promoModuleMessage" class="message hidden" aria-live="polite"></div>
         </section>
-        <style id="teamrer-banig-gallery-styles">
-          #promoBanigPanel{display:grid;gap:15px;text-align:left}
-          #promoBanigPanel .banig-upload-card{display:none!important}
-          #promoBanigPanel .banig-upload-card{padding:16px;border:1px solid rgba(135,190,231,.34);border-radius:16px;background:linear-gradient(145deg,rgba(17,57,91,.82),rgba(8,31,54,.9));box-shadow:0 10px 26px rgba(0,0,0,.16)}
-          #promoBanigPanel h3{margin:0 0 7px;color:#fff;font-size:16px}
-          #promoBanigPanel p{margin:0 0 12px;color:#d9eaff;font-size:12px;line-height:1.55}
-          #promoBanigPanel .banig-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-          #promoBanigPanel label{display:block;color:#f1f7ff;font-weight:750;font-size:12px;min-width:0}
-          #promoBanigPanel label select,#promoBanigPanel label input{display:block;width:100%;margin-top:6px;min-width:0;min-height:44px;padding:9px 10px;border:1px solid #7898b5;border-radius:10px;background:#f8fbff;color:#17334d;font-size:14px}
-          #promoBanigPanel .banig-file-field{grid-column:1/-1}
-          #promoBanigPanel #banigSaveBtn{margin-top:12px;background:linear-gradient(135deg,#087bd0,#003b70);border:1px solid #8ed0ff;border-radius:12px;color:#fff;font-weight:800}
-          #promoBanigPanel .banig-note{margin:9px 0 0;color:#bcd4e9;font-size:11px}
-          #promoBanigPanel .banig-gallery-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
-          #promoBanigPanel #banigRefreshBtn{width:auto;min-width:108px;margin:0}
-          #promoBanigPanel .banig-gallery-status{padding:12px;border:1px solid rgba(143,190,225,.3);border-radius:12px;color:#dcecff;background:rgba(13,43,70,.7);font-size:13px}
-          #promoBanigPanel .banig-gallery{display:grid;gap:10px}
-          #promoBanigPanel .banig-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:2px 1px 12px;overscroll-behavior-x:contain}
-          #promoBanigPanel .banig-slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;border:1px solid rgba(150,199,235,.35);border-radius:16px;background:linear-gradient(145deg,rgba(17,55,87,.88),rgba(7,28,49,.96));overflow:hidden}
-          #promoBanigPanel .banig-image-wrap{display:flex;align-items:center;justify-content:center;min-height:210px;max-height:64vh;padding:8px;background:#071a2b}
-          #promoBanigPanel .banig-image-wrap img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain;border-radius:5px}
-          #promoBanigPanel .banig-slide-meta{padding:12px 14px;color:#eff7ff}
-          #promoBanigPanel .banig-slide-title{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;font-weight:800}
-          #promoBanigPanel .banig-latest{flex:0 0 auto;padding:4px 8px;border-radius:99px;background:#d6a83d;color:#1e293b;font-size:10px;font-weight:900}
-          #promoBanigPanel .banig-slide-details{margin-top:6px;color:#c6d9ea;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-          #promoBanigPanel .banig-slide-actions{display:flex;gap:8px;margin-top:10px}
-          #promoBanigPanel .banig-slide-actions button{width:auto;min-height:36px;padding:7px 11px;font-size:12px;margin:0}
-          #promoBanigPanel .banig-slide-actions .banig-delete{background:#8b2635;border:1px solid #d98b96}
-          #promoBanigPanel .banig-carousel-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
-          #promoBanigPanel .banig-carousel-controls button{width:auto;min-width:92px;min-height:38px;padding:8px 12px;margin:0}
-          #promoBanigPanel .banig-position{color:#e5f1fc;font-size:12px;font-weight:750;text-align:center}
-          @media(max-width:560px){#promoBanigPanel .banig-upload-grid{grid-template-columns:1fr}#promoBanigPanel .banig-file-field{grid-column:auto}#promoBanigPanel .banig-gallery-toolbar{grid-template-columns:1fr}#promoBanigPanel #banigRefreshBtn{width:100%}#promoBanigPanel .banig-image-wrap{min-height:160px}}
-        </style>
 
         <section id="pdfPage" class="hidden">
           <button id="backToMenuFromPdf" class="secondary" type="button">Back to Menu</button>
@@ -3913,7 +3857,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
       if (view.page === "promoPage") {
-        setPromoView(["promos","stock","banks","srp","banig","mpt"].includes(view.tab) ? view.tab : "promos");
+        setPromoView(["promos","stock","banks","srp"].includes(view.tab) ? view.tab : "promos");
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
@@ -4353,7 +4297,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
         pendingNonce = null;
         pendingAction = null;
         pendingRequestTimeout = null;
-        if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
+        if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
         $("tokenField").value = "";
         $("nonceField").value = "";
         if (showRequestLoading || action === "cplBlankPdf" || action === "cplMonthlyPdf") hideLoading();
@@ -4371,7 +4315,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
           showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
-      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240000 : 45000);
+      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") ? 240000 : 45000);
       return new Promise((resolve, reject) => { pendingBridgeResolve = resolve; pendingBridgeReject = reject; $("bridgeForm").submit(); });
     }
 
@@ -4460,7 +4404,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
       if (!event.data.success) {
         const error = event.data.error || "Request failed.";
-        if (["banigGet","banigSave","banigDelete"].includes(action)) return;
         if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
         if (action === "authorize") {
           authorizationInProgress = false;
@@ -5074,17 +5017,11 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       return banks.includes("ALL_BANKS") || banks.includes(String(bankName || "").trim().toUpperCase());
     }
 
-    // Vehicle Quotation money parser: K always means thousand.
-    // Examples: 80K -> 80000, 1,108K -> 1108000, ₱80,000 -> 80000.
     function parseQuotePromoAmount(value) {
       const raw = String(value ?? "").trim().toUpperCase();
       if (["ZERO", "ZERO DP", "0", "₱0", "₱0.00"].includes(raw)) return 0;
-      if (!raw) return NaN;
-      const normalized = raw.replace(/[₱,\s]/g, "");
-      const match = normalized.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(K)?$/);
-      if (!match) return NaN;
-      const amount = Number(match[1]) * (match[2] ? 1000 : 1);
-      return Number.isFinite(amount) ? amount : NaN;
+      const amount = Number(raw.replace(/[^0-9.]/g, ""));
+      return Number.isFinite(amount) && raw !== "" ? amount : NaN;
     }
 
     function getMatchingQuotePromotion(vehicle, dpPercent, bankName) {
@@ -5154,7 +5091,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       const srp = Number(vehicle.srp) || 0;
       const selectedBank = (financing || bankPo) ? $("quotePartnerBank").value : "";
       const discountPromo = bankPo ? getMatchingBankPoPromotion(vehicle, selectedBank) : (quoteType === "cash" ? getMatchingCashPromotion(vehicle) : null);
-      const promoDiscountValue = discountPromo ? parseQuotePromoAmount(discountPromo.cashDiscount) : NaN;
+      const promoDiscountValue = discountPromo ? Number(String(discountPromo.cashDiscount || "").replace(/[^0-9.]/g,"")) : NaN;
       const hasPromoDiscount = !!discountPromo && Number.isFinite(promoDiscountValue) && promoDiscountValue >= 0;
       const discount = (bankPo || quoteType === "cash") ? (hasPromoDiscount ? promoDiscountValue : (Number(vehicle.discount) || 0)) : 0;
       const tplIncluded = $("quoteTpl").checked;
@@ -6423,155 +6360,20 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"});
     };
     function setPromoView(view) {
-      if ((view === "srp" || view === "mpt") && !isAdminSession()) {
+      if (view === "srp" && !isAdminSession()) {
         showAccessDenied("Team RER Admin Access Only.");
         return;
       }
       promoActiveView = view;
       saveLastAppView({page:"promos",tab:view});
-      const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
-      const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
+      const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel"};
+      const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab"};
       Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==view));
       Object.entries(tabs).forEach(([key,id]) => {
         $(id).classList.toggle("active",key===view);
         $(id).setAttribute("aria-selected",String(key===view));
       });
-      if (view === "banig") {
-        populateBanigVehicleSelect();
-        loadBanigGallery();
-      }
     }
-    // BANIG archive: original image bytes only; metadata is indexed server-side.
-    let banigItems = [];
-    let banigCanDelete = false;
-    let banigActiveSlide = 0;
-    let banigFilteredItems = [];
-    function populateBanigVehicleSelect() {
-      const select = $("banigVehicleSelect");
-      if (!select) return;
-      const previous = select.value;
-      select.replaceChildren();
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = promoVehicleOptions.length ? "Select exact model and variant…" : "Vehicle list is loading…";
-      select.appendChild(placeholder);
-      promoVehicleOptions.forEach((item, index) => {
-        const option = document.createElement("option");
-        option.value = String(index);
-        option.textContent = item.model + " — " + item.variant;
-        select.appendChild(option);
-      });
-      if (previous && promoVehicleOptions[Number(previous)]) select.value = previous;
-    }
-    async function loadBanigGallery() {
-      const status = $("banigGalleryStatus");
-      if (status) status.textContent = "Loading BANIG archive…";
-      try {
-        const response = await submitRequest("banigGet", {silent:true});
-        const data = response && response.banig ? response.banig : {};
-        banigItems = Array.isArray(data.items) ? data.items : [];
-        banigCanDelete = data.canDelete === true;
-        renderBanigGallery();
-      } catch (error) {
-        if (status) status.textContent = error.message || "Could not load BANIG archive.";
-        $("banigGallery").classList.add("hidden");
-      }
-    }
-    function renderBanigGallery() {
-      const gallery = $("banigGallery");
-      const status = $("banigGalleryStatus");
-      const filter = $("banigVariantFilter");
-      if (!gallery || !status || !filter) return;
-      const previousFilter = filter.value;
-      const groups = new Map();
-      banigItems.forEach(item => {
-        const key = item.model + "\u001f" + item.variant;
-        if (!groups.has(key)) groups.set(key, {model:item.model,variant:item.variant});
-      });
-      filter.replaceChildren();
-      const all = document.createElement("option"); all.value = ""; all.textContent = "All vehicle variants"; filter.appendChild(all);
-      [...groups.entries()].sort((a,b)=>a[1].model.localeCompare(b[1].model)||a[1].variant.localeCompare(b[1].variant)).forEach(([key,item])=>{
-        const option=document.createElement("option");option.value=key;option.textContent=item.model+" — "+item.variant;filter.appendChild(option);
-      });
-      if (previousFilter && groups.has(previousFilter)) filter.value = previousFilter;
-      const chosen = filter.value;
-      banigFilteredItems = banigItems.filter(item => !chosen || (item.model+"\u001f"+item.variant)===chosen);
-      banigActiveSlide = Math.min(banigActiveSlide, Math.max(0,banigFilteredItems.length-1));
-      gallery.replaceChildren();
-      if (!banigFilteredItems.length) {
-        gallery.classList.add("hidden");
-        status.textContent = banigItems.length ? "No archived images for this variant yet." : "BANIG is ready. No original management promo images have been archived yet.";
-        return;
-      }
-      gallery.classList.remove("hidden");
-      status.textContent = banigFilteredItems.length + " archived image version(s). Swipe left or right to browse.";
-      const track = document.createElement("div"); track.className = "banig-carousel"; track.id = "banigCarouselTrack";
-      banigFilteredItems.forEach((item,index)=>{
-        const slide=document.createElement("article");slide.className="banig-slide";slide.dataset.index=String(index);
-        const imageWrap=document.createElement("div");imageWrap.className="banig-image-wrap";
-        const img=document.createElement("img");img.src=item.imageUrl;img.alt=item.model+" "+item.variant+" management promo image";img.loading=index<2?"eager":"lazy";
-        img.onerror=()=>{if(!img.dataset.banigFallbackTried&&item.imageFallbackUrl){img.dataset.banigFallbackTried="1";img.src=item.imageFallbackUrl;return;}imageWrap.textContent="Image could not be loaded. Refresh or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
-        const meta=document.createElement("div");meta.className="banig-slide-meta";
-        const title=document.createElement("div");title.className="banig-slide-title";
-        const name=document.createElement("span");name.textContent=item.model+" — "+item.variant;title.appendChild(name);
-        if(item.isLatest){const latest=document.createElement("span");latest.className="banig-latest";latest.textContent="LATEST";title.appendChild(latest);}
-        const details=document.createElement("div");details.className="banig-slide-details";
-        const uploaded=item.uploadedAt?new Date(item.uploadedAt).toLocaleString("en-PH"):"—";
-        details.textContent="HCR PROMO AS OF: "+(item.promoAsOf||"—")+" · Uploaded: "+uploaded+" · By: "+(item.uploadedBy||"TEAM RER user");
-        meta.append(title,details);
-        if(banigCanDelete){const actions=document.createElement("div");actions.className="banig-slide-actions";const del=document.createElement("button");del.type="button";del.className="banig-delete";del.textContent="Delete";del.addEventListener("click",()=>deleteBanigImage(item));actions.appendChild(del);meta.appendChild(actions);}
-        slide.append(imageWrap,meta);track.appendChild(slide);
-      });
-      const controls=document.createElement("div");controls.className="banig-carousel-controls";
-      const prev=document.createElement("button");prev.type="button";prev.className="secondary";prev.textContent="← Previous";prev.disabled=banigFilteredItems.length<2;prev.addEventListener("click",()=>scrollBanigSlide(-1));
-      const position=document.createElement("span");position.className="banig-position";position.id="banigPosition";position.textContent=(banigActiveSlide+1)+" / "+banigFilteredItems.length;
-      const next=document.createElement("button");next.type="button";next.textContent="Next →";next.disabled=banigFilteredItems.length<2;next.addEventListener("click",()=>scrollBanigSlide(1));
-      controls.append(prev,position,next);gallery.append(track,controls);
-      track.addEventListener("scroll",()=>{
-        const index=Math.round(track.scrollLeft/Math.max(1,track.clientWidth+12));
-        banigActiveSlide=Math.max(0,Math.min(index,banigFilteredItems.length-1));
-        const p=$("banigPosition");if(p)p.textContent=(banigActiveSlide+1)+" / "+banigFilteredItems.length;
-        prev.disabled=banigFilteredItems.length<2||banigActiveSlide===0;next.disabled=banigFilteredItems.length<2||banigActiveSlide===banigFilteredItems.length-1;
-      },{passive:true});
-      requestAnimationFrame(()=>{track.scrollLeft=banigActiveSlide*(track.clientWidth+12);});
-    }
-    function scrollBanigSlide(direction) {
-      const track=$("banigCarouselTrack");if(!track)return;
-      const target=Math.max(0,Math.min(banigFilteredItems.length-1,banigActiveSlide+direction));
-      track.scrollTo({left:target*(track.clientWidth+12),behavior:"smooth"});
-    }
-    async function saveBanigOriginal() {
-      const select=$("banigVehicleSelect"), fileInput=$("banigImageFile"), date=$("banigPromoDate"), button=$("banigSaveBtn");
-      const vehicle=select&&select.value!==""?promoVehicleOptions[Number(select.value)]:null;
-      const file=fileInput&&fileInput.files&&fileInput.files[0];
-      if(!vehicle){setMessage($("promoModuleMessage"),"Select the exact vehicle model and variant before saving.","error");return;}
-      if(!date.value){setMessage($("promoModuleMessage"),"Select the HCR promo as-of date.","error");return;}
-      if(!file){setMessage($("promoModuleMessage"),"Choose the original management promo image.","error");return;}
-      if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setMessage($("promoModuleMessage"),"Only JPEG, PNG, or WEBP images are accepted.","error");return;}
-      if(file.size>6*1024*1024){setMessage($("promoModuleMessage"),"The original image must be 6 MB or smaller.","error");return;}
-      button.disabled=true;button.textContent="Saving original image…";
-      try{
-        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Could not read the selected original image."));reader.readAsDataURL(file);});
-        const payload={model:vehicle.model,variant:vehicle.variant,promoAsOf:date.value,fileName:file.name,mimeType:file.type,imageBase64:dataUrl};
-        const response=await submitRequest("banigSave",{payload:JSON.stringify(payload)});
-        const saved=response&&response.banigSave||{};
-        setMessage($("promoModuleMessage"),saved.message||(saved.duplicate?"This image is already archived.":"Original image saved to BANIG."),"success");
-        fileInput.value="";
-        await loadBanigGallery();
-        const key=vehicle.model+"\u001f"+vehicle.variant;$("banigVariantFilter").value=key;renderBanigGallery();
-      }catch(error){setMessage($("promoModuleMessage"),error.message||"Could not save the original image.","error");}
-      finally{button.disabled=false;button.textContent="Save Original Image to BANIG";}
-    }
-    async function deleteBanigImage(item) {
-      if(!banigCanDelete)return;
-      if(!window.confirm("Move this BANIG image to Trash and remove its archive entry? Older versions will remain."))return;
-      try{
-        await submitRequest("banigDelete",{payload:JSON.stringify({imageId:item.imageId})});
-        setMessage($("promoModuleMessage"),"BANIG image deleted.","success");
-        await loadBanigGallery();
-      }catch(error){setMessage($("promoModuleMessage"),error.message||"Could not delete BANIG image.","error");}
-    }
-
     function promoBadgeClass(status) {
       const v = String(status || "").toLowerCase().replace(/\s+/g,"-");
       return ["inactive","incoming","reserved","sold-out"].includes(v) ? v : "";
@@ -6644,7 +6446,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       renderStockCards();
       renderPartnerBankCards();
       renderSrpEditorCards();
-      populateBanigVehicleSelect();
       refreshQuotePartnerBanks();
       updateQuotePreview();
       setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","success");
@@ -7395,11 +7196,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
     $("promoStockTab").addEventListener("click",()=>setPromoView("stock"));
     $("promoBanksTab").addEventListener("click",()=>setPromoView("banks"));
     $("promoSrpTab").addEventListener("click",()=>setPromoView("srp"));
-    $("promoBanigTab").addEventListener("click",()=>setPromoView("banig"));
-    $("promoMptTab").addEventListener("click",()=>setPromoView("mpt"));
-    $("banigSaveBtn").addEventListener("click",saveBanigOriginal);
-    $("banigRefreshBtn").addEventListener("click",loadBanigGallery);
-    $("banigVariantFilter").addEventListener("change",()=>{banigActiveSlide=0;renderBanigGallery();});
     $("srpSearch").addEventListener("input",renderSrpEditorCards);
     $("refreshSrpBtn").addEventListener("click",()=>submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error")));
     $("promoVehicleSelect").addEventListener("change",renderPromoCards);
@@ -8349,9 +8145,12 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       $("promoModuleMessage").classList.add("hidden");
       submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error"));
     }));
-    $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Opening Promotions...",()=>{
-      setPromoView("promos");
-      window.scrollTo(0,0);
+    $("backToMenuFromPromo").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{
+      $("promoPage").classList.add("hidden");
+      $("auditPage").classList.add("hidden");
+      clearLastAppView();
+      $("appNav").classList.remove("hidden");
+      loadApplicationsDashboard(applicationsDashboardPeriod);
     }));
 
     $("pdfTabBtn").addEventListener("click", () => runPageTransition("Opening Price List...",() => {
@@ -9236,6 +9035,105 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
       });
       detectActiveModule();
     })();
+  // Isolated Promos & Vehicle Info UI layer: no existing handlers, functions or formulas are rewritten.
+  (() => {
+    const landing = document.getElementById("promoVehicleLanding");
+    const promoPage = document.getElementById("promoPage");
+    if (!landing || !promoPage) return;
+    const panels = ["promoOffersPanel","promoStockPanel","promoSrpPanel","promoBanksPanel"]
+      .map(id => document.getElementById(id)).filter(Boolean);
+    const showLanding = () => {
+      landing.classList.remove("hidden");
+      panels.forEach(panel => panel.classList.add("hidden"));
+      document.getElementById("promoModuleMessage")?.classList.add("hidden");
+      landing.scrollIntoView({block:"start",behavior:"smooth"});
+    };
+    const hideLanding = () => landing.classList.add("hidden");
+    const viewToTab = {promos:"promoOffersTab",stock:"promoStockTab",srp:"promoSrpTab",banks:"promoBanksTab"};
+    landing.querySelectorAll("[data-promo-view]").forEach(button => button.addEventListener("click", () => {
+      const tab = document.getElementById(viewToTab[button.dataset.promoView]);
+      if (tab) tab.click();
+    }));
+    Object.values(viewToTab).forEach(id => document.getElementById(id)?.addEventListener("click", hideLanding));
+    // Restore the landing page after the existing animated module-opening handler finishes.
+    document.getElementById("promoTabBtn")?.addEventListener("click", () => window.setTimeout(showLanding, 480));
+    panels.forEach(panel => {
+      if (panel.querySelector(":scope > .promo-panel-back")) return;
+      const back = document.createElement("button");
+      back.type = "button"; back.className = "promo-panel-back";
+      back.textContent = "‹  Back to Promos and Vehicle Info";
+      back.addEventListener("click", showLanding);
+      panel.insertBefore(back, panel.firstChild);
+    });
+
+    // Convert the existing editable matrix into the HCR management-table orientation.
+    // The exact input DOM nodes are moved (not recreated), preserving every data-* attribute,
+    // disabled/read-only state, event delegation, and existing save/copy selectors.
+    const transformHcrTable = form => {
+      if (!form || form.dataset.hcrLayoutApplied === "1") return;
+      const oldTable = form.querySelector(".promo-matrix");
+      if (!oldTable) return;
+      const inputs = [...oldTable.querySelectorAll("input.promo-matrix-input")];
+      if (!inputs.length) return;
+      const banks = [...new Set(inputs.map(input => input.dataset.bank).filter(Boolean))];
+      const dps = [...new Set(inputs.filter(input => !input.classList.contains("promo-bankpo-input"))
+        .map(input => input.dataset.dp).filter(value => value && value !== "CASH"))];
+      const inputMap = new Map();
+      inputs.forEach(input => {
+        const dp = input.classList.contains("promo-bankpo-input") ? "BANK_PO" : (input.dataset.dp || "");
+        inputMap.set(`${dp}::${input.dataset.bank}`, input);
+      });
+      const model = form.querySelector(".promo-editor-vehicle strong")?.textContent?.trim() || "Vehicle";
+      const variant = form.querySelector(".promo-editor-vehicle")?.innerText?.split("\n").slice(1).join(" ").trim() || "";
+      const srpRecord = (promoInventoryData.srpEditor || []).find(item =>
+        String(item.model || "").trim() === model && String(item.variant || "").trim() === variant
+      );
+      const vehicleRecord = (quotationVehicles || []).find(item =>
+        String(item.model || "").trim() === model && String(item.variant || "").trim() === variant
+      );
+      const rawSrp = srpRecord?.srp ?? vehicleRecord?.srp ?? vehicleRecord?.unitPrice ?? "";
+      const srp = rawSrp !== "" && Number.isFinite(Number(String(rawSrp).replace(/[,₱\s]/g,"")))
+        ? `₱${Number(String(rawSrp).replace(/[,₱\s]/g,"")).toLocaleString("en-PH")}` : (rawSrp || "—");
+      const table = document.createElement("table"); table.className = "promo-hcr-table";
+      const thead = document.createElement("thead");
+      const top = document.createElement("tr");
+      const vehicleHead = document.createElement("th"); vehicleHead.className = "hcr-vehicle-head"; vehicleHead.rowSpan = 2; vehicleHead.textContent = `${model}${variant ? "\n" + variant : ""}`;
+      const srpHead = document.createElement("th"); srpHead.className = "hcr-srp-head"; srpHead.rowSpan = 2; srpHead.textContent = "UNIT PRICE";
+      const financing = document.createElement("th"); financing.colSpan = dps.length; financing.textContent = "FINANCING PROMO";
+      const cashHead = document.createElement("th"); cashHead.rowSpan = 2; cashHead.textContent = "CASH";
+      const poHead = document.createElement("th"); poHead.rowSpan = 2; poHead.textContent = "BANK P.O.";
+      top.append(vehicleHead,srpHead,financing,cashHead,poHead);
+      const second = document.createElement("tr");
+      dps.forEach(dp => { const th=document.createElement("th"); th.textContent=`${dp}%`; second.appendChild(th); });
+      thead.append(top,second);
+      const tbody = document.createElement("tbody");
+      banks.forEach(bank => {
+        const row=document.createElement("tr");
+        const bankCell=document.createElement("th"); bankCell.textContent=bank;
+        const srpCell=document.createElement("td"); srpCell.className="hcr-srp-cell"; srpCell.textContent=srp;
+        row.append(bankCell,srpCell);
+        dps.forEach(dp => { const td=document.createElement("td"); const input=inputMap.get(`${dp}::${bank}`); if(input)td.appendChild(input); row.appendChild(td); });
+        const cashCell=document.createElement("td"); const cashInput=inputMap.get(`CASH::${bank}`); if(cashInput)cashCell.appendChild(cashInput);
+        const poCell=document.createElement("td"); const poInput=inputMap.get(`BANK_PO::${bank}`); if(poInput)poCell.appendChild(poInput);
+        row.append(cashCell,poCell); tbody.appendChild(row);
+      });
+      table.append(thead,tbody);
+      const wrap=document.createElement("div"); wrap.className="promo-hcr-table-wrap"; wrap.appendChild(table);
+      oldTable.closest(".promo-matrix-wrap")?.replaceWith(wrap);
+      form.dataset.hcrLayoutApplied="1";
+    };
+    const observer = new MutationObserver(records => {
+      records.forEach(record => record.addedNodes.forEach(node => {
+        if (!(node instanceof HTMLElement)) return;
+        if (node.matches?.("#variantPromoEditor")) transformHcrTable(node);
+        node.querySelectorAll?.("#variantPromoEditor").forEach(transformHcrTable);
+      }));
+    });
+    const host=document.getElementById("promoFormHost");
+    if(host)observer.observe(host,{childList:true,subtree:true});
+    const existingForm=document.getElementById("variantPromoEditor");
+    if(existingForm)transformHcrTable(existingForm);
+  })();
   </script>
   <script>
     // TEAM RER app updates: a waiting release is applied only after the user
@@ -11414,12 +11312,9 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 
 <script id="teamrer-superadmin-management-promo-test-script">
 (()=>{
- const ROLE_OK=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||r.classList.contains('role-admin')||role==='super admin'||role==='admin');};
- const IS_SUPER_ADMIN=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||role==='super admin');};
- const applyRoleUi=()=>{const superAdmin=IS_SUPER_ADMIN();['mptTsvAdminSection','mptCopyTsv','mptGetSheet'].forEach(id=>{const node=el(id);if(node)node.classList.toggle('hidden',!superAdmin);});};
+ const ROLE_OK=()=>{const r=document.getElementById('welcomeRoleLabel');return !!r&&(r.classList.contains('role-super-admin')||String(r.textContent||'').trim().toLowerCase()==='super admin');};
  const HEAD=['Promo Date','Model','Variant','SRP','Bank Group','20%','25%','30%','35%','40%','45%','50%','Cash Discount','Bank P.O. Discount'];
  const el=id=>document.getElementById(id);let tesseractLoaded=false;let mptVehicles=[];
- let mptPendingOriginalFile=null,mptBanigSaving=false,mptBanigArchivedFor='';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const template=()=>HEAD.join('\t')+'\n'+['','','','','','','','','','','','','',''].join('\t');
  function populateMptVehicleChoices(modelValue='',variantValue=''){
@@ -11443,32 +11338,15 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  }
  function populateMptMetaFromRows(rows){if(!rows||!rows.length)return;populateMptVehicleChoices(rows[0][1],rows[0][2]);el('mptMetaDate').value=rows[0][0]||'';el('mptMetaSRP').value=rows[0][3]||'';}
  async function ensureMptVehiclesLoaded(){try{if(Array.isArray(mptVehicles)&&mptVehicles.length){populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}if(typeof window.teamRerSubmitRequest!=='function')throw Error('TEAM RER request bridge is unavailable.');const response=await window.teamRerSubmitRequest('appData',{silent:true});const data=response?.appData?.vehicles||[];if(!Array.isArray(data)||!data.length)throw Error('Official vehicle list was not returned by appData.');mptVehicles=data;populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}catch(e){status('Official vehicle dropdowns unavailable: '+(e?.message||e));return false;}}
- function install(){const host=el('promoMptPanel');if(!host)return;if(el('teamrerManagementPromoTest')){sync();return;}const page=document.createElement('section');page.id='teamrerManagementPromoTest';page.className='';page.innerHTML=`<h2 class="section-title mpt-section-heading">Management Promo</h2><div class="mpt-warning">Management workflow — review the dry-run carefully before confirming. Only matching TEAM RER Promos records are added or updated; missing offers are never deactivated.</div><p class="mpt-note">Upload the current promo image, review the extracted offers, then save and verify the changes before applying them.</p><div class="mpt-upload"><label for="mptImage">Management promo image</label><input id="mptImage" type="file" accept="image/*"><div id="mptImagePreview" class="hidden"><img id="mptImagePreviewImg" alt="Uploaded promo preview" style="display:block;max-width:100%;max-height:420px;object-fit:contain;margin:12px auto;border-radius:14px"><button type="button" id="mptOcrBtn">Extract Promo Data</button></div><p id="mptOcrStatus" class="mpt-note"></p><div class="mpt-grid"><div class="mpt-field"><label>Promo date</label><input id="mptMetaDate" placeholder="Promo date"></div><div class="mpt-field"><label>Model (official vehicle list)</label><select id="mptMetaModel"><option value="">Choose model</option></select></div><div class="mpt-field"><label>Variant (filtered by model)</label><select id="mptMetaVariant"><option value="">Choose variant</option></select></div><div class="mpt-field"><label>SRP</label><input id="mptMetaSRP" placeholder="Unit price"></div></div><label for="mptOcrText">Review notes</label><textarea id="mptOcrText" rows="4" style="width:100%" placeholder="Extraction notes and items requiring review"></textarea></div><div id="mptTsvAdminSection"><h3>Structured import data</h3><p class="mpt-note">14 columns: Promo Date, Model, Variant, SRP, Bank Group, 20%, 25%, 30%, 35%, 40%, 45%, 50%, Cash Discount, Bank P.O. Discount. One row per bank group.</p><div class="mpt-field"><label>Editable import data</label><textarea id="mptTsv" rows="8" style="width:100%;font-family:monospace" spellcheck="false"></textarea></div></div><div class="mpt-actions"><button type="button" id="mptCopyTsv">Copy Extracted Data</button><button type="button" id="mptSaveSheet">Save</button><button type="button" id="mptGetSheet">Load from Import Sheet</button><button type="button" id="mptLoadTsv">Preview</button><button type="button" class="secondary" id="mptReset">Clear / Start New Import</button></div><p id="mptParseStatus" class="mpt-note"></p><div id="mptPreview" class="mpt-preview hidden"></div><div class="mpt-actions" id="mptApplyActions"><button type="button" id="mptApplyPreviewBtn">Review Promo Changes</button><button type="button" class="secondary hidden" id="mptApplyConfirmBtn">Confirm &amp; Apply Promos</button></div><div id="mptApplyResult" class="mpt-note" aria-live="polite"></div>`;host.append(page);
- el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();syncMptMetadataToTsv();tryArchiveMptOriginal();});['mptMetaDate','mptMetaVariant','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.'};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
+ function install(){const nav=el('appNav'),app=el('appSection');if(!nav||!app)return;if(el('mptTabBtn')&&el('teamrerManagementPromoTest')){sync();return;}const btn=document.createElement('button');btn.id='mptTabBtn';btn.type='button';btn.innerHTML='<span class="nav-icon" aria-hidden="true">▦</span><span class="nav-copy"><span class="nav-title">Management Promo Import (TEST)</span><span class="nav-description">Super Admin only · sheet-verified workflow</span></span>';btn.classList.add('hidden');nav.append(btn);const page=document.createElement('section');page.id='teamrerManagementPromoTest';page.className='hidden';page.innerHTML=`<button type="button" class="secondary" id="mptBack">Back to Menu</button><h2 class="section-title">Management Promo Import — TEST</h2><div class="mpt-warning">TEST MODE ONLY — saves and loads only the dedicated Management Promo Import sheet; does not write to existing promo modules.</div><p class="mpt-note">Step 1: Upload promo image. Step 2: Gemini Vision extracts a structured table. Step 3: review/edit rows and save only after verification.</p><div class="mpt-upload"><label for="mptImage">Management promo image</label><input id="mptImage" type="file" accept="image/*"><div id="mptImagePreview" class="hidden"><img id="mptImagePreviewImg" alt="Uploaded promo preview" style="display:block;max-width:100%;max-height:420px;object-fit:contain;margin:12px auto;border-radius:14px"><button type="button" id="mptOcrBtn">Extract Promo with AI</button></div><p id="mptOcrStatus" class="mpt-note"></p><div class="mpt-grid"><div class="mpt-field"><label>Promo date</label><input id="mptMetaDate" placeholder="Promo date"></div><div class="mpt-field"><label>Model (official vehicle list)</label><select id="mptMetaModel"><option value="">Choose model</option></select></div><div class="mpt-field"><label>Variant (filtered by model)</label><select id="mptMetaVariant"><option value="">Choose variant</option></select></div><div class="mpt-field"><label>SRP</label><input id="mptMetaSRP" placeholder="Unit price"></div></div><label for="mptOcrText">AI extraction notes / uncertainties (reference only)</label><textarea id="mptOcrText" rows="8" style="width:100%" placeholder="AI extraction notes appear here"></textarea></div><h3>Structured TSV — fixed schema</h3><p class="mpt-note">Exactly 14 columns per row: Promo Date, Model, Variant, SRP, Bank Group, 20%, 25%, 30%, 35%, 40%, 45%, 50%, Cash Discount, Bank P.O. Discount. One row per bank group. Do not shift values to fill OCR gaps.</p><div class="mpt-field"><label>Editable TSV (copy to Sheets, correct, then paste verified rows back)</label><textarea id="mptTsv" rows="8" style="width:100%;font-family:monospace" spellcheck="false"></textarea></div><div class="mpt-actions"><button type="button" id="mptCopyTsv">Copy TSV</button><button type="button" id="mptSaveSheet">Save TSV to Import Sheet</button><button type="button" id="mptGetSheet">Load Import Sheet</button><button type="button" id="mptLoadTsv">Load Verified TSV &amp; Preview</button><button type="button" class="secondary" id="mptReset">Reset</button></div><p id="mptParseStatus" class="mpt-note"></p><div id="mptPreview" class="mpt-preview hidden"></div>`;app.append(page);
+ btn.onclick=async()=>{if(!ROLE_OK()){alert('Super Admin access only.');return}app.querySelectorAll('section[id$="Page"],section[id="teamrerManagementPromoTest"]').forEach(x=>x.classList.add('hidden'));nav.classList.add('hidden');page.classList.remove('hidden');window.scrollTo(0,0);await ensureMptVehiclesLoaded()};el('mptBack').onclick=()=>{page.classList.add('hidden');nav.classList.remove('hidden');window.scrollTo(0,0)};el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',updateMptVehicleVariantChoices);['mptMetaDate','mptMetaModel','mptMetaVariant','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>syncMptMetadataToTsv()));el('mptTsv').addEventListener('change',()=>{const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Extract promo with AI.'};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptReset').onclick=()=>{el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden')};sync();}
  async function runOCR(){
   const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;
-  try{status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload)});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
+  try{status('Compressing image securely for AI extraction…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};status('Sending image to Gemini Vision…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload)});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
    el('mptMetaDate').value=d.promoDate||'';await ensureMptVehiclesLoaded();populateMptVehicleChoices(d.model||'',d.variant||'');if(!el('mptMetaModel').value&&d.model)status('Model from OCR is not an exact official-list match. Choose the official model manually.');el('mptMetaSRP').value=d.srp||'';
-   el('mptOcrText').value=(d.uncertainties||[]).map(x=>'Review: '+x).join('\n');
-   el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(d.rows);preview(d.rows);
-   mptPendingOriginalFile=f;mptBanigArchivedFor='';await tryArchiveMptOriginal();
-   status('Extracted '+d.rows.length+' bank row(s). '+(mptBanigArchivedFor?'Original image archived in BANIG.': 'Select the official Model and Variant to finish archiving the original image.')+' Review every value and any uncertainty before saving.');
-  }catch(e){status(e.message||'Promo extraction failed.')}finally{b.disabled=false}
- }
- async function tryArchiveMptOriginal(){
-  const file=mptPendingOriginalFile;if(!file||mptBanigSaving)return;
-  const model=String(el('mptMetaModel')?.value||'').trim(),variant=String(el('mptMetaVariant')?.value||'').trim(),promoAsOf=String(el('mptMetaDate')?.value||'').trim();
-  if(!model||!variant||!promoAsOf)return;
-  const key=[model,variant,promoAsOf,file.name,file.size,file.lastModified].join('|');if(mptBanigArchivedFor===key)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>6*1024*1024){el('mptOcrStatus').textContent='Extraction completed, but BANIG could not archive this original: use JPEG, PNG, or WEBP up to 6 MB.';return;}
-  mptBanigSaving=true;
-  try{
-   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the original image for BANIG.'));reader.readAsDataURL(file);});
-   const response=await window.teamRerSubmitRequest('banigSave',{payload:JSON.stringify({model,variant,promoAsOf,fileName:file.name,mimeType:file.type,imageBase64:dataUrl})});
-   if(!response||response.success===false)throw new Error(response?.error||'BANIG archive request failed.');
-   mptBanigArchivedFor=key;const saved=response.banigSave||{};el('mptOcrStatus').textContent=saved.duplicate?'Original image already exists in BANIG.':'Original image automatically archived in BANIG.';
-  }catch(e){el('mptOcrStatus').textContent='Extraction succeeded, but BANIG archiving failed: '+(e.message||e)+'. Keep this image selected and change/select Model, Variant, or Promo date to retry.';}
-  finally{mptBanigSaving=false;}
+   el('mptOcrText').value='Gemini Vision extraction completed.\n'+(d.uncertainties||[]).map(x=>'UNCERTAIN: '+x).join('\n');
+   el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(d.rows);preview(d.rows);status('Extracted '+d.rows.length+' bank row(s). Review every value and any uncertainty before saving.');
+  }catch(e){status(e.message||'Vision extraction failed.')}finally{b.disabled=false}
  }
  function compressImage(file){return new Promise((resolve,reject)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{try{const scale=Math.min(1,1500/img.width),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(blob=>{URL.revokeObjectURL(u);if(!blob)return reject(Error('Image compression failed.'));const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||'');resolve({mimeType:'image/jpeg',base64:data.split(',')[1]||''})};reader.onerror=()=>reject(Error('Could not read compressed image.'));reader.readAsDataURL(blob)},'image/jpeg',.82)}catch(e){URL.revokeObjectURL(u);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(u);reject(Error('Could not read image.'))};img.src=u})}
  function reconstructText(rawText){
@@ -11496,42 +11374,10 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   return new Promise((resolve,reject)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{try{const variants=[];for(const mode of ['color','gray','threshold']){const c=document.createElement('canvas'),scale=Math.min(4,Math.max(2,2400/img.width));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);if(mode!=='color'){const d=ctx.getImageData(0,0,c.width,c.height);for(let i=0;i<d.data.length;i+=4){const gray=Math.round(.299*d.data[i]+.587*d.data[i+1]+.114*d.data[i+2]);const v=mode==='threshold'?(gray>160?255:0):gray;d.data[i]=d.data[i+1]=d.data[i+2]=v;}ctx.putImageData(d,0,0);}c.toBlob(blob=>{if(blob)variants.push(blob);if(variants.length===3){URL.revokeObjectURL(u);resolve(variants);}},'image/png');} }catch(e){URL.revokeObjectURL(u);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(u);reject(Error('Could not read image.'))};img.src=u});
  }
  function preprocess(file){return new Promise((resolve,reject)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{try{const c=document.createElement('canvas'),scale=Math.min(3,Math.max(2,1800/img.width));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';c.toBlob(b=>{URL.revokeObjectURL(u);b?resolve(b):reject(Error('Image preprocessing failed.'))},'image/png')}catch(e){URL.revokeObjectURL(u);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(u);reject(Error('Could not read image.'))};img.src=u})}
- async function saveSheet(){clearApplyPreview();const model=el('mptMetaModel')?.value.trim()||'',variant=el('mptMetaVariant')?.value.trim()||'';if(!model||!variant){alert('Required Information Missing\n\nPlease select the official vehicle Model and Variant before saving.\n\nNothing has been saved.');if(!model)el('mptMetaModel')?.focus();else el('mptMetaVariant')?.focus();return;}const parsed=parseTsv();if(!parsed)return;const b=el('mptSaveSheet');b.disabled=true;try{const r=await window.teamRerSubmitRequest('managementPromoImportSave',{payload:JSON.stringify({rows:parsed})});if(!r||r.success===false)throw Error(r?.error||'Save failed.');status('Saved '+parsed.length+' rows to the import sheet.');}catch(e){status(e.message||'Could not save sheet.')}finally{b.disabled=false}}
- async function getSheet(){clearApplyPreview();const b=el('mptGetSheet');b.disabled=true;try{const r=await window.teamRerSubmitRequest('managementPromoImportGet');if(!r||r.success===false)throw Error(r?.error||'Load failed.');const d=r.managementPromoImport;if(!d||!Array.isArray(d.rows))throw Error('Unexpected sheet response.');el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');await ensureMptVehiclesLoaded();populateMptMetaFromRows(d.rows);status('Loaded '+d.rows.length+' row(s) from the import sheet.');}catch(e){status(e.message||'Could not load sheet.')}finally{b.disabled=false}}
+ async function saveSheet(){const parsed=parseTsv();if(!parsed)return;const b=el('mptSaveSheet');b.disabled=true;try{const r=await window.teamRerSubmitRequest('managementPromoImportSave',{payload:JSON.stringify({rows:parsed})});if(!r||r.success===false)throw Error(r?.error||'Save failed.');status('Saved '+parsed.length+' rows to Management Promo Import. Correct them in Sheets, then Load Import Sheet.');}catch(e){status(e.message||'Could not save sheet.')}finally{b.disabled=false}}
+ async function getSheet(){const b=el('mptGetSheet');b.disabled=true;try{const r=await window.teamRerSubmitRequest('managementPromoImportGet');if(!r||r.success===false)throw Error(r?.error||'Load failed.');const d=r.managementPromoImport;if(!d||!Array.isArray(d.rows))throw Error('Unexpected sheet response.');el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');await ensureMptVehiclesLoaded();populateMptMetaFromRows(d.rows);status('Loaded '+d.rows.length+' row(s) from Management Promo Import sheet.');}catch(e){status(e.message||'Could not load sheet.')}finally{b.disabled=false}}
  function parseTsv(){const raw=el('mptTsv').value.trim();if(!raw){status('Enter TSV first.');return null}const lines=raw.split(/\r?\n/).filter(x=>x.trim());const header=lines[0].split('\t').map(x=>x.trim().toLowerCase()),expected=HEAD.map(x=>x.toLowerCase());if(header.length!==14||expected.some((x,i)=>header[i]!==x)){status('Header mismatch. Use exact 14-column header.');return null}const rows=[];for(let i=1;i<lines.length;i++){const cells=lines[i].split('\t');if(cells.length!==14){status('Row '+(i+1)+' must have exactly 14 columns.');return null}if(cells.every(x=>!x.trim()))continue;rows.push(cells.map(x=>x.trim()))}if(!rows.length){status('No data rows found.');return null}if(rows.some(r=>r.slice(0,4).some(v=>!v)||!r[4])){status('Date, Model, Variant, SRP and Bank Group must be filled in each row.');return null}const first=rows[0].slice(0,4);if(rows.some(r=>r.slice(0,4).some((v,i)=>v!==first[i]))){status('Date/Model/Variant/SRP must match across rows.');return null}return rows}
- let mptApplyToken='';
- function clearApplyPreview(){mptApplyToken='';if(el('mptApplyConfirmBtn'))el('mptApplyConfirmBtn').classList.add('hidden');if(el('mptApplyResult'))el('mptApplyResult').textContent='';}
- async function prepareApplyPreview(){
-  const b=el('mptApplyPreviewBtn');b.disabled=true;clearApplyPreview();
-  try{
-   const r=await window.teamRerSubmitRequest('managementPromoApplyPreview',{silent:true});
-   if(!r||r.success===false)throw Error(r?.error||'Could not prepare the Promotions dry-run.');
-   const d=r.managementPromoApplyPreview;if(!d||!Array.isArray(d.plan))throw Error('Unexpected dry-run response.');
-   mptApplyToken=d.previewToken||'';
-   const escHtml=esc;
-   const rows=d.plan.map(x=>`<tr><td>${escHtml(x.action)}</td><td>${escHtml(x.bank)}</td><td>${escHtml(x.offer)}</td><td>${escHtml(x.amount)}</td>${x.inherited?'<td>Bank P.O. inherited from Cash</td>':'<td></td>'}</tr>`).join('');
-   const table=`<div style="overflow-x:auto"><table style="width:100%;min-width:540px;border-collapse:collapse;font-size:12px"><thead><tr><th>Action</th><th>Bank</th><th>Offer</th><th>Value</th><th>Note</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No records to process.</td></tr>'}</tbody></table></div>`;
-   const issues=[...(d.unresolved||[]).map(x=>`Unmapped bank in source row ${x.row}: ${x.source} (${(x.banks||[]).join(', ')})`),...(d.conflicts||[]).map(x=>`Duplicate/conflicting record: ${x.bank||''} ${x.offer||''} ${x.reason||''}`)];
-   const skips=(d.skipped||[]).map(x=>`Skipped source row ${x.row} / ${x.bank}: ${x.reason}`);
-   el('mptApplyResult').innerHTML=`<strong>DRY-RUN — ${escHtml(d.model)} / ${escHtml(d.variant)} · ${escHtml(d.promoDate)}</strong><p>Source rows: ${d.sourceRows} · Banks mapped: ${d.mappedRows} · ADD: ${d.addCount} · UPDATE: ${d.updateCount} · KEEP: ${d.keepCount}</p>${table}${issues.length?`<p style="color:#b45309;font-weight:700">Needs correction:<br>${issues.map(escHtml).join('<br>')}</p>`:''}${skips.length?`<p>${skips.map(escHtml).join('<br>')}</p>`:''}<p><strong>Safety:</strong> Existing offers missing from this import will remain unchanged. Nothing is written until you confirm.</p>`;
-   if(d.safeToApply&&mptApplyToken)el('mptApplyConfirmBtn').classList.remove('hidden');
-   else el('mptApplyResult').innerHTML+=`<p style="font-weight:800;color:#b45309">Not ready to apply. Resolve the issues above or check that there are ADD/UPDATE changes.</p>`;
-  }catch(e){el('mptApplyResult').textContent=e.message||'Dry-run failed.';}
-  finally{b.disabled=false;}
- }
- async function confirmApply(){
-  if(!mptApplyToken){status('Run the dry-run first.');return;}
-  if(!confirm('Apply the listed ADD and UPDATE records to TEAM RER Promos? Existing offers not present in the import will remain unchanged.'))return;
-  const b=el('mptApplyConfirmBtn');b.disabled=true;
-  try{
-   const r=await window.teamRerSubmitRequest('managementPromoApplyCommit',{payload:JSON.stringify({previewToken:mptApplyToken})});
-   if(!r||r.success===false)throw Error(r?.error||'Apply failed.');
-   const d=r.managementPromoApplyCommit||{};mptApplyToken='';b.classList.add('hidden');
-   el('mptApplyResult').textContent=`Applied successfully. Added: ${d.added||0}; Updated: ${d.updated||0}; Kept unchanged: ${d.kept||0}. Existing offers absent from the import were left unchanged. Price List formulas synchronized: ${d.priceListSynced?'Yes':'No'}.`;
-  }catch(e){el('mptApplyResult').textContent=e.message||'Apply failed.';}
-  finally{b.disabled=false;}
- }
- function loadAndPreview(){clearApplyPreview();const raw=el('mptTsv').value.trim();if(!raw){status('Paste verified TSV first.');return}const lines=raw.split(/\r?\n/).filter(x=>x.trim());const header=lines[0].split('\t').map(x=>x.trim().toLowerCase());const expected=HEAD.map(x=>x.toLowerCase());if(header.length!==14||expected.some((x,i)=>header[i]!==x)){status('Header mismatch. Use the exact 14-column template header. No data loaded.');return}const rows=[];for(let i=1;i<lines.length;i++){const cells=lines[i].split('\t');if(cells.length!==14){status('Row '+(i+1)+' has '+cells.length+' columns; expected exactly 14. Nothing loaded.');return}if(cells.every(x=>!x.trim()))continue;rows.push(cells.map(x=>x.trim()))}if(!rows.length){status('No data rows found.');return}const date=rows[0][0],model=rows[0][1],variant=rows[0][2],srp=rows[0][3];if(rows.some(r=>r[0]!==date||r[1]!==model||r[2]!==variant||r[3]!==srp)){status('Rows disagree on Date/Model/Variant/SRP. Correct these columns so they match on every row.');return}populateMptMetaFromRows(rows);preview(rows);status(rows.length+' verified row(s) loaded into preview. Data remains TEST-only.');}
+ function loadAndPreview(){const raw=el('mptTsv').value.trim();if(!raw){status('Paste verified TSV first.');return}const lines=raw.split(/\r?\n/).filter(x=>x.trim());const header=lines[0].split('\t').map(x=>x.trim().toLowerCase());const expected=HEAD.map(x=>x.toLowerCase());if(header.length!==14||expected.some((x,i)=>header[i]!==x)){status('Header mismatch. Use the exact 14-column template header. No data loaded.');return}const rows=[];for(let i=1;i<lines.length;i++){const cells=lines[i].split('\t');if(cells.length!==14){status('Row '+(i+1)+' has '+cells.length+' columns; expected exactly 14. Nothing loaded.');return}if(cells.every(x=>!x.trim()))continue;rows.push(cells.map(x=>x.trim()))}if(!rows.length){status('No data rows found.');return}const date=rows[0][0],model=rows[0][1],variant=rows[0][2],srp=rows[0][3];if(rows.some(r=>r[0]!==date||r[1]!==model||r[2]!==variant||r[3]!==srp)){status('Rows disagree on Date/Model/Variant/SRP. Correct these columns so they match on every row.');return}populateMptMetaFromRows(rows);preview(rows);status(rows.length+' verified row(s) loaded into preview. Data remains TEST-only.');}
  function preview(rows){
   const title=(rows[0][1]+' '+rows[0][2]).trim();
   const pctStyle='background-color:#fff200!important;color:#111!important;-webkit-text-fill-color:#111!important;font-weight:800!important;border:1px solid #222!important;padding:2px!important;text-align:center!important;';
@@ -11550,7 +11396,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
    {rx:/^RCBC$/i,to:['RCBC'],label:'RCBC'},
    {rx:/^(BPI|BPI\s*BANK)$/i,to:['BPI'],label:'BPI'},
    {rx:/^(EWB|EAST\s*WEST|EAST\s*WEST\s*BANK)$/i,to:['EWB'],label:'EWB'},
-   {rx:/^OTHER(?:\s*BANKS?)?$/i,to:['ALL BANKS'],label:'ALL BANKS coverage'},
+   {rx:/^OTHER\s*BANKS?$/i,to:['OTHER BANKS'],label:'Other Banks'},
    {rx:/^BDO\s*\/\s*RCBC$/i,to:['BDO','RCBC'],label:'Combined BDO + RCBC'},
    {rx:/^BPI\s*&\s*EWB$/i,to:['BPI','EWB'],label:'Combined BPI + EWB'}
   ];
@@ -11561,7 +11407,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   const mappingPreview=`<h3>TEST Bank Mapping Preview — no changes to Promotions</h3><p class="mpt-note">Combined groups are expanded into separate destination rows with identical extracted figures. This is a TEST preview only; it does not write to the live Promotions module.</p><div style="${wrapStyle}"><table style="${tableStyle}"><thead><tr><th style="${blueStyle}">Mapped Bank</th><th style="${blueStyle}">SRP</th>${[20,25,30,35,40,45,50].map(d=>`<th style="${pctStyle}">${d}%</th>`).join('')}<th style="${blueStyle}">Cash</th><th style="${blueStyle}">Bank P.O.</th><th style="${blueStyle}">Mapping</th></tr></thead><tbody>${mappedRows}</tbody></table></div>${unmatched.length?`<p style="color:#b45309!important;font-weight:800!important">Manual mapping required for: ${esc([...new Set(unmatched)].join(', '))}. These rows are shown without automatic expansion.</p>`:`<p style="color:#166534!important;font-weight:800!important">All extracted bank groups matched a TEST mapping rule.</p>`}`;
   el('mptPreview').innerHTML=sourcePreview+mappingPreview;
   el('mptPreview').classList.remove('hidden');
- } function status(s){el('mptParseStatus').textContent=s}function sync(){const b=el('promoMptTab');if(b){const ok=ROLE_OK();b.classList.toggle('hidden',!ok);b.setAttribute('aria-hidden',ok?'false':'true')}applyRoleUi();}const retry=()=>{install();sync()};const ob=new MutationObserver(retry);ob.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});document.addEventListener('DOMContentLoaded',retry);retry();setTimeout(retry,1200);setTimeout(retry,3000);setTimeout(retry,6000);
+ } function status(s){el('mptParseStatus').textContent=s}function sync(){const b=el('mptTabBtn');if(b){const ok=ROLE_OK();b.classList.toggle('hidden',!ok);b.setAttribute('aria-hidden',ok?'false':'true')}}const retry=()=>{install();sync()};const ob=new MutationObserver(retry);ob.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});document.addEventListener('DOMContentLoaded',retry);retry();setTimeout(retry,1200);setTimeout(retry,3000);setTimeout(retry,6000);
 })();
 </script>
 
@@ -12779,4 +12625,34 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 #appSection #promoPage #variantPromoEditor .field :is(input,select,textarea)::placeholder {
   color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important;
 }
+</style>
+
+<style id="teamrer-promos-vehicle-landing-and-hcr-ui-v1">
+  #promoPage .promo-vehicle-landing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 16px}
+  #promoPage .promo-landing-card{display:flex;min-width:0;min-height:132px;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:0;padding:16px 12px;border:1px solid rgba(159,207,244,.66);border-radius:22px;background:linear-gradient(145deg,rgba(227,244,255,.24),rgba(29,104,164,.32) 52%,rgba(4,32,60,.62));color:#f4faff!important;-webkit-text-fill-color:#f4faff!important;box-shadow:0 12px 26px rgba(0,12,31,.22),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 8px rgba(0,0,0,.12);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);text-align:center;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+  #promoPage .promo-landing-card:active{transform:translateY(1px) scale(.985)}
+  #promoPage .promo-landing-card:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 15px 30px rgba(0,12,31,.27),inset 0 1px 0 rgba(255,255,255,.4)}
+  #promoPage .promo-landing-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(230,246,255,.58);border-radius:16px;background:linear-gradient(145deg,rgba(235,248,255,.28),rgba(3,40,74,.42));font-size:26px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 12px rgba(0,0,0,.16)}
+  #promoPage .promo-landing-card strong{font-size:16px;line-height:1.25;font-weight:800;letter-spacing:.01em}
+  #promoPage .promo-landing-card small{font-size:12px;line-height:1.35;color:#e5f2fc!important;-webkit-text-fill-color:#e5f2fc!important;font-weight:600}
+  #promoPage .promo-tabs{display:none!important}
+  #promoPage .promo-panel-back{display:block;width:auto;min-height:42px;margin:8px 0 14px;padding:9px 15px;border:1px solid rgba(153,202,240,.55);border-radius:14px;background:linear-gradient(145deg,rgba(220,242,255,.16),rgba(17,78,128,.38));color:#f5faff!important;-webkit-text-fill-color:#f5faff!important;font-size:14px;font-weight:750;box-shadow:0 6px 15px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.22)}
+  #promoPage .promo-hcr-table-wrap{width:100%;max-height:65vh;overflow:auto;overscroll-behavior:contain;border:1px solid #79513b;border-radius:3px;background:#fff;box-shadow:0 7px 18px rgba(54,38,27,.12)}
+  #promoPage .promo-hcr-table{width:100%;min-width:920px;border-collapse:collapse;table-layout:auto;background:#fff;color:#171717;font-family:Arial,Helvetica,sans-serif;font-size:13px}
+  #promoPage .promo-hcr-table th,#promoPage .promo-hcr-table td{border:1px solid #333;padding:7px 6px;text-align:center;vertical-align:middle;white-space:nowrap;color:#171717!important;-webkit-text-fill-color:#171717!important}
+  #promoPage .promo-hcr-table thead tr:first-child th{background:#b9d0e7;color:#172b3c!important;font-size:14px;font-weight:800}
+  #promoPage .promo-hcr-table thead tr:nth-child(2) th{background:#fff000;color:#111!important;font-weight:900;font-size:14px}
+  #promoPage .promo-hcr-table .hcr-vehicle-head{min-width:175px;white-space:normal;background:#b9d0e7!important;font-size:14px!important}
+  #promoPage .promo-hcr-table .hcr-srp-head{min-width:115px;background:#b9d0e7!important}
+  #promoPage .promo-hcr-table tbody th{min-width:125px;background:#f4bd8b!important;text-align:left;font-size:14px;font-weight:850}
+  #promoPage .promo-hcr-table tbody tr:nth-child(even) th{background:#fff!important}
+  #promoPage .promo-hcr-table tbody td:nth-last-child(-n+2){background:#fffaf2}
+  #promoPage .promo-hcr-table .hcr-srp-cell{font-weight:750;font-variant-numeric:tabular-nums;background:#fff!important}
+  #promoPage .promo-hcr-table input.promo-matrix-input{display:block;width:100%;min-width:68px;max-width:100%;min-height:42px;box-sizing:border-box;margin:0;padding:7px 5px;border:1px solid #9aa9b5;border-radius:3px;background:#fff!important;color:#172b3c!important;-webkit-text-fill-color:#172b3c!important;font-size:14px!important;font-weight:650!important;text-align:center;opacity:1!important}
+  #promoPage .promo-hcr-table input.promo-matrix-input:disabled{background:#f1f4f6!important;color:#34495a!important;-webkit-text-fill-color:#34495a!important;opacity:1!important}
+  #promoPage #variantPromoEditor .promo-hcr-top{font-size:15px;color:#79513b}
+  #promoPage #variantPromoEditor .promo-note{font-size:13px!important;color:#405b72!important;line-height:1.5}
+  #promoPage #variantPromoEditor .promo-form-actions button{font-size:15px!important;min-height:46px}
+  @media(max-width:600px){#promoPage .promo-vehicle-landing{gap:10px;margin:16px 0}#promoPage .promo-landing-card{min-height:118px;padding:12px 8px;border-radius:18px}#promoPage .promo-landing-icon{width:43px;height:43px;font-size:23px}#promoPage .promo-landing-card strong{font-size:14px}#promoPage .promo-landing-card small{font-size:11px}#promoPage .promo-hcr-table{font-size:12px}#promoPage .promo-hcr-table th,#promoPage .promo-hcr-table td{padding:6px 4px}#promoPage .promo-hcr-table input.promo-matrix-input{min-height:44px;font-size:14px!important}}
+  @media(prefers-reduced-motion:reduce){#promoPage .promo-landing-card{transition:none!important}}
 </style>
