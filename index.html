@@ -5072,8 +5072,8 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       const raw = String(value ?? "").trim().toUpperCase();
       if (["ZERO", "ZERO DP", "0", "₱0", "₱0.00"].includes(raw)) return 0;
       if (!raw) return NaN;
-      const normalized = raw.replace(/[₱,\\s]/g, "");
-      const match = normalized.match(/^([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(K)?$/);
+      const normalized = raw.replace(/[₱,\s]/g, "");
+      const match = normalized.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(K)?$/);
       if (!match) return NaN;
       const amount = Number(match[1]) * (match[2] ? 1000 : 1);
       return Number.isFinite(amount) ? amount : NaN;
