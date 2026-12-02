@@ -6496,7 +6496,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
         const slide=document.createElement("article");slide.className="banig-slide";slide.dataset.index=String(index);
         const imageWrap=document.createElement("div");imageWrap.className="banig-image-wrap";
         const img=document.createElement("img");img.src=item.imageUrl;img.alt=item.model+" "+item.variant+" management promo image";img.loading=index<2?"eager":"lazy";
-        img.onerror=()=>{if(!img.dataset.banigFallbackTried&&item.imageFallbackUrl){img.dataset.banigFallbackTried="1";img.src=item.imageFallbackUrl;return;}imageWrap.textContent="Image could not be loaded. Open View Original or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
+        img.onerror=()=>{if(!img.dataset.banigFallbackTried&&item.imageFallbackUrl){img.dataset.banigFallbackTried="1";img.src=item.imageFallbackUrl;return;}imageWrap.textContent="Image could not be loaded. Refresh or contact the TEAM RER administrator.";};imageWrap.appendChild(img);
         const meta=document.createElement("div");meta.className="banig-slide-meta";
         const title=document.createElement("div");title.className="banig-slide-title";
         const name=document.createElement("span");name.textContent=item.model+" — "+item.variant;title.appendChild(name);
@@ -6505,10 +6505,8 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
         const uploaded=item.uploadedAt?new Date(item.uploadedAt).toLocaleString("en-PH"):"—";
         details.textContent="HCR PROMO AS OF: "+(item.promoAsOf||"—")+" · Uploaded: "+uploaded+" · By: "+(item.uploadedBy||"TEAM RER user");
         meta.append(title,details);
-        const actions=document.createElement("div");actions.className="banig-slide-actions";
-        const open=document.createElement("button");open.type="button";open.className="secondary";open.textContent="View Original";open.addEventListener("click",()=>window.open(item.originalUrl||item.imageUrl,"_blank","noopener"));actions.appendChild(open);
-        if(banigCanDelete){const del=document.createElement("button");del.type="button";del.className="banig-delete";del.textContent="Delete";del.addEventListener("click",()=>deleteBanigImage(item));actions.appendChild(del);}
-        meta.appendChild(actions);slide.append(imageWrap,meta);track.appendChild(slide);
+        if(banigCanDelete){const actions=document.createElement("div");actions.className="banig-slide-actions";const del=document.createElement("button");del.type="button";del.className="banig-delete";del.textContent="Delete";del.addEventListener("click",()=>deleteBanigImage(item));actions.appendChild(del);meta.appendChild(actions);}
+        slide.append(imageWrap,meta);track.appendChild(slide);
       });
       const controls=document.createElement("div");controls.className="banig-carousel-controls";
       const prev=document.createElement("button");prev.type="button";prev.className="secondary";prev.textContent="← Previous";prev.disabled=banigFilteredItems.length<2;prev.addEventListener("click",()=>scrollBanigSlide(-1));
