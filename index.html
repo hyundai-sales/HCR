@@ -3011,11 +3011,8 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
 <style id="teamrer-promos-vehicle-landing-hcr-ui">
 #promoPage .promo-vehicle-landing.hidden{display:none!important}
-#promoPage .promo-vehicle-landing{display:block;width:100%;max-width:1000px;margin:18px auto 12px;padding:clamp(14px,3vw,24px);box-sizing:border-box;border:1px solid rgba(142,193,230,.3);border-radius:24px;background:linear-gradient(145deg,rgba(8,43,76,.97),rgba(8,29,53,.99));box-shadow:0 18px 42px rgba(0,12,30,.25),inset 0 1px 0 rgba(255,255,255,.12)}
-#promoPage .promo-landing-heading{text-align:center;margin:0 0 18px}
+#promoPage .promo-vehicle-landing{display:block;width:100%;max-width:1000px;margin:10px auto 12px;padding:clamp(14px,3vw,24px);box-sizing:border-box;border:1px solid rgba(142,193,230,.3);border-radius:24px;background:linear-gradient(145deg,rgba(8,43,76,.97),rgba(8,29,53,.99));box-shadow:0 18px 42px rgba(0,12,30,.25),inset 0 1px 0 rgba(255,255,255,.12)}
 #promoPage .promo-landing-heading>span{color:#9ed9ff;font-size:11px;font-weight:850;letter-spacing:2px}
-#promoPage .promo-landing-heading h3{margin:5px 0;color:#fff;font-size:clamp(20px,4vw,27px);font-weight:850}
-#promoPage .promo-landing-heading p{margin:0;color:#d5e8f7;font-size:14px}
 #promoPage .promo-landing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 #promoPage .promo-landing-card{display:flex;min-width:0;min-height:132px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;border:1px solid rgba(193,226,250,.54);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(93,164,216,.13) 48%,rgba(3,29,55,.64));color:#fff!important;box-shadow:0 12px 24px rgba(0,8,25,.25),inset 0 1px 0 rgba(255,255,255,.36),inset 0 -8px 16px rgba(0,20,45,.12);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);cursor:pointer;transition:transform .18s ease,filter .18s ease}
 #promoPage .promo-landing-card:active{transform:translateY(2px) scale(.985)}
@@ -3062,7 +3059,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 }
 #promoPage.promo-landing-active #promoVehicleLanding{
   display:block!important;
-  margin-top:18px!important;
+  margin-top:10px!important;
 }
 #promoPage .promo-landing-card small{
   color:#f1f8ff!important;
@@ -3388,7 +3385,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           <h2 class="section-title">Promos and Vehicle Info</h2>
           <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
           <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
-            <div class="promo-landing-heading"><span>TEAM RER</span><h3>Promos and Vehicle Info</h3><p>Select a workspace to continue.</p></div>
             <div class="promo-landing-grid">
               <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5 5 19M7 7h.01M17 17h.01"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
               <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
@@ -11747,7 +11743,7 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
 }
 #appSection #promoPage.promo-landing-active > #promoVehicleLanding{
   display:block!important;visibility:visible!important;opacity:1!important;
-  margin:18px auto 12px!important;
+  margin:10px auto 12px!important;
 }
 #appSection #promoPage .promo-landing-icon svg{
   display:block;width:29px;height:29px;fill:none;stroke:currentColor;
@@ -11756,10 +11752,6 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
 #appSection #promoPage .promo-landing-card small{
   color:#f4f9ff!important;opacity:1!important;font-size:12px!important;
   font-weight:650!important;text-shadow:0 1px 4px rgba(0,12,30,.9)!important;
-}
-#appSection #promoPage .promo-landing-heading p{
-  color:#edf6ff!important;opacity:1!important;font-weight:600!important;
-  text-shadow:0 1px 4px rgba(0,12,30,.8)!important;
 }
 #appSection #promoPage .promo-landing-card{
   min-height:142px!important;position:relative!important;overflow:hidden!important;
