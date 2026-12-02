@@ -3043,6 +3043,77 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 @media(prefers-reduced-motion:reduce){#promoPage .promo-landing-card{transition:none}}
 </style>
 
+
+<style id="teamrer-promo-landing-cleanup-v2">
+#promoPage.promo-landing-active>#backToMenuFromPromo,
+#promoPage.promo-landing-active>.section-title,
+#promoPage.promo-landing-active>.app-caption,
+#promoPage.promo-landing-active>.promo-tabs,
+#promoPage.promo-landing-active>#promoOffersPanel,
+#promoPage.promo-landing-active>#promoStockPanel,
+#promoPage.promo-landing-active>#promoBanksPanel,
+#promoPage.promo-landing-active>#promoSrpPanel,
+#promoPage.promo-landing-active>#promoBanigPanel,
+#promoPage.promo-landing-active>#promoMptPanel,
+#promoPage.promo-landing-active>#promoModuleMessage{
+  display:none!important;
+}
+body:has(#promoPage.promo-landing-active) #teamRerEdgeNav,
+body:has(#promoPage.promo-landing-active) .page-jump-controls{
+  display:none!important;
+}
+#promoPage.promo-landing-active #promoVehicleLanding{
+  display:block!important;
+  margin-top:18px!important;
+}
+#promoPage .promo-landing-card small{
+  color:#f1f8ff!important;
+  opacity:1!important;
+  font-size:12px!important;
+  font-weight:650!important;
+  text-shadow:0 1px 4px rgba(0,12,30,.85)!important;
+}
+#promoPage .promo-landing-heading p{
+  color:#eaf5ff!important;
+  opacity:1!important;
+  font-weight:550!important;
+  text-shadow:0 1px 4px rgba(0,12,30,.7)!important;
+}
+#promoPage .promo-landing-card{
+  position:relative!important;
+  overflow:hidden!important;
+  min-height:142px!important;
+  border:1px solid rgba(195,230,255,.72)!important;
+  background:
+    radial-gradient(circle at 18% 8%,rgba(255,255,255,.34),transparent 34%),
+    linear-gradient(145deg,#167bb8 0%,#07558f 48%,#06345f 100%)!important;
+  box-shadow:0 8px 0 rgba(2,31,59,.72),0 15px 24px rgba(0,10,28,.34),
+    inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 14px rgba(0,18,44,.2)!important;
+}
+#promoPage .promo-landing-icon{
+  width:54px!important;height:54px!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.4),rgba(115,190,240,.22))!important;
+  border:1px solid rgba(255,255,255,.58)!important;
+  box-shadow:0 5px 10px rgba(0,15,35,.25),inset 0 1px 0 rgba(255,255,255,.65)!important;
+}
+#promoPage .promo-landing-card strong{
+  color:#fff!important;font-size:16px!important;font-weight:850!important;
+  text-shadow:0 1px 3px rgba(0,15,35,.7)!important;
+}
+#promoPage #promoLandingBackToMenu{
+  min-height:48px!important;
+  background:linear-gradient(180deg,#fff,#dcecf8)!important;
+  color:#123d60!important;
+  font-weight:800!important;
+  box-shadow:0 5px 0 rgba(1,24,46,.35),0 9px 18px rgba(0,10,28,.18)!important;
+}
+@media(max-width:700px){
+  #promoPage .promo-landing-card{min-height:132px!important}
+  #promoPage .promo-landing-card small{font-size:11px!important}
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -7453,6 +7524,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
+      $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
       $("promo-tabs")?.classList.add("hidden");
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
@@ -7479,6 +7551,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       if(view==="srp"&&!isAdminSession()){showAccessDenied("Team RER Admin Access Only.");return;}
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
+      $("promoPage").classList.remove("promo-landing-active");
       $("promoVehicleLanding").classList.add("hidden");
       tab.click(); // Existing setPromoView and data-loading behavior remain in charge.
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
@@ -7491,6 +7564,7 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
       card.addEventListener("click",()=>openPromoLandingView(card.dataset.promoView));
     });
     $("promoLandingBackToMenu").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{
+      $("promoPage").classList.remove("promo-landing-active");
       $("promoPage").classList.add("hidden");
       $("appNav").classList.remove("hidden");
       window.scrollTo(0,0);
