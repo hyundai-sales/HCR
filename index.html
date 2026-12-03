@@ -4539,7 +4539,10 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       pendingRequestShowsLoading = showRequestLoading;
       if (showRequestLoading) showLoading(loadingMessages[action] || "Preparing your document...");
       if (showRequestLoading) setLoadingProgress(18, "Securing your session");
-      const tokenPromise = currentUser.getIdToken(true);
+      // Reuse Firebase's cached ID token while it is valid; Firebase refreshes it automatically
+      // when it is expired or nearing expiry. The server still verifies every token and
+      // checks the current Users-sheet authorization on every request.
+      const tokenPromise = currentUser.getIdToken();
       const tokenTimeoutMs = action === "generate" ? 20000 : 20000;
       const token = await Promise.race([tokenPromise, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Secure sign-in is taking too long. Please retry.")), tokenTimeoutMs))]);
       if (showRequestLoading) setLoadingProgress(36, "Preparing your request");
