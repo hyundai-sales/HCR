@@ -3041,7 +3041,6 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
 <style id="teamrer-promo-landing-cleanup-v2">
 #promoPage.promo-landing-active>#backToMenuFromPromo,
-#promoPage.promo-landing-active>.section-title,
 #promoPage.promo-landing-active>.app-caption,
 #promoPage.promo-landing-active>.promo-tabs,
 #promoPage.promo-landing-active>#promoOffersPanel,
@@ -3100,6 +3099,64 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
   #promoPage .promo-landing-card{min-height:132px!important}
   #promoPage .promo-landing-card small{font-size:11px!important}
 }
+</style>
+
+
+<style id="teamrer-hcr-matrix-template-layout">
+  #promoPage .promo-hcr-edit-wrap{
+    display:block!important;width:100%!important;max-width:100%!important;
+    max-height:62vh!important;overflow-x:auto!important;overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+    touch-action:pan-x pan-y!important;scrollbar-width:thin!important;
+  }
+  #promoPage .promo-hcr-edit-table{
+    width:1040px!important;min-width:1040px!important;max-width:none!important;
+    table-layout:fixed!important;border-collapse:collapse!important;
+    font-size:12px!important;background:#fff!important;
+  }
+  #promoPage .promo-hcr-edit-table th,
+  #promoPage .promo-hcr-edit-table td{
+    border:1px solid #263746!important;padding:8px 6px!important;
+    vertical-align:middle!important;text-align:center!important;box-sizing:border-box!important;
+  }
+  #promoPage .promo-hcr-edit-table .promo-hcr-model-head,
+  #promoPage .promo-hcr-edit-table .promo-hcr-bank-label{width:180px!important;min-width:180px!important}
+  #promoPage .promo-hcr-edit-table .promo-hcr-srp-head,
+  #promoPage .promo-hcr-edit-table .promo-hcr-srp{width:125px!important;min-width:125px!important}
+  #promoPage .promo-hcr-edit-table thead tr:first-child th{
+    height:48px!important;background:#b8cde5!important;color:#111!important;
+    font-weight:850!important;text-align:center!important;white-space:normal!important;
+  }
+  #promoPage .promo-hcr-edit-table thead tr:nth-child(2) th{
+    height:42px!important;background:#fff200!important;color:#111!important;
+    font-weight:850!important;white-space:nowrap!important;
+  }
+  #promoPage .promo-hcr-edit-table thead .promo-hcr-top-empty{background:#b8cde5!important}
+  #promoPage .promo-hcr-edit-table thead tr:nth-child(2) th:nth-child(n+1){width:78px!important}
+  #promoPage .promo-hcr-edit-table thead tr:nth-child(2) th:nth-last-child(-n+2){width:105px!important}
+  #promoPage .promo-hcr-edit-table .promo-hcr-bank-label{
+    text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;font-weight:800!important;
+  }
+  #promoPage .promo-hcr-edit-table tbody tr:nth-child(odd) th,
+  #promoPage .promo-hcr-edit-table tbody tr:nth-child(odd) td{background:#f4bd8b!important;color:#111!important}
+  #promoPage .promo-hcr-edit-table tbody tr:nth-child(even) th,
+  #promoPage .promo-hcr-edit-table tbody tr:nth-child(even) td{background:#fff!important;color:#111!important}
+  #promoPage .promo-hcr-edit-table tbody td.promo-hcr-srp{font-weight:800!important}
+  #promoPage .promo-hcr-edit-table tbody td input.promo-matrix-input{
+    display:block!important;width:100%!important;min-width:0!important;min-height:38px!important;
+    box-sizing:border-box!important;padding:5px 3px!important;border:1px solid #879bad!important;
+    border-radius:5px!important;background:#fff!important;color:#172b3c!important;
+    -webkit-text-fill-color:#172b3c!important;font-size:13px!important;font-weight:700!important;
+    text-align:center!important;
+  }
+  #promoPage .promo-hcr-edit-table .promo-hcr-cash-cell,
+  #promoPage .promo-hcr-edit-table .promo-hcr-bankpo-cell{width:105px!important;min-width:105px!important}
+  #promoPage .promo-hcr-edit-table .promo-hcr-discount-label{
+    display:block!important;margin:0!important;color:#243e53!important;
+    font-size:9px!important;font-weight:850!important;text-align:center!important;
+  }
+  #promoPage .promo-hcr-edit-table .promo-hcr-discount-label input{margin-top:4px!important}
+  @media(max-width:700px){#promoPage .promo-hcr-edit-wrap{max-height:58vh!important}#promoPage .promo-hcr-edit-table{width:1040px!important;min-width:1040px!important}}
 </style>
 
 </head>
@@ -6928,14 +6985,14 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const vehiclePrice=(promoInventoryData.srpEditor||[]).find(v=>v.model===model&&v.variant===variant)||{};
       const srpValue=vehiclePrice.srp??"";
       const hcrDps=["20","25","30","35","40","45","50"];
-      let matrix=`<div class="promo-matrix-wrap promo-hcr-edit-wrap"><table class="promo-matrix promo-hcr-edit-table"><thead><tr><th rowspan="2" class="promo-hcr-model-head">${promoEsc(model)}<br>${promoEsc(variant)}</th><th rowspan="2">UNIT PRICE / SRP</th><th colspan="7">FINANCING PROMO</th><th rowspan="2">CASH / BANK P.O.<br>DISC</th></tr><tr>${hcrDps.map(dp=>`<th>${dp}%</th>`).join("")}</tr></thead><tbody>`;
+      let matrix=`<div class="promo-matrix-wrap promo-hcr-edit-wrap" role="region" aria-label="Promotions matrix; swipe horizontally to see all columns" tabindex="0"><table class="promo-matrix promo-hcr-edit-table"><thead><tr><th rowspan="2" class="promo-hcr-model-head">${promoEsc(model)}<br>${promoEsc(variant)}</th><th rowspan="2" class="promo-hcr-srp-head">UNIT PRICE / SRP</th><th colspan="7">FINANCING PROMO</th><th class="promo-hcr-top-empty"></th><th class="promo-hcr-top-empty"></th></tr><tr>${hcrDps.map(dp=>`<th>${dp}%</th>`).join("")}<th>CASH</th><th>BANK P.O.</th></tr></thead><tbody>`;
       bankHeaders.forEach(bank=>{
         const bankKey=bank==="ALL BANKS"?"ALL_BANKS":bank;
         const dpCells=hcrDps.map(dp=>{const rec=existing(dp,bankKey);const value=rec?.downpaymentOffer||"";return `<td><input class="promo-matrix-input" type="text" inputmode="decimal" data-dp="${promoEsc(dp)}" data-bank="${promoEsc(bank)}" value="${promoEsc(value)}" placeholder="—" aria-label="${dp} percent ${promoEsc(bank)} offer"></td>`;}).join("");
         const cashRec=existing("CASH",bankKey),poRec=existing("BANK_PO",bankKey);
         const cashInput=`<label class="promo-hcr-discount-label">CASH<input class="promo-matrix-input promo-cash-input" type="text" inputmode="decimal" data-dp="CASH" data-bank="${promoEsc(bank)}" value="${promoEsc(cashRec?.cashDiscount||"")}" placeholder="—" aria-label="Cash transaction discount for ${promoEsc(bank)}"></label>`;
         const poInput=`<label class="promo-hcr-discount-label">BANK P.O.<input class="promo-matrix-input promo-bankpo-input" type="text" inputmode="decimal" data-bank="${promoEsc(bank)}" value="${promoEsc(poRec?.cashDiscount||"")}" placeholder="—" aria-label="Bank PO discount for ${promoEsc(bank)}"></label>`;
-        matrix+=`<tr><th class="promo-hcr-bank-label">${promoEsc(bank==="ALL BANKS"?bank:bankDisplayName(bank))}</th><td class="promo-hcr-srp">${promoEsc(srpValue)}</td>${dpCells}<td class="promo-hcr-discount-cell">${cashInput}${poInput}</td></tr>`;
+        matrix+=`<tr><th class="promo-hcr-bank-label">${promoEsc(bank==="ALL BANKS"?bank:bankDisplayName(bank))}</th><td class="promo-hcr-srp">${promoEsc(srpValue)}</td>${dpCells}<td class="promo-hcr-cash-cell">${cashInput}</td><td class="promo-hcr-bankpo-cell">${poInput}</td></tr>`;
       });
       matrix+=`</tbody></table></div>`;
       const copyOptions=partnerBanks.map(b=>{const name=String(b.bankName).trim();return `<option value="${promoEsc(name)}">${promoEsc(bankDisplayName(name))}</option>`;}).join("");
