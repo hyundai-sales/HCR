@@ -4009,18 +4009,20 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         overlay.classList.add("hidden");
         overlay.setAttribute("aria-hidden", "true");
         loadingHideTimer = null;
-      }, 100);
+      }, 240);
     }
 
-    // Navigation actions run immediately; do not hold page changes behind
-    // the legacy 420 ms loading overlay. Data requests keep their own loaders.
-    function runPageTransition(message, callback) {
-      try {
-        callback();
-      } catch (e) {
-        console.error(e);
-        throw e;
+    // Navigation transition: launch-carousel mode bypasses the legacy loading overlay.
+    function runPageTransition(message, callback, duration = 420) {
+      if (window.__teamRerMacLaunchActive) {
+        try { callback(); } catch (e) { console.error(e); }
+        return;
       }
+      showLoading(message);
+      window.setTimeout(() => {
+        try { callback(); }
+        finally { hideLoading(); }
+      }, duration);
     }
 
     let pendingNonce = null;
@@ -4058,13 +4060,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       } catch (_) {}
     }
     function readLastAppView() {
-      try {
-        const view = JSON.parse(localStorage.getItem(appViewStorageKey()) || "null");
-        // Earlier builds accidentally stored the Promotions subview using the
-        // tab label as its page ID. Normalize that legacy value on read.
-        if (view && view.page === "promos") view.page = "promoPage";
-        return view;
-      } catch (_) { return null; }
+      try { return JSON.parse(localStorage.getItem(appViewStorageKey()) || "null"); } catch (_) { return null; }
     }
     function clearLastAppView() {
       try { localStorage.removeItem(appViewStorageKey()); } catch (_) {}
@@ -4086,20 +4082,11 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           scrolls[el.id] = {top:el.scrollTop,left:el.scrollLeft};
         }
       });
-      const subview = page === "promoPage"
-        ? ($("promoPage").classList.contains("promo-landing-active") ? "landing" : (promoActiveView || "promos"))
-        : page === "cplPage"
-          ? (!$("cplGenerateWorkspace").classList.contains("hidden") ? "generate" : (!$("cplAddWorkspace").classList.contains("hidden") ? "add" : "landing"))
-          : page === "creditPage" ? "landing"
-          : page === "quotePage" ? String($("quoteType").value || "cash")
-          : page === "pdfPage" ? String($("worksheet").value || "")
-          : "";
       saveLastAppView({
         page,
-        tab: page === "promoPage" ? subview : "",
-        subview,
-        quoteType: page === "quotePage" ? subview : "",
-        worksheet: page === "pdfPage" ? subview : "",
+        tab: page === "promoPage"
+          ? ($("promoPage").classList.contains("promo-landing-active") ? "landing" : (promoActiveView || "promos"))
+          : "",
         windowX: window.scrollX || 0,
         windowY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
         scrolls
@@ -4110,46 +4097,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       appViewSaveQueued = true;
       setTimeout(() => { appViewSaveQueued = false; captureLastAppView(); }, 180);
     }
-    function prepareSavedStartupSubview(view) {
-      if (!view) return;
-      if (view.page === "promoPage") {
-        const saved = String(view.tab || view.subview || "landing");
-        const allowed = ["promos","stock","banks","srp","banig","mpt"].includes(saved) &&
-          (saved !== "srp" || isAdminSession()) && (saved !== "mpt" || isSuperAdminSession());
-        if (saved === "landing" || !allowed) {
-          setPromoView("promos");
-          showPromoVehicleLanding();
-        } else {
-          // BANIG loads its gallery from the server. During the pre-paint pass,
-          // apply visibility only; the normal post-appData restore loads it once.
-          if (saved === "banig") {
-            promoActiveView = saved;
-            const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
-            const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
-            Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==saved));
-            Object.entries(tabs).forEach(([key,id]) => {
-              $(id).classList.toggle("active",key===saved);
-              $(id).setAttribute("aria-selected",String(key===saved));
-            });
-          } else {
-            setPromoView(saved);
-          }
-          $("promoPage").classList.remove("promo-landing-active");
-          $("promoVehicleLanding").classList.add("hidden");
-          setPromoWorkspaceHeading(saved);
-          document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
-        }
-      } else if (view.page === "quotePage") {
-        const type = String(view.quoteType || view.subview || "cash");
-        setQuoteType(["cash","bankpo","financing"].includes(type) ? type : "cash");
-      } else if (view.page === "cplPage") {
-        if (canAccessCplSession() && view.subview === "generate") showCplMode("generate");
-        else returnCplModeSelector();
-      } else if (view.page === "creditPage") {
-        setCreditEditorStage("closed");
-      }
-    }
-
     function restoreLastAppView() {
       const view = readLastAppView();
       if (!view || !APP_VIEW_PAGES.includes(view.page)) return false;
@@ -4176,17 +4123,11 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           setPromoView(savedPromoTab);
           $("promoPage").classList.remove("promo-landing-active");
           $("promoVehicleLanding").classList.add("hidden");
-          setPromoWorkspaceHeading(savedPromoTab);
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
         }
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
-        // GENERATE is a safe navigation state to restore. ADD is intentionally
-        // returned to its landing selector so a partially entered form is never
-        // reopened or replaced by an empty editor after refresh.
-        if (view.subview === "generate") showCplMode("generate");
-        else returnCplModeSelector();
       } else if (view.page === "auditPage") {
         loadAuditLogs();
       } else if (view.page === "userManagementPage") {
@@ -4197,29 +4138,16 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       } else if (view.page === "creditHistoryPage") {
         loadCreditHistory();
       } else if (view.page === "creditPage") {
-        // Restore the Credit Application landing screen only. Do not reopen an
-        // unsaved editor or infer that an application should be resumed.
-        currentCreditApplicationId = "";
         syncCreditConsultantForRole();
         buildCreditForm();
-        $("creditApplicationMode").value = "new";
-        syncCreditModeButtons();
-        $("creditPreviousApplicationWrap").classList.add("hidden");
-        setCreditEditorStage("closed");
-        if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore Credit Application vehicle options:",error));
       } else if (view.page === "quotePage" || view.page === "pdfPage") {
         if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to reload module data:",error));
         if (view.page === "quotePage") {
-          const savedQuoteType = String(view.quoteType || view.subview || "cash");
-          setQuoteType(["cash","bankpo","financing"].includes(savedQuoteType) ? savedQuoteType : "cash");
           if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
-          updateQuotePreview();
-        } else if (view.page === "pdfPage") {
-          const savedWorksheet = String(view.worksheet || view.subview || "");
-          if (savedWorksheet && Array.from($("worksheet").options).some(option => option.value === savedWorksheet)) {
-            $("worksheet").value = savedWorksheet;
-            $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
+          if (isAdminSession() && !quotationConsultantDetails.length) {
+            initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to restore quotation consultants:",error));
           }
+          updateQuotePreview();
         }
       }
       const restoreScroll = () => {
@@ -4593,56 +4521,14 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     // Single-slot iframe bridge: serialize EVERY request so background/module
     // requests cannot overwrite the nonce, action, or resolve/reject handlers.
     let bridgeRequestQueue = Promise.resolve();
-    // Temporary Phase 5 diagnostics: timings only; no request payloads, tokens,
-    // user data, or authorization details are recorded.
-    const TEAM_RER_DIAG_ACTIONS = new Set([
-      "promoInventoryGet", "orgChartGet", "auditLogsGet", "userManagementGet"
-    ]);
-    window.__TEAM_RER_REQUEST_TIMINGS = window.__TEAM_RER_REQUEST_TIMINGS || [];
-    let teamRerActiveRequestDiagnostic = null;
-    function recordTeamRerRequestTiming(entry) {
-      if (!entry || !TEAM_RER_DIAG_ACTIONS.has(entry.action)) return;
-      const record = {
-        action: entry.action,
-        queueWaitMs: Math.round(entry.queueWaitMs || 0),
-        tokenMs: Math.round(entry.tokenMs || 0),
-        serverRoundTripMs: Math.round(entry.serverRoundTripMs || 0),
-        totalMs: Math.round(entry.totalMs || 0),
-        outcome: entry.outcome || "completed",
-        serverDiagnostics: entry.serverDiagnostics || null,
-        responseBytes: Math.round(entry.responseBytes || 0),
-        responseMeasureMs: Math.round(entry.responseMeasureMs || 0),
-        timestamp: new Date().toISOString()
-      };
-      window.__TEAM_RER_REQUEST_TIMINGS.push(record);
-      if (window.__TEAM_RER_REQUEST_TIMINGS.length > 100) window.__TEAM_RER_REQUEST_TIMINGS.shift();
-      console.info("[TEAM RER request timing]", record);
-    }
     window.teamRerSubmitRequest = (action, extra = {}) => submitRequest(action, extra);
     function submitRequest(action, extra = {}) {
-      const queuedAt = performance.now();
-      const run = () => {
-        const startedAt = performance.now();
-        const diagnostic = TEAM_RER_DIAG_ACTIONS.has(action) ? {
-          action, queueWaitMs: startedAt - queuedAt, tokenMs: 0,
-          serverRoundTripMs: 0, totalMs: 0, outcome: "completed"
-        } : null;
-        return submitRequestImmediate(action, extra, diagnostic).catch(error => {
-          if (diagnostic && diagnostic.outcome === "completed") diagnostic.outcome = "client-error";
-          throw error;
-        }).finally(() => {
-          if (diagnostic) {
-            diagnostic.totalMs = performance.now() - queuedAt;
-            if (teamRerActiveRequestDiagnostic === diagnostic) teamRerActiveRequestDiagnostic = null;
-            recordTeamRerRequestTiming(diagnostic);
-          }
-        });
-      };
+      const run = () => submitRequestImmediate(action, extra);
       const task = bridgeRequestQueue.then(run, run);
       bridgeRequestQueue = task.catch(() => undefined);
       return task;
     }
-    async function submitRequestImmediate(action, extra = {}, diagnostic = null) {
+    async function submitRequestImmediate(action, extra = {}) {
       if (!currentUser) throw new Error("Please sign in again.");
       const isCplPdfRequest = action === "cplBlankPdf" || action === "cplMonthlyPdf";
       // CPL PDF requests must not inherit or leave the global 8% loader visible.
@@ -4658,13 +4544,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       // checks the current Users-sheet authorization on every request.
       const tokenPromise = currentUser.getIdToken();
       const tokenTimeoutMs = action === "generate" ? 20000 : 20000;
-      const tokenStartedAt = performance.now();
       const token = await Promise.race([tokenPromise, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Secure sign-in is taking too long. Please retry.")), tokenTimeoutMs))]);
-      if (diagnostic) {
-        diagnostic.tokenMs = performance.now() - tokenStartedAt;
-        diagnostic.bridgeStartedAt = performance.now();
-        teamRerActiveRequestDiagnostic = diagnostic;
-      }
       if (showRequestLoading) setLoadingProgress(36, "Preparing your request");
       const nonce = makeNonce();
       pendingNonce = nonce;
@@ -4693,9 +4573,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         pendingNonce = null;
         pendingAction = null;
         pendingRequestTimeout = null;
-        if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
-          teamRerActiveRequestDiagnostic.outcome = "timeout";
-        }
         if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
         $("tokenField").value = "";
         $("nonceField").value = "";
@@ -4793,21 +4670,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       clearPendingRequestTimeout();
       const action = pendingAction;
       const responseData = event.data;
-      if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
-        const diagnostic = teamRerActiveRequestDiagnostic;
-        diagnostic.serverRoundTripMs = performance.now() - diagnostic.bridgeStartedAt;
-        diagnostic.outcome = event.data.success ? "success" : "server-error";
-        diagnostic.serverDiagnostics = event.data._serverDiagnostics || null;
-        const measureStartedAt = performance.now();
-        try {
-          const responseJson = JSON.stringify(responseData);
-          diagnostic.responseBytes = typeof TextEncoder !== "undefined"
-            ? new TextEncoder().encode(responseJson).length : responseJson.length;
-        } catch (measureError) {
-          diagnostic.responseBytes = 0;
-        }
-        diagnostic.responseMeasureMs = performance.now() - measureStartedAt;
-      }
       if (event.data.success) { if (pendingBridgeResolve) pendingBridgeResolve(responseData); } else { if (pendingBridgeReject) pendingBridgeReject(new Error(event.data.error || "Request failed.")); }
       pendingBridgeResolve = null; pendingBridgeReject = null;
       if (pendingRequestShowsLoading) hideLoading();
@@ -4925,8 +4787,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           !(savedStartupPage === "orgChartPage" && !isSuperAdminSession());
         const startupPageToShow = savedStartupPageAllowed ? savedStartupPage : "";
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
-        // Defer vehicle catalog retrieval until a module that needs it is opened.
-        // Worksheet and consultant metadata remain in the lightweight workspace response.
+        // Defer quotation-specific vehicle refresh and admin consultant details until first module open.
+        // Shared appData still hydrates the common vehicle lists used by other modules.
         syncActivityLogsVisibility();
         syncCplClearSelectionNewVisibility();
         syncUserManagementVisibility();
@@ -4954,7 +4816,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           const page = $(id);
           if (page) page.classList.toggle("hidden", id !== startupPageToShow);
         });
-        if (savedStartupPageAllowed) prepareSavedStartupSubview(savedStartupView);
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
@@ -5015,8 +4876,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         }
         fillSelect($("creditConsultant"), data.consultants || [], "Select Sales Consultant");
         syncCreditConsultantForRole();
-        // Vehicle catalog is fetched only when Vehicle Quotation, Credit Application,
-        // or Management Promo first needs it; it is no longer part of workspace startup.
+        quotationVehicles = data.vehicles || [];
+        const models = [...new Set(quotationVehicles.map(v => v.model))].sort();
+        fillSelect($("quoteModel"), models, "Choose vehicle model");
+        if ($("creditFormFields").dataset.built === "yes") {
+          refreshCreditVehicleDropdowns();
+          updateCreditColorDropdown();
+        }
         setMessage($("resultMessage"), "Workspace ready. Select a worksheet to continue.", "success");
         const restoredLastView = restoreLastAppView();
         if (!restoredLastView) loadApplicationsDashboard(applicationsDashboardPeriod);
@@ -5330,13 +5196,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     function setQuoteType(type) {
       if (!["cash","bankpo","financing"].includes(type)) return;
       $("quoteType").value = type;
-      if (authorizedUser?.email && getVisibleAppPage() === "quotePage") saveLastAppView({page:"quotePage",subview:type,quoteType:type});
       if(type==="financing") {
         const checked=$("quoteColor")?.querySelectorAll('input[type="checkbox"]:checked');
         if(checked && checked.length>1) Array.from(checked).slice(1).forEach(cb=>cb.checked=false);
-        if (isAdminSession() && !quotationConsultantDetails.length) {
-          initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to load quotation consultants:", error));
-        }
       }
       document.querySelectorAll(".quote-type-switch[data-quote-type]").forEach(button => {
         const active = button.dataset.quoteType === type;
@@ -5930,7 +5792,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     });
 
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
-      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload="";  syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); setCreditEditorStage("closed"); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
+      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload="";  syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); setCreditEditorStage("closed");
     }));
 
     const combinedCreditNewBtn = document.getElementById("startNewCreditApplication");
@@ -6761,29 +6623,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const d = new Date(value);
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"});
     };
-    function setPromoWorkspaceHeading(view) {
-      const titles = {
-        promos:"Promotions",
-        stock:"Vehicle Stock",
-        banks:"Partner Banks",
-        srp:"SRP Editor",
-        banig:"BANIG Gallery",
-        mpt:"Management Promo",
-        batchEdit:"Batch Edit"
-      };
-      const heading = document.querySelector("#promoPage > .section-title");
-      if (heading) heading.textContent = titles[view] || "Promos and Vehicle Info";
-      const backButton = $("backToMenuFromPromo");
-      if (backButton) backButton.textContent = "Back to Promos & Vehicle Info";
-    }
     function setPromoView(view) {
       if ((view === "srp" || view === "mpt") && !isAdminSession()) {
         showAccessDenied("Team RER Admin Access Only.");
         return;
       }
-      setPromoWorkspaceHeading(view);
       promoActiveView = view;
-      saveLastAppView({page:"promoPage",tab:view,subview:view});
+      saveLastAppView({page:"promos",tab:view});
       const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
       const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
       Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==view));
@@ -7374,10 +7220,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         renderVariants();
       });
       form.querySelector("#batchClearSelection").addEventListener("click", () => { selectedKeys.clear(); renderVariants(); });
-      form.querySelector("#batchPromoCancel").addEventListener("click", () => {
-        host.replaceChildren();
-        setPromoWorkspaceHeading("promos");
-      });
+      form.querySelector("#batchPromoCancel").addEventListener("click", () => host.replaceChildren());
       renderVariants();
 
       form.addEventListener("submit", async e => {
@@ -7760,8 +7603,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
-      const heading = document.querySelector("#promoPage > .section-title");
-      if (heading) heading.textContent = "Promos and Vehicle Info";
       $("backToMenuFromPromo").textContent = "Back to Menu";
       $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
@@ -7781,13 +7622,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
       $("promoPage").classList.remove("promo-landing-active");
+      $("backToMenuFromPromo").textContent = "Back";
       $("promoVehicleLanding").classList.add("hidden");
       tab.click(); // Existing setPromoView and data-loading behavior remain in charge.
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
       const panelId=({promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"})[view];
       const panel=$(panelId);
       if(panel){panel.classList.remove("hidden");}
-      if(view==="mpt" && typeof ensureMptVehiclesLoaded==="function") ensureMptVehiclesLoaded();
       window.scrollTo(0,0);
     }
     document.querySelectorAll("#promoVehicleLanding [data-promo-view]").forEach(card=>{
@@ -8638,7 +8479,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     $('edgeCplBtn').addEventListener('click',()=>{});
     $('backToMenuFromCpl').addEventListener('click',()=>runPageTransition('Returning to Main Menu...',()=>{$('cplPage').classList.add('hidden');$('appNav').classList.remove('hidden');clearLastAppView();}));
     function showCplMode(mode){
-      if (authorizedUser?.email && getVisibleAppPage() === "cplPage") saveLastAppView({page:"cplPage",subview:mode});
       const add=$('cplAddWorkspace'),gen=$('cplGenerateWorkspace'),selector=$('cplModeSelector');
       selector.classList.add('hidden');add.classList.toggle('hidden',mode!=='add');gen.classList.toggle('hidden',mode!=='generate');$('backToMenuFromCpl')?.classList.add('hidden');
       if(mode==='add'){$('cplPage').classList.remove('cpl-monthly-mode');const rows=$('cplEntryRows'),bottom=$('cplPage').querySelector('.cpl-form-bottom');if(!rows.children.length){rows.classList.add('hidden');bottom?.classList.add('hidden');setCplSaveButtonVisible(false);}}
@@ -8646,7 +8486,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       window.scrollTo({top:0,behavior:'auto'});document.documentElement.scrollTop=0;document.body.scrollTop=0;
     }
     function returnCplModeSelector(){
-      if (authorizedUser?.email && getVisibleAppPage() === "cplPage") saveLastAppView({page:"cplPage",subview:"landing"});
       $('cplModeSelector').classList.remove('hidden');$('cplAddWorkspace').classList.add('hidden');$('cplGenerateWorkspace').classList.add('hidden');$('backToMenuFromCpl')?.classList.remove('hidden');
       $('cplPage').classList.remove('cpl-monthly-mode');cplMonthlyRetrieved=null;setCplMonthlyActionMode(false);
       if($('cplEntryRows'))$('cplEntryRows').replaceChildren();if($('cplHeaderDate'))$('cplHeaderDate').value='';setCplSaveButtonVisible(false);
@@ -8784,25 +8623,23 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         refreshPriceListBankOptions();
       }
     }));
-    // Vehicle Quotation opens immediately; its required data hydrates in the background.
-    $("quoteTabBtn").addEventListener("click", () => {
+    $("quoteTabBtn").addEventListener("click", () => runPageTransition("Opening Vehicle Quotation...",() => {
       $("appNav").classList.add("hidden");
       $("pdfPage").classList.add("hidden");
       $("quotePage").classList.remove("hidden");
       $("creditPage").classList.add("hidden");
       $("promoPage").classList.add("hidden");
       $("auditPage").classList.add("hidden");
-
+      
       if (!quotationVehiclesLoaded) {
         initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to load quotation vehicles:", error));
       }
-      // Consultant details are only required for Bank Financing quotations.
-      if ($("quoteType").value === "financing" && isAdminSession() && !quotationConsultantDetails.length) {
+      if (isAdminSession() && !quotationConsultantDetails.length) {
         initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to load quotation consultants:", error));
       }
       if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to load promotion matching data:", error));
       updateQuotePreview();
-    });
+    }));
     $("backToMenuFromPdf").addEventListener("click", () => runPageTransition("Returning to Main Menu...",() => {
       $("pdfPage").classList.add("hidden");
       $("quotePage").classList.add("hidden");
@@ -9449,7 +9286,6 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 
     $("worksheet").addEventListener("change", () => {
       const selected = $("worksheet").value;
-      if (authorizedUser?.email && getVisibleAppPage() === "pdfPage") saveLastAppView({page:"pdfPage",subview:selected,worksheet:selected});
       const host = $("worksheetButtons");
       if (host) host.querySelectorAll(".pricelist-sheet-button").forEach(btn => {
         const active = btn.dataset.sheet === selected;
@@ -11867,15 +11703,21 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   el('mptTsv').value=HEAD.join('\t')+'\n'+rows.map(r=>r.join('\t')).join('\n');if(render)preview(rows);
  }
  function populateMptMetaFromRows(rows){if(!rows||!rows.length)return;populateMptVehicleChoices(rows[0][1],rows[0][2]);el('mptMetaDate').value=rows[0][0]||'';el('mptMetaSRP').value=rows[0][3]||'';}
- async function ensureMptVehiclesLoaded(){try{if(Array.isArray(mptVehicles)&&mptVehicles.length){populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}if(typeof window.teamRerSubmitRequest!=='function')throw Error('TEAM RER request bridge is unavailable.');const response=await window.teamRerSubmitRequest('vehicleQuotationVehiclesGet',{silent:true});const data=response?.vehicleQuotationVehicles||[];if(!Array.isArray(data)||!data.length)throw Error('Official vehicle list was not returned by the vehicle catalog service.');mptVehicles=data;populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}catch(e){status('Official vehicle dropdowns unavailable: '+(e?.message||e));return false;}}
+ async function ensureMptVehiclesLoaded(){try{if(Array.isArray(mptVehicles)&&mptVehicles.length){populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}if(typeof window.teamRerSubmitRequest!=='function')throw Error('TEAM RER request bridge is unavailable.');const response=await window.teamRerSubmitRequest('appData',{silent:true});const data=response?.appData?.vehicles||[];if(!Array.isArray(data)||!data.length)throw Error('Official vehicle list was not returned by appData.');mptVehicles=data;populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}catch(e){status('Official vehicle dropdowns unavailable: '+(e?.message||e));return false;}}
  function install(){const host=el('promoMptPanel');if(!host)return;if(el('teamrerManagementPromoTest')){sync();return;}const page=document.createElement('section');page.id='teamrerManagementPromoTest';page.className='';page.innerHTML=`<h2 class="section-title mpt-section-heading">Management Promo</h2><div class="mpt-warning">Management workflow — review the dry-run carefully before confirming. Only matching TEAM RER Promos records are added or updated; missing offers are never deactivated.</div><p class="mpt-note">Upload the current promo image, review the extracted offers, then save and verify the changes before applying them.</p><div class="mpt-upload"><label for="mptImage">Management promo image</label><input id="mptImage" type="file" accept="image/*"><div id="mptImagePreview" class="hidden"><img id="mptImagePreviewImg" alt="Uploaded promo preview" style="display:block;max-width:100%;max-height:420px;object-fit:contain;margin:12px auto;border-radius:14px"><button type="button" id="mptOcrBtn">Extract Promo Data</button></div><p id="mptOcrStatus" class="mpt-note"></p><div class="mpt-grid"><div class="mpt-field"><label>Promo date</label><input id="mptMetaDate" placeholder="Promo date"></div><div class="mpt-field"><label>Model (official vehicle list)</label><select id="mptMetaModel"><option value="">Choose model</option></select></div><div class="mpt-field"><label>Variant (filtered by model)</label><select id="mptMetaVariant"><option value="">Choose variant</option></select></div><div class="mpt-field"><label>SRP</label><input id="mptMetaSRP" placeholder="Unit price"></div></div><label for="mptOcrText">Review notes</label><textarea id="mptOcrText" rows="4" style="width:100%" placeholder="Extraction notes and items requiring review"></textarea></div><div id="mptTsvAdminSection"><h3>Structured import data</h3><p class="mpt-note">14 columns: Promo Date, Model, Variant, SRP, Bank Group, 20%, 25%, 30%, 35%, 40%, 45%, 50%, Cash Discount, Bank P.O. Discount. One row per bank group.</p><div class="mpt-field"><label>Editable import data</label><textarea id="mptTsv" rows="8" style="width:100%;font-family:monospace" spellcheck="false"></textarea></div></div><div class="mpt-actions"><button type="button" id="mptCopyTsv">Copy Extracted Data</button><button type="button" id="mptSaveSheet">Save</button><button type="button" id="mptGetSheet">Load from Import Sheet</button><button type="button" id="mptLoadTsv">Preview</button><button type="button" class="secondary" id="mptReset">Clear / Start New Import</button></div><p id="mptParseStatus" class="mpt-note"></p><div id="mptPreview" class="mpt-preview hidden"></div><div class="mpt-actions" id="mptApplyActions"><button type="button" id="mptApplyPreviewBtn">Review Promo Changes</button><button type="button" class="secondary hidden" id="mptApplyConfirmBtn">Confirm &amp; Apply Promos</button></div><div id="mptApplyResult" class="mpt-note" aria-live="polite"></div>`;host.append(page);
  el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();syncMptMetadataToTsv();tryArchiveMptOriginal();});['mptMetaDate','mptMetaVariant','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.'};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
  async function runOCR(){
   const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;
   try{status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload)});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
+   // Gemini may include line breaks or tabs inside a cell. Flatten cell text before
+   // serializing TSV so one extracted bank row always remains exactly one TSV row.
+   const safeRows=d.rows.map((row,index)=>{
+    if(!Array.isArray(row)||row.length!==14)throw Error('Extracted bank row '+(index+1)+' contains '+(Array.isArray(row)?row.length:0)+' fields; expected 14. Nothing was saved.');
+    return row.map(value=>String(value??'').replace(/[\t\r\n]+/g,' ').replace(/\s{2,}/g,' ').trim());
+   });
    el('mptMetaDate').value=d.promoDate||'';await ensureMptVehiclesLoaded();populateMptVehicleChoices(d.model||'',d.variant||'');if(!el('mptMetaModel').value&&d.model)status('Model from OCR is not an exact official-list match. Choose the official model manually.');el('mptMetaSRP').value=d.srp||'';
    el('mptOcrText').value=(d.uncertainties||[]).map(x=>'Review: '+x).join('\n');
-   el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(d.rows);preview(d.rows);
+   el('mptTsv').value=HEAD.join('\t')+'\n'+safeRows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(safeRows);preview(safeRows);
    mptPendingOriginalFile=f;mptBanigArchivedFor='';await tryArchiveMptOriginal();
    status('Extracted '+d.rows.length+' bank row(s). '+(mptBanigArchivedFor?'Original image archived in BANIG.': 'Select the official Model and Variant to finish archiving the original image.')+' Review every value and any uncertainty before saving.');
   }catch(e){status(e.message||'Promo extraction failed.')}finally{b.disabled=false}
@@ -13394,41 +13236,3 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
-<style id="teamrer-promo-submodule-heading-and-back-contrast">
-/* Clearly identify the active Promos workspace and make its parent-navigation control readable. */
-#appSection #promoPage:not(.hidden) > #backToMenuFromPromo {
-  color:#123653 !important;
-  -webkit-text-fill-color:#123653 !important;
-  background:linear-gradient(145deg,rgba(248,252,255,.99),rgba(218,235,248,.98)) !important;
-  border:1.5px solid #8fb6d3 !important;
-  box-shadow:0 5px 16px rgba(0,12,28,.22),inset 0 1px 0 rgba(255,255,255,.95) !important;
-  font-weight:750 !important;
-  text-shadow:none !important;
-  min-width:0 !important;
-  max-width:100% !important;
-  white-space:normal !important;
-}
-#appSection #promoPage:not(.hidden) > #backToMenuFromPromo::before {
-  color:#123653 !important;
-  background:rgba(24,83,128,.12) !important;
-  font-weight:700 !important;
-}
-#appSection #promoPage:not(.hidden) > #backToMenuFromPromo:hover {
-  color:#0b2d49 !important;
-  -webkit-text-fill-color:#0b2d49 !important;
-  background:linear-gradient(145deg,#ffffff,#dcecf8) !important;
-  border-color:#5d94bd !important;
-}
-#appSection #promoPage > .section-title {
-  transition:opacity .16s ease;
-}
-@media(max-width:560px) {
-  #appSection #promoPage:not(.hidden) > #backToMenuFromPromo {
-    width:auto !important;
-    min-height:42px !important;
-    padding:8px 13px 8px 10px !important;
-    font-size:13px !important;
-    line-height:1.25 !important;
-  }
-}
-</style>
