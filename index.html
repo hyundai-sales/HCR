@@ -4138,7 +4138,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           }
           $("promoPage").classList.remove("promo-landing-active");
           $("promoVehicleLanding").classList.add("hidden");
-          $("backToMenuFromPromo").textContent = "Back";
+          setPromoWorkspaceHeading(saved);
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
         }
       } else if (view.page === "quotePage") {
@@ -4178,7 +4178,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           setPromoView(savedPromoTab);
           $("promoPage").classList.remove("promo-landing-active");
           $("promoVehicleLanding").classList.add("hidden");
-          $("backToMenuFromPromo").textContent = "Back";
+          setPromoWorkspaceHeading(savedPromoTab);
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
         }
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
@@ -6701,11 +6701,27 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const d = new Date(value);
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"});
     };
+    function setPromoWorkspaceHeading(view) {
+      const titles = {
+        promos:"Promotions",
+        stock:"Vehicle Stock",
+        banks:"Partner Banks",
+        srp:"SRP Editor",
+        banig:"BANIG Gallery",
+        mpt:"Management Promo",
+        batchEdit:"Batch Edit"
+      };
+      const heading = document.querySelector("#promoPage > .section-title");
+      if (heading) heading.textContent = titles[view] || "Promos and Vehicle Info";
+      const backButton = $("backToMenuFromPromo");
+      if (backButton) backButton.textContent = "Back to Promos & Vehicle Info";
+    }
     function setPromoView(view) {
       if ((view === "srp" || view === "mpt") && !isAdminSession()) {
         showAccessDenied("Team RER Admin Access Only.");
         return;
       }
+      setPromoWorkspaceHeading(view);
       promoActiveView = view;
       saveLastAppView({page:"promoPage",tab:view,subview:view});
       const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
@@ -7298,7 +7314,10 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         renderVariants();
       });
       form.querySelector("#batchClearSelection").addEventListener("click", () => { selectedKeys.clear(); renderVariants(); });
-      form.querySelector("#batchPromoCancel").addEventListener("click", () => host.replaceChildren());
+      form.querySelector("#batchPromoCancel").addEventListener("click", () => {
+        host.replaceChildren();
+        setPromoWorkspaceHeading("promos");
+      });
       renderVariants();
 
       form.addEventListener("submit", async e => {
@@ -7681,6 +7700,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     const promoLandingPanelIds = ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"];
     const promoLandingTabIds = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
     function showPromoVehicleLanding() {
+      const heading = document.querySelector("#promoPage > .section-title");
+      if (heading) heading.textContent = "Promos and Vehicle Info";
       $("backToMenuFromPromo").textContent = "Back to Menu";
       $("promoPage").classList.add("promo-landing-active");
       $("promoVehicleLanding").classList.remove("hidden");
@@ -7700,7 +7721,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
       $("promoPage").classList.remove("promo-landing-active");
-      $("backToMenuFromPromo").textContent = "Back";
       $("promoVehicleLanding").classList.add("hidden");
       tab.click(); // Existing setPromoView and data-loading behavior remain in charge.
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
@@ -13311,3 +13331,41 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
+<style id="teamrer-promo-submodule-heading-and-back-contrast">
+/* Clearly identify the active Promos workspace and make its parent-navigation control readable. */
+#appSection #promoPage:not(.hidden) > #backToMenuFromPromo {
+  color:#123653 !important;
+  -webkit-text-fill-color:#123653 !important;
+  background:linear-gradient(145deg,rgba(248,252,255,.99),rgba(218,235,248,.98)) !important;
+  border:1.5px solid #8fb6d3 !important;
+  box-shadow:0 5px 16px rgba(0,12,28,.22),inset 0 1px 0 rgba(255,255,255,.95) !important;
+  font-weight:750 !important;
+  text-shadow:none !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  white-space:normal !important;
+}
+#appSection #promoPage:not(.hidden) > #backToMenuFromPromo::before {
+  color:#123653 !important;
+  background:rgba(24,83,128,.12) !important;
+  font-weight:700 !important;
+}
+#appSection #promoPage:not(.hidden) > #backToMenuFromPromo:hover {
+  color:#0b2d49 !important;
+  -webkit-text-fill-color:#0b2d49 !important;
+  background:linear-gradient(145deg,#ffffff,#dcecf8) !important;
+  border-color:#5d94bd !important;
+}
+#appSection #promoPage > .section-title {
+  transition:opacity .16s ease;
+}
+@media(max-width:560px) {
+  #appSection #promoPage:not(.hidden) > #backToMenuFromPromo {
+    width:auto !important;
+    min-height:42px !important;
+    padding:8px 13px 8px 10px !important;
+    font-size:13px !important;
+    line-height:1.25 !important;
+  }
+}
+</style>
