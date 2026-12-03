@@ -4610,6 +4610,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         totalMs: Math.round(entry.totalMs || 0),
         outcome: entry.outcome || "completed",
         serverDiagnostics: entry.serverDiagnostics || null,
+        responseBytes: Math.round(entry.responseBytes || 0),
+        responseMeasureMs: Math.round(entry.responseMeasureMs || 0),
         timestamp: new Date().toISOString()
       };
       window.__TEAM_RER_REQUEST_TIMINGS.push(record);
@@ -4792,9 +4794,19 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const action = pendingAction;
       const responseData = event.data;
       if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
-        teamRerActiveRequestDiagnostic.serverRoundTripMs = performance.now() - teamRerActiveRequestDiagnostic.bridgeStartedAt;
-        teamRerActiveRequestDiagnostic.outcome = event.data.success ? "success" : "server-error";
-        teamRerActiveRequestDiagnostic.serverDiagnostics = event.data._serverDiagnostics || null;
+        const diagnostic = teamRerActiveRequestDiagnostic;
+        diagnostic.serverRoundTripMs = performance.now() - diagnostic.bridgeStartedAt;
+        diagnostic.outcome = event.data.success ? "success" : "server-error";
+        diagnostic.serverDiagnostics = event.data._serverDiagnostics || null;
+        const measureStartedAt = performance.now();
+        try {
+          const responseJson = JSON.stringify(responseData);
+          diagnostic.responseBytes = typeof TextEncoder !== "undefined"
+            ? new TextEncoder().encode(responseJson).length : responseJson.length;
+        } catch (measureError) {
+          diagnostic.responseBytes = 0;
+        }
+        diagnostic.responseMeasureMs = performance.now() - measureStartedAt;
       }
       if (event.data.success) { if (pendingBridgeResolve) pendingBridgeResolve(responseData); } else { if (pendingBridgeReject) pendingBridgeReject(new Error(event.data.error || "Request failed.")); }
       pendingBridgeResolve = null; pendingBridgeReject = null;
