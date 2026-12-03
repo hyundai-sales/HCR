@@ -11831,7 +11831,6 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 
 <style id="teamrer-promo-landing-controlled-final">
 /* Dedicated landing state: legacy page chrome is not part of this screen. */
-#appSection #promoPage:not(.hidden).promo-landing-active > .section-title,
 #appSection #promoPage:not(.hidden).promo-landing-active > .app-caption,
 #appSection #promoPage:not(.hidden).promo-landing-active > .promo-tabs,
 #appSection #promoPage:not(.hidden).promo-landing-active > #promoOffersPanel,
@@ -13176,3 +13175,60 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
   color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important;
 }
 </style>
+
+<style id="teamrer-promo-vehicle-info-final-cascade-fix">
+/* Final, narrowly scoped cascade correction for Promos and Vehicle Info only.
+   The landing title was accidentally included in the legacy-chrome hide list.
+   These rules intentionally come after the app-wide contrast styles. */
+@media screen {
+  #appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+    display:block!important; visibility:visible!important; opacity:1!important;
+    position:relative!important; inset:auto!important; transform:none!important;
+    width:max-content!important; max-width:calc(100% - 24px)!important;
+    margin:0 auto 20px!important; padding:10px 24px!important;
+    box-sizing:border-box!important; z-index:2!important;
+    color:#f4f9ff!important; -webkit-text-fill-color:#f4f9ff!important;
+    background:linear-gradient(135deg,#123f66,#071d35)!important;
+    border:1.5px solid #76b9e9!important; border-radius:999px!important;
+    font-size:clamp(17px,2.5vw,21px)!important; font-weight:850!important;
+    line-height:1.3!important; letter-spacing:.015em!important;
+    text-align:center!important; text-shadow:0 1px 3px rgba(0,0,0,.35)!important;
+    box-shadow:0 5px 16px rgba(0,12,28,.3),inset 0 1px 0 rgba(255,255,255,.15)!important;
+  }
+
+  /* Submodule headings, labels and explanatory copy: light text on the dark module frame. */
+  #appSection #promoPage:not(.promo-landing-active) :is(h1,h2,h3,h4,h5,h6,
+    label,legend,.field-label,.form-label,.promo-note,.promo-empty,
+    .empty-state,.app-caption,.mpt-note,.mpt-section-heading,
+    .helper-text,.field-hint,.hint,.help-text,.description,.subtitle) {
+    color:#f2f8ff!important; -webkit-text-fill-color:#f2f8ff!important;
+    opacity:1!important; text-shadow:0 1px 2px rgba(0,0,0,.32)!important;
+    font-weight:650!important;
+  }
+  /* Keep all editable controls legible as light surfaces. */
+  #appSection #promoPage:not(.promo-landing-active) :is(input,select,textarea) {
+    color:#142b40!important; -webkit-text-fill-color:#142b40!important;
+    background-color:#f8fbff!important; opacity:1!important;
+    text-shadow:none!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(input,select,textarea)::placeholder {
+    color:#536b80!important; -webkit-text-fill-color:#536b80!important; opacity:1!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) select option {
+    color:#142b40!important; background:#f8fbff!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(button,[role="button"]) {
+    opacity:1!important; text-shadow:none!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(.promo-panel-back,.secondary) {
+    color:#174363!important; -webkit-text-fill-color:#174363!important;
+  }
+}
+@media screen and (max-width:560px) {
+  #appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+    max-width:calc(100% - 16px)!important; padding:9px 17px!important;
+    font-size:17px!important; white-space:normal!important;
+  }
+}
+</style>
+
