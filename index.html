@@ -4774,11 +4774,18 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       if (action === "authorize") {
         authorizationInProgress = false;
         authorizedUser = event.data.user;
-        // If the last saved page was Vehicle Quotation, expose that page directly
-        // after authorization so the Main Menu is never briefly painted on refresh.
+        // Expose any permitted saved module immediately after authorization.
+        // Module data and module-specific initialization still run after appData
+        // arrives; this early step only prevents the Main Menu from flashing.
         const savedStartupView = readLastAppView();
-        const restoreVehicleQuotationAtStartup =
-          savedStartupView?.page === "quotePage";
+        const savedStartupPage = APP_VIEW_PAGES.includes(savedStartupView?.page)
+          ? savedStartupView.page : "";
+        const savedStartupPageAllowed = savedStartupPage &&
+          !(savedStartupPage === "cplPage" && !canAccessCplSession()) &&
+          !(savedStartupPage === "userManagementPage" && !isSuperAdminSession()) &&
+          !(savedStartupPage === "auditPage" && !isAdminSession()) &&
+          !(savedStartupPage === "orgChartPage" && !isSuperAdminSession());
+        const startupPageToShow = savedStartupPageAllowed ? savedStartupPage : "";
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
         // Defer quotation-specific vehicle refresh and admin consultant details until first module open.
         // Shared appData still hydrates the common vehicle lists used by other modules.
@@ -4800,7 +4807,15 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         if (manualLockButton) manualLockButton.classList.toggle("hidden", !isAdminSession());
         startIdleMonitor();
         $("loginSection").classList.add("hidden");
-        // Show the authorized workspace immediately; saved-view restoration follows appData.
+        // Show the authorized workspace immediately. If a permitted module was
+        // saved, expose that module now; appData will perform its normal restoration.
+        // Set the final startup page visibility before revealing the workspace.
+        // This prevents the Main Menu from being exposed during the first paint.
+        $("appNav").classList.toggle("hidden", !!startupPageToShow);
+        APP_VIEW_PAGES.forEach(id => {
+          const page = $(id);
+          if (page) page.classList.toggle("hidden", id !== startupPageToShow);
+        });
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
@@ -4824,13 +4839,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         const localHour = new Date().getHours();
         const greeting = localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening";
         $("userDetails").textContent = `${greeting}, ${firstName}!`;
-        $("appNav").classList.toggle("hidden", restoreVehicleQuotationAtStartup);
-        $("pdfPage").classList.add("hidden");
-        $("quotePage").classList.toggle("hidden", !restoreVehicleQuotationAtStartup);
-        $("creditPage").classList.add("hidden");
-        $("promoPage").classList.add("hidden");
-        $("auditPage").classList.add("hidden");
-        $("userManagementPage").classList.add("hidden");
         loadAppData().catch(error => setMessage($("resultMessage"), error.message, "error"));
         return;
       }
