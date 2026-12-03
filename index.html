@@ -4593,14 +4593,53 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     // Single-slot iframe bridge: serialize EVERY request so background/module
     // requests cannot overwrite the nonce, action, or resolve/reject handlers.
     let bridgeRequestQueue = Promise.resolve();
+    // Temporary Phase 5 diagnostics: timings only; no request payloads, tokens,
+    // user data, or authorization details are recorded.
+    const TEAM_RER_DIAG_ACTIONS = new Set([
+      "promoInventoryGet", "orgChartGet", "auditLogsGet", "userManagementGet"
+    ]);
+    window.__TEAM_RER_REQUEST_TIMINGS = window.__TEAM_RER_REQUEST_TIMINGS || [];
+    let teamRerActiveRequestDiagnostic = null;
+    function recordTeamRerRequestTiming(entry) {
+      if (!entry || !TEAM_RER_DIAG_ACTIONS.has(entry.action)) return;
+      const record = {
+        action: entry.action,
+        queueWaitMs: Math.round(entry.queueWaitMs || 0),
+        tokenMs: Math.round(entry.tokenMs || 0),
+        serverRoundTripMs: Math.round(entry.serverRoundTripMs || 0),
+        totalMs: Math.round(entry.totalMs || 0),
+        outcome: entry.outcome || "completed",
+        timestamp: new Date().toISOString()
+      };
+      window.__TEAM_RER_REQUEST_TIMINGS.push(record);
+      if (window.__TEAM_RER_REQUEST_TIMINGS.length > 100) window.__TEAM_RER_REQUEST_TIMINGS.shift();
+      console.info("[TEAM RER request timing]", record);
+    }
     window.teamRerSubmitRequest = (action, extra = {}) => submitRequest(action, extra);
     function submitRequest(action, extra = {}) {
-      const run = () => submitRequestImmediate(action, extra);
+      const queuedAt = performance.now();
+      const run = () => {
+        const startedAt = performance.now();
+        const diagnostic = TEAM_RER_DIAG_ACTIONS.has(action) ? {
+          action, queueWaitMs: startedAt - queuedAt, tokenMs: 0,
+          serverRoundTripMs: 0, totalMs: 0, outcome: "completed"
+        } : null;
+        return submitRequestImmediate(action, extra, diagnostic).catch(error => {
+          if (diagnostic && diagnostic.outcome === "completed") diagnostic.outcome = "client-error";
+          throw error;
+        }).finally(() => {
+          if (diagnostic) {
+            diagnostic.totalMs = performance.now() - queuedAt;
+            if (teamRerActiveRequestDiagnostic === diagnostic) teamRerActiveRequestDiagnostic = null;
+            recordTeamRerRequestTiming(diagnostic);
+          }
+        });
+      };
       const task = bridgeRequestQueue.then(run, run);
       bridgeRequestQueue = task.catch(() => undefined);
       return task;
     }
-    async function submitRequestImmediate(action, extra = {}) {
+    async function submitRequestImmediate(action, extra = {}, diagnostic = null) {
       if (!currentUser) throw new Error("Please sign in again.");
       const isCplPdfRequest = action === "cplBlankPdf" || action === "cplMonthlyPdf";
       // CPL PDF requests must not inherit or leave the global 8% loader visible.
@@ -4616,7 +4655,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       // checks the current Users-sheet authorization on every request.
       const tokenPromise = currentUser.getIdToken();
       const tokenTimeoutMs = action === "generate" ? 20000 : 20000;
+      const tokenStartedAt = performance.now();
       const token = await Promise.race([tokenPromise, new Promise((_, reject) => window.setTimeout(() => reject(new Error("Secure sign-in is taking too long. Please retry.")), tokenTimeoutMs))]);
+      if (diagnostic) {
+        diagnostic.tokenMs = performance.now() - tokenStartedAt;
+        diagnostic.bridgeStartedAt = performance.now();
+        teamRerActiveRequestDiagnostic = diagnostic;
+      }
       if (showRequestLoading) setLoadingProgress(36, "Preparing your request");
       const nonce = makeNonce();
       pendingNonce = nonce;
@@ -4645,6 +4690,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         pendingNonce = null;
         pendingAction = null;
         pendingRequestTimeout = null;
+        if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
+          teamRerActiveRequestDiagnostic.outcome = "timeout";
+        }
         if (pendingBridgeReject) { pendingBridgeReject(new Error("Google Apps Script did not return a response within " + ((action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240 : 45) + " seconds. Please try again.")); pendingBridgeResolve = null; pendingBridgeReject = null; }
         $("tokenField").value = "";
         $("nonceField").value = "";
@@ -4742,6 +4790,10 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       clearPendingRequestTimeout();
       const action = pendingAction;
       const responseData = event.data;
+      if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
+        teamRerActiveRequestDiagnostic.serverRoundTripMs = performance.now() - teamRerActiveRequestDiagnostic.bridgeStartedAt;
+        teamRerActiveRequestDiagnostic.outcome = event.data.success ? "success" : "server-error";
+      }
       if (event.data.success) { if (pendingBridgeResolve) pendingBridgeResolve(responseData); } else { if (pendingBridgeReject) pendingBridgeReject(new Error(event.data.error || "Request failed.")); }
       pendingBridgeResolve = null; pendingBridgeReject = null;
       if (pendingRequestShowsLoading) hideLoading();
