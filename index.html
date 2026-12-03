@@ -4031,6 +4031,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     let pendingAction = null;
     let previewLoadPending = false;
     let quotationVehicles = [];
+    let quotationVehiclesLoaded = false;
     let quotationConsultantDetails = [];
     let pendingCreditPdfUrl = null;
     let pendingPriceListPdfUrl = null;
@@ -4141,7 +4142,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         buildCreditForm();
       } else if (view.page === "quotePage" || view.page === "pdfPage") {
         if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to reload module data:",error));
-        if (view.page === "quotePage") updateQuotePreview();
+        if (view.page === "quotePage") {
+          if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
+          if (isAdminSession() && !quotationConsultantDetails.length) {
+            initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to restore quotation consultants:",error));
+          }
+          updateQuotePreview();
+        }
       }
       const restoreScroll = () => {
         window.scrollTo(Number(view.windowX)||0,Number(view.windowY)||0);
@@ -4642,7 +4649,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     }
 
     async function loadAppData() {
-      await submitRequest("appData");
+      // Workspace data is hydrated in the background after the authorized menu appears.
+      await submitRequest("appData", {silent:true});
     }
 
     window.addEventListener("message", event => {
@@ -4764,16 +4772,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         authorizationInProgress = false;
         authorizedUser = event.data.user;
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
-        // Requests are serialized by bridgeRequestQueue. Strict order is still
-        // enforced here: Users names first, then vehicle data.
-        (async()=>{
-          // Strict sequence: first read Users!B/D for consultant names;
-          // only after that request settles, retrieve the vehicle list.
-          try { await initializeVehicleQuotationConsultantSelector(); }
-          catch(err) { console.warn("Quotation consultant selector:",err); }
-          try { await initializeVehicleQuotationVehicles(); }
-          catch(err) { console.warn("Quotation vehicles:",err); }
-        })();
+        // Defer quotation-specific vehicle refresh and admin consultant details until first module open.
+        // Shared appData still hydrates the common vehicle lists used by other modules.
         syncActivityLogsVisibility();
         syncCplClearSelectionNewVisibility();
         syncUserManagementVisibility();
@@ -4792,31 +4792,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         if (manualLockButton) manualLockButton.classList.toggle("hidden", !isAdminSession());
         startIdleMonitor();
         $("loginSection").classList.add("hidden");
-        // Prevent the dashboard/Main Menu from flashing while saved navigation is restored.
-        let restoreShield = document.getElementById("teamRerViewRestoreShield");
-        if (!restoreShield) {
-          restoreShield = document.createElement("div");
-          restoreShield.id = "teamRerViewRestoreShield";
-          restoreShield.setAttribute("role", "status");
-          restoreShield.setAttribute("aria-live", "polite");
-          restoreShield.innerHTML = `
-            <style>
-              #teamRerViewRestoreShield{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(5,20,39,.58);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);}
-              #teamRerViewRestoreShield .tr-restore-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;}
-              #teamRerViewRestoreShield .tr-restore-orbit{width:94px;height:94px;position:relative;border-radius:50%;display:flex;align-items:center;justify-content:center;}
-              #teamRerViewRestoreShield .tr-restore-orbit:before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(91,173,255,.15);border-top-color:#8bd2ff;border-right-color:#318bff;box-shadow:0 0 10px rgba(65,155,255,.35),inset 0 0 8px rgba(65,155,255,.12);animation:trRestoreSpin 1.15s linear infinite;}
-              #teamRerViewRestoreShield .tr-restore-orbit:after{content:'';position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(100,180,255,.10);}
-              #teamRerViewRestoreShield .tr-restore-logo{width:52px;height:34px;object-fit:contain;filter:brightness(0) invert(1) drop-shadow(0 0 7px rgba(100,190,255,.75));}
-              #teamRerViewRestoreShield .tr-restore-dots{display:flex;align-items:center;gap:7px;}
-              #teamRerViewRestoreShield .tr-restore-dots i{display:block;width:6px;height:6px;border-radius:50%;background:#9bd5ff;box-shadow:0 0 8px rgba(95,177,255,.65);animation:trRestoreWave .85s ease-in-out infinite;}
-              #teamRerViewRestoreShield .tr-restore-dots i:nth-child(2){animation-delay:.14s}#teamRerViewRestoreShield .tr-restore-dots i:nth-child(3){animation-delay:.28s}
-              @keyframes trRestoreSpin{to{transform:rotate(360deg)}}@keyframes trRestoreWave{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
-              @media(prefers-reduced-motion:reduce){#teamRerViewRestoreShield .tr-restore-orbit:before,#teamRerViewRestoreShield .tr-restore-dots i{animation-duration:2.5s}}
-            </style>
-            <div class="tr-restore-wrap" aria-hidden="true"><div class="tr-restore-orbit"><img class="tr-restore-logo" src="https://cdn.simpleicons.org/hyundai/FFFFFF" alt=""></div><div class="tr-restore-dots"><i></i><i></i><i></i></div></div>`;
-          restoreShield.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;";
-          document.body.appendChild(restoreShield);
-        }
+        // Show the authorized workspace immediately; saved-view restoration follows appData.
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
@@ -4854,6 +4830,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       if (action === "vehicleQuotationVehiclesGet") {
         const data = event.data.vehicleQuotationVehicles || [];
         quotationVehicles = data;
+        quotationVehiclesLoaded = true;
         const models = [...new Set(quotationVehicles.map(v => v.model))].sort();
         fillSelect($("quoteModel"), models, "Choose vehicle model");
         if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
@@ -4893,9 +4870,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         setMessage($("resultMessage"), "Workspace ready. Select a worksheet to continue.", "success");
         const restoredLastView = restoreLastAppView();
         if (!restoredLastView) loadApplicationsDashboard(applicationsDashboardPeriod);
-        // Remove the startup shield only after the saved page is selected (or dashboard fallback).
-        const restoreShield = document.getElementById("teamRerViewRestoreShield");
-        if (restoreShield) restoreShield.remove();
+        // Saved-view restoration is applied after the required shared data is ready.
         return;
       }
 
@@ -8640,6 +8615,12 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       $("promoPage").classList.add("hidden");
       $("auditPage").classList.add("hidden");
       
+      if (!quotationVehiclesLoaded) {
+        initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to load quotation vehicles:", error));
+      }
+      if (isAdminSession() && !quotationConsultantDetails.length) {
+        initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to load quotation consultants:", error));
+      }
       if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to load promotion matching data:", error));
       updateQuotePreview();
     }));
@@ -8966,6 +8947,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
         const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
         const data=response.vehicleQuotationVehicles||[];
         quotationVehicles=data;
+        quotationVehiclesLoaded=true;
         const models=[...new Set(data.map(v=>v.model))].sort();
         fillSelect(modelSelect,models,"Choose vehicle model");
         modelSelect.disabled=false;
