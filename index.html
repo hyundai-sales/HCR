@@ -7631,7 +7631,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
       $("promoPage").classList.remove("promo-landing-active");
-      $("backToMenuFromPromo").textContent = "Back to Promos and Vehicle Info";
+      $("backToMenuFromPromo").textContent = "Back";
       $("promoVehicleLanding").classList.add("hidden");
       tab.click(); // Existing setPromoView and data-loading behavior remain in charge.
       document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
@@ -11936,6 +11936,83 @@ body:has(#appSection #promoPage.promo-landing-active) .page-jump-controls{
   #appSection #teamRerModuleCarousel .rer-carousel-stage{height:156px!important}
   #appSection #teamRerModuleCarousel .rer-carousel-card{height:146px!important}
   #appSection #teamRerModuleCarousel .rer-card-icon{width:58px!important;height:58px!important;flex-basis:58px!important}
+}
+</style>
+
+
+<style id="teamrer-promo-vehicle-info-readability-and-desktop-greeting-fix">
+/* Promos and Vehicle Info: make the landing title visible and consistent with module titles. */
+@media screen {
+  #appSection #promoPage.promo-landing-active > .section-title {
+    position:relative!important;top:auto!important;left:auto!important;transform:none!important;
+    display:block!important;width:max-content!important;max-width:calc(100% - 24px)!important;
+    margin:0 auto 20px!important;padding:9px 24px!important;box-sizing:border-box!important;
+    border:1.5px solid rgba(91,169,231,.82)!important;border-radius:999px!important;
+    background:#071d35!important;color:#e8f4ff!important;-webkit-text-fill-color:#e8f4ff!important;
+    font-size:clamp(17px,2.5vw,21px)!important;font-weight:800!important;line-height:1.25!important;
+    letter-spacing:.015em!important;text-align:center!important;text-shadow:none!important;
+    box-shadow:0 4px 14px rgba(0,12,28,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  }
+  /* Readable default text for all Promos and Vehicle Info submodules. */
+  #appSection #promoPage:not(.promo-landing-active) { color:#f1f7ff!important; }
+  #appSection #promoPage:not(.promo-landing-active) :is(h1,h2,h3,h4,h5,h6,p,legend,.app-caption,.field-hint,.hint,.help-text,.empty-state,.promo-module-description) {
+    color:#f1f7ff!important;-webkit-text-fill-color:#f1f7ff!important;opacity:1!important;
+    text-shadow:0 1px 2px rgba(0,0,0,.28)!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) label {
+    color:#173b56!important;-webkit-text-fill-color:#173b56!important;opacity:1!important;text-shadow:none!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(input,select,textarea) {
+    color:#172b3c!important;-webkit-text-fill-color:#172b3c!important;
+    background-color:#fff!important;opacity:1!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(input,select,textarea)::placeholder {
+    color:#536b80!important;-webkit-text-fill-color:#536b80!important;opacity:1!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(button,[role="button"]) {
+    opacity:1!important;text-shadow:none!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) table :is(th,td) {
+    opacity:1!important;text-shadow:none!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) table th {
+    color:#102b43!important;-webkit-text-fill-color:#102b43!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) table td {
+    color:#18364f!important;-webkit-text-fill-color:#18364f!important;
+  }
+  #appSection #promoPage:not(.promo-landing-active) :is(.promo-panel-back,.secondary) {
+    color:#174363!important;-webkit-text-fill-color:#174363!important;
+  }
+}
+
+/* Desktop only: place greeting text and Christmas countdown in separate grid columns. */
+@media screen and (min-width:561px) {
+  #appSection .dashboard-welcome {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(190px,245px)!important;
+    grid-template-rows:auto auto auto!important;
+    column-gap:24px!important;row-gap:4px!important;
+    align-items:center!important;
+    min-height:150px!important;height:auto!important;
+    padding:22px 24px!important;
+    box-sizing:border-box!important;
+  }
+  #appSection .dashboard-welcome .welcome-eyebrow,
+  #appSection .dashboard-welcome .userline,
+  #appSection .dashboard-welcome .welcome-note {
+    grid-column:1!important;justify-self:start!important;
+    position:relative!important;inset:auto!important;transform:none!important;
+    width:100%!important;max-width:100%!important;margin-top:0!important;margin-bottom:0!important;
+    text-align:left!important;overflow-wrap:anywhere!important;
+  }
+  #appSection .teamrer-xmas-countdown {
+    grid-column:2!important;grid-row:1 / span 3!important;
+    position:relative!important;inset:auto!important;transform:none!important;
+    justify-self:stretch!important;align-self:center!important;
+    width:100%!important;min-width:0!important;max-width:245px!important;
+    margin:0!important;box-sizing:border-box!important;
+  }
 }
 </style>
 </html>
