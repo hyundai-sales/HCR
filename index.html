@@ -4012,17 +4012,15 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       }, 240);
     }
 
-    // Navigation transition: launch-carousel mode bypasses the legacy loading overlay.
-    function runPageTransition(message, callback, duration = 420) {
-      if (window.__teamRerMacLaunchActive) {
-        try { callback(); } catch (e) { console.error(e); }
-        return;
+    // Navigation actions run immediately; do not hold page changes behind
+    // the legacy 420 ms loading overlay. Data requests keep their own loaders.
+    function runPageTransition(message, callback) {
+      try {
+        callback();
+      } catch (e) {
+        console.error(e);
+        throw e;
       }
-      showLoading(message);
-      window.setTimeout(() => {
-        try { callback(); }
-        finally { hideLoading(); }
-      }, duration);
     }
 
     let pendingNonce = null;
