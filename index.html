@@ -4214,9 +4214,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           const savedQuoteType = String(view.quoteType || view.subview || "cash");
           setQuoteType(["cash","bankpo","financing"].includes(savedQuoteType) ? savedQuoteType : "cash");
           if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
-          if (isAdminSession() && !quotationConsultantDetails.length) {
-            initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to restore quotation consultants:",error));
-          }
           updateQuotePreview();
         } else if (view.page === "pdfPage") {
           const savedWorksheet = String(view.worksheet || view.subview || "");
@@ -5277,6 +5274,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       if(type==="financing") {
         const checked=$("quoteColor")?.querySelectorAll('input[type="checkbox"]:checked');
         if(checked && checked.length>1) Array.from(checked).slice(1).forEach(cb=>cb.checked=false);
+        if (isAdminSession() && !quotationConsultantDetails.length) {
+          initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to load quotation consultants:", error));
+        }
       }
       document.querySelectorAll(".quote-type-switch[data-quote-type]").forEach(button => {
         const active = button.dataset.quoteType === type;
@@ -8723,23 +8723,25 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         refreshPriceListBankOptions();
       }
     }));
-    $("quoteTabBtn").addEventListener("click", () => runPageTransition("Opening Vehicle Quotation...",() => {
+    // Vehicle Quotation opens immediately; its required data hydrates in the background.
+    $("quoteTabBtn").addEventListener("click", () => {
       $("appNav").classList.add("hidden");
       $("pdfPage").classList.add("hidden");
       $("quotePage").classList.remove("hidden");
       $("creditPage").classList.add("hidden");
       $("promoPage").classList.add("hidden");
       $("auditPage").classList.add("hidden");
-      
+
       if (!quotationVehiclesLoaded) {
         initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to load quotation vehicles:", error));
       }
-      if (isAdminSession() && !quotationConsultantDetails.length) {
+      // Consultant details are only required for Bank Financing quotations.
+      if ($("quoteType").value === "financing" && isAdminSession() && !quotationConsultantDetails.length) {
         initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to load quotation consultants:", error));
       }
       if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to load promotion matching data:", error));
       updateQuotePreview();
-    }));
+    });
     $("backToMenuFromPdf").addEventListener("click", () => runPageTransition("Returning to Main Menu...",() => {
       $("pdfPage").classList.add("hidden");
       $("quotePage").classList.add("hidden");
