@@ -8577,9 +8577,6 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
         model:vehicle.model, variant:vehicle.variant, colors, srp, discount,
         quoteType:$('quoteType').value, partnerBank:$('quotePartnerBank').value, downpaymentPercent:$('quoteDownpayment').value,
         insuranceIncluded, insuranceAmount:Number($("quoteInsuranceAmount").value.replace(/,/g,"")||0), tplIncluded:$("quoteTpl").checked,
-        // Send only consultant-entered freebies. Promotion freebies are independently
-        // retrieved by Code.gs for the PDF, so sending the combined preview line
-        // would append the same promotion inclusions a second time.
         freebies:$("quoteFreebies").value.trim(),
         consultantName:selectedQuotationConsultant(),
       };
