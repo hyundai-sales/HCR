@@ -4610,11 +4610,30 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         totalMs: Math.round(entry.totalMs || 0),
         outcome: entry.outcome || "completed",
         serverDiagnostics: entry.serverDiagnostics || null,
+        responseBytes: Math.round(entry.responseBytes || 0),
+        responseMeasureMs: Math.round(entry.responseMeasureMs || 0),
+        browserRenderMs: Math.round(entry.browserRenderMs || 0),
+        responseHandlingMs: Math.round(entry.responseHandlingMs || 0),
+        resultCount: Math.round(entry.resultCount || 0),
         timestamp: new Date().toISOString()
       };
       window.__TEAM_RER_REQUEST_TIMINGS.push(record);
       if (window.__TEAM_RER_REQUEST_TIMINGS.length > 100) window.__TEAM_RER_REQUEST_TIMINGS.shift();
       console.info("[TEAM RER request timing]", record);
+    }
+    function measureTeamRerDiagnosticRender(action, renderCallback, resultCount) {
+      const diagnostic = teamRerActiveRequestDiagnostic;
+      const startedAt = performance.now();
+      try {
+        renderCallback();
+      } finally {
+        if (diagnostic && diagnostic.action === action) {
+          diagnostic.browserRenderMs = performance.now() - startedAt;
+          diagnostic.responseHandlingMs = diagnostic.responseReceivedAt
+            ? performance.now() - diagnostic.responseReceivedAt : diagnostic.browserRenderMs;
+          diagnostic.resultCount = Number(resultCount || 0);
+        }
+      }
     }
     window.teamRerSubmitRequest = (action, extra = {}) => submitRequest(action, extra);
     function submitRequest(action, extra = {}) {
@@ -4792,9 +4811,20 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const action = pendingAction;
       const responseData = event.data;
       if (teamRerActiveRequestDiagnostic && teamRerActiveRequestDiagnostic.action === action) {
-        teamRerActiveRequestDiagnostic.serverRoundTripMs = performance.now() - teamRerActiveRequestDiagnostic.bridgeStartedAt;
-        teamRerActiveRequestDiagnostic.outcome = event.data.success ? "success" : "server-error";
-        teamRerActiveRequestDiagnostic.serverDiagnostics = event.data._serverDiagnostics || null;
+        const diagnostic = teamRerActiveRequestDiagnostic;
+        diagnostic.serverRoundTripMs = performance.now() - diagnostic.bridgeStartedAt;
+        diagnostic.outcome = event.data.success ? "success" : "server-error";
+        diagnostic.serverDiagnostics = event.data._serverDiagnostics || null;
+        diagnostic.responseReceivedAt = performance.now();
+        const measureStartedAt = performance.now();
+        try {
+          const responseJson = JSON.stringify(responseData);
+          diagnostic.responseBytes = typeof TextEncoder !== "undefined"
+            ? new TextEncoder().encode(responseJson).length : responseJson.length;
+        } catch (measureError) {
+          diagnostic.responseBytes = 0;
+        }
+        diagnostic.responseMeasureMs = performance.now() - measureStartedAt;
       }
       if (event.data.success) { if (pendingBridgeResolve) pendingBridgeResolve(responseData); } else { if (pendingBridgeReject) pendingBridgeReject(new Error(event.data.error || "Request failed.")); }
       pendingBridgeResolve = null; pendingBridgeReject = null;
@@ -5079,13 +5109,22 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       if (action === "cplClientDelete") { setMessage($("cplMessage"),(event.data[action]||{}).message||"Deleted.","success");return; }
       if (action === "cplActivitySave") { setMessage($("cplMessage"),(event.data[action]||{}).message||"Saved.","success");loadCpl();return; }
       if (action === "cplReportGet") { renderCplReport(event.data.cplReport||{rows:[],month:""});return; }
-      if (action === "orgChartGet") { orgChartRecords=event.data.orgChart||[];renderOrgChart();$("orgAddBtn").classList.toggle("hidden",!isAdminSession());return; }
+      if (action === "orgChartGet") {
+        orgChartRecords=event.data.orgChart||[];
+        measureTeamRerDiagnosticRender(action, () => {
+          renderOrgChart();
+          $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
+        }, orgChartRecords.length);
+        return;
+      }
       if (action === "orgChartSave" || action === "orgChartDelete") { $("orgChartEditor").classList.add("hidden");setMessage($("orgChartMessage"),action==="orgChartSave"?"Position saved.":"Position deleted.","success");loadOrgChart();return; }
       if (action === "userManagementGet") {
         userManagementData = event.data.userManagement || { headers: [], rows: [], roles: ["Super Admin","Admin","User"] };
-        renderUserManagementTable();
-        $("userManagementSummary").textContent = `${userManagementData.rows.length} registered user(s) • Headers loaded from Users tab`;
-        setMessage($("userManagementMessage"), "User records loaded.", "success");
+        measureTeamRerDiagnosticRender(action, () => {
+          renderUserManagementTable();
+          $("userManagementSummary").textContent = `${userManagementData.rows.length} registered user(s) • Headers loaded from Users tab`;
+          setMessage($("userManagementMessage"), "User records loaded.", "success");
+        }, userManagementData.rows.length);
         return;
       }
       if (action === "userManagementSave") {
@@ -5139,12 +5178,17 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       }
 
       if (action === "auditLogsGet") {
-        renderAuditLogs(event.data.auditLogs || {});
+        const auditData = event.data.auditLogs || {};
+        const auditRows = Array.isArray(auditData.rows) ? auditData.rows : [];
+        measureTeamRerDiagnosticRender(action, () => renderAuditLogs(auditData), auditRows.length);
         return;
       }
 
       if (action === "promoInventoryGet") {
-        renderPromoInventory(event.data.promoInventory || {});
+        const promoData = event.data.promoInventory || {};
+        const promoCount = ["promotions", "inventory", "partnerBanks", "inventoryOptions", "srpEditor"]
+          .reduce((total, key) => total + (Array.isArray(promoData[key]) ? promoData[key].length : 0), 0);
+        measureTeamRerDiagnosticRender(action, () => renderPromoInventory(promoData), promoCount);
         return;
       }
 
