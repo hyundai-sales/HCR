@@ -4060,7 +4060,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       } catch (_) {}
     }
     function readLastAppView() {
-      try { return JSON.parse(localStorage.getItem(appViewStorageKey()) || "null"); } catch (_) { return null; }
+      try {
+        const view = JSON.parse(localStorage.getItem(appViewStorageKey()) || "null");
+        // Earlier builds accidentally stored the Promotions subview using the
+        // tab label as its page ID. Normalize that legacy value on read.
+        if (view && view.page === "promos") view.page = "promoPage";
+        return view;
+      } catch (_) { return null; }
     }
     function clearLastAppView() {
       try { localStorage.removeItem(appViewStorageKey()); } catch (_) {}
@@ -4082,11 +4088,20 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           scrolls[el.id] = {top:el.scrollTop,left:el.scrollLeft};
         }
       });
+      const subview = page === "promoPage"
+        ? ($("promoPage").classList.contains("promo-landing-active") ? "landing" : (promoActiveView || "promos"))
+        : page === "cplPage"
+          ? (!$("cplGenerateWorkspace").classList.contains("hidden") ? "generate" : (!$("cplAddWorkspace").classList.contains("hidden") ? "add" : "landing"))
+          : page === "creditPage" ? "landing"
+          : page === "quotePage" ? String($("quoteType").value || "cash")
+          : page === "pdfPage" ? String($("worksheet").value || "")
+          : "";
       saveLastAppView({
         page,
-        tab: page === "promoPage"
-          ? ($("promoPage").classList.contains("promo-landing-active") ? "landing" : (promoActiveView || "promos"))
-          : "",
+        tab: page === "promoPage" ? subview : "",
+        subview,
+        quoteType: page === "quotePage" ? subview : "",
+        worksheet: page === "pdfPage" ? subview : "",
         windowX: window.scrollX || 0,
         windowY: window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0,
         scrolls
@@ -4097,6 +4112,46 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       appViewSaveQueued = true;
       setTimeout(() => { appViewSaveQueued = false; captureLastAppView(); }, 180);
     }
+    function prepareSavedStartupSubview(view) {
+      if (!view) return;
+      if (view.page === "promoPage") {
+        const saved = String(view.tab || view.subview || "landing");
+        const allowed = ["promos","stock","banks","srp","banig","mpt"].includes(saved) &&
+          (saved !== "srp" || isAdminSession()) && (saved !== "mpt" || isSuperAdminSession());
+        if (saved === "landing" || !allowed) {
+          setPromoView("promos");
+          showPromoVehicleLanding();
+        } else {
+          // BANIG loads its gallery from the server. During the pre-paint pass,
+          // apply visibility only; the normal post-appData restore loads it once.
+          if (saved === "banig") {
+            promoActiveView = saved;
+            const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
+            const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
+            Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==saved));
+            Object.entries(tabs).forEach(([key,id]) => {
+              $(id).classList.toggle("active",key===saved);
+              $(id).setAttribute("aria-selected",String(key===saved));
+            });
+          } else {
+            setPromoView(saved);
+          }
+          $("promoPage").classList.remove("promo-landing-active");
+          $("promoVehicleLanding").classList.add("hidden");
+          $("backToMenuFromPromo").textContent = "Back";
+          document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
+        }
+      } else if (view.page === "quotePage") {
+        const type = String(view.quoteType || view.subview || "cash");
+        setQuoteType(["cash","bankpo","financing"].includes(type) ? type : "cash");
+      } else if (view.page === "cplPage") {
+        if (canAccessCplSession() && view.subview === "generate") showCplMode("generate");
+        else returnCplModeSelector();
+      } else if (view.page === "creditPage") {
+        setCreditEditorStage("closed");
+      }
+    }
+
     function restoreLastAppView() {
       const view = readLastAppView();
       if (!view || !APP_VIEW_PAGES.includes(view.page)) return false;
@@ -4123,11 +4178,17 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           setPromoView(savedPromoTab);
           $("promoPage").classList.remove("promo-landing-active");
           $("promoVehicleLanding").classList.add("hidden");
+          $("backToMenuFromPromo").textContent = "Back";
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
         }
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
         loadCpl();
+        // GENERATE is a safe navigation state to restore. ADD is intentionally
+        // returned to its landing selector so a partially entered form is never
+        // reopened or replaced by an empty editor after refresh.
+        if (view.subview === "generate") showCplMode("generate");
+        else returnCplModeSelector();
       } else if (view.page === "auditPage") {
         loadAuditLogs();
       } else if (view.page === "userManagementPage") {
@@ -4138,16 +4199,31 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       } else if (view.page === "creditHistoryPage") {
         loadCreditHistory();
       } else if (view.page === "creditPage") {
+        // Restore the Credit Application landing screen only. Do not reopen an
+        // unsaved editor or infer that an application should be resumed.
+        currentCreditApplicationId = "";
         syncCreditConsultantForRole();
         buildCreditForm();
+        $("creditApplicationMode").value = "new";
+        syncCreditModeButtons();
+        $("creditPreviousApplicationWrap").classList.add("hidden");
+        setCreditEditorStage("closed");
       } else if (view.page === "quotePage" || view.page === "pdfPage") {
         if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to reload module data:",error));
         if (view.page === "quotePage") {
+          const savedQuoteType = String(view.quoteType || view.subview || "cash");
+          setQuoteType(["cash","bankpo","financing"].includes(savedQuoteType) ? savedQuoteType : "cash");
           if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
           if (isAdminSession() && !quotationConsultantDetails.length) {
             initializeVehicleQuotationConsultantSelector().catch(error => console.warn("Unable to restore quotation consultants:",error));
           }
           updateQuotePreview();
+        } else if (view.page === "pdfPage") {
+          const savedWorksheet = String(view.worksheet || view.subview || "");
+          if (savedWorksheet && Array.from($("worksheet").options).some(option => option.value === savedWorksheet)) {
+            $("worksheet").value = savedWorksheet;
+            $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
+          }
         }
       }
       const restoreScroll = () => {
@@ -4816,6 +4892,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           const page = $(id);
           if (page) page.classList.toggle("hidden", id !== startupPageToShow);
         });
+        if (savedStartupPageAllowed) prepareSavedStartupSubview(savedStartupView);
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
@@ -5196,6 +5273,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     function setQuoteType(type) {
       if (!["cash","bankpo","financing"].includes(type)) return;
       $("quoteType").value = type;
+      if (authorizedUser?.email && getVisibleAppPage() === "quotePage") saveLastAppView({page:"quotePage",subview:type,quoteType:type});
       if(type==="financing") {
         const checked=$("quoteColor")?.querySelectorAll('input[type="checkbox"]:checked');
         if(checked && checked.length>1) Array.from(checked).slice(1).forEach(cb=>cb.checked=false);
@@ -6629,7 +6707,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
         return;
       }
       promoActiveView = view;
-      saveLastAppView({page:"promos",tab:view});
+      saveLastAppView({page:"promoPage",tab:view,subview:view});
       const panels = {promos:"promoOffersPanel",stock:"promoStockPanel",banks:"promoBanksPanel",srp:"promoSrpPanel",banig:"promoBanigPanel",mpt:"promoMptPanel"};
       const tabs = {promos:"promoOffersTab",stock:"promoStockTab",banks:"promoBanksTab",srp:"promoSrpTab",banig:"promoBanigTab",mpt:"promoMptTab"};
       Object.entries(panels).forEach(([key,id]) => $(id).classList.toggle("hidden",key!==view));
@@ -8479,6 +8557,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
     $('edgeCplBtn').addEventListener('click',()=>{});
     $('backToMenuFromCpl').addEventListener('click',()=>runPageTransition('Returning to Main Menu...',()=>{$('cplPage').classList.add('hidden');$('appNav').classList.remove('hidden');clearLastAppView();}));
     function showCplMode(mode){
+      if (authorizedUser?.email && getVisibleAppPage() === "cplPage") saveLastAppView({page:"cplPage",subview:mode});
       const add=$('cplAddWorkspace'),gen=$('cplGenerateWorkspace'),selector=$('cplModeSelector');
       selector.classList.add('hidden');add.classList.toggle('hidden',mode!=='add');gen.classList.toggle('hidden',mode!=='generate');$('backToMenuFromCpl')?.classList.add('hidden');
       if(mode==='add'){$('cplPage').classList.remove('cpl-monthly-mode');const rows=$('cplEntryRows'),bottom=$('cplPage').querySelector('.cpl-form-bottom');if(!rows.children.length){rows.classList.add('hidden');bottom?.classList.add('hidden');setCplSaveButtonVisible(false);}}
@@ -8486,6 +8565,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       window.scrollTo({top:0,behavior:'auto'});document.documentElement.scrollTop=0;document.body.scrollTop=0;
     }
     function returnCplModeSelector(){
+      if (authorizedUser?.email && getVisibleAppPage() === "cplPage") saveLastAppView({page:"cplPage",subview:"landing"});
       $('cplModeSelector').classList.remove('hidden');$('cplAddWorkspace').classList.add('hidden');$('cplGenerateWorkspace').classList.add('hidden');$('backToMenuFromCpl')?.classList.remove('hidden');
       $('cplPage').classList.remove('cpl-monthly-mode');cplMonthlyRetrieved=null;setCplMonthlyActionMode(false);
       if($('cplEntryRows'))$('cplEntryRows').replaceChildren();if($('cplHeaderDate'))$('cplHeaderDate').value='';setCplSaveButtonVisible(false);
@@ -9286,6 +9366,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 
     $("worksheet").addEventListener("change", () => {
       const selected = $("worksheet").value;
+      if (authorizedUser?.email && getVisibleAppPage() === "pdfPage") saveLastAppView({page:"pdfPage",subview:selected,worksheet:selected});
       const host = $("worksheetButtons");
       if (host) host.querySelectorAll(".pricelist-sheet-button").forEach(btn => {
         const active = btn.dataset.sheet === selected;
