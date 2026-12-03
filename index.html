@@ -3102,6 +3102,27 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 </style>
 
 
+<style id="teamrer-promo-variant-readonly-preview">
+  #promoPage .promo-hcr-readonly .promo-hcr-view-shell{position:relative;width:100%;max-width:100%;min-width:0}
+  #promoPage .promo-hcr-readonly .promo-hcr-view-wrap{display:block!important;width:100%!important;max-width:100%!important;max-height:62vh!important;overflow-x:auto!important;overflow-y:auto!important;position:relative!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;touch-action:pan-x pan-y!important;scrollbar-width:thin!important;border:1px solid #a9bdcd!important;border-radius:12px!important;background:#fff!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table{width:1040px!important;min-width:1040px!important;max-width:none!important;table-layout:fixed!important;border-collapse:collapse!important;background:#fff!important;font-size:12px!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table thead th{background:#205d80!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800!important;text-align:center!important;vertical-align:middle!important;border:1px solid #173f59!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table thead tr:first-child th{height:58px!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table thead tr:nth-child(2) th{height:46px!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table th,#promoPage .promo-hcr-readonly .promo-hcr-edit-table td{border:1px solid #263746!important;padding:8px 6px!important;vertical-align:middle!important;text-align:center!important;box-sizing:border-box!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table .promo-hcr-model-head{background:#205d80!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table .promo-hcr-bank-label{width:180px!important;min-width:180px!important;background:#205d80!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-align:left!important;font-weight:800!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table .promo-hcr-srp-head,#promoPage .promo-hcr-readonly .promo-hcr-edit-table .promo-hcr-srp{width:125px!important;min-width:125px!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table tbody tr:nth-child(odd) td{background:#f4bd8b!important;color:#173b56!important;-webkit-text-fill-color:#173b56!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table tbody tr:nth-child(even) td{background:#fff!important;color:#173b56!important;-webkit-text-fill-color:#173b56!important}
+  #promoPage .promo-hcr-readonly .promo-hcr-edit-table .promo-hcr-view-value{display:block;min-width:0;padding:5px 2px;font-size:13px;font-weight:750;line-height:1.3;color:#344f64!important;-webkit-text-fill-color:#344f64!important;white-space:nowrap}
+  #promoPage .promo-hcr-readonly .promo-hcr-view-jump{position:absolute;z-index:5;right:8px;top:50%;display:flex;flex-direction:column;gap:4px;transform:translateY(-50%);padding:4px;border:1px solid rgba(255,255,255,.65);border-radius:22px;background:rgba(32,93,128,.72);box-shadow:0 4px 12px rgba(0,20,40,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #promoPage .promo-hcr-readonly .promo-hcr-view-jump button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:42px;min-width:42px;min-height:48px;margin:0;padding:3px;border:1px solid rgba(255,255,255,.55);border-radius:17px;background:linear-gradient(145deg,#1676a8,#06456f);color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);line-height:1}
+  #promoPage .promo-hcr-readonly .promo-hcr-view-jump button span{font-size:20px;font-weight:900}
+  #promoPage .promo-hcr-readonly .promo-hcr-view-jump button small{font-size:8px;font-weight:800;color:#fff!important}
+  @media(max-width:700px){#promoPage .promo-hcr-readonly .promo-hcr-view-wrap{max-height:58vh!important}#promoPage .promo-hcr-readonly .promo-hcr-view-jump{right:6px}#promoPage .promo-hcr-readonly .promo-hcr-view-jump button{width:38px;min-width:38px;min-height:43px}}
+</style>
+
 <style id="teamrer-hcr-matrix-template-layout">
   #promoPage .promo-hcr-edit-wrap{
     display:block!important;width:100%!important;max-width:100%!important;
@@ -6980,21 +7001,21 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const existing=(dp,bank)=>records.find(p=>String(p.applicableDownpayment||"")===String(dp)&&(Array.isArray(p.applicableBanks)&&p.applicableBanks.includes(bank)));
       const meta=records.find(p=>String(p.status||"Active").toLowerCase()==="active")||records[0]||{};
       const host=$("promoFormHost"); host.replaceChildren();
-      const form=document.createElement("form"); form.className="promo-form promo-hcr-frame"; form.id="variantPromoEditor";
+      const form=document.createElement("form"); form.className="promo-form promo-hcr-frame"+(readOnly?" promo-hcr-readonly":""); form.id="variantPromoEditor";
       const bankHeaders=["ALL BANKS",...allPartnerBankNames];
       const vehiclePrice=(promoInventoryData.srpEditor||[]).find(v=>v.model===model&&v.variant===variant)||{};
       const srpValue=vehiclePrice.srp??"";
       const hcrDps=["20","25","30","35","40","45","50"];
-      let matrix=`<div class="promo-matrix-wrap promo-hcr-edit-wrap" role="region" aria-label="Promotions matrix; swipe horizontally to see all columns" tabindex="0"><table class="promo-matrix promo-hcr-edit-table"><thead><tr><th rowspan="2" class="promo-hcr-model-head">${promoEsc(model)}<br>${promoEsc(variant)}</th><th rowspan="2" class="promo-hcr-srp-head">UNIT PRICE / SRP</th><th colspan="7">FINANCING PROMO</th><th class="promo-hcr-top-empty"></th><th class="promo-hcr-top-empty"></th></tr><tr>${hcrDps.map(dp=>`<th>${dp}%</th>`).join("")}<th>CASH</th><th>BANK P.O.</th></tr></thead><tbody>`;
+      let matrix=`${readOnly?'<div class="promo-hcr-view-shell">':''}<div class="promo-matrix-wrap promo-hcr-edit-wrap ${readOnly?'promo-hcr-view-wrap':''}" role="region" aria-label="Promotions matrix; swipe horizontally and vertically to view all rows and columns" tabindex="0"><table class="promo-matrix promo-hcr-edit-table"><thead><tr><th rowspan="2" class="promo-hcr-model-head">${promoEsc(model)}<br>${promoEsc(variant)}</th><th rowspan="2" class="promo-hcr-srp-head">UNIT PRICE / SRP</th><th colspan="7">FINANCING PROMO</th><th class="promo-hcr-top-empty"></th><th class="promo-hcr-top-empty"></th></tr><tr>${hcrDps.map(dp=>`<th>${dp}%</th>`).join("")}<th>CASH</th><th>BANK P.O.</th></tr></thead><tbody>`;
       bankHeaders.forEach(bank=>{
         const bankKey=bank==="ALL BANKS"?"ALL_BANKS":bank;
-        const dpCells=hcrDps.map(dp=>{const rec=existing(dp,bankKey);const value=rec?.downpaymentOffer||"";return `<td><input class="promo-matrix-input" type="text" inputmode="decimal" data-dp="${promoEsc(dp)}" data-bank="${promoEsc(bank)}" value="${promoEsc(value)}" placeholder="—" aria-label="${dp} percent ${promoEsc(bank)} offer"></td>`;}).join("");
+        const dpCells=hcrDps.map(dp=>{const rec=existing(dp,bankKey);const value=rec?.downpaymentOffer||"";return `<td>${readOnly?`<span class="promo-hcr-view-value">${promoEsc(value||"—")}</span>`:`<input class="promo-matrix-input" type="text" inputmode="decimal" data-dp="${promoEsc(dp)}" data-bank="${promoEsc(bank)}" value="${promoEsc(value)}" placeholder="—" aria-label="${dp} percent ${promoEsc(bank)} offer">`}</td>`;}).join("");
         const cashRec=existing("CASH",bankKey),poRec=existing("BANK_PO",bankKey);
-        const cashInput=`<label class="promo-hcr-discount-label">CASH<input class="promo-matrix-input promo-cash-input" type="text" inputmode="decimal" data-dp="CASH" data-bank="${promoEsc(bank)}" value="${promoEsc(cashRec?.cashDiscount||"")}" placeholder="—" aria-label="Cash transaction discount for ${promoEsc(bank)}"></label>`;
-        const poInput=`<label class="promo-hcr-discount-label">BANK P.O.<input class="promo-matrix-input promo-bankpo-input" type="text" inputmode="decimal" data-bank="${promoEsc(bank)}" value="${promoEsc(poRec?.cashDiscount||"")}" placeholder="—" aria-label="Bank PO discount for ${promoEsc(bank)}"></label>`;
+        const cashInput=readOnly?`<span class="promo-hcr-view-value">${promoEsc(cashRec?.cashDiscount||"—")}</span>`:`<label class="promo-hcr-discount-label">CASH<input class="promo-matrix-input promo-cash-input" type="text" inputmode="decimal" data-dp="CASH" data-bank="${promoEsc(bank)}" value="${promoEsc(cashRec?.cashDiscount||"")}" placeholder="—" aria-label="Cash transaction discount for ${promoEsc(bank)}"></label>`;
+        const poInput=readOnly?`<span class="promo-hcr-view-value">${promoEsc(poRec?.cashDiscount||"—")}</span>`:`<label class="promo-hcr-discount-label">BANK P.O.<input class="promo-matrix-input promo-bankpo-input" type="text" data-bank="${promoEsc(bank)}" value="${promoEsc(poRec?.cashDiscount||"")}" placeholder="—" aria-label="Bank PO discount for ${promoEsc(bank)}"></label>`;
         matrix+=`<tr><th class="promo-hcr-bank-label">${promoEsc(bank==="ALL BANKS"?bank:bankDisplayName(bank))}</th><td class="promo-hcr-srp">${promoEsc(srpValue)}</td>${dpCells}<td class="promo-hcr-cash-cell">${cashInput}</td><td class="promo-hcr-bankpo-cell">${poInput}</td></tr>`;
       });
-      matrix+=`</tbody></table></div>`;
+      matrix+=`</tbody></table></div>${readOnly?'<div class="promo-hcr-view-jump" aria-label="Scroll promotion table"><button type="button" class="promo-hcr-view-top" aria-label="Scroll table to top"><span>↑</span><small>Top</small></button><button type="button" class="promo-hcr-view-bottom" aria-label="Scroll table to bottom"><span>↓</span><small>Bottom</small></button></div></div>':''}`;
       const copyOptions=partnerBanks.map(b=>{const name=String(b.bankName).trim();return `<option value="${promoEsc(name)}">${promoEsc(bankDisplayName(name))}</option>`;}).join("");
       form.innerHTML=`<div class="promo-hcr-top"><span>HCR MONTHLY PROMOTIONS</span><small>HYUNDAI CAINTA</small></div>
         <h3>${readOnly?"View Variant Promotions":"Edit Variant Promotions"}</h3><p class="promo-editor-vehicle"><strong>${promoEsc(model)}</strong><br>${promoEsc(variant)}</p>
@@ -7031,6 +7052,9 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       });
 
       if(readOnly) {
+        const matrixWrap=form.querySelector(".promo-hcr-view-wrap");
+        form.querySelector(".promo-hcr-view-top")?.addEventListener("click",()=>matrixWrap?.scrollTo({top:0,behavior:"smooth"}));
+        form.querySelector(".promo-hcr-view-bottom")?.addEventListener("click",()=>matrixWrap?.scrollTo({top:matrixWrap.scrollHeight,behavior:"smooth"}));
         form.querySelectorAll("input,select,textarea").forEach(control=>{ control.disabled=true; control.setAttribute("aria-readonly","true"); });
       } else {
         form.querySelector("#copyBankPromoBtn").addEventListener("click",()=>{
