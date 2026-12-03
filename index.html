@@ -3000,6 +3000,23 @@ body #teamRerManagementPromoTest #mptPreview table.mpt-announcement-table td.mpt
 
 </style>
 
+<style id="teamrer-management-promo-font-visibility-only">
+/* Management Promo only: enforce readable text across the complete submodule. */
+#teamRerManagementPromoTest,
+#teamRerManagementPromoTest :is(h2,h3,h4,p,label,small,strong,span,div,th,td,li,button){
+  opacity:1!important;
+  text-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#teamRerManagementPromoTest{color:#143b5b!important;}
+#teamRerManagementPromoTest :is(h2,h3,h4,label,strong){color:#143b5b!important;}
+#teamRerManagementPromoTest :is(p,small,.mpt-note,#mptOcrStatus,#mptParseStatus,#mptApplyResult){color:#294b65!important;}
+#teamRerManagementPromoTest :is(input,select,textarea){color:#143b5b!important;background:#fff!important;caret-color:#143b5b!important;}
+#teamRerManagementPromoTest button{color:#fff!important;-webkit-text-fill-color:#fff!important;background-color:#17496d!important;border-color:#17496d!important;}
+#teamRerManagementPromoTest button.secondary{color:#17496d!important;-webkit-text-fill-color:#17496d!important;background:#e8f1f7!important;border-color:#9bb8ce!important;}
+#teamRerManagementPromoTest #mptPreview :is(h3,p){color:#143b5b!important;-webkit-text-fill-color:#143b5b!important;}
+#teamRerManagementPromoTest #mptPreview table :is(th,td){opacity:1!important;-webkit-text-fill-color:#111!important;color:#111!important;}
+</style>
 
 <style id="teamrer-promo-tabs-mobile-fit">
 #promoPage .promo-tabs{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:6px!important}
@@ -7603,13 +7620,13 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       promoLandingPanelIds.forEach(id=>$(id)?.classList.add("hidden"));
       $("promoModuleMessage")?.classList.add("hidden");
       const mptCard=document.querySelector('#promoVehicleLanding [data-promo-view="mpt"]');
-      if(mptCard)mptCard.classList.toggle("hidden",!isSuperAdminSession());
+      if(mptCard)mptCard.classList.toggle("hidden",!isAdminSession());
       const srpCard=document.querySelector('#promoVehicleLanding [data-promo-view="srp"]');
       if(srpCard)srpCard.classList.toggle("hidden",!isAdminSession());
       window.scrollTo(0,0);
     }
     function openPromoLandingView(view) {
-      if(view==="mpt"&&!isSuperAdminSession()){showAccessDenied("SUPER ADMIN access only.");return;}
+      if(view==="mpt"&&!isAdminSession()){showAccessDenied("Team RER Admin Access Only.");return;}
       if(view==="srp"&&!isAdminSession()){showAccessDenied("Team RER Admin Access Only.");return;}
       const tab=$(promoLandingTabIds[view]);
       if(!tab || tab.classList.contains("hidden"))return;
@@ -11662,7 +11679,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 (()=>{
  const ROLE_OK=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||r.classList.contains('role-admin')||role==='super admin'||role==='admin');};
  const IS_SUPER_ADMIN=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||role==='super admin');};
- const applyRoleUi=()=>{const superAdmin=IS_SUPER_ADMIN();['mptTsvAdminSection','mptCopyTsv','mptGetSheet'].forEach(id=>{const node=el(id);if(node)node.classList.toggle('hidden',!superAdmin);});};
+ const applyRoleUi=()=>{const superAdmin=IS_SUPER_ADMIN();['mptTsvAdminSection','mptCopyTsv','mptSaveSheet','mptGetSheet'].forEach(id=>{const node=el(id);if(node){node.classList.toggle('hidden',!superAdmin);node.hidden=!superAdmin;node.setAttribute('aria-hidden',superAdmin?'false':'true');}});};
  const HEAD=['Promo Date','Model','Variant','SRP','Bank Group','20%','25%','30%','35%','40%','45%','50%','Cash Discount','Bank P.O. Discount'];
  const el=id=>document.getElementById(id);let tesseractLoaded=false;let mptVehicles=[];
  let mptPendingOriginalFile=null,mptBanigSaving=false,mptBanigArchivedFor='';
