@@ -15369,69 +15369,25 @@ body .wrap > .card {
 </style>
 
 
-<script id="team-rer-mobile-pull-to-refresh-v16">
-(function () {
-  "use strict";
-  if (window.__teamRerPullRefreshV16Installed) return;
-  window.__teamRerPullRefreshV16Installed = true;
 
-  function installPullToRefresh() {
-    var scroller = document.getElementById("appSection");
-    if (!scroller || scroller.__teamRerPullRefreshV16Bound) return;
-    scroller.__teamRerPullRefreshV16Bound = true;
 
-    var startY = 0;
-    var pulling = false;
-    var refreshReady = false;
-    var threshold = 88;
-    var ignored = false;
-
-    scroller.addEventListener("touchstart", function (event) {
-      if (!event.touches || event.touches.length !== 1) {
-        ignored = true;
-        return;
-      }
-      var target = event.target;
-      ignored = !!(target && target.closest &&
-        target.closest("input, textarea, select, [contenteditable='true']"));
-      startY = event.touches[0].clientY;
-      pulling = false;
-      refreshReady = false;
-    }, { passive: true });
-
-    scroller.addEventListener("touchmove", function (event) {
-      if (ignored || !event.touches || event.touches.length !== 1) return;
-      if (scroller.scrollTop > 1) return;
-      var delta = event.touches[0].clientY - startY;
-      if (delta <= 0) return;
-      pulling = true;
-      if (delta >= threshold) {
-        refreshReady = true;
-        if (event.cancelable) event.preventDefault();
-      }
-    }, { passive: false });
-
-    function finishPull() {
-      if (refreshReady && pulling && scroller.scrollTop <= 1) {
-        refreshReady = false;
-        pulling = false;
-        window.location.reload();
-        return;
-      }
-      pulling = false;
-      refreshReady = false;
-      ignored = false;
-    }
-
-    scroller.addEventListener("touchend", finishPull, { passive: true });
-    scroller.addEventListener("touchcancel", finishPull, { passive: true });
+<style id="team-rer-native-browser-pull-refresh-v17">
+/*
+  V17: use the browser's native pull-to-refresh gesture.
+  No custom touch listeners, thresholds, or forced reloads.
+  The app shell remains fixed; the inner app content remains scrollable.
+*/
+@media screen {
+  html,
+  body {
+    overscroll-behavior-y:auto!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", installPullToRefresh, { once: true });
-  } else {
-    installPullToRefresh();
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection {
+    overscroll-behavior-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
   }
-  window.addEventListener("pageshow", installPullToRefresh);
-})();
-</script>
+}
+</style>
