@@ -10114,8 +10114,13 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   const menu = document.getElementById("appNav");
   const santa = document.getElementById("teamRerSantaPeek");
   const snow = document.getElementById("teamRerChristmasSnow");
-  if (!app || !menu || !santa || !snow || window.__teamRerChristmasV26) return;
+  const countdown = document.getElementById("teamrerChristmasCountdown");
+  if (!app || !menu || !santa || !snow || !countdown || window.__teamRerChristmasV26) return;
   window.__teamRerChristmasV26 = true;
+
+  // Make Santa a real child of the countdown so his animation is anchored
+  // to that box, not to the left edge of the dashboard.
+  if (santa.parentElement !== countdown) countdown.appendChild(santa);
 
   let snowTimer = null;
   let santaTimer = null;
@@ -15994,3 +15999,167 @@ body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
 }
 </style>
 
+
+
+<style id="team-rer-countdown-santa-native-refresh-and-tablet-layout-v22">
+/* Santa is positioned inside the countdown itself and peeks from its left edge. */
+#appSection .teamrer-xmas-countdown{
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  padding-left:50px!important;
+}
+#appSection #teamRerSantaPeek{
+  position:absolute!important;
+  z-index:5!important;
+  left:4px!important;
+  top:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:48px!important;
+  height:calc(100% - 8px)!important;
+  max-height:calc(100% - 8px)!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+  margin:0!important;
+  opacity:1!important;
+  pointer-events:none!important;
+  user-select:none!important;
+  transform:translate3d(-58%,-50%,0)!important;
+  transform-origin:left center!important;
+  filter:drop-shadow(0 2px 4px rgba(0,18,42,.28))!important;
+}
+#appSection #teamRerSantaPeek.santa-ready{opacity:1!important}
+#appSection #teamRerSantaPeek.santa-peek{
+  animation:teamrerSantaCountdownPeekV22 2.15s cubic-bezier(.2,.8,.2,1) both!important;
+}
+@keyframes teamrerSantaCountdownPeekV22{
+  0%{transform:translate3d(-58%,-50%,0)}
+  22%,68%{transform:translate3d(0,-50%,0)}
+  100%{transform:translate3d(-58%,-50%,0)}
+}
+@media(max-width:600px){
+  #appSection .teamrer-xmas-countdown{padding-left:43px!important}
+  #appSection #teamRerSantaPeek{left:3px!important;width:40px!important}
+}
+
+/*
+ * Restore the browser's actual document-level pull-to-refresh.
+ * The old fixed shell and inner scrolling container prevented Chrome
+ * from receiving the gesture at the document boundary.
+ */
+@media screen{
+  html{
+    height:auto!important;
+    min-height:100%!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote){
+    position:relative!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:calc(100dvh + 2px)!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap{
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap>.card{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:visible!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap>.card>.brand{
+    position:sticky!important;
+    top:0!important;
+    flex:0 0 auto!important;
+    z-index:1205!important;
+    background:rgba(225,241,251,.84)!important;
+    -webkit-backdrop-filter:blur(16px) saturate(145%)!important;
+    backdrop-filter:blur(16px) saturate(145%)!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection{
+    flex:1 0 auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overflow-x:hidden!important;
+    overflow-y:visible!important;
+    overscroll-behavior-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  /* Keep the one-screen home dashboard contained; module pages use document scroll. */
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection:has(#appNav:not(.hidden)){
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+}
+
+/* Portrait tablets and narrow desktop windows need a stacked dashboard. */
+@media screen and (min-width:601px) and (max-width:899px){
+  #appSection:has(#appNav:not(.hidden)) #appNav{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto minmax(180px,1fr) auto!important;
+    grid-template-areas:
+      "welcome"
+      "push"
+      "applications"
+      "carousel"
+      "signout"!important;
+    gap:clamp(6px,.8vh,11px)!important;
+    padding:0 4px!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel{
+    max-width:620px!important;
+    margin:0 auto!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card{
+    width:min(48vw,320px)!important;
+    height:clamp(180px,24vh,250px)!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #applicationsDashboard{
+    align-self:stretch!important;
+    height:auto!important;
+    max-height:none!important;
+  }
+}
+
+/* Landscape desktop/tablet: two balanced columns, no oversized empty dashboard panel. */
+@media screen and (min-width:900px) and (orientation:landscape){
+  #appSection:has(#appNav:not(.hidden)) #appNav{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;
+    grid-template-rows:auto auto minmax(0,1fr) auto!important;
+    align-content:stretch!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #applicationsDashboard{
+    align-self:center!important;
+    height:max-content!important;
+    max-height:min(58vh,500px)!important;
+    overflow:auto!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel{
+    align-self:center!important;
+  }
+}
+</style>
