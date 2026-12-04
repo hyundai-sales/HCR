@@ -14498,3 +14498,292 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
     linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 58%,rgba(0,12,26,.045))!important;
 }
 </style>
+
+
+<style id="teamrer-promo-webgl-glass-v7">
+/* WebGL reflection pass sits above the clear CSS glass and below card labels. */
+#appSection #promoPage.promo-landing-active {
+  position:relative!important;
+}
+#appSection #promoPage.promo-landing-active > .teamrer-glass-webgl-overlay {
+  position:absolute!important;
+  inset:0!important;
+  z-index:3!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  background:transparent!important;
+}
+#appSection #promoPage.promo-landing-active #promoVehicleLanding .promo-landing-card {
+  isolation:auto!important;
+  z-index:auto!important;
+  background:
+    linear-gradient(120deg,rgba(255,255,255,.065),rgba(255,255,255,.008) 48%,rgba(255,255,255,.025))!important;
+  -webkit-backdrop-filter:blur(1.5px) saturate(155%) contrast(106%)!important;
+  backdrop-filter:blur(1.5px) saturate(155%) contrast(106%)!important;
+}
+#appSection #promoPage.promo-landing-active #promoVehicleLanding .promo-landing-card > * {
+  position:relative!important;
+  z-index:4!important;
+}
+#appSection #promoPage.promo-landing-active > .section-title,
+#appSection #promoPage.promo-landing-active > #backToMenuFromPromo {
+  z-index:auto!important;
+  -webkit-backdrop-filter:blur(1.5px) saturate(155%) contrast(106%)!important;
+  backdrop-filter:blur(1.5px) saturate(155%) contrast(106%)!important;
+}
+#appSection #promoPage.promo-landing-active > #backToMenuFromPromo::before,
+#appSection #promoPage.promo-landing-active > #backToMenuFromPromo::after {
+  z-index:5!important;
+}
+</style>
+
+
+<script id="teamrer-promo-webgl-glass-engine-v7">
+(function(){
+  "use strict";
+  if (window.__teamRerPromoGlassV7) return;
+  window.__teamRerPromoGlassV7 = true;
+
+  function initTeamRerPromoGlass(){
+    const page = document.getElementById("promoPage");
+    if (!page || page.dataset.webglGlassReady === "1") return;
+    page.dataset.webglGlassReady = "1";
+
+    const canvas = document.createElement("canvas");
+    canvas.className = "teamrer-glass-webgl-overlay";
+    canvas.setAttribute("aria-hidden","true");
+    canvas.setAttribute("role","presentation");
+    page.insertBefore(canvas, page.firstChild);
+
+    const gl = canvas.getContext("webgl", {
+      alpha:true, antialias:true, premultipliedAlpha:false,
+      depth:false, stencil:false, preserveDrawingBuffer:false
+    }) || canvas.getContext("experimental-webgl", {
+      alpha:true, antialias:true, premultipliedAlpha:false,
+      depth:false, stencil:false, preserveDrawingBuffer:false
+    });
+
+    if (!gl) {
+      canvas.remove();
+      page.dataset.webglGlassReady = "fallback";
+      return;
+    }
+
+    const vertexSource = `
+      attribute vec2 aPosition;
+      void main(){ gl_Position=vec4(aPosition,0.0,1.0); }
+    `;
+    const fragmentSource = `
+      precision mediump float;
+      uniform vec4 uRects[8];
+      uniform float uRadii[8];
+      uniform int uCount;
+      uniform float uHeight;
+      uniform float uDpr;
+
+      float roundedBoxDistance(vec2 p, vec2 center, vec2 halfSize, float radius){
+        vec2 q=abs(p-center)-(halfSize-vec2(radius));
+        return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;
+      }
+
+      void main(){
+        vec2 p=vec2(gl_FragCoord.x/uDpr,(uHeight*uDpr-gl_FragCoord.y)/uDpr);
+        float alpha=0.0;
+        vec3 color=vec3(0.84,0.94,1.0);
+
+        for(int i=0;i<8;i++){
+          if(i>=uCount) break;
+          vec4 r=uRects[i];
+          float radius=uRadii[i];
+          vec2 center=r.xy+r.zw*0.5;
+          float d=roundedBoxDistance(p,center,r.zw*0.5,radius);
+
+          if(d<3.0 && d>-3.0){
+            float rim=exp(-abs(d)*1.65);
+            float topBias=smoothstep(r.y+r.w*0.42,r.y+2.0,p.y);
+            float leftBias=1.0-smoothstep(r.x+1.0,r.x+r.z*0.42,p.x);
+            float polishedEdge=rim*(0.24+0.22*topBias+0.10*leftBias);
+            alpha=max(alpha,polishedEdge);
+          }
+
+          /* Static curved specular reflection; deliberately no hover animation. */
+          float nx=(p.x-r.x)/max(r.z,1.0);
+          float ny=(p.y-r.y)/max(r.w,1.0);
+          float streakY=0.105+0.055*nx;
+          float topStreak=exp(-pow((ny-streakY)*max(r.w,1.0)/2.2,2.0));
+          float streakMask=smoothstep(0.02,0.17,nx)*(1.0-smoothstep(0.76,0.98,nx));
+          float reflection=topStreak*streakMask*step(d,0.0)*0.13;
+          alpha=max(alpha,reflection);
+        }
+
+        alpha=clamp(alpha,0.0,0.42);
+        gl_FragColor=vec4(color,alpha);
+      }
+    `;
+
+    function compile(type, source){
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source);
+      gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+        const message=gl.getShaderInfoLog(shader)||"Shader compile failed";
+        gl.deleteShader(shader);
+        throw new Error(message);
+      }
+      return shader;
+    }
+
+    let program;
+    try{
+      const vs=compile(gl.VERTEX_SHADER,vertexSource);
+      const fs=compile(gl.FRAGMENT_SHADER,fragmentSource);
+      program=gl.createProgram();
+      gl.attachShader(program,vs);
+      gl.attachShader(program,fs);
+      gl.linkProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+        throw new Error(gl.getProgramInfoLog(program)||"Shader link failed");
+      }
+    }catch(error){
+      canvas.remove();
+      page.dataset.webglGlassReady="fallback";
+      console.warn("TEAM RER glass shader unavailable; retaining CSS glass fallback.",error);
+      return;
+    }
+
+    gl.useProgram(program);
+    const vertices=new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]);
+    const buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+    const position=gl.getAttribLocation(program,"aPosition");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+
+    const rectLocation=gl.getUniformLocation(program,"uRects[0]");
+    const radiusLocation=gl.getUniformLocation(program,"uRadii[0]");
+    const countLocation=gl.getUniformLocation(program,"uCount");
+    const heightLocation=gl.getUniformLocation(program,"uHeight");
+    const dprLocation=gl.getUniformLocation(program,"uDpr");
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0,0,0,0);
+
+    let raf=0;
+    let lastWidth=0,lastHeight=0,lastDpr=0;
+    let disposed=false;
+
+    function visibleTargets(){
+      const nodes=[
+        ...page.querySelectorAll("#promoVehicleLanding .promo-landing-card:not(.hidden)"),
+        page.querySelector(":scope > .section-title"),
+        page.querySelector(":scope > #backToMenuFromPromo")
+      ].filter(Boolean);
+      const pageRect=page.getBoundingClientRect();
+      return nodes.slice(0,8).map(node=>{
+        const r=node.getBoundingClientRect();
+        return {
+          x:r.left-pageRect.left,
+          y:r.top-pageRect.top,
+          w:r.width,
+          h:r.height,
+          radius:node.id==="backToMenuFromPromo" ? r.width*.5 :
+            node.classList.contains("section-title") ? Math.min(r.height*.5,32) : 24
+        };
+      }).filter(r=>r.w>0&&r.h>0);
+    }
+
+    function render(){
+      if(disposed) return;
+      const active=page.classList.contains("promo-landing-active") &&
+        !page.classList.contains("hidden") &&
+        getComputedStyle(page).display!=="none";
+
+      if(!active){
+        if(canvas.width && canvas.height){
+          gl.viewport(0,0,canvas.width,canvas.height);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        raf=0;
+        return;
+      }
+
+      const rect=page.getBoundingClientRect();
+      const dpr=Math.min(window.devicePixelRatio||1,1.5);
+      const width=Math.max(1,Math.round(rect.width*dpr));
+      const height=Math.max(1,Math.round(rect.height*dpr));
+      if(width!==lastWidth||height!==lastHeight||dpr!==lastDpr){
+        canvas.width=width;
+        canvas.height=height;
+        lastWidth=width;lastHeight=height;lastDpr=dpr;
+      }
+      canvas.style.width=rect.width+"px";
+      canvas.style.height=rect.height+"px";
+
+      gl.viewport(0,0,width,height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      const targets=visibleTargets();
+      const rects=new Float32Array(8*4);
+      const radii=new Float32Array(8);
+      targets.forEach((r,i)=>{
+        rects.set([r.x,r.y,r.w,r.h],i*4);
+        radii[i]=r.radius;
+      });
+
+      gl.useProgram(program);
+      gl.uniform4fv(rectLocation,rects);
+      gl.uniform1fv(radiusLocation,radii);
+      gl.uniform1i(countLocation,targets.length);
+      gl.uniform1f(heightLocation,rect.height);
+      gl.uniform1f(dprLocation,dpr);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+
+      raf=0;
+    }
+
+    function scheduleRender(){
+      if(!raf && !disposed) raf=requestAnimationFrame(render);
+    }
+
+    const resizeObserver=window.ResizeObserver ? new ResizeObserver(scheduleRender) : null;
+    resizeObserver?.observe(page);
+    page.querySelectorAll("#promoVehicleLanding .promo-landing-card").forEach(node=>resizeObserver?.observe(node));
+    window.addEventListener("resize",scheduleRender,{passive:true});
+    window.addEventListener("scroll",scheduleRender,{passive:true,capture:true});
+
+    const classObserver=new MutationObserver(scheduleRender);
+    classObserver.observe(page,{attributes:true,attributeFilter:["class"]});
+    page.querySelectorAll("#promoVehicleLanding .promo-landing-card").forEach(node=>{
+      classObserver.observe(node,{attributes:true,attributeFilter:["class"]});
+    });
+
+    scheduleRender();
+    page.addEventListener("transitionend",scheduleRender,true);
+
+    /* Keep the shader static and GPU work event-driven; no continuous animation loop. */
+    page.addEventListener("click",()=>requestAnimationFrame(scheduleRender),true);
+    window.addEventListener("pagehide",()=>{
+      disposed=true;
+      if(raf) cancelAnimationFrame(raf);
+      resizeObserver?.disconnect();
+      classObserver.disconnect();
+      window.removeEventListener("resize",scheduleRender);
+      window.removeEventListener("scroll",scheduleRender,true);
+    },{once:true});
+  }
+
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",initTeamRerPromoGlass,{once:true});
+  }else{
+    initTeamRerPromoGlass();
+  }
+})();
+</script>
+
