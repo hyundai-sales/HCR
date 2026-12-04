@@ -16168,3 +16168,61 @@ body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
   }
 }
 </style>
+
+
+<style id="teamrer-hyundai-blue-watermark-background-v26">
+/*
+  V26: replace the old showroom/icy wallpaper with one restrained,
+  continuous Hyundai-blue background. Existing seasonal decorations,
+  snowfall, Santa, cards, and module layouts remain independent.
+*/
+@media screen {
+  html,
+  html[data-rer-theme="dark"],
+  body {
+    background-color:#07518a!important;
+    background-image:
+      radial-gradient(ellipse at 12% 8%,rgba(104,184,232,.20) 0%,transparent 40%),
+      radial-gradient(ellipse at 88% 92%,rgba(32,132,197,.18) 0%,transparent 44%),
+      linear-gradient(135deg,#062f59 0%,#074779 48%,#075b96 100%)!important;
+    background-repeat:no-repeat!important;
+    background-size:cover!important;
+    background-attachment:fixed!important;
+  }
+
+  /* Large, low-contrast Hyundai mark: a background texture, never a panel. */
+  body::before {
+    content:""!important;
+    display:block!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:0!important;
+    pointer-events:none!important;
+    background-image:url("https://cdn.simpleicons.org/hyundai/FFFFFF")!important;
+    background-repeat:no-repeat!important;
+    background-position:center 56%!important;
+    background-size:min(66vw,500px) auto!important;
+    opacity:.055!important;
+    filter:none!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap {
+    position:relative!important;
+    z-index:1!important;
+  }
+
+  @media(max-width:700px) {
+    html,
+    body {
+      background-attachment:scroll!important;
+      background-position:center top!important;
+    }
+    body::before {
+      background-position:center 56%!important;
+      background-size:min(82vw,390px) auto!important;
+      opacity:.05!important;
+    }
+  }
+}
+</style>
+
