@@ -15102,3 +15102,23 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
+
+<style id="teamrer-promo-remove-outer-panel-v10">
+/*
+  V10: remove the large outer Promos page panel only.
+  Preserve its existing spacing/layout so the six glass cards, title,
+  back control, wallpaper, and module actions remain in their current places.
+*/
+@media screen {
+  #appSection #promoPage:not(.hidden).promo-landing-active {
+    background:transparent!important;
+    background-color:transparent!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+</style>
+
