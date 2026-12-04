@@ -15273,6 +15273,7 @@ body .wrap > .card {
     position:fixed!important;
     inset:0!important;
     width:100%!important;
+    max-width:none!important;
     height:100vh!important;
     height:100dvh!important;
     min-height:0!important;
@@ -15285,6 +15286,7 @@ body .wrap > .card {
 
   body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card {
     position:absolute!important;
+    max-width:none!important;
     inset:0!important;
     display:flex!important;
     flex-direction:column!important;
@@ -15341,3 +15343,95 @@ body .wrap > .card {
 }
 </style>
 
+
+
+<style id="team-rer-desktop-workspace-width-v16">
+@media screen and (min-width: 900px) {
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav {
+    width: min(100%, 1480px) !important;
+    max-width: 1480px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav .dashboard-welcome,
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav #applicationsDashboard {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
+/* The decorative Santa peek is not part of the dashboard content. */
+#teamRerSantaPeek,
+#teamRerChristmasSnow {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+</style>
+
+
+<script id="team-rer-mobile-pull-to-refresh-v16">
+(function () {
+  "use strict";
+  if (window.__teamRerPullRefreshV16Installed) return;
+  window.__teamRerPullRefreshV16Installed = true;
+
+  function installPullToRefresh() {
+    var scroller = document.getElementById("appSection");
+    if (!scroller || scroller.__teamRerPullRefreshV16Bound) return;
+    scroller.__teamRerPullRefreshV16Bound = true;
+
+    var startY = 0;
+    var pulling = false;
+    var refreshReady = false;
+    var threshold = 88;
+    var ignored = false;
+
+    scroller.addEventListener("touchstart", function (event) {
+      if (!event.touches || event.touches.length !== 1) {
+        ignored = true;
+        return;
+      }
+      var target = event.target;
+      ignored = !!(target && target.closest &&
+        target.closest("input, textarea, select, [contenteditable='true']"));
+      startY = event.touches[0].clientY;
+      pulling = false;
+      refreshReady = false;
+    }, { passive: true });
+
+    scroller.addEventListener("touchmove", function (event) {
+      if (ignored || !event.touches || event.touches.length !== 1) return;
+      if (scroller.scrollTop > 1) return;
+      var delta = event.touches[0].clientY - startY;
+      if (delta <= 0) return;
+      pulling = true;
+      if (delta >= threshold) {
+        refreshReady = true;
+        if (event.cancelable) event.preventDefault();
+      }
+    }, { passive: false });
+
+    function finishPull() {
+      if (refreshReady && pulling && scroller.scrollTop <= 1) {
+        refreshReady = false;
+        pulling = false;
+        window.location.reload();
+        return;
+      }
+      pulling = false;
+      refreshReady = false;
+      ignored = false;
+    }
+
+    scroller.addEventListener("touchend", finishPull, { passive: true });
+    scroller.addEventListener("touchcancel", finishPull, { passive: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installPullToRefresh, { once: true });
+  } else {
+    installPullToRefresh();
+  }
+  window.addEventListener("pageshow", installPullToRefresh);
+})();
+</script>
