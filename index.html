@@ -3287,8 +3287,8 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 
             <section id="appSection" class="hidden">
 
-        <input type="checkbox" id="rerSidebarToggle" class="rer-sidebar-state" aria-label="Expand module navigation">
-        <label for="rerSidebarToggle" class="rer-sidebar-toggle" aria-label="Toggle module navigation"><span></span><span></span><span></span></label>
+        <img id="teamRerSantaPeek" src="./santa-peeking.png" alt="" aria-hidden="true">
+        <div id="teamRerChristmasSnow" aria-hidden="true"></div>
         <div id="appNav">
           <div class="dashboard-welcome">
             <p class="welcome-eyebrow" id="welcomeRoleLabel"></p>
@@ -9833,6 +9833,157 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
     text-shadow:none !important;
   }
   </style>
+
+
+<style id="team-rer-christmas-main-menu-v26">
+  #teamRerSantaPeek {
+    position:fixed;
+    z-index:1200;
+    left:0;
+    top:32%;
+    width:clamp(104px, 15vw, 176px);
+    height:auto;
+    max-height:48vh;
+    object-fit:contain;
+    object-position:left center;
+    pointer-events:none;
+    user-select:none;
+    opacity:0;
+    transform:translate3d(-88%,0,0) scale(.96);
+    transform-origin:left center;
+    filter:drop-shadow(0 9px 13px rgba(0,0,0,.32));
+    transition:opacity .25s ease;
+  }
+  #teamRerSantaPeek.santa-ready { opacity:1; }
+  #teamRerSantaPeek.santa-peek {
+    animation:teamRerSantaPeekMotion 2.15s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes teamRerSantaPeekMotion {
+    0% { transform:translate3d(-88%,0,0) scale(.96); }
+    22% { transform:translate3d(-5%,0,0) scale(1); }
+    68% { transform:translate3d(-5%,0,0) scale(1); }
+    100% { transform:translate3d(-88%,0,0) scale(.96); }
+  }
+  #teamRerChristmasSnow {
+    position:fixed;
+    inset:0;
+    z-index:1190;
+    overflow:hidden;
+    pointer-events:none;
+    contain:strict;
+  }
+  #teamRerChristmasSnow .christmas-flake {
+    position:absolute;
+    top:-18px;
+    left:var(--snow-left);
+    width:var(--snow-size);
+    height:var(--snow-size);
+    border-radius:50%;
+    background:rgba(255,255,255,.94);
+    box-shadow:0 0 7px rgba(210,235,255,.9);
+    opacity:0;
+    animation:teamRerSnowFall var(--snow-duration) linear var(--snow-delay) forwards;
+  }
+  @keyframes teamRerSnowFall {
+    0% { transform:translate3d(0,-3vh,0); opacity:0; }
+    10% { opacity:var(--snow-opacity); }
+    88% { opacity:var(--snow-opacity); }
+    100% { transform:translate3d(var(--snow-drift),108vh,0); opacity:0; }
+  }
+  @media (max-width:600px) {
+    #teamRerSantaPeek { top:35%; width:clamp(88px,25vw,132px); max-height:38vh; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #teamRerSantaPeek.santa-peek { animation:none; transform:translate3d(-5%,0,0); }
+    #teamRerChristmasSnow { display:none !important; }
+  }
+  </style>
+<script id="team-rer-christmas-main-menu-v26-script">
+(function(){
+  const app = document.getElementById("appSection");
+  const menu = document.getElementById("appNav");
+  const santa = document.getElementById("teamRerSantaPeek");
+  const snow = document.getElementById("teamRerChristmasSnow");
+  if (!app || !menu || !santa || !snow || window.__teamRerChristmasV26) return;
+  window.__teamRerChristmasV26 = true;
+
+  let snowTimer = null;
+  let santaTimer = null;
+  let santaHideTimer = null;
+
+  function menuIsActive(){
+    return !app.classList.contains("hidden") && !menu.classList.contains("hidden");
+  }
+  function playSantaPeek(){
+    if (!menuIsActive() || document.hidden) return;
+    santa.classList.remove("santa-peek");
+    santa.classList.add("santa-ready");
+    void santa.offsetWidth;
+    santa.classList.add("santa-peek");
+    clearTimeout(santaHideTimer);
+    santaHideTimer = setTimeout(function(){
+      santa.classList.remove("santa-peek");
+    }, 2200);
+  }
+  function addSnowfallBatch(){
+    if (!menuIsActive() || document.hidden) return;
+    // Add staggered flakes continuously; remove each batch after its fall completes.
+    const batch = document.createDocumentFragment();
+    for(let i=0;i<24;i++){
+      const flake = document.createElement("span");
+      flake.className = "christmas-flake";
+      flake.style.setProperty("--snow-left", (Math.random()*100).toFixed(2)+"%");
+      flake.style.setProperty("--snow-size", (2+Math.random()*4).toFixed(1)+"px");
+      flake.style.setProperty("--snow-duration", (4.5+Math.random()*3.5).toFixed(2)+"s");
+      flake.style.setProperty("--snow-delay", (Math.random()*1.4).toFixed(2)+"s");
+      flake.style.setProperty("--snow-drift", ((Math.random()*100)-50).toFixed(0)+"px");
+      flake.style.setProperty("--snow-opacity", (0.35+Math.random()*0.55).toFixed(2));
+      batch.appendChild(flake);
+    }
+    snow.appendChild(batch);
+    // Keep the DOM light by removing this batch after its longest animation.
+    const created = Array.from(snow.children).slice(-24);
+    setTimeout(function(){
+      created.forEach(function(flake){
+        if(flake.parentNode === snow) snow.removeChild(flake);
+      });
+    }, 9500);
+  }
+  function startContinuousSnow(){
+    if(snowTimer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    snow.replaceChildren();
+    addSnowfallBatch();
+    snowTimer = setInterval(addSnowfallBatch, 2600);
+  }
+  function stopContinuousSnow(){
+    if(snowTimer){ clearInterval(snowTimer); snowTimer = null; }
+    snow.replaceChildren();
+  }
+  function syncChristmasMenu(){
+    if(menuIsActive()){
+      santa.classList.add("santa-ready");
+      startContinuousSnow();
+      if(!santaTimer){
+        setTimeout(playSantaPeek, 900);
+        santaTimer = setInterval(playSantaPeek, 10000);
+      }
+    } else {
+      santa.classList.remove("santa-peek","santa-ready");
+      clearTimeout(santaHideTimer);
+      stopContinuousSnow();
+      if(santaTimer){ clearInterval(santaTimer); santaTimer = null; }
+    }
+  }
+  new MutationObserver(syncChristmasMenu).observe(app,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(syncChristmasMenu).observe(menu,{attributes:true,attributeFilter:["class"]});
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden) syncChristmasMenu();
+  });
+  syncChristmasMenu();
+})();
+</script>
+
+
 <style id="team-rer-activity-logs">
 .audit-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
 .audit-filters button{margin:0}
@@ -12400,6 +12551,9 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
 #appSection #teamRerModuleCarousel .rer-carousel-dots{margin-top:2px!important;gap:8px!important}
 #appSection #teamRerModuleCarousel .rer-carousel-hint{font-size:11px!important;margin-top:7px!important;opacity:.78}
 @media(max-width:600px){#appSection #teamRerModuleCarousel{min-height:278px!important;margin:0 auto 8px!important}#appSection #teamRerModuleCarousel .rer-carousel-stage{height:235px!important}#appSection #teamRerModuleCarousel .rer-carousel-card{width:min(62vw,238px)!important;height:196px!important;border-radius:26px!important}#appSection #teamRerModuleCarousel .rer-card-icon{width:82px!important;height:82px!important;flex-basis:82px!important;border-radius:22px!important}#appSection #teamRerModuleCarousel .rer-card-icon svg{width:56px!important;height:56px!important}}
+/* Keep Santa clear of the dashboard controls */
+#teamRerSantaPeek{top:49%!important;width:clamp(72px,18vw,108px)!important;max-height:30vh!important;z-index:1080!important;pointer-events:none!important}
+@media(max-width:600px){#teamRerSantaPeek{top:49%!important;width:clamp(72px,18vw,108px)!important;max-height:30vh!important}}
 </style>
 
 <style id="team-rer-carousel-refinement-v3">
@@ -13380,193 +13534,3 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
-
-<style id="teamrer-phase6-professional-sidebar-v3">
-/* TEAM RER Phase 6: professional dashboard shell and expandable module sidebar.
-   Scoped to the signed-in dashboard; existing module IDs and click handlers are preserved. */
-#appSection {
-  --rer-navy:#082f59;
-  --rer-blue:#0067b1;
-  --rer-blue-2:#1686d9;
-  --rer-ink:#123653;
-  --rer-muted:#58738b;
-  --rer-line:rgba(23,91,145,.16);
-  position:relative!important;
-  isolation:isolate;
-  min-height:100vh!important;
-  width:100%!important;
-  max-width:none!important;
-  margin:0!important;
-  padding:24px clamp(14px,3vw,42px) 28px 0!important;
-  overflow:visible!important;
-  background:
-    radial-gradient(ellipse at 78% 4%,rgba(255,255,255,.94) 0,rgba(255,255,255,.58) 22%,transparent 48%),
-    linear-gradient(135deg,#dcecf9 0%,#eef6fc 42%,#d5e8f7 100%)!important;
-  color:var(--rer-ink)!important;
-}
-#appSection::before {
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    linear-gradient(145deg,transparent 0 64%,rgba(255,255,255,.48) 64.2% 65%,transparent 65.2%),
-    linear-gradient(155deg,transparent 0 73%,rgba(0,103,177,.10) 73.2% 74%,transparent 74.2%),
-    radial-gradient(ellipse at 95% 100%,rgba(0,103,177,.16),transparent 38%);
-}
-/* Main content column */
-#appSection #appNav {
-  box-sizing:border-box!important;
-  width:auto!important;max-width:1440px!important;
-  margin:0 0 0 292px!important;padding:0!important;
-  display:flex!important;flex-direction:column!important;gap:18px!important;
-  transition:margin-left .28s cubic-bezier(.2,.75,.25,1)!important;
-}
-#appSection .dashboard-welcome {
-  position:relative!important;display:grid!important;
-  grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
-  gap:8px 24px!important;min-height:190px!important;
-  margin:0!important;padding:28px clamp(22px,3vw,40px)!important;
-  overflow:hidden!important;border:1px solid rgba(255,255,255,.86)!important;
-  border-radius:26px!important;
-  background:linear-gradient(112deg,rgba(255,255,255,.94) 0%,rgba(246,251,255,.88) 54%,rgba(9,55,103,.94) 54.2%,#073a70 100%)!important;
-  box-shadow:0 18px 42px rgba(19,66,108,.14),inset 0 1px 0 #fff!important;
-  text-align:left!important;
-}
-#appSection .dashboard-welcome .welcome-eyebrow {grid-column:1;margin:0!important;color:#0871bd!important;font-size:12px!important;font-weight:800!important;letter-spacing:.14em!important;text-transform:uppercase!important}
-#appSection .dashboard-welcome .userline {grid-column:1;margin:0!important;color:#092f59!important;font-size:clamp(24px,3vw,38px)!important;line-height:1.12!important;font-weight:800!important;letter-spacing:-.035em!important}
-#appSection .dashboard-welcome .welcome-note {grid-column:1;margin:0!important;color:#4c6983!important;font-size:15px!important;line-height:1.5!important}
-#appSection #teamrerChristmasCountdown {
-  grid-column:2;grid-row:1/4;align-self:stretch;display:flex!important;flex-direction:column!important;
-  justify-content:center!important;min-width:270px!important;margin:0!important;padding:22px 24px!important;
-  border:1px solid rgba(255,255,255,.22)!important;border-radius:20px!important;
-  background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04))!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2)!important;
-  color:#fff!important;text-align:center!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
-}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-kicker {color:#d9efff!important;font-size:12px!important;font-weight:800!important;letter-spacing:.16em!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-year {margin:4px 0!important;color:rgba(255,255,255,.72)!important;font-size:11px!important;letter-spacing:.18em!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-clock {display:flex!important;justify-content:center!important;align-items:flex-start!important;gap:8px!important;margin-top:8px!important;color:#fff!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-clock span {display:flex!important;flex-direction:column!important;min-width:42px!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-clock b {color:#fff!important;font-size:clamp(23px,2.4vw,32px)!important;font-weight:800!important;line-height:1.1!important;font-variant-numeric:tabular-nums!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-clock small {color:#cfe8fb!important;font-size:9px!important;font-weight:800!important;letter-spacing:.12em!important}
-#appSection #teamrerChristmasCountdown .teamrer-xmas-clock i {color:rgba(255,255,255,.7)!important;font-style:normal!important;font-size:22px!important}
-/* Applications overview */
-#appSection #applicationsDashboard {
-  box-sizing:border-box!important;width:100%!important;margin:0!important;padding:22px 24px!important;
-  border:1px solid rgba(255,255,255,.92)!important;border-radius:22px!important;
-  background:rgba(255,255,255,.91)!important;
-  box-shadow:0 12px 30px rgba(25,76,119,.10),inset 0 1px 0 #fff!important;
-  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
-}
-#appSection #applicationsDashboard .applications-dashboard-head h2 {color:#10395f!important;font-size:22px!important;font-weight:800!important}
-#appSection #applicationsDashboard .applications-dashboard-kicker {color:#0874bd!important;font-size:10px!important;font-weight:850!important;letter-spacing:.16em!important}
-#appSection #applicationsDashboard .applications-dashboard-period,
-#appSection #applicationsDashboard .applications-dashboard-date-range,
-#appSection #applicationsDashboard .applications-dashboard-note {color:#607a91!important}
-#appSection #applicationsDashboard .applications-dashboard-total strong {color:#075da4!important;font-size:clamp(34px,4vw,48px)!important;font-weight:850!important}
-#appSection #applicationsDashboard .applications-dashboard-filters button {border:1px solid #d7e5f1!important;border-radius:12px!important;background:#f5f9fd!important;color:#315571!important;font-weight:750!important;min-height:40px!important}
-#appSection #applicationsDashboard .applications-dashboard-filters button.active {background:linear-gradient(135deg,#075da4,#1686d9)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 15px rgba(0,103,177,.2)!important}
-/* The module list is the single navigation surface: fixed expandable rail. */
-#appSection .dashboard-label {display:none!important}
-#appSection .app-nav {
-  position:fixed!important;z-index:1250!important;left:0!important;top:0!important;bottom:0!important;
-  box-sizing:border-box!important;width:264px!important;height:100dvh!important;max-height:100dvh!important;
-  margin:0!important;padding:92px 14px 22px!important;display:flex!important;flex-direction:column!important;
-  gap:7px!important;overflow-x:hidden!important;overflow-y:auto!important;
-  border:0!important;border-right:1px solid rgba(255,255,255,.16)!important;border-radius:0 22px 22px 0!important;
-  background:linear-gradient(180deg,#082f59 0%,#073866 62%,#05294e 100%)!important;
-  box-shadow:12px 0 34px rgba(4,36,69,.22)!important;
-  transition:width .28s cubic-bezier(.2,.75,.25,1),padding .28s ease!important;
-  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
-}
-#appSection .app-nav::before {
-  content:"HYUNDAI";position:absolute;top:24px;left:22px;color:#fff;font-size:19px;font-weight:900;letter-spacing:.11em;
-}
-#appSection .app-nav::after {
-  content:"TEAM RER  ·  HYUNDAI CAINTA";position:absolute;top:54px;left:22px;color:#a9d5f5;font-size:9px;font-weight:750;letter-spacing:.12em;
-}
-#appSection .app-nav>button.hidden {display:none!important}
-#appSection .app-nav>button {
-  box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  flex:0 0 auto!important;width:100%!important;min-height:48px!important;margin:0!important;padding:9px 12px!important;
-  gap:13px!important;border:1px solid transparent!important;border-radius:12px!important;
-  background:transparent!important;color:#eaf5ff!important;text-align:left!important;
-  box-shadow:none!important;white-space:normal!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
-}
-#appSection .app-nav>button:hover {background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.12)!important;transform:translateX(2px)!important}
-#appSection .app-nav>button:focus-visible {outline:2px solid #8ed0ff!important;outline-offset:2px!important}
-#appSection .app-nav>button .nav-icon {display:flex!important;flex:0 0 26px!important;width:26px!important;height:26px!important;align-items:center!important;justify-content:center!important;color:#bfe4ff!important;font-size:21px!important}
-#appSection .app-nav>button .nav-icon svg {width:23px!important;height:23px!important;stroke:#bfe4ff!important;stroke-width:1.8!important}
-#appSection .app-nav>button .nav-copy {display:flex!important;flex-direction:column!important;min-width:0!important;gap:2px!important;opacity:1!important;visibility:visible!important;transition:opacity .16s ease!important}
-#appSection .app-nav>button .nav-title {color:#f4f9ff!important;font-size:13px!important;font-weight:700!important;line-height:1.25!important}
-#appSection .app-nav>button .nav-description {color:#a9c5dc!important;font-size:10px!important;line-height:1.25!important}
-#appSection .app-nav>button.active,
-#appSection .app-nav>button[aria-current="page"] {background:linear-gradient(110deg,#0879c9,#075ba4)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:0 7px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16)!important}
-#appSection .app-nav>button.active .nav-icon,
-#appSection .app-nav>button[aria-current="page"] .nav-icon {color:#fff!important}
-#appSection .app-nav>button.active .nav-icon svg,
-#appSection .app-nav>button[aria-current="page"] .nav-icon svg {stroke:#fff!important}
-#appSection .main-menu-account-actions {margin-top:auto!important;padding-top:16px!important;border-top:1px solid rgba(255,255,255,.15)!important;justify-content:stretch!important}
-#appSection #logoutBtn {width:100%!important;min-height:44px!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:12px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;box-shadow:none!important;font-weight:750!important}
-/* Drawer toggle: native checkbox keeps the interaction independent of app scripts. */
-#appSection .rer-sidebar-state {position:fixed!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important}
-#appSection .rer-sidebar-toggle {
-  position:fixed!important;z-index:1300!important;top:18px!important;left:238px!important;
-  display:flex!important;width:42px!important;height:42px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;
-  border:1px solid rgba(255,255,255,.28)!important;border-radius:13px!important;
-  background:#0873bd!important;box-shadow:0 7px 20px rgba(0,44,86,.25)!important;cursor:pointer!important;
-  transition:left .28s cubic-bezier(.2,.75,.25,1),transform .2s ease!important;
-}
-#appSection .rer-sidebar-toggle span {display:block!important;width:17px!important;height:2px!important;border-radius:3px!important;background:#fff!important;transition:transform .2s ease,opacity .2s ease!important}
-#appSection .rer-sidebar-state:checked + .rer-sidebar-toggle {left:16px!important}
-#appSection .rer-sidebar-state:checked + .rer-sidebar-toggle span:first-child {transform:translateY(7px) rotate(45deg)!important}
-#appSection .rer-sidebar-state:checked + .rer-sidebar-toggle span:nth-child(2) {opacity:0!important}
-#appSection .rer-sidebar-state:checked + .rer-sidebar-toggle span:last-child {transform:translateY(-7px) rotate(-45deg)!important}
-/* Collapsed rail is the default desktop state. */
-#appSection .app-nav {width:76px!important;padding:92px 10px 20px!important}
-#appSection .app-nav::before {left:17px!important;font-size:0!important;width:40px!important;height:34px!important;top:25px!important}
-#appSection .app-nav::after {content:"RER"!important;left:25px!important;top:58px!important;font-size:9px!important}
-#appSection .app-nav>button {justify-content:center!important;padding:9px 8px!important}
-#appSection .app-nav>button .nav-copy {display:none!important}
-#appSection .app-nav>button .nav-icon {flex-basis:30px!important;width:30px!important;height:30px!important}
-#appSection .rer-sidebar-toggle {left:54px!important}
-#appSection #appNav {margin-left:104px!important}
-#appSection .rer-sidebar-state:checked ~ #appNav {margin-left:292px!important}
-#appSection .rer-sidebar-state:checked ~ .app-nav,
-#appSection .rer-sidebar-state:checked ~ #appNav .app-nav {width:264px!important;padding:92px 14px 22px!important}
-#appSection .rer-sidebar-state:checked ~ #appNav .app-nav::before {left:22px!important;font-size:19px!important;width:auto!important;height:auto!important}
-#appSection .rer-sidebar-state:checked ~ #appNav .app-nav::after {content:"TEAM RER  ·  HYUNDAI CAINTA"!important;left:22px!important;top:54px!important;font-size:9px!important}
-#appSection .rer-sidebar-state:checked ~ #appNav .app-nav>button {justify-content:flex-start!important;padding:9px 12px!important}
-#appSection .rer-sidebar-state:checked ~ #appNav .app-nav>button .nav-copy {display:flex!important}
-#appSection .rer-sidebar-state:checked + .rer-sidebar-toggle {left:238px!important}
-/* Responsive drawer overlays content on narrow screens. */
-@media(max-width:760px) {
-  #appSection {padding:14px 12px 24px!important;min-height:100dvh!important}
-  #appSection #appNav {margin-left:0!important;gap:13px!important}
-  #appSection .app-nav {width:264px!important;transform:translateX(-105%)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;border-radius:0 18px 18px 0!important}
-  #appSection .app-nav::before {left:22px!important;font-size:19px!important;width:auto!important;height:auto!important}
-  #appSection .app-nav::after {content:"TEAM RER  ·  HYUNDAI CAINTA"!important;left:22px!important;top:54px!important;font-size:9px!important}
-  #appSection .app-nav>button {justify-content:flex-start!important;padding:9px 12px!important}
-  #appSection .app-nav>button .nav-copy {display:flex!important}
-  #appSection .rer-sidebar-toggle {left:12px!important;top:12px!important}
-  #appSection .rer-sidebar-state:checked + .rer-sidebar-toggle {left:214px!important}
-  #appSection .rer-sidebar-state:checked ~ #appNav {margin-left:0!important}
-  #appSection .rer-sidebar-state:checked ~ #appNav .app-nav {transform:translateX(0)!important}
-  #appSection .rer-sidebar-state:checked ~ #appNav::before {content:"";position:fixed;inset:0;z-index:1240;background:rgba(5,28,52,.38);backdrop-filter:blur(2px)}
-  #appSection .dashboard-welcome {grid-template-columns:1fr!important;gap:8px!important;min-height:0!important;padding:22px 18px!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(255,255,255,.96) 0%,rgba(239,247,253,.94) 58%,#0a477e 58.2%,#073665 100%)!important}
-  #appSection .dashboard-welcome .welcome-eyebrow,#appSection .dashboard-welcome .userline,#appSection .dashboard-welcome .welcome-note {grid-column:1!important}
-  #appSection #teamrerChristmasCountdown {grid-column:1!important;grid-row:auto!important;min-width:0!important;margin-top:12px!important;padding:15px 12px!important}
-  #appSection #teamrerChristmasCountdown .teamrer-xmas-clock {gap:5px!important}
-  #appSection #teamrerChristmasCountdown .teamrer-xmas-clock span {min-width:0!important;flex:1!important}
-  #appSection #teamrerChristmasCountdown .teamrer-xmas-clock b {font-size:clamp(20px,6vw,28px)!important}
-  #appSection #applicationsDashboard {padding:17px 15px!important;border-radius:18px!important}
-  #appSection #applicationsDashboard .applications-dashboard-head h2 {font-size:19px!important}
-}
-@media(max-width:390px) {
-  #appSection .dashboard-welcome .userline {font-size:23px!important}
-  #appSection #teamrerChristmasCountdown .teamrer-xmas-clock {gap:3px!important}
-  #appSection #teamrerChristmasCountdown .teamrer-xmas-clock i {font-size:17px!important}
-  #appSection #applicationsDashboard {padding:14px 12px!important}
-}
-@media(prefers-reduced-motion:reduce) {
-  #appSection .app-nav,#appSection #appNav,#appSection .rer-sidebar-toggle,#appSection .app-nav>button {transition:none!important}
-}
-</style>
