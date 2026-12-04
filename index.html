@@ -13547,3 +13547,26 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
+<style id="team-rer-disable-main-module-hover-v1">
+/* Hover-only adjustment: keep Main Menu module buttons and icons stationary. */
+#appSection #appNav .app-nav > button:hover,
+#appSection #appNav .app-nav > button:hover:not(:disabled),
+#appSection #appNav .app-nav > button.active:hover {
+  transform: none !important;
+  filter: none !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+#appSection #appNav .app-nav > button:hover .nav-icon,
+#appSection #appNav .app-nav > button:hover:not(:disabled) .nav-icon,
+#appSection #appNav .app-nav > button.active:hover .nav-icon {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: 0 8px 14px rgba(9,30,52,.18),
+              inset 0 1.5px 0 rgba(255,255,255,.65),
+              inset 0 -3px 0 rgba(0,0,0,.13) !important;
+  transition: none !important;
+}
+</style>
