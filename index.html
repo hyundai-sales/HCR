@@ -13788,3 +13788,148 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
   }
 }
 </style>
+
+
+
+<style id="teamrer-promo-vehicle-glass-final-correction-v3">
+/* Final correction based on the deployed screenshot:
+   remove the PROMO PAGE SHELL itself, not the app wallpaper.
+   Keep its layout box and all page/module behavior. */
+@media screen {
+  #appSection #promoPage:not(.hidden).promo-landing-active {
+    background:transparent!important;
+    background-color:transparent!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+
+  /* The landing section must not paint a panel behind the six cards. */
+  #appSection #promoPage:not(.hidden).promo-landing-active > #promoVehicleLanding,
+  #appSection #promoPage:not(.hidden).promo-landing-active > #promoVehicleLanding.promo-vehicle-landing {
+    background:transparent!important;
+    background-color:transparent!important;
+    border:0!important;
+    outline:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    padding:0!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-grid {
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+
+  /* Actual translucent glass: no opaque blue fill or heavy blue gradient. */
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card {
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.19) 0%,rgba(238,248,255,.075) 48%,rgba(210,235,250,.045) 100%)!important;
+    border:1.3px solid rgba(245,251,255,.70)!important;
+    box-shadow:
+      0 8px 22px rgba(0,14,30,.12),
+      inset 0 1px 0 rgba(255,255,255,.58),
+      inset 0 -1px 0 rgba(255,255,255,.12)!important;
+    -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+    backdrop-filter:blur(22px) saturate(155%)!important;
+  }
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:hover,
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:active {
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.19) 0%,rgba(238,248,255,.075) 48%,rgba(210,235,250,.045) 100%)!important;
+    transform:none!important;
+  }
+
+  /* Lighter glass icon wells, with readable icon artwork. */
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-icon {
+    background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(235,247,255,.10))!important;
+    border:1.2px solid rgba(250,253,255,.78)!important;
+    box-shadow:0 4px 12px rgba(0,12,28,.10),inset 0 1px 0 rgba(255,255,255,.62)!important;
+  }
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card strong {
+    color:#ffffff!important;
+    text-shadow:0 1px 3px rgba(0,12,25,.48)!important;
+  }
+  #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card small {
+    color:#f5fbff!important;
+    opacity:1!important;
+    text-shadow:0 1px 3px rgba(0,12,25,.48)!important;
+  }
+
+  /* Glass oval title; it is separate from the now-invisible page shell. */
+  #appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+    background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(232,246,255,.075))!important;
+    border:1.3px solid rgba(245,251,255,.72)!important;
+    box-shadow:0 6px 16px rgba(0,12,28,.10),inset 0 1px 0 rgba(255,255,255,.56)!important;
+    -webkit-backdrop-filter:blur(20px) saturate(155%)!important;
+    backdrop-filter:blur(20px) saturate(155%)!important;
+    color:#ffffff!important;
+    -webkit-text-fill-color:#ffffff!important;
+  }
+
+  /* Compact circular glass back control with a clean, typographic chevron. */
+  #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo {
+    position:absolute!important;
+    top:0!important;
+    left:0!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:48px!important;
+    min-width:48px!important;
+    max-width:48px!important;
+    height:48px!important;
+    min-height:48px!important;
+    max-height:48px!important;
+    flex:0 0 48px!important;
+    margin:0!important;
+    padding:0!important;
+    border:1.3px solid rgba(245,251,255,.72)!important;
+    border-radius:50%!important;
+    background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(232,246,255,.08))!important;
+    box-shadow:0 6px 16px rgba(0,12,28,.12),inset 0 1px 0 rgba(255,255,255,.56)!important;
+    color:transparent!important;
+    -webkit-text-fill-color:transparent!important;
+    font-size:0!important;
+    line-height:0!important;
+    text-shadow:none!important;
+    -webkit-appearance:none!important;
+    appearance:none!important;
+    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
+    backdrop-filter:blur(18px) saturate(150%)!important;
+    transform:none!important;
+  }
+  #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo::before {
+    content:"‹"!important;
+    display:block!important;
+    position:static!important;
+    width:auto!important;
+    height:auto!important;
+    flex:none!important;
+    margin:0 0 5px 0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:#ffffff!important;
+    -webkit-text-fill-color:#ffffff!important;
+    font-family:Arial,Helvetica,sans-serif!important;
+    font-size:39px!important;
+    font-weight:300!important;
+    line-height:1!important;
+    transform:none!important;
+  }
+  #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:hover,
+  #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:active {
+    transform:none!important;
+    background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(232,246,255,.08))!important;
+  }
+}
+</style>
