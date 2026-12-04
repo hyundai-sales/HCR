@@ -3293,7 +3293,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           <div class="dashboard-welcome">
             <p class="welcome-eyebrow" id="welcomeRoleLabel"></p>
             <p class="userline" id="userDetails"></p>
-            <p class="welcome-note">Your Hyundai Cainta workspace is ready.</p>
+            
             <div class="teamrer-xmas-countdown" id="teamrerChristmasCountdown" aria-label="Countdown to Christmas Day 2026">
               <div class="teamrer-xmas-kicker">✦ CHRISTMAS DAY ✦</div>
               <div class="teamrer-xmas-year">2026</div>
@@ -3307,7 +3307,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           </div>
           <section id="applicationsDashboard" class="applications-dashboard" aria-label="Credit applications dashboard">
             <div class="applications-dashboard-head">
-              <div><p class="applications-dashboard-kicker">APPLICATIONS</p><h2>Credit Applications</h2></div>
+              <div><h2>Credit Applications</h2></div>
               <span id="applicationsDashboardPeriodLabel" class="applications-dashboard-period">Today</span>
             </div>
             <div id="applicationsDashboardConsultantWrap" class="applications-dashboard-consultant-wrap hidden">
@@ -3327,7 +3327,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
             <p id="applicationsDashboardDateRange" class="applications-dashboard-date-range">Date range: loading...</p>
             <p id="applicationsDashboardNote" class="applications-dashboard-note">Only applications with generated PDFs are included.</p>
           </section>
-          <p class="dashboard-label">Choose a module to get started</p>
+          
           <nav class="app-nav" aria-label="Sales tools">
             <button id="pdfTabBtn" type="button">
               <span class="nav-icon nav-icon-price" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.75h8l4 4v12.5H6a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8 12h8M8 15.5h8M8 8.5h2"/></svg></span>
@@ -15381,6 +15381,93 @@ body .wrap > .card {
   body:not(.printing-quote):not(.printing-financing-quote) #appSection {
     overscroll-behavior-y:auto!important;
     -webkit-overflow-scrolling:touch!important;
+  }
+}
+</style>
+
+
+<style id="team-rer-main-dashboard-polish-v19">
+/* Main brand header: clear hierarchy and contrast over the Christmas background. */
+body:not(.printing-quote):not(.printing-financing-quote) .brand h1{
+  color:#073b68!important;
+  -webkit-text-fill-color:#073b68!important;
+  font-size:clamp(25px,2.2vw,32px)!important;
+  font-weight:800!important;
+  letter-spacing:-.45px!important;
+  line-height:1.12!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.95),
+              0 2px 8px rgba(255,255,255,.72),
+              0 3px 10px rgba(0,35,72,.20)!important;
+}
+body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
+  color:#174b75!important;
+  -webkit-text-fill-color:#174b75!important;
+  font-size:14px!important;
+  font-weight:650!important;
+  letter-spacing:.25px!important;
+  line-height:1.25!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.95),
+              0 2px 7px rgba(255,255,255,.78)!important;
+}
+
+/* Native-looking notification toggle: fixed track, circular thumb, no scaling hacks. */
+#appSection #teamRerPushOptIn .teamrer-push-switch{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  box-sizing:border-box!important;
+  width:48px!important;
+  min-width:48px!important;
+  max-width:48px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:2px!important;
+  margin:0!important;
+  flex:0 0 48px!important;
+  border:1px solid rgba(20,45,70,.22)!important;
+  border-radius:999px!important;
+  background:#aab5c1!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important;
+  transform:none!important;
+  transform-origin:center!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  transition:background-color .18s ease,border-color .18s ease!important;
+}
+#appSection #teamRerPushOptIn .teamrer-push-switch-knob{
+  width:22px!important;
+  height:22px!important;
+  min-width:22px!important;
+  border-radius:50%!important;
+  background:#fff!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.24)!important;
+  transform:translateX(0)!important;
+  transition:transform .18s ease!important;
+}
+#appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch{
+  background:#168653!important;
+  border-color:#168653!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.12)!important;
+}
+#appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{
+  transform:translateX(20px)!important;
+}
+@media(max-width:600px){
+  body:not(.printing-quote):not(.printing-financing-quote) .brand h1{
+    font-size:23px!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
+    font-size:12px!important;
+  }
+  #appSection #teamRerPushOptIn .teamrer-push-switch{
+    width:46px!important;min-width:46px!important;max-width:46px!important;
+    height:27px!important;min-height:27px!important;flex-basis:46px!important;
+  }
+  #appSection #teamRerPushOptIn .teamrer-push-switch-knob{
+    width:21px!important;height:21px!important;min-width:21px!important;
+  }
+  #appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{
+    transform:translateX(19px)!important;
   }
 }
 </style>
