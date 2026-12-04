@@ -3287,7 +3287,6 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
 
             <section id="appSection" class="hidden">
 
-        <img id="teamRerSantaPeek" src="./santa-peeking.png" alt="" aria-hidden="true">
         <div id="teamRerChristmasSnow" aria-hidden="true"></div>
         <div id="appNav">
           <div class="dashboard-welcome">
@@ -3295,6 +3294,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
             <p class="userline" id="userDetails"></p>
             
             <div class="teamrer-xmas-countdown" id="teamrerChristmasCountdown" aria-label="Countdown to Christmas Day 2026">
+              <img id="teamRerSantaPeek" src="./santa-peeking.png" alt="" aria-hidden="true">
               <div class="teamrer-xmas-kicker">✦ CHRISTMAS DAY ✦</div>
               <div class="teamrer-xmas-year">2026</div>
               <div class="teamrer-xmas-clock" aria-live="off">
@@ -15913,3 +15913,84 @@ body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
   }
 }
 </style>
+
+
+<style id="teamrer-main-background-cleanup-and-countdown-santa-v21">
+/*
+  V21: simplify the main-menu backdrop and contain the existing Santa artwork
+  inside the Christmas countdown. No application logic or module styles changed.
+*/
+@media screen {
+  html,
+  body {
+    background-color:#0b3760!important;
+    background-image:
+      radial-gradient(ellipse at 14% 10%,rgba(82,160,213,.24),transparent 38%),
+      radial-gradient(ellipse at 88% 88%,rgba(105,166,207,.16),transparent 42%),
+      linear-gradient(145deg,#0a3156 0%,#104b78 48%,#dceaf4 100%)!important;
+    background-attachment:fixed!important;
+  }
+
+  /* Remove the oversized watermark that contributes to the busy abstract look. */
+  #appSection::before {
+    content:none!important;
+    display:none!important;
+    background-image:none!important;
+  }
+
+  /* Keep the countdown in its existing dashboard position, while making it
+     the containing box for Santa. */
+  #appSection .teamrer-xmas-countdown {
+    position:absolute!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+    padding-left:48px!important;
+    isolation:isolate!important;
+  }
+
+  #appSection #teamRerSantaPeek {
+    position:absolute!important;
+    z-index:4!important;
+    left:4px!important;
+    top:50%!important;
+    right:auto!important;
+    bottom:auto!important;
+    width:clamp(38px,6.8vw,52px)!important;
+    height:calc(100% - 8px)!important;
+    max-height:calc(100% - 8px)!important;
+    object-fit:contain!important;
+    object-position:left center!important;
+    margin:0!important;
+    opacity:1!important;
+    pointer-events:none!important;
+    user-select:none!important;
+    transform:translate3d(-58%,-50%,0)!important;
+    filter:drop-shadow(0 2px 4px rgba(0,18,42,.28))!important;
+  }
+
+  #appSection #teamRerSantaPeek.santa-ready {
+    opacity:1!important;
+  }
+
+  #appSection #teamRerSantaPeek.santa-peek {
+    animation:teamrerSantaCountdownPeekV21 2.15s cubic-bezier(.2,.8,.2,1) both!important;
+  }
+
+  @keyframes teamrerSantaCountdownPeekV21 {
+    0% { transform:translate3d(-58%,-50%,0); }
+    22%,68% { transform:translate3d(0,-50%,0); }
+    100% { transform:translate3d(-58%,-50%,0); }
+  }
+}
+
+@media (max-width:600px) {
+  #appSection .teamrer-xmas-countdown {
+    padding-left:42px!important;
+  }
+  #appSection #teamRerSantaPeek {
+    left:3px!important;
+    width:37px!important;
+  }
+}
+</style>
+
