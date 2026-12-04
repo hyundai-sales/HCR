@@ -13570,3 +13570,26 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
   transition: none !important;
 }
 </style>
+
+<style id="team-rer-disable-visible-carousel-hover-v2">
+/* Disable hover-only visual feedback on the VISIBLE Main Menu carousel.
+   Keep each card's inline 3D positioning and carousel transition intact. */
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover {
+  filter: none !important;
+  box-shadow: inherit !important;
+}
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon,
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon .nav-icon,
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon svg {
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon {
+  box-shadow: 0 16px 32px rgba(0,40,90,.2),
+              inset 0 2px 5px rgba(255,255,255,.92) !important;
+}
+#appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon .nav-icon {
+  box-shadow: none !important;
+}
+</style>
