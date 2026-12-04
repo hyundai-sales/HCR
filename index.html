@@ -12326,7 +12326,7 @@ body:not(.printing-quote){background:radial-gradient(ellipse at 8% 0%,rgba(76,15
 body:not(.printing-quote) .card{border:1px solid rgba(255,255,255,.88)!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(232,242,251,.93))!important;box-shadow:10px 12px 28px rgba(0,39,75,.11),-5px -5px 16px rgba(255,255,255,.8),inset 0 1px 0 rgba(255,255,255,.95)!important}
 body:not(.printing-quote) .dashboard-welcome{border:1px solid rgba(255,255,255,.8)!important;border-radius:20px!important;background:linear-gradient(145deg,#f8fcff,#dcecf9)!important;box-shadow:5px 7px 18px rgba(0,59,112,.12),inset 0 1px 0 #fff!important}
 body:not(.printing-quote) .app-nav button{border:1px solid rgba(255,255,255,.92)!important;border-radius:19px!important;background:linear-gradient(145deg,#f9fcff,#e2edf7)!important;color:#123d63!important;box-shadow:6px 7px 15px rgba(0,48,91,.10),-3px -3px 9px rgba(255,255,255,.86),inset 0 1px 0 #fff!important}
-body:not(.printing-quote) .app-nav button:hover{transform:translateY(-2px)!important;box-shadow:9px 11px 20px rgba(0,48,91,.14),-3px -3px 9px rgba(255,255,255,.9)!important}
+body:not(.printing-quote) .app-nav > button:hover{transform:translateY(-2px)!important;box-shadow:9px 11px 20px rgba(0,48,91,.14),-3px -3px 9px rgba(255,255,255,.9)!important}
 body:not(.printing-quote) .app-nav button:active,body:not(.printing-quote) button:active{transform:translateY(1px)!important;box-shadow:inset 3px 3px 7px rgba(0,42,79,.13),inset -2px -2px 5px rgba(255,255,255,.55)!important}
 body:not(.printing-quote) .nav-icon{border:1px solid rgba(255,255,255,.85)!important;border-radius:14px!important;background:linear-gradient(145deg,#eaf6ff,#cfe4f5)!important;box-shadow:3px 4px 8px rgba(0,59,112,.10),inset 0 1px 0 #fff!important}
 body:not(.printing-quote) button,body:not(.printing-quote) .link{border:1px solid rgba(255,255,255,.24)!important;border-radius:14px!important;background:linear-gradient(145deg,#075b98,#003b70)!important;color:#fff!important;box-shadow:4px 5px 10px rgba(0,44,88,.19),inset 0 1px 0 rgba(255,255,255,.22)!important;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
@@ -13591,17 +13591,5 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 #appSection #teamRerModuleCarousel .rer-carousel-card:hover .rer-card-icon .nav-icon {
   box-shadow: none !important;
-}
-</style>
-
-<style id="team-rer-stop-carousel-card-motion-v3">
-/* Stop animated movement of the visible module cards/icons.
-   Preserve the JavaScript-assigned 3D transforms that position each card. */
-#appSection #teamRerModuleCarousel .rer-carousel-card,
-#appSection #teamRerModuleCarousel .rer-carousel-card .rer-card-icon,
-#appSection #teamRerModuleCarousel .rer-carousel-card .rer-card-icon .nav-icon,
-#appSection #teamRerModuleCarousel .rer-carousel-card .rer-card-icon svg {
-  transition: none !important;
-  animation: none !important;
 }
 </style>
