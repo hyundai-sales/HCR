@@ -13267,3 +13267,184 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
+<style id="teamrer-phase6-dashboard-refinement-v1">
+/* PHASE 6 — Main Dashboard visual refinement only.
+   CSS-only: preserves existing HTML IDs, event handlers, scripts and data behavior. */
+@media screen {
+  /* Applications panel: improve hierarchy and breathing room without changing its contents. */
+  #appSection #applicationsDashboard {
+    box-sizing:border-box!important;
+    padding:15px 16px 13px!important;
+    margin:10px 0 13px!important;
+    border:1px solid rgba(255,255,255,.88)!important;
+    border-radius:20px!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.91),rgba(229,241,251,.76))!important;
+    box-shadow:0 10px 26px rgba(23,67,104,.085),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-head {
+    align-items:center!important;
+    margin-bottom:8px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-head h2 {
+    color:#173d5c!important;
+    font-size:clamp(16px,3.8vw,19px)!important;
+    line-height:1.2!important;
+    letter-spacing:-.25px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-period {
+    padding:6px 11px!important;
+    border:1px solid rgba(93,137,173,.16)!important;
+    background:rgba(221,235,247,.78)!important;
+    color:#315875!important;
+  }
+  #appSection #applicationsDashboardConsultantWrap {
+    gap:10px!important;
+    margin:9px 0 8px!important;
+  }
+  #appSection #applicationsDashboardConsultantWrap label {
+    color:#315875!important;
+    font-size:12px!important;
+    font-weight:750!important;
+  }
+  #appSection #applicationsDashboardConsultantWrap select {
+    min-height:42px!important;
+    border:1px solid #9bb5ca!important;
+    border-radius:13px!important;
+    background:rgba(255,255,255,.94)!important;
+    box-shadow:inset 0 1px 2px rgba(20,58,88,.045)!important;
+    color:#173d5c!important;
+    -webkit-text-fill-color:#173d5c!important;
+  }
+  /* Clear white labels on the blue period controls; keep the active period distinct. */
+  #appSection #applicationsDashboard .applications-dashboard-filters {
+    gap:8px!important;
+    margin:10px 0 11px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-filters button {
+    min-width:0!important;
+    min-height:42px!important;
+    padding:8px 5px!important;
+    border:1px solid rgba(255,255,255,.65)!important;
+    border-radius:13px!important;
+    background:linear-gradient(145deg,#167dbb,#07538c)!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+    font-size:13px!important;
+    font-weight:800!important;
+    line-height:1.1!important;
+    text-shadow:0 1px 2px rgba(0,25,55,.28)!important;
+    box-shadow:0 5px 12px rgba(0,65,115,.17),inset 0 1px 0 rgba(255,255,255,.24)!important;
+    transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-filters button.active,
+  #appSection #applicationsDashboard .applications-dashboard-filters button[aria-pressed="true"] {
+    background:linear-gradient(145deg,#19a0e8,#07518b)!important;
+    border:1px solid rgba(205,239,255,.95)!important;
+    box-shadow:0 0 0 2px rgba(49,167,235,.16),0 6px 15px rgba(0,75,135,.25),inset 0 1px 0 rgba(255,255,255,.34)!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-filters button:focus-visible {
+    outline:3px solid rgba(35,145,218,.35)!important;
+    outline-offset:2px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-total {
+    gap:9px!important;
+    margin:7px 0 3px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-total strong {
+    color:#123d62!important;
+    font-size:30px!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-total span {
+    color:#294e6b!important;
+    font-size:13px!important;
+    font-weight:700!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-date-range {
+    margin:6px 0 3px!important;
+    color:#294e6b!important;
+    font-size:11px!important;
+    line-height:1.35!important;
+  }
+  #appSection #applicationsDashboard .applications-dashboard-note {
+    margin:4px 0 0!important;
+    color:#5c7488!important;
+    font-size:10px!important;
+    line-height:1.35!important;
+  }
+  #appSection .dashboard-label {
+    margin:13px 0 8px!important;
+    padding:0 3px!important;
+    color:#244c6b!important;
+    font-size:12px!important;
+    font-weight:800!important;
+    line-height:1.35!important;
+    letter-spacing:.075em!important;
+  }
+  /* Keep the 3D carousel and swipe/click behavior intact; prevent neighboring
+     cards' long titles from protruding beyond the mobile viewport. */
+  #appSection #teamRerModuleCarousel {
+    width:100%!important;
+    max-width:760px!important;
+    margin:5px auto 12px!important;
+    overflow:visible!important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-card.is-active .rer-card-title {
+    max-width:100%!important;
+    padding:0 8px!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+  @media(max-width:600px) {
+    #appSection #applicationsDashboard {
+      padding:14px 14px 12px!important;
+      margin:9px 0 12px!important;
+    }
+    #appSection #applicationsDashboard .applications-dashboard-filters {
+      gap:7px!important;
+    }
+    #appSection #applicationsDashboard .applications-dashboard-filters button {
+      min-height:42px!important;
+      font-size:12px!important;
+    }
+    #appSection .dashboard-label {
+      margin:12px 0 7px!important;
+      font-size:11.5px!important;
+    }
+    #appSection #teamRerModuleCarousel .rer-carousel-card:not(.is-active) .rer-card-title {
+      display:none!important;
+    }
+    #appSection #teamRerModuleCarousel .rer-carousel-card:not(.is-active) .rer-card-icon {
+      transform:scale(.88)!important;
+    }
+    #appSection #teamRerModuleCarousel .rer-carousel-card.is-active .rer-card-title {
+      display:block!important;
+      font-size:clamp(14px,3.8vw,18px)!important;
+    }
+  }
+  @media(max-width:380px) {
+    #appSection #applicationsDashboardConsultantWrap {
+      align-items:stretch!important;
+      flex-direction:column!important;
+      gap:5px!important;
+    }
+    #appSection #applicationsDashboardConsultantWrap select {
+      width:100%!important;
+    }
+    #appSection #applicationsDashboard .applications-dashboard-filters {
+      gap:5px!important;
+    }
+    #appSection #applicationsDashboard .applications-dashboard-filters button {
+      font-size:11px!important;
+      padding-left:2px!important;
+      padding-right:2px!important;
+    }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #appSection #applicationsDashboard .applications-dashboard-filters button {
+      transition:none!important;
+    }
+  }
+}
+</style>
+
