@@ -15235,3 +15235,95 @@ body .wrap > .card {
 }
 </style>
 
+
+<style id="teamrer-fixed-viewport-shell-v13">
+/*
+  V13: lock the app shell to the visible viewport.
+  The Hyundai brand header remains stationary; long module content scrolls
+  inside #appSection instead of moving the whole page.
+  Print/export layouts are deliberately excluded.
+*/
+@media screen {
+  html,
+  body {
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap {
+    position:fixed!important;
+    inset:0!important;
+    width:100%!important;
+    height:100vh!important;
+    height:100dvh!important;
+    min-height:0!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    display:block!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card {
+    position:absolute!important;
+    inset:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding-top:max(8px,env(safe-area-inset-top))!important;
+    padding-right:max(10px,env(safe-area-inset-right))!important;
+    padding-bottom:max(8px,env(safe-area-inset-bottom))!important;
+    padding-left:max(10px,env(safe-area-inset-left))!important;
+    overflow:hidden!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > .brand {
+    position:relative!important;
+    z-index:20!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    margin:0 0 8px!important;
+    padding:4px 0 5px!important;
+    transform:none!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection {
+    position:relative!important;
+    flex:1 1 0%!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding-bottom:max(12px,env(safe-area-inset-bottom))!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    scrollbar-width:none!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection::-webkit-scrollbar {
+    display:none!important;
+    width:0!important;
+    height:0!important;
+  }
+
+  body:not(.printing-quote):not(.printing-financing-quote) #loginSection {
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow:auto!important;
+  }
+}
+</style>
+
