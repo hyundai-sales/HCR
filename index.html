@@ -7806,6 +7806,19 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       const srpCard=document.querySelector('#promoVehicleLanding [data-promo-view="srp"]');
       if(srpCard)srpCard.classList.toggle("hidden",!isAdminSession());
       window.scrollTo(0,0);
+      resetPromoModuleScrollPositions();
+    }
+    function resetPromoModuleScrollPositions() {
+      const appSection = $("appSection");
+      const promoPage = $("promoPage");
+      const reset = () => {
+        if (appSection) appSection.scrollTop = 0;
+        if (promoPage) promoPage.scrollTop = 0;
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      };
+      reset();
+      requestAnimationFrame(() => requestAnimationFrame(reset));
     }
     function openPromoLandingView(view) {
       if(view==="mpt"&&!isAdminSession()){showAccessDenied("Team RER Admin Access Only.");return;}
@@ -7821,6 +7834,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
       if(panel){panel.classList.remove("hidden");}
       if(view==="mpt" && typeof ensureMptVehiclesLoaded==="function") ensureMptVehiclesLoaded();
       window.scrollTo(0,0);
+      resetPromoModuleScrollPositions();
     }
     document.querySelectorAll("#promoVehicleLanding [data-promo-view]").forEach(card=>{
       card.addEventListener("click",()=>openPromoLandingView(card.dataset.promoView));
@@ -8793,6 +8807,7 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
           $("promoPage").classList.add("hidden");
           $("appNav").classList.remove("hidden");
           window.scrollTo(0,0);
+          resetPromoModuleScrollPositions();
         });
       } else {
         runPageTransition("Opening Promos and Vehicle Info...",()=>{
