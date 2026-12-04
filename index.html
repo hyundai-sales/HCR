@@ -13448,3 +13448,89 @@ html[data-rer-theme="dark"] body #variantPromoEditor .field > label {
 }
 </style>
 
+
+<style id="team-rer-phase6-dashboard-refinement-v2">
+/* Phase 6 V2 — dashboard-only visual polish. No markup or behavior changes. */
+#appSection #appNav {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+#appSection .main-menu-account-actions {
+  margin-top: 5px !important;
+  padding: 0 2px 4px;
+}
+#appSection #logoutBtn {
+  min-width: 112px;
+  min-height: 42px;
+  border-radius: 16px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  box-shadow: 0 8px 20px rgba(19,65,103,.11), inset 0 1px 0 rgba(255,255,255,.96) !important;
+}
+#appSection .dashboard-label {
+  margin-bottom: 5px;
+}
+#appSection #teamRerModuleCarousel {
+  margin-bottom: 7px !important;
+}
+#appSection #teamRerChristmasSnow .christmas-flake {
+  opacity: .58 !important;
+  box-shadow: 0 0 5px rgba(210,235,255,.62) !important;
+}
+#adminManualLock {
+  box-shadow: 0 8px 24px rgba(0,32,67,.18), inset 0 1px 0 rgba(255,255,255,.8) !important;
+  border-color: rgba(255,255,255,.72) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+}
+@media (max-width: 600px) {
+  #appSection .dashboard-label {
+    margin-top: 10px !important;
+    margin-bottom: 3px !important;
+    letter-spacing: .065em !important;
+  }
+  #appSection #teamRerModuleCarousel {
+    margin-top: 1px !important;
+    margin-bottom: 3px !important;
+    min-height: 0 !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-stage {
+    min-height: 0 !important;
+  }
+  #appSection .main-menu-account-actions {
+    justify-content: flex-end !important;
+    margin-top: 2px !important;
+    padding: 0 1px 8px !important;
+  }
+  #appSection #logoutBtn {
+    min-width: 108px !important;
+    min-height: 40px !important;
+    padding: 8px 17px !important;
+    border-radius: 15px !important;
+  }
+  #appSection #teamRerChristmasSnow .christmas-flake {
+    opacity: .48 !important;
+    box-shadow: 0 0 4px rgba(210,235,255,.55) !important;
+  }
+  #adminManualLock {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    left: 12px !important;
+    width: 54px !important;
+    height: 54px !important;
+  }
+}
+@media (max-width: 380px) {
+  #appSection #teamRerModuleCarousel {
+    margin-bottom: 0 !important;
+  }
+  #appSection .main-menu-account-actions {
+    padding-bottom: 6px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appSection #logoutBtn,
+  #adminManualLock {
+    transition: none !important;
+  }
+}
+</style>
+
