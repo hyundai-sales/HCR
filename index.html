@@ -11977,8 +11977,51 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   rows.forEach(r=>{if(r.length===14)for(let i=0;i<4;i++)r[i]=meta[i];});
   el('mptTsv').value=HEAD.join('\t')+'\n'+rows.map(r=>r.join('\t')).join('\n');if(render)preview(rows);
  }
- function populateMptMetaFromRows(rows){if(!rows||!rows.length)return;populateMptVehicleChoices(rows[0][1],rows[0][2]);el('mptMetaDate').value=rows[0][0]||'';el('mptMetaSRP').value=rows[0][3]||'';}
+ function populateMptMetaFromRows(rows){if(!rows||!rows.length)return;populateMptVehicleChoices(rows[0][1],'');el('mptMetaDate').value=rows[0][0]||'';el('mptMetaSRP').value=rows[0][3]||'';}
  async function ensureMptVehiclesLoaded(){try{if(Array.isArray(mptVehicles)&&mptVehicles.length){populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}if(typeof window.teamRerSubmitRequest!=='function')throw Error('TEAM RER request bridge is unavailable.');const response=await window.teamRerSubmitRequest('vehicleQuotationVehiclesGet',{silent:true});const data=response?.vehicleQuotationVehicles||[];if(!Array.isArray(data)||!data.length)throw Error('Official vehicle list was not returned by the vehicle catalog service.');mptVehicles=data;populateMptVehicleChoices(el('mptMetaModel')?.value||'',el('mptMetaVariant')?.value||'');return true;}catch(e){status('Official vehicle dropdowns unavailable: '+(e?.message||e));return false;}}
+ function scrollMptTo(target,block='center'){
+  if(!target)return;
+  const perform=()=>{
+   if(!target.isConnected)return;
+   /* First use the browser's native behavior, then explicitly move any
+      nested desktop/mobile scroll containers that native scrolling misses. */
+   try{target.scrollIntoView({behavior:'smooth',block,inline:'nearest'});}catch(_){}
+   requestAnimationFrame(()=>{
+    let node=target.parentElement;
+    while(node&&node!==document.body&&node!==document.documentElement){
+     const cs=window.getComputedStyle(node);
+     const oy=cs.overflowY;
+     if((oy==='auto'||oy==='scroll'||oy==='overlay')&&node.scrollHeight>node.clientHeight+4){
+      const tr=target.getBoundingClientRect(),nr=node.getBoundingClientRect();
+      const desired=node.scrollTop+tr.top-nr.top-(node.clientHeight-tr.height)/2;
+      try{node.scrollTo({top:Math.max(0,desired),behavior:'smooth'});}catch(_){node.scrollTop=Math.max(0,desired);}
+     }
+     node=node.parentElement;
+    }
+    const root=document.scrollingElement||document.documentElement;
+    if(root&&root.scrollHeight>root.clientHeight+4){
+     const rect=target.getBoundingClientRect();
+     const desired=window.scrollY+rect.top-(window.innerHeight-rect.height)/2;
+     try{window.scrollTo({top:Math.max(0,desired),behavior:'smooth'});}catch(_){}
+    }
+   });
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(perform));
+ }
+ function setMptScanning(active){
+  const preview=el('mptImagePreview'),img=el('mptImagePreviewImg');
+  if(!preview||!img)return;
+  let overlay=el('mptScanOverlay');
+  if(active){
+   if(!overlay){overlay=document.createElement('div');overlay.id='mptScanOverlay';overlay.setAttribute('aria-hidden','true');preview.appendChild(overlay);}
+   const pr=preview.getBoundingClientRect(),ir=img.getBoundingClientRect();
+   overlay.style.left=(ir.left-pr.left)+'px';
+   overlay.style.top=(ir.top-pr.top)+'px';
+   overlay.style.width=ir.width+'px';
+   overlay.style.height=ir.height+'px';
+   preview.classList.add('mpt-is-scanning');
+  }else preview.classList.remove('mpt-is-scanning');
+ }
  function setMptReviewStage(show,scroll=false){
   const card=el('mptApplyActions')?.closest('.mpt-review-card');
   const variant=el('mptMetaVariant');
@@ -11986,19 +12029,19 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   const ready=!!show&&!!String(variant?.value||'').trim();
   card.classList.toggle('hidden',!ready);
   variant?.classList.toggle('mpt-variant-attention',!ready&&!!el('teamrerManagementPromoTest')?.querySelector('.mpt-grid:not(.hidden)'));
-  if(ready&&scroll)requestAnimationFrame(()=>card.scrollIntoView({behavior:'smooth',block:'start'}));
+  if(ready&&scroll)scrollMptTo(card,'start');
  }
  function focusMptMetadata(){
   const grid=el('teamrerManagementPromoTest')?.querySelector('.mpt-grid');
   const variant=el('mptMetaVariant');
   setMptReviewStage(false);
-  variant?.classList.add('mpt-variant-attention');
-  if(grid)requestAnimationFrame(()=>grid.scrollIntoView({behavior:'smooth',block:'center'}));
+  if(variant){variant.value='';variant.classList.add('mpt-variant-attention');}
+  if(grid)scrollMptTo(grid,'center');
  }
  function install(){const host=el('promoMptPanel');if(!host)return;if(el('teamrerManagementPromoTest')){sync();return;}const page=document.createElement('section');page.id='teamrerManagementPromoTest';page.className='';page.innerHTML=`<div class="mpt-warning">Review the preview and dry-run before applying. Only matching TEAM RER Promos records are added or updated; missing offers are never deactivated.</div><div class="mpt-layout"><section class="mpt-card mpt-details-card"><div class="mpt-card-heading"><div><h3>Promo Details</h3><p>Upload the current HCR promo image and verify the extracted details.</p></div></div><div class="mpt-upload"><div class="mpt-file-field"><label for="mptImage">Management promo image</label><input id="mptImage" type="file" accept="image/*"></div><div id="mptImagePreview" class="hidden"><img id="mptImagePreviewImg" alt="Uploaded promo preview" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin:12px auto;border-radius:12px"><button type="button" id="mptOcrBtn">Extract Promo Data</button></div><p id="mptOcrStatus" class="mpt-note" aria-live="polite"></p><div class="mpt-grid hidden"><div class="mpt-field"><label for="mptMetaDate">Promo date</label><input id="mptMetaDate" placeholder="Promo date"></div><div class="mpt-field"><label for="mptMetaModel">Model (official vehicle list)</label><select id="mptMetaModel"><option value="">Choose model</option></select></div><div class="mpt-field"><label for="mptMetaVariant">Variant (filtered by model)</label><select id="mptMetaVariant"><option value="">Choose variant</option></select></div><div class="mpt-field"><label for="mptMetaSRP">SRP</label><input id="mptMetaSRP" placeholder="Unit price"></div></div><div class="mpt-field mpt-review-notes hidden"><label for="mptOcrText">Review notes</label><textarea id="mptOcrText" rows="3" placeholder="Extraction notes and items requiring review"></textarea></div></div></section><section id="mptTsvAdminSection" class="mpt-card mpt-data-card"><div class="mpt-card-heading"><div><h3>Structured Import Data</h3><p>Editable 14-column import data, with one row per bank group.</p></div></div><div class="mpt-field"><label for="mptTsv">Editable import data</label><textarea id="mptTsv" rows="7" spellcheck="false"></textarea></div><p class="mpt-note">Columns: Promo Date, Model, Variant, SRP, Bank Group, 20%, 25%, 30%, 35%, 40%, 45%, 50%, Cash Discount, Bank P.O. Discount.</p></section><section class="mpt-card mpt-actions-card"><div class="mpt-card-heading"><div><h3>Import Actions</h3><p>Save or load the import data, then generate a preview.</p></div></div><div class="mpt-actions mpt-import-actions"><button type="button" id="mptCopyTsv">Copy Extracted Data</button><button type="button" id="mptSaveSheet">Save</button><button type="button" id="mptGetSheet">Load from Import Sheet</button><button type="button" id="mptLoadTsv">Preview</button></div></section><section class="mpt-card mpt-review-card"><div class="mpt-card-heading"><div><h3>Preview &amp; Apply</h3><p>Check the extracted matrix and review all proposed changes before confirmation.</p></div></div><div id="mptPreview" class="mpt-preview hidden"></div><div class="mpt-actions" id="mptApplyActions"><button type="button" id="mptApplyPreviewBtn">Review Promo Changes</button><button type="button" class="secondary" id="mptReset">Clear / Start New Import</button><button type="button" class="secondary hidden" id="mptApplyConfirmBtn">Confirm &amp; Apply Promos</button></div><p id="mptParseStatus" class="mpt-note" aria-live="polite"></p><div id="mptApplyResult" class="mpt-note" aria-live="polite"></div></section></div>`;host.append(page);setMptReviewStage(false);
  el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();setMptReviewStage(false);syncMptMetadataToTsv();tryArchiveMptOriginal();});el('mptMetaVariant').addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();setMptReviewStage(!!el('mptMetaVariant').value.trim(),true);});['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.';requestAnimationFrame(()=>el('mptOcrBtn')?.scrollIntoView({behavior:'smooth',block:'center'}));};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
  async function runOCR(){
-  const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;
+  const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;setMptScanning(true);
   try{el('mptOcrStatus').textContent='Preparing promo image…';status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};el('mptOcrStatus').textContent='Extracting promo details…';status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload),silent:true});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
    el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.remove('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.remove('hidden');
    el('mptMetaDate').value=d.promoDate||'';await ensureMptVehiclesLoaded();populateMptVehicleChoices(d.model||'','');if(!el('mptMetaModel').value&&d.model)status('Model from OCR is not an exact official-list match. Choose the official model manually.');el('mptMetaSRP').value=d.srp||'';
@@ -12006,7 +12049,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
    el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(d.rows);populateMptVehicleChoices(el('mptMetaModel').value,'');preview(d.rows);
    mptPendingOriginalFile=f;mptBanigArchivedFor='';await tryArchiveMptOriginal();
    const completionMessage='Extracted '+d.rows.length+' bank row(s). '+(mptBanigArchivedFor?'Original image archived in BANIG.': 'Select the official Model and Variant to finish archiving the original image.')+' Review every value and any uncertainty before saving.';status(completionMessage);el('mptOcrStatus').textContent=completionMessage;focusMptMetadata();
-  }catch(e){const errorMessage=e.message||'Promo extraction failed.';status(errorMessage);el('mptOcrStatus').textContent=errorMessage;}finally{b.disabled=false}
+  }catch(e){const errorMessage=e.message||'Promo extraction failed.';status(errorMessage);el('mptOcrStatus').textContent=errorMessage;}finally{setMptScanning(false);b.disabled=false}
  }
  async function tryArchiveMptOriginal(){
   const file=mptPendingOriginalFile;if(!file||mptBanigSaving)return;
@@ -16500,5 +16543,71 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
     animation:none!important;
     box-shadow:0 0 0 3px rgba(0,139,220,.42),0 0 14px rgba(0,139,220,.42)!important;
   }
+}
+</style>
+
+<style id="teamrer-management-promo-desktop-scroll-glow-scan-v36">
+/* V36: explicit desktop/mobile scrolling, persistent variant prompt, and OCR scan sweep.
+   All rules are scoped to Management Promo. */
+@keyframes mptVariantPromptGlowV36{
+  0%,100%{
+    border-color:#1686c8!important;
+    box-shadow:0 0 0 2px rgba(0,126,205,.34),0 0 9px rgba(0,145,225,.42)!important;
+    background-color:rgba(240,250,255,.98)!important;
+  }
+  50%{
+    border-color:#0074b8!important;
+    box-shadow:0 0 0 5px rgba(0,145,225,.5),0 0 22px rgba(0,145,225,.72)!important;
+    background-color:#fff!important;
+  }
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptMetaVariant.mpt-variant-attention{
+  animation:mptVariantPromptGlowV36 1.05s ease-in-out infinite!important;
+  outline:0!important;
+  border:2px solid #1686c8!important;
+  position:relative!important;
+  z-index:4!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-field:has(>#mptMetaVariant.mpt-variant-attention){
+  border-radius:15px!important;
+  animation:mptVariantPromptGlowV36 1.05s ease-in-out infinite!important;
+}
+/* This prompt intentionally continues even when the OS requests reduced motion. */
+@media(prefers-reduced-motion:reduce){
+  html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptMetaVariant.mpt-variant-attention{
+    animation:mptVariantPromptGlowV36 1.05s ease-in-out infinite!important;
+  }
+}
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptImagePreview{
+  position:relative!important;
+}
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptScanOverlay{
+  position:absolute!important;
+  z-index:5!important;
+  pointer-events:none!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+  background:linear-gradient(180deg,rgba(0,142,220,.06),rgba(0,142,220,.02))!important;
+  box-shadow:inset 0 0 0 1px rgba(65,190,255,.65),0 0 18px rgba(0,145,225,.22)!important;
+}
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptScanOverlay::after{
+  content:""!important;
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  top:-22%!important;
+  height:22%!important;
+  background:linear-gradient(180deg,transparent 0%,rgba(70,205,255,.08) 12%,rgba(85,220,255,.72) 48%,rgba(255,255,255,.92) 54%,rgba(0,145,230,.22) 75%,transparent 100%)!important;
+  box-shadow:0 0 18px 5px rgba(64,190,255,.4)!important;
+  animation:mptPromoImageScanV36 1.65s ease-in-out infinite!important;
+}
+@keyframes mptPromoImageScanV36{
+  0%{top:-24%;opacity:.25}
+  12%{opacity:1}
+  88%{opacity:1}
+  100%{top:104%;opacity:.2}
+}
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptImagePreview.mpt-is-scanning img{
+  filter:brightness(1.035) saturate(1.06)!important;
 }
 </style>
