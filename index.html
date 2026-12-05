@@ -11928,13 +11928,13 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();syncMptMetadataToTsv();tryArchiveMptOriginal();});['mptMetaDate','mptMetaVariant','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.'};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
  async function runOCR(){
   const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;
-  try{status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload)});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
+  try{el('mptOcrStatus').textContent='Preparing promo image…';status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};el('mptOcrStatus').textContent='Extracting promo details…';status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload),silent:true});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
    el('mptMetaDate').value=d.promoDate||'';await ensureMptVehiclesLoaded();populateMptVehicleChoices(d.model||'',d.variant||'');if(!el('mptMetaModel').value&&d.model)status('Model from OCR is not an exact official-list match. Choose the official model manually.');el('mptMetaSRP').value=d.srp||'';
    el('mptOcrText').value=(d.uncertainties||[]).map(x=>'Review: '+x).join('\n');
    el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');populateMptMetaFromRows(d.rows);preview(d.rows);
    mptPendingOriginalFile=f;mptBanigArchivedFor='';await tryArchiveMptOriginal();
-   status('Extracted '+d.rows.length+' bank row(s). '+(mptBanigArchivedFor?'Original image archived in BANIG.': 'Select the official Model and Variant to finish archiving the original image.')+' Review every value and any uncertainty before saving.');
-  }catch(e){status(e.message||'Promo extraction failed.')}finally{b.disabled=false}
+   const completionMessage='Extracted '+d.rows.length+' bank row(s). '+(mptBanigArchivedFor?'Original image archived in BANIG.': 'Select the official Model and Variant to finish archiving the original image.')+' Review every value and any uncertainty before saving.';status(completionMessage);el('mptOcrStatus').textContent=completionMessage;
+  }catch(e){const errorMessage=e.message||'Promo extraction failed.';status(errorMessage);el('mptOcrStatus').textContent=errorMessage;}finally{b.disabled=false}
  }
  async function tryArchiveMptOriginal(){
   const file=mptPendingOriginalFile;if(!file||mptBanigSaving)return;
@@ -11945,7 +11945,7 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   mptBanigSaving=true;
   try{
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the original image for BANIG.'));reader.readAsDataURL(file);});
-   const response=await window.teamRerSubmitRequest('banigSave',{payload:JSON.stringify({model,variant,promoAsOf,fileName:file.name,mimeType:file.type,imageBase64:dataUrl})});
+   const response=await window.teamRerSubmitRequest('banigSave',{payload:JSON.stringify({model,variant,promoAsOf,fileName:file.name,mimeType:file.type,imageBase64:dataUrl}),silent:true});
    if(!response||response.success===false)throw new Error(response?.error||'BANIG archive request failed.');
    mptBanigArchivedFor=key;const saved=response.banigSave||{};el('mptOcrStatus').textContent=saved.duplicate?'Original image already exists in BANIG.':'Original image automatically archived in BANIG.';
   }catch(e){el('mptOcrStatus').textContent='Extraction succeeded, but BANIG archiving failed: '+(e.message||e)+'. Keep this image selected and change/select Model, Variant, or Promo date to retry.';}
@@ -16258,4 +16258,13 @@ body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption{
 #teamrerManagementPromoTest #mptApplyResult{overflow-wrap:anywhere}
 @media(min-width:900px){#teamrerManagementPromoTest .mpt-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}#teamrerManagementPromoTest .mpt-details-card{grid-column:1}#teamrerManagementPromoTest .mpt-data-card{grid-column:2;grid-row:1}#teamrerManagementPromoTest .mpt-actions-card{grid-column:1}#teamrerManagementPromoTest .mpt-review-card{grid-column:2;grid-row:2 / span 2}}
 @media(max-width:560px){#teamrerManagementPromoTest{padding:10px!important;border-radius:16px!important}#teamrerManagementPromoTest .mpt-card{padding:11px!important}#teamrerManagementPromoTest .mpt-grid{grid-template-columns:1fr}#teamrerManagementPromoTest .mpt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#teamrerManagementPromoTest .mpt-actions button{width:100%;min-width:0;padding:9px 7px!important}#teamrerManagementPromoTest #mptApplyActions{grid-template-columns:1fr}#teamrerManagementPromoTest .mpt-reset-row button{width:100%}}
+</style>
+<style id="teamrer-management-promo-only-cleanup-v28">
+/* Management Promo only: remove its redundant parent caption and floating page-jump controls. */
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) #promoPage > .app-caption,
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) .page-jump-controls{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
 </style>
