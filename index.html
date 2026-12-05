@@ -3197,6 +3197,61 @@ body:has(#promoPage.promo-landing-active) .page-jump-controls{
   @media(max-width:700px){#promoPage .promo-hcr-edit-wrap{max-height:58vh!important}#promoPage .promo-hcr-edit-table{width:1040px!important;min-width:1040px!important}}
 </style>
 
+
+<style id="teamrer-management-promo-visual-refinement-v29">
+/* Management Promo only — visual refinements requested 2026-12-05. */
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) .seasonal-decor::before{
+  display:none!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-warning{
+  display:none!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest{
+  background:rgba(224,241,252,.24)!important;
+  border:1px solid rgba(255,255,255,.48)!important;
+  box-shadow:0 12px 30px rgba(9,48,82,.12)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(125%)!important;
+  backdrop-filter:blur(14px) saturate(125%)!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-card{
+  background:rgba(235,246,253,.30)!important;
+  border:1px solid rgba(255,255,255,.58)!important;
+  box-shadow:0 5px 18px rgba(12,52,83,.10)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(120%)!important;
+  backdrop-filter:blur(10px) saturate(120%)!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest,
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest :is(
+  h2,h3,h4,p,label,small,strong,span,legend,li,
+  .mpt-note,.mpt-card-heading,.mpt-card-heading p,.mpt-step,
+  #mptOcrStatus,#mptParseStatus,#mptApplyResult
+){
+  color:#123b5b!important;
+  -webkit-text-fill-color:#123b5b!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest :is(input,select,textarea){
+  color:#123b5b!important;
+  -webkit-text-fill-color:#123b5b!important;
+  background:rgba(255,255,255,.94)!important;
+  caret-color:#123b5b!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest button{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest button.secondary{
+  color:#17496d!important;
+  -webkit-text-fill-color:#17496d!important;
+}
+body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPreview table :is(th,td){
+  color:#111!important;
+  -webkit-text-fill-color:#111!important;
+  opacity:1!important;
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
