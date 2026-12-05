@@ -16323,3 +16323,12 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) .page-
   pointer-events:none!important;
 }
 </style>
+
+
+<style id="teamrer-hide-top-christmas-decor-global-v30">
+/* Global request: remove only the top Christmas garland on every screen/module.
+   Preserve the bottom garland and all other seasonal elements. */
+body[data-season="CHRISTMAS"] .seasonal-decor::before{
+  display:none!important;
+}
+</style>
