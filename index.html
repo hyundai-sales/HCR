@@ -12024,13 +12024,13 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
     Object.assign(beam.style,{position:'absolute',top:'-8%',bottom:'-8%',left:'0',width:'20%',opacity:'1',pointerEvents:'none',background:'linear-gradient(90deg,rgba(80,205,255,0) 0%,rgba(60,190,255,.18) 18%,rgba(60,190,255,.78) 42%,rgba(255,255,255,1) 50%,rgba(80,210,255,.88) 58%,rgba(40,160,240,.18) 82%,rgba(40,160,240,0) 100%)',boxShadow:'0 0 16px 5px rgba(80,205,255,.72),0 0 32px 10px rgba(30,155,240,.35)'});
     overlay.appendChild(beam);
     preview.appendChild(overlay);
+    /* Animate the left edge itself. This avoids transform/animation CSS
+       overrides and reverses at each edge for a true ping-pong sweep. */
     if(typeof beam.animate==='function'){
      beam._mptScanAnimation=beam.animate(
-      [{transform:'translateX(-120%)'},{transform:'translateX(620%)'}],
-      {duration:1250,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}
+      [{left:'-20%'},{left:'100%'}],
+      {duration:1550,iterations:Infinity,direction:'alternate',easing:'linear',fill:'both'}
      );
-    }else{
-     beam.style.animation='mptVisibleHorizontalBeamV38 1.25s ease-in-out infinite alternate';
     }
    }
    const placeBeam=()=>{
@@ -12050,21 +12050,14 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
  }
  function setMptVariantPulse(active){
   const select=el('mptMetaVariant');
-  const field=select?.closest('.mpt-field');
-  [field,select].forEach((node,index)=>{
-   if(!node)return;
-   try{node._mptPulseAnimation?.cancel();}catch(e){}
-   node._mptPulseAnimation=null;
-   if(!active||typeof node.animate!=='function')return;
-   const frames=index===0?[
-    {outlineColor:'rgba(0,145,225,.35)',boxShadow:'0 0 6px rgba(0,145,225,.25)'},
-    {outlineColor:'rgba(0,175,255,1)',boxShadow:'0 0 22px 8px rgba(0,145,225,.8)'}
-   ]:[
-    {backgroundColor:'#f1faff',boxShadow:'0 0 5px rgba(0,145,225,.35)'},
-    {backgroundColor:'#ffffff',boxShadow:'0 0 19px 6px rgba(0,145,225,.9)'}
-   ];
-   node._mptPulseAnimation=node.animate(frames,{duration:720,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
-  });
+  if(!select)return;
+  try{select._mptPulseAnimation?.cancel();}catch(e){}
+  select._mptPulseAnimation=null;
+  if(!active||typeof select.animate!=='function')return;
+  select._mptPulseAnimation=select.animate([
+   {backgroundColor:'#f1faff',boxShadow:'0 0 5px rgba(0,145,225,.35)',borderColor:'#1686c8'},
+   {backgroundColor:'#ffffff',boxShadow:'0 0 19px 6px rgba(0,145,225,.9)',borderColor:'#007fbd'}
+  ],{duration:760,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  }
  function setMptReviewStage(show,scroll=false){
   const card=el('mptApplyActions')?.closest('.mpt-review-card');
@@ -12082,14 +12075,14 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   if(variant){
    variant.value='';
    variant.classList.add('mpt-variant-attention');
-   variant.closest('.mpt-field')?.classList.add('mpt-variant-attention-wrap');
+   variant.closest('.mpt-field')?.classList.remove('mpt-variant-attention-wrap');
    setMptVariantPulse(true);
   }
   /* Keep the source image and the Variant selector in the same review viewport. */
   if(preview)scrollMptTo(preview,'start');
  }
  function install(){const host=el('promoMptPanel');if(!host)return;if(el('teamrerManagementPromoTest')){sync();return;}const page=document.createElement('section');page.id='teamrerManagementPromoTest';page.className='';page.innerHTML=`<div class="mpt-warning">Review the preview and dry-run before applying. Only matching TEAM RER Promos records are added or updated; missing offers are never deactivated.</div><div class="mpt-layout"><section class="mpt-card mpt-details-card"><div class="mpt-card-heading"><div><h3>Promo Details</h3><p>Upload the current HCR promo image and verify the extracted details.</p></div></div><div class="mpt-upload"><div class="mpt-file-field"><label for="mptImage">Management promo image</label><input id="mptImage" type="file" accept="image/*"></div><div id="mptImagePreview" class="hidden"><img id="mptImagePreviewImg" alt="Uploaded promo preview" style="display:block;max-width:100%;max-height:220px;object-fit:contain;margin:8px auto;border-radius:12px"><button type="button" id="mptOcrBtn">Extract Promo Data</button></div><p id="mptOcrStatus" class="mpt-note" aria-live="polite"></p><div class="mpt-grid hidden"><div class="mpt-field"><label for="mptMetaDate">Promo date</label><input id="mptMetaDate" placeholder="Promo date"></div><div class="mpt-field"><label for="mptMetaModel">Model (official vehicle list)</label><select id="mptMetaModel"><option value="">Choose model</option></select></div><div class="mpt-field"><label for="mptMetaVariant">Variant (filtered by model)</label><select id="mptMetaVariant"><option value="">Choose variant</option></select></div><div class="mpt-field"><label for="mptMetaSRP">SRP</label><input id="mptMetaSRP" placeholder="Unit price"></div></div><div class="mpt-field mpt-review-notes hidden"><label for="mptOcrText">Review notes</label><textarea id="mptOcrText" rows="3" placeholder="Extraction notes and items requiring review"></textarea></div></div></section><section id="mptTsvAdminSection" class="mpt-card mpt-data-card"><div class="mpt-card-heading"><div><h3>Structured Import Data</h3><p>Editable 14-column import data, with one row per bank group.</p></div></div><div class="mpt-field"><label for="mptTsv">Editable import data</label><textarea id="mptTsv" rows="7" spellcheck="false"></textarea></div><p class="mpt-note">Columns: Promo Date, Model, Variant, SRP, Bank Group, 20%, 25%, 30%, 35%, 40%, 45%, 50%, Cash Discount, Bank P.O. Discount.</p></section><section class="mpt-card mpt-actions-card"><div class="mpt-card-heading"><div><h3>Import Actions</h3><p>Save or load the import data, then generate a preview.</p></div></div><div class="mpt-actions mpt-import-actions"><button type="button" id="mptCopyTsv">Copy Extracted Data</button><button type="button" id="mptSaveSheet">Save</button><button type="button" id="mptGetSheet">Load from Import Sheet</button><button type="button" id="mptLoadTsv">Preview</button></div></section><section class="mpt-card mpt-review-card"><div class="mpt-card-heading"><div><h3>Preview &amp; Apply</h3><p>Check the extracted matrix and review all proposed changes before confirmation.</p></div></div><div id="mptPreview" class="mpt-preview hidden"></div><div class="mpt-actions" id="mptApplyActions"><button type="button" id="mptApplyPreviewBtn">Review Promo Changes</button><button type="button" class="secondary" id="mptReset">Clear / Start New Import</button><button type="button" class="secondary hidden" id="mptApplyConfirmBtn">Confirm &amp; Apply Promos</button></div><p id="mptParseStatus" class="mpt-note" aria-live="polite"></p><div id="mptApplyResult" class="mpt-note" aria-live="polite"></div></section></div>`;host.append(page);setMptReviewStage(false);
- el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();setMptReviewStage(false);syncMptMetadataToTsv();tryArchiveMptOriginal();});el('mptMetaVariant').addEventListener('change',()=>{const chosen=!!el('mptMetaVariant').value.trim();el('mptMetaVariant').classList.toggle('mpt-variant-attention',!chosen);el('mptMetaVariant').closest('.mpt-field')?.classList.toggle('mpt-variant-attention-wrap',!chosen);setMptVariantPulse(!chosen);syncMptMetadataToTsv();tryArchiveMptOriginal();setMptReviewStage(chosen,true);});['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.';requestAnimationFrame(()=>el('mptOcrBtn')?.scrollIntoView({behavior:'smooth',block:'center'}));};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
+ el('mptTsv').value=template();populateMptVehicleChoices();el('mptMetaModel').addEventListener('change',()=>{updateMptVehicleVariantChoices();setMptReviewStage(false);syncMptMetadataToTsv();tryArchiveMptOriginal();});el('mptMetaVariant').addEventListener('change',()=>{const chosen=!!el('mptMetaVariant').value.trim();el('mptMetaVariant').classList.toggle('mpt-variant-attention',!chosen);el('mptMetaVariant').closest('.mpt-field')?.classList.remove('mpt-variant-attention-wrap');setMptVariantPulse(!chosen);syncMptMetadataToTsv();tryArchiveMptOriginal();setMptReviewStage(chosen,true);});['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).addEventListener('change',()=>{syncMptMetadataToTsv();tryArchiveMptOriginal();}));el('mptTsv').addEventListener('change',()=>{clearApplyPreview();const lines=el('mptTsv').value.trim().split(/\r?\n/);if(lines.length>1){const r=lines[1].split('\t');if(r.length===14){el('mptMetaDate').value=r[0]||'';el('mptMetaSRP').value=r[3]||'';populateMptVehicleChoices(r[1]||'',r[2]||'');}}});el('mptImage').onchange=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);const f=el('mptImage').files?.[0];if(!f){el('mptImagePreview').classList.add('hidden');return}if(!f.type.startsWith('image/')){el('mptOcrStatus').textContent='Please choose an image file.';return}el('mptImagePreviewImg').src=URL.createObjectURL(f);el('mptImagePreview').classList.remove('hidden');el('mptOcrBtn').classList.remove('hidden');el('mptOcrStatus').textContent='Image loaded. Select Extract Promo Data to continue.';requestAnimationFrame(()=>el('mptOcrBtn')?.scrollIntoView({behavior:'smooth',block:'center'}));};el('mptOcrBtn').onclick=runOCR;el('mptCopyTsv').onclick=async()=>{try{await navigator.clipboard.writeText(el('mptTsv').value);status('TSV copied. Paste into Google Sheets.')}catch(e){status('Clipboard blocked; select and copy the TSV manually.')}};el('mptLoadTsv').onclick=loadAndPreview;el('mptSaveSheet').onclick=saveSheet;el('mptGetSheet').onclick=getSheet;el('mptApplyPreviewBtn').onclick=prepareApplyPreview;el('mptApplyConfirmBtn').onclick=confirmApply;el('mptReset').onclick=()=>{mptPendingOriginalFile=null;mptBanigArchivedFor='';el('mptImage').value='';el('mptImagePreviewImg').removeAttribute('src');el('mptImagePreview').classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-grid')?.classList.add('hidden');el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.add('hidden');el('mptMetaVariant')?.classList.remove('mpt-variant-attention');setMptReviewStage(false);el('mptOcrText').value='';['mptMetaDate','mptMetaSRP'].forEach(id=>el(id).value='');populateMptVehicleChoices('','');el('mptMetaModel').value='';el('mptMetaVariant').value='';el('mptOcrStatus').textContent='';el('mptTsv').value=template();el('mptParseStatus').textContent='';el('mptPreview').classList.add('hidden');clearApplyPreview()};sync();}
  async function runOCR(){
   const f=el('mptImage').files?.[0];if(!f){status('Upload an image first.');return}const b=el('mptOcrBtn');b.disabled=true;setMptScanning(true);
   try{el('mptOcrStatus').textContent='Preparing promo image…';status('Preparing promo image…');const compressed=await compressImage(f);const payload={mimeType:compressed.mimeType,imageBase64:compressed.base64};el('mptOcrStatus').textContent='Extracting promo details…';status('Extracting promo details…');const r=await window.teamRerSubmitRequest('managementPromoVisionExtract',{payload:JSON.stringify(payload),silent:true});if(!r||r.success===false)throw Error(r?.error||'Vision extraction failed.');const d=r.managementPromoVisionExtract?.extracted;if(!d||!Array.isArray(d.rows))throw Error('Unexpected Gemini extraction response.');
@@ -16682,7 +16675,6 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
   position:absolute!important;
   top:-8%!important;
   bottom:-8%!important;
-  left:0!important;
   width:20%!important;
   opacity:1!important;
   background:linear-gradient(90deg,
@@ -16694,9 +16686,7 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
     rgba(40,160,240,.18) 82%,
     rgba(40,160,240,0) 100%)!important;
   box-shadow:0 0 16px 5px rgba(80,205,255,.72),0 0 32px 10px rgba(30,155,240,.35)!important;
-  transform:translateX(-120%)!important;
-  animation:mptVisibleHorizontalBeamV38 1.65s ease-in-out infinite alternate!important;
-  will-change:transform!important;
+  will-change:left!important;
 }
 @keyframes mptVisibleHorizontalBeamV38{
   from{transform:translateX(-120%)}
@@ -16733,3 +16723,73 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
 }
 </style>
 
+
+
+<style id="teamrer-management-promo-pingpong-scroll-dropdown-only-panel-v41">
+/* V41: the scanner is animated by Web Animations API using left-position
+   keyframes; disable all historic CSS scanner animations/transforms. */
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptScanOverlay .mpt-scan-beam{
+  animation:none!important;
+  transform:none!important;
+  left:-20%;
+  width:20%;
+}
+/* Only the native Choose Variant select pulses. Its label and field wrapper stay still. */
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-field.mpt-variant-attention-wrap{
+  animation:none!important;
+  outline:none!important;
+  box-shadow:none!important;
+}
+#appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptMetaVariant.mpt-variant-attention{
+  animation:none!important;
+  border:2px solid #1686c8!important;
+  outline:0!important;
+}
+/* Keep the Management Promo outer panel/page invisible while V35 inner cards
+   retain their own frosted surfaces. */
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) #appSection #promoPage{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) #appSection #promoPage::before,
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden)) #appSection #promoPage::after{
+  content:none!important;
+  display:none!important;
+}
+html body #appSection #promoPage #promoMptPanel,
+html body #appSection #promoPage #promoMptPanel:not(.hidden),
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest,
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-layout{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html body #appSection #promoPage #promoMptPanel::before,
+html body #appSection #promoPage #promoMptPanel::after,
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest::before,
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest::after{
+  content:none!important;
+  display:none!important;
+}
+/* Restore inner card surfaces after the transparent outer-shell rules. */
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-card{
+  background:linear-gradient(155deg,rgba(239,248,255,.88),rgba(213,233,248,.78))!important;
+  background-color:rgba(231,243,252,.82)!important;
+  background-image:linear-gradient(155deg,rgba(239,248,255,.88),rgba(213,233,248,.78))!important;
+  border:1px solid rgba(235,248,255,.9)!important;
+  box-shadow:0 7px 20px rgba(10,55,91,.16),inset 0 1px 0 rgba(255,255,255,.72)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  backdrop-filter:blur(12px)!important;
+}
+</style>
