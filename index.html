@@ -2812,6 +2812,17 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   body { min-height:100dvh !important; min-height:100svh !important; }
 }
 </style>
+<style id="pricelist-view-gating-and-worksheet-dimming">
+  #pdfPage #viewBtn.hidden { display:none !important; }
+  #pdfPage .pricelist-sheet-buttons .pricelist-sheet-button.dimmed {
+    opacity:.34 !important;
+    filter:grayscale(.72) saturate(.35) !important;
+  }
+  #pdfPage .pricelist-sheet-buttons .pricelist-sheet-button.active {
+    opacity:1 !important;
+    filter:none !important;
+  }
+</style>
 <style id="pricelist-horizontal-square-glass-fix">
   /* Force worksheet selectors into a horizontal, separated liquid-glass row */
   #pdfPage .pricelist-sheet-buttons {
@@ -9685,6 +9696,28 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
     }
 
+    function updatePriceListActionAvailability() {
+      const worksheet = String($("worksheet")?.value || "").trim();
+      const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
+      const consultant = isAdmin
+        ? String($("consultant")?.value || "").trim()
+        : String((authorizedUser && authorizedUser.name) || "").trim();
+      const ready = !!worksheet && !!consultant;
+      const viewButton = $("viewBtn");
+      if (viewButton) {
+        viewButton.classList.toggle("hidden", !ready);
+        viewButton.disabled = !ready;
+        if (!ready) viewButton.textContent = "View PDF";
+      }
+      const host = $("worksheetButtons");
+      if (host) host.querySelectorAll(".pricelist-sheet-button").forEach(button => {
+        const selected = button.dataset.sheet === worksheet;
+        button.classList.toggle("active", selected);
+        button.classList.toggle("dimmed", !!worksheet && !selected);
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+      });
+    }
+
     async function requestPriceListPdf() {
       const worksheet = $("worksheet").value;
       if (!worksheet) {
@@ -9693,7 +9726,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
       const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
       const consultant = isAdmin ? $("consultant").value : "";
-      if (isAdmin && !consultant) {
+      if (!consultant) {
         setMessage($("resultMessage"), "Please select a sales consultant.", "error");
         return;
       }
@@ -9719,7 +9752,10 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
     }
 
+    $("viewBtn").classList.add("hidden");
     $("viewBtn").addEventListener("click", () => {
+      updatePriceListActionAvailability();
+      if ($("viewBtn").classList.contains("hidden") || $("viewBtn").disabled) return;
       if (pendingPriceListPdfBytes && pendingPriceListPdfBytes.length) {
         openPriceListPdfPreview();
       } else {
@@ -9745,11 +9781,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         btn.addEventListener("click", () => {
           $("worksheet").value = name;
           $("worksheet").dispatchEvent(new Event("change", { bubbles: true }));
-          host.querySelectorAll(".pricelist-sheet-button").forEach(other => {
-            const active = other.dataset.sheet === name;
-            other.classList.toggle("active", active);
-            other.setAttribute("aria-pressed", active ? "true" : "false");
-          });
+          updatePriceListActionAvailability();
         });
         host.appendChild(btn);
       });
@@ -9774,7 +9806,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       $("pdfPages").replaceChildren();
       $("viewBtn").disabled = false;
       $("viewBtn").textContent = "View PDF";
+      updatePriceListActionAvailability();
     });
+
+    $("consultant").addEventListener("change", updatePriceListActionAvailability);
+    updatePriceListActionAvailability();
 
     $("closePreviewBtn").addEventListener("click", closePdfPreview);
     $("previewWrap").addEventListener("click", event => {
