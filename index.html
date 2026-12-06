@@ -11186,7 +11186,34 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       font-size: 10.5px !important;
     }
   }
-  </style>
+  
+/* Safe Organizational Chart compact overview: CSS-only, isolated to this module. */
+#orgChartPage #orgChartSummary{margin:4px 0 8px!important;font-size:10px!important;line-height:1.2!important}
+#orgChartPage #orgChartTree.org-tree{padding:4px 2px 8px!important;gap:0!important}
+#orgChartPage #orgChartTree .org-level-wrap{margin:0!important}
+#orgChartPage #orgChartTree .org-level-title,
+#orgChartPage #orgChartTree .org-reporting-label{display:none!important}
+#orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))!important;gap:6px!important}
+#orgChartPage #orgChartTree .org-person{max-width:none!important;min-height:0!important;padding:6px 5px!important;gap:3px!important;border-radius:10px!important}
+#orgChartPage #orgChartTree .org-avatar{width:30px!important;height:30px!important;min-width:30px!important;border-width:2px!important;margin:0 auto!important}
+#orgChartPage #orgChartTree .org-avatar-empty{font-size:14px!important}
+#orgChartPage #orgChartTree .org-person strong{font-size:9px!important;line-height:1.15!important}
+#orgChartPage #orgChartTree .org-person>span{font-size:8px!important;line-height:1.15!important}
+#orgChartPage #orgChartTree .org-edit-btn{min-height:22px!important;padding:3px 6px!important;margin-top:1px!important;font-size:8px!important;border-radius:6px!important}
+#orgChartPage #orgChartTree .org-level-connector{height:7px!important;margin:2px auto!important}
+#orgChartPage .org-head{margin:2px 0 5px!important;gap:5px!important}
+#orgChartPage .org-head .app-caption{font-size:9px!important;margin:2px 0!important}
+#orgChartPage #orgAddBtn,#orgChartPage #backToMenuFromOrg{padding:6px 9px!important;font-size:10px!important}
+@media(max-width:600px){
+ #orgChartPage{padding:34px 8px 10px!important;margin:22px 0 10px!important}
+ #orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ #orgChartPage #orgChartTree .org-person{padding:5px 3px!important}
+ #orgChartPage #orgChartTree .org-person strong{font-size:8.5px!important}
+ #orgChartPage #orgChartTree .org-person>span{font-size:7.5px!important}
+ #orgChartPage #orgChartTree .org-edit-btn{min-height:20px!important;font-size:7.5px!important}
+}
+
+</style>
 
 <style id="team-rer-cpl-module-style">
   .cpl-toolbar,.cpl-report-controls,.cpl-form-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0}
