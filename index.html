@@ -4101,6 +4101,20 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
     let priceListPdfRenderTask = null;
     let priceListPdfJsPromise = null;
     let promoInventoryLoaded = false;
+    // Keep the last successful shared promo/inventory response on this device.
+    // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
+    const PROMO_INVENTORY_CACHE_KEY = "TEAM_RER_PROMO_INVENTORY_CACHE_V1";
+    function readPromoInventoryCache() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(PROMO_INVENTORY_CACHE_KEY) || "null");
+        return cached && cached.data && typeof cached.data === "object" ? cached.data : null;
+      } catch (_) { return null; }
+    }
+    function writePromoInventoryCache(data) {
+      try {
+        localStorage.setItem(PROMO_INVENTORY_CACHE_KEY, JSON.stringify({savedAt:Date.now(),data}));
+      } catch (error) { console.warn("TEAM RER promo cache could not be saved:", error); }
+    }
     let creditModeHistoryRows = [];
     let creditModeHistoryLoaded = false;
     const LAST_APP_VIEW_KEY = "TEAM_RER_LAST_APP_VIEW_V2";
@@ -4237,6 +4251,10 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
           $("promoVehicleLanding").classList.add("hidden");
           setPromoWorkspaceHeading(savedPromoTab);
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
+        }
+        if (!promoInventoryLoaded) {
+          const cachedPromoInventory = readPromoInventoryCache();
+          if (cachedPromoInventory) renderPromoInventory(cachedPromoInventory,{fromCache:true});
         }
         submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
       } else if (view.page === "cplPage") {
@@ -7083,7 +7101,7 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
       if (promo.validUntil && String(promo.validUntil).slice(0,10) < todayKey) return false;
       return true;
     }
-    function renderPromoInventory(data) {
+    function renderPromoInventory(data, options = {}) {
       promoInventoryLoaded = true;
       promoInventoryData = {
         promotions: Array.isArray(data.promotions) ? data.promotions : [],
@@ -7094,6 +7112,7 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
         stockStatuses: Array.isArray(data.stockStatuses) ? data.stockStatuses : ["Available","Incoming","Reserved","Sold Out"],
         downpaymentOptions: Array.isArray(data.downpaymentOptions) ? data.downpaymentOptions : ["20","25","30","35","40","45","50"]
       };
+      if (options.fromCache !== true) writePromoInventoryCache(promoInventoryData);
       refreshPriceListBankOptions();
       const admin = isTeamRerAdmin();
       $("addPromoBtn").classList.add("hidden");
@@ -7108,7 +7127,11 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
       populateBanigVehicleSelect();
       refreshQuotePartnerBanks();
       updateQuotePreview();
-      setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","info");
+      if (options.fromCache === true) {
+        $("promoModuleMessage").classList.add("hidden");
+      } else {
+        setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","info");
+      }
     }
     function renderSrpEditorCards() {
       const host = $("srpEditorList");
@@ -8863,17 +8886,27 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
     $("refreshAuditBtn").addEventListener("click", loadAuditLogs);
     $("exportAuditBtn").addEventListener("click", exportAuditCsv);
 
-    $("promoTabBtn").addEventListener("click",()=>runPageTransition("Opening Promos and Vehicle Info...",()=>{
-      $("appNav").classList.add("hidden");
-      $("orgChartPage").classList.add("hidden");
-      ["pdfPage","quotePage","creditPage","auditPage"].forEach(id=>$(id).classList.add("hidden"));
-      $("auditPage").classList.add("hidden");
-      $("promoPage").classList.remove("hidden");
-      setPromoView("promos");
-      showPromoVehicleLanding();
-      $("promoModuleMessage").classList.add("hidden");
-      submitRequest("promoInventoryGet").catch(error=>setMessage($("promoModuleMessage"),error.message,"error"));
-    }));
+    $("promoTabBtn").addEventListener("click",()=>{
+      const cachedPromoInventory = !promoInventoryLoaded ? readPromoInventoryCache() : null;
+      const hasImmediateData = promoInventoryLoaded || !!cachedPromoInventory;
+      const openPromoModule = () => {
+        $("appNav").classList.add("hidden");
+        $("orgChartPage").classList.add("hidden");
+        ["pdfPage","quotePage","creditPage","auditPage"].forEach(id=>$(id).classList.add("hidden"));
+        $("auditPage").classList.add("hidden");
+        $("promoPage").classList.remove("hidden");
+        setPromoView("promos");
+        showPromoVehicleLanding();
+        $("promoModuleMessage").classList.add("hidden");
+        if (cachedPromoInventory) renderPromoInventory(cachedPromoInventory,{fromCache:true});
+        submitRequest("promoInventoryGet",{silent:hasImmediateData}).catch(error=>{
+          setMessage($("promoModuleMessage"),error.message,"error");
+        });
+      };
+      // Existing data means no full-screen loading overlay; live data still refreshes silently.
+      if (hasImmediateData) openPromoModule();
+      else runPageTransition("Opening Promos and Vehicle Info...",openPromoModule);
+    });
     $("backToMenuFromPromo").addEventListener("click",()=>{
       if($("promoPage").classList.contains("promo-landing-active")){
         runPageTransition("Returning to Main Menu...",()=>{
