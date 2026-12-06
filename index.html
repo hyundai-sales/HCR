@@ -3252,6 +3252,23 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
 }
 </style>
 
+
+<style id="teamrer-partner-banks-management-promo-glass-v1">
+/* Match Partner Banks outer cards to the pale-blue frosted cards in Management Promo.
+   Scoped only to Partner Banks; card content, controls, and other modules are unchanged. */
+html body #appSection #promoPage #promoBanksList > .partner-bank-card,
+html body #appSection #promoPage #promoBanksList > .partner-bank-card:hover,
+html body #appSection #promoPage #promoBanksList > .partner-bank-card:active {
+  background:linear-gradient(155deg,rgba(239,248,255,.88),rgba(213,233,248,.78))!important;
+  background-color:rgba(231,243,252,.82)!important;
+  background-image:linear-gradient(155deg,rgba(239,248,255,.88),rgba(213,233,248,.78))!important;
+  border:1px solid rgba(235,248,255,.9)!important;
+  box-shadow:0 7px 20px rgba(10,55,91,.16),inset 0 1px 0 rgba(255,255,255,.72)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(125%)!important;
+  backdrop-filter:blur(12px) saturate(125%)!important;
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
