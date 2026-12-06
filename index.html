@@ -17553,3 +17553,53 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 #appSection #quotePage #quoteColor.quote-color-checkboxes label.quote-color-option input[type="checkbox"]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important;z-index:2!important;}
 #appSection #quotePage #quoteColor.quote-color-checkboxes label.quote-color-option:focus-within{outline:2px solid #7dd3fc!important;outline-offset:4px!important;border-radius:8px!important;}
 </style>
+
+
+<style id="team-rer-santa-countdown-edge-fix-v23">
+/* Santa is clipped by the countdown and fully clears its left edge when hidden. */
+#appSection .teamrer-xmas-countdown{
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  padding-left:46px!important;
+}
+#appSection #teamRerSantaPeek{
+  position:absolute!important;
+  left:2px!important;
+  top:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:54px!important;
+  height:calc(100% - 4px)!important;
+  max-width:none!important;
+  max-height:calc(100% - 4px)!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+  margin:0!important;
+  opacity:1!important;
+  transform:translate3d(-112%,-50%,0)!important;
+  transform-origin:left center!important;
+  filter:drop-shadow(0 2px 4px rgba(0,18,42,.3))!important;
+  pointer-events:none!important;
+  user-select:none!important;
+  will-change:transform;
+}
+#appSection #teamRerSantaPeek.santa-ready{opacity:1!important}
+#appSection #teamRerSantaPeek.santa-peek{
+  animation:teamrerSantaCountdownPeekV23 2.15s cubic-bezier(.22,.78,.24,1) both!important;
+}
+@keyframes teamrerSantaCountdownPeekV23{
+  0%,100%{transform:translate3d(-112%,-50%,0)!important}
+  24%,68%{transform:translate3d(-12%,-50%,0)!important}
+}
+@media(max-width:600px){
+  #appSection .teamrer-xmas-countdown{padding-left:42px!important}
+  #appSection #teamRerSantaPeek{left:1px!important;width:49px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #appSection #teamRerSantaPeek.santa-peek{
+    animation:none!important;
+    transform:translate3d(-12%,-50%,0)!important;
+  }
+}
+</style>
