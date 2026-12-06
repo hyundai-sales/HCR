@@ -4793,7 +4793,9 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
           authorizationInProgress = false;
           showLoginError(message);
         } else {
-          showTeamRerDynamicIsland(message);
+          // Suppress the Group 1 workspace-initialization timeout banner only.
+          // All module-specific request timeout banners remain unchanged.
+          if (action !== "appData") showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
       }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : 45000));
@@ -5100,7 +5102,14 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
         syncCreditConsultantForRole();
         // Vehicle catalog is fetched only when Vehicle Quotation, Credit Application,
         // or Management Promo first needs it; it is no longer part of workspace startup.
-        setMessage($("resultMessage"), "Workspace ready. Select a worksheet to continue.", "success");
+        // Group 1 general-workspace Dynamic Island message intentionally removed.
+        // Keep the hidden result area cleared; do not alter module notifications.
+        const workspaceReadyMessage = $("resultMessage");
+        if (workspaceReadyMessage) {
+          workspaceReadyMessage.textContent = "";
+          workspaceReadyMessage.classList.add("hidden");
+          workspaceReadyMessage.classList.remove("success", "error");
+        }
         const restoredLastView = restoreLastAppView();
         if (!restoredLastView) loadApplicationsDashboard(applicationsDashboardPeriod);
         // Saved-view restoration is applied after the required shared data is ready.
@@ -7099,7 +7108,7 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
       populateBanigVehicleSelect();
       refreshQuotePartnerBanks();
       updateQuotePreview();
-      setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","success");
+      setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","info");
     }
     function renderSrpEditorCards() {
       const host = $("srpEditorList");
