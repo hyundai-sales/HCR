@@ -12761,9 +12761,9 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
  let queued=false;
  function restore(){
   queued=false;if(!ready())return;
-  document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;
-  const host=document.getElementById('teamRerModuleCarousel');if(!host)return;
-  host.querySelectorAll('.rer-carousel-card').forEach(card=>{delete card.dataset.launching;card.disabled=false;});
+  if(typeof window.__teamRerResetCarouselAfterReturn==='function')window.__teamRerResetCarouselAfterReturn();
+  else {document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;
+   const host=document.getElementById('teamRerModuleCarousel');if(host)host.querySelectorAll('.rer-carousel-card').forEach(card=>{delete card.dataset.launching;card.disabled=false;});}
  }
  function queue(){if(queued)return;queued=true;requestAnimationFrame(()=>requestAnimationFrame(restore));}
  if(app)new MutationObserver(queue).observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
@@ -13331,7 +13331,7 @@ body:not(.printing-quote) .applications-dashboard label {
 
 <style id="team-rer-3d-glass-carousel">
 #appSection #appNav nav.app-nav{display:block!important;width:100%}
-#appSection #appNav nav.app-nav>button{display:none!important}
+#appSection #appNav nav.app-nav:has(#teamRerModuleCarousel)>button{display:none!important}
 #appSection #teamRerModuleCarousel{position:relative;width:100%;max-width:760px;margin:12px auto 20px;min-height:330px;overflow:visible;touch-action:pan-y;user-select:none}
 #appSection #teamRerModuleCarousel .rer-carousel-stage{position:relative;width:100%;height:285px;display:block;perspective:1400px;overflow:visible}
 #appSection #teamRerModuleCarousel .rer-carousel-card{position:absolute!important;left:50%;top:50%;width:min(70vw,290px)!important;height:235px!important;margin:0!important;padding:18px!important;border-radius:30px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;border:1px solid rgba(255,255,255,.8)!important;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(180,218,246,.35) 48%,rgba(0,59,112,.2))!important;color:#123d63!important;-webkit-text-fill-color:#123d63!important;box-shadow:0 22px 48px rgba(0,35,80,.25),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -2px 4px rgba(0,40,90,.12)!important;backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);transform-origin:center center;transition:transform .36s cubic-bezier(.22,.72,.2,1),opacity .28s,filter .28s;will-change:transform,opacity;cursor:pointer;overflow:hidden;backface-visibility:hidden}
@@ -13379,7 +13379,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  }
  function wrappedOffset(i){let o=i-idx;if(items.length>2){if(o>items.length/2)o-=items.length;if(o<-items.length/2)o+=items.length;}return o;}
  function positionCards(animate=true){
-  stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
+  const cards=Array.from(stage.querySelectorAll('.rer-carousel-card'));
+  cards.forEach(card=>{
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
    card.style.transform='translate(-50%,-50%) translateX('+offset*72+'%) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
@@ -13387,6 +13388,7 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    card.style.zIndex=String(10-dist);
    card.style.pointerEvents=dist<=1?'auto':'none';
   });
+  if(!animate)requestAnimationFrame(()=>cards.forEach(card=>{if(card.isConnected)card.style.transition='';}));
  }
  function syncSelection(){
   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
@@ -13450,6 +13452,14 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   positionCards(false);
   return true;
  }
+ window.__teamRerResetCarouselAfterReturn=()=>{
+  if(!menuIsReady())return false;
+  launchInFlight=false;pointerId=null;horizontalIntent=false;
+  document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;
+  stage.querySelectorAll('.rer-carousel-card').forEach(card=>{delete card.dataset.launching;card.disabled=false;card.style.pointerEvents='';});
+  refreshItems(true);positionCards(false);syncSelection();
+  return true;
+ };
  function queueMenuCheck(){
   if(menuCheckQueued)return;menuCheckQueued=true;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{menuCheckQueued=false;releaseLaunchIfMenuReturned();}));
