@@ -3599,7 +3599,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         <section id="orgChartPage" class="hidden">
           <button id="backToMenuFromOrg" class="secondary" type="button">Back to Menu</button>
           <div class="org-head"><div class="org-head-title"><h2 class="section-title">Organizational Chart</h2></div><button id="orgAddBtn" type="button" class="hidden" aria-label="Add Position" title="Add Position">＋</button></div>
-          <p id="orgChartSummary" class="promo-note">Loading organizational chart...</p>
+          <p id="orgChartSummary" class="promo-note" hidden></p>
           <div id="orgChartTree" class="org-tree" aria-live="polite"></div>
           <div id="orgChartEditor" class="org-editor hidden">
             <h3 id="orgEditorTitle">Add Position</h3>
@@ -12626,6 +12626,32 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
     line-height:1.32!important;
     padding:7px 10px!important;
   }
+}
+</style>
+
+
+<style id="team-rer-org-chart-final-layout-fix">
+/* Organizational Chart only: remove the remaining summary and all page-panel chrome. */
+#appSection #orgChartPage,
+#appSection #orgChartPage:not(.hidden){
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#appSection #orgChartPage::before,
+#appSection #orgChartPage::after{
+  content:none!important;
+  display:none!important;
+}
+#appSection #orgChartPage #orgChartSummary{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-level{
+  grid-template-columns:minmax(145px,200px)!important;
+  justify-content:center!important;
 }
 </style>
 
