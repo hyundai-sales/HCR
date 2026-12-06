@@ -8670,7 +8670,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         img.className = "org-avatar";
         img.alt = "";
         img.referrerPolicy = "no-referrer";
-        img.addEventListener("error", () => setOrgAvatarFallback(img, r), {once:true});
+        img.addEventListener("error", () => setOrgAvatarFallback(img, r));
         const accountEmail = getOrgUserEmail(r.name);
         if (accountEmail) {
           img.src = "https://www.google.com/s2/photos/profile/" + encodeURIComponent(accountEmail) + "?sz=160";
