@@ -9985,10 +9985,9 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
         closePanel();
-        // Quick Menu navigation must start from a clean page state. Some module
-        // handlers hide only a subset of other pages, which caused Org Chart
-        // (and other modules) to remain visible underneath the destination.
-        hideAllModulePages();
+        // Delegate page visibility and module initialization entirely to the
+        // existing module button handler. Pre-hiding every page here breaks
+        // modules whose handlers expect their normal landing/visibility state.
         target.click();
         showEdge(key);
       };
