@@ -4104,15 +4104,29 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
     // Keep the last successful shared promo/inventory response on this device.
     // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
     const PROMO_INVENTORY_CACHE_KEY = "TEAM_RER_PROMO_INVENTORY_CACHE_V1";
-    function readPromoInventoryCache() {
+    const PROMO_INVENTORY_CACHE_TTL_MS = 60 * 1000;
+    let promoInventoryLastRefreshAt = 0;
+    function readPromoInventoryCacheEntry() {
       try {
         const cached = JSON.parse(localStorage.getItem(PROMO_INVENTORY_CACHE_KEY) || "null");
-        return cached && cached.data && typeof cached.data === "object" ? cached.data : null;
+        return cached && cached.data && typeof cached.data === "object"
+          ? {data:cached.data,savedAt:Number(cached.savedAt)||0}
+          : null;
       } catch (_) { return null; }
     }
+    function readPromoInventoryCache() {
+      const entry = readPromoInventoryCacheEntry();
+      return entry ? entry.data : null;
+    }
+    function isPromoInventoryCacheFresh(entry) {
+      const savedAt = entry && entry.savedAt ? entry.savedAt : promoInventoryLastRefreshAt;
+      return !!savedAt && Date.now() - savedAt < PROMO_INVENTORY_CACHE_TTL_MS;
+    }
     function writePromoInventoryCache(data) {
+      const savedAt = Date.now();
+      promoInventoryLastRefreshAt = savedAt;
       try {
-        localStorage.setItem(PROMO_INVENTORY_CACHE_KEY, JSON.stringify({savedAt:Date.now(),data}));
+        localStorage.setItem(PROMO_INVENTORY_CACHE_KEY, JSON.stringify({savedAt,data}));
       } catch (error) { console.warn("TEAM RER promo cache could not be saved:", error); }
     }
     let creditModeHistoryRows = [];
@@ -4252,11 +4266,13 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
           setPromoWorkspaceHeading(savedPromoTab);
           document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
         }
-        if (!promoInventoryLoaded) {
-          const cachedPromoInventory = readPromoInventoryCache();
-          if (cachedPromoInventory) renderPromoInventory(cachedPromoInventory,{fromCache:true});
+        const cachedPromoEntry = readPromoInventoryCacheEntry();
+        if (cachedPromoEntry && !promoInventoryLoaded) {
+          renderPromoInventory(cachedPromoEntry.data,{fromCache:true});
         }
-        submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
+        if (!isPromoInventoryCacheFresh(cachedPromoEntry)) {
+          submitRequest("promoInventoryGet",{silent:true}).catch(error => setMessage($("promoModuleMessage"),error.message,"error"));
+        }
       } else if (view.page === "cplPage") {
         loadCpl();
         // GENERATE is a safe navigation state to restore. ADD is intentionally
@@ -8887,8 +8903,8 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
     $("exportAuditBtn").addEventListener("click", exportAuditCsv);
 
     $("promoTabBtn").addEventListener("click",()=>{
-      const cachedPromoInventory = !promoInventoryLoaded ? readPromoInventoryCache() : null;
-      const hasImmediateData = promoInventoryLoaded || !!cachedPromoInventory;
+      const cachedPromoEntry = readPromoInventoryCacheEntry();
+      const cachedPromoInventory = cachedPromoEntry ? cachedPromoEntry.data : null;
       const openPromoModule = () => {
         $("appNav").classList.add("hidden");
         $("orgChartPage").classList.add("hidden");
@@ -8898,14 +8914,18 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
         setPromoView("promos");
         showPromoVehicleLanding();
         $("promoModuleMessage").classList.add("hidden");
-        if (cachedPromoInventory) renderPromoInventory(cachedPromoInventory,{fromCache:true});
-        submitRequest("promoInventoryGet",{silent:hasImmediateData}).catch(error=>{
-          setMessage($("promoModuleMessage"),error.message,"error");
-        });
+        if (cachedPromoInventory && !promoInventoryLoaded) {
+          renderPromoInventory(cachedPromoInventory,{fromCache:true});
+        }
+        // Never block module navigation behind the global loading overlay.
+        // Fresh cache is shown immediately; stale/missing data refreshes silently.
+        if (!isPromoInventoryCacheFresh(cachedPromoEntry)) {
+          submitRequest("promoInventoryGet",{silent:true}).catch(error=>{
+            setMessage($("promoModuleMessage"),error.message,"error");
+          });
+        }
       };
-      // Existing data means no full-screen loading overlay; live data still refreshes silently.
-      if (hasImmediateData) openPromoModule();
-      else runPageTransition("Opening Promos and Vehicle Info...",openPromoModule);
+      openPromoModule();
     });
     $("backToMenuFromPromo").addEventListener("click",()=>{
       if($("promoPage").classList.contains("promo-landing-active")){
