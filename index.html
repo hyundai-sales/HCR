@@ -13331,7 +13331,10 @@ body:not(.printing-quote) .applications-dashboard label {
 
 <style id="team-rer-3d-glass-carousel">
 #appSection #appNav nav.app-nav{display:block!important;width:100%}
-#appSection #appNav nav.app-nav:has(#teamRerModuleCarousel)>button{display:none!important}
+#appSection #appNav nav.app-nav:has(#teamRerModuleCarousel .rer-carousel-card)>button{display:none!important}
+/* Fail-safe: if the carousel has no rendered cards, restore the original authorized module buttons. */
+#appSection #appNav nav.app-nav:not(:has(#teamRerModuleCarousel .rer-carousel-card)){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+#appSection #appNav nav.app-nav:not(:has(#teamRerModuleCarousel .rer-carousel-card))>button:not(.hidden){display:flex!important}
 #appSection #teamRerModuleCarousel{position:relative;width:100%;max-width:760px;margin:12px auto 20px;min-height:330px;overflow:visible;touch-action:pan-y;user-select:none}
 #appSection #teamRerModuleCarousel .rer-carousel-stage{position:relative;width:100%;height:285px;display:block;perspective:1400px;overflow:visible}
 #appSection #teamRerModuleCarousel .rer-carousel-card{position:absolute!important;left:50%;top:50%;width:min(70vw,290px)!important;height:235px!important;margin:0!important;padding:18px!important;border-radius:30px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;border:1px solid rgba(255,255,255,.8)!important;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(180,218,246,.35) 48%,rgba(0,59,112,.2))!important;color:#123d63!important;-webkit-text-fill-color:#123d63!important;box-shadow:0 22px 48px rgba(0,35,80,.25),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -2px 4px rgba(0,40,90,.12)!important;backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);transform-origin:center center;transition:transform .36s cubic-bezier(.22,.72,.2,1),opacity .28s,filter .28s;will-change:transform,opacity;cursor:pointer;overflow:hidden;backface-visibility:hidden}
