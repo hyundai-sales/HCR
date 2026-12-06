@@ -4580,7 +4580,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         clearLastAppView();
         return;
       }
-      if (event.target.closest("#logoutBtn")) {
+      if (event.target.closest("#teamRerSignOutConfirm")) {
         clearLastAppView();
         return;
       }
@@ -10079,8 +10079,60 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
     updateAdminLockClock();
     window.setInterval(updateAdminLockClock, 30000);
 
+    // Custom confirmation dialog for the existing manual sign-out action.
+    const signOutConfirmStyles = document.createElement("style");
+    signOutConfirmStyles.id = "teamRerSignOutConfirmStyles";
+    signOutConfirmStyles.textContent = `
+      #teamRerSignOutConfirmOverlay{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,13,29,.58);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:0;transition:opacity .18s ease}
+      #teamRerSignOutConfirmOverlay.is-open{display:flex;opacity:1}
+      #teamRerSignOutConfirmDialog{width:min(360px,100%);padding:25px 22px 20px;border:1px solid rgba(210,230,249,.34);border-radius:24px;background:linear-gradient(145deg,rgba(19,41,71,.97),rgba(7,24,46,.97));box-shadow:0 24px 70px rgba(0,10,27,.48),inset 0 1px 0 rgba(255,255,255,.15);color:#f5f9ff;text-align:center;transform:translateY(7px) scale(.98);transition:transform .18s ease}
+      #teamRerSignOutConfirmOverlay.is-open #teamRerSignOutConfirmDialog{transform:translateY(0) scale(1)}
+      #teamRerSignOutConfirmDialog .teamrer-signout-icon{width:56px;height:56px;margin:0 auto 14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.09);font-size:26px;color:#fff}
+      #teamRerSignOutConfirmDialog h2{margin:0 0 20px;font-size:22px;font-weight:750;letter-spacing:-.3px;color:#fff}
+      #teamRerSignOutConfirmDialog .teamrer-signout-actions{display:grid;gap:10px}
+      #teamRerSignOutConfirmDialog button{width:100%;min-height:46px;border-radius:13px;font-size:14px;font-weight:750;cursor:pointer}
+      #teamRerSignOutConfirmDialog #teamRerSignOutConfirm{border:1px solid rgba(255,255,255,.9);background:linear-gradient(135deg,#e5f0fa,#cbdff0);color:#163b60}
+      #teamRerSignOutConfirmDialog #teamRerSignOutCancel{border:1px solid rgba(184,207,230,.25);background:rgba(105,133,163,.28);color:#fff}
+      #teamRerSignOutConfirmDialog button:focus-visible{outline:3px solid rgba(157,202,239,.8);outline-offset:3px}
+      @media(prefers-reduced-motion:reduce){#teamRerSignOutConfirmOverlay,#teamRerSignOutConfirmDialog{transition:none}}
+    `;
+    document.head.appendChild(signOutConfirmStyles);
+    const signOutConfirmOverlay = document.createElement("div");
+    signOutConfirmOverlay.id = "teamRerSignOutConfirmOverlay";
+    signOutConfirmOverlay.setAttribute("aria-hidden","true");
+    signOutConfirmOverlay.innerHTML = `
+      <section id="teamRerSignOutConfirmDialog" role="dialog" aria-modal="true" aria-labelledby="teamRerSignOutConfirmTitle">
+        <div class="teamrer-signout-icon" aria-hidden="true">↪</div>
+        <h2 id="teamRerSignOutConfirmTitle">Sign Out?</h2>
+        <div class="teamrer-signout-actions">
+          <button type="button" id="teamRerSignOutConfirm">Yes</button>
+          <button type="button" id="teamRerSignOutCancel">Cancel</button>
+        </div>
+      </section>`;
+    document.body.appendChild(signOutConfirmOverlay);
+    function openSignOutConfirmation(){
+      closeTeamRerProfileMenu();
+      signOutConfirmOverlay.classList.add("is-open");
+      signOutConfirmOverlay.setAttribute("aria-hidden","false");
+      $("teamRerSignOutConfirm").focus();
+    }
+    function closeSignOutConfirmation(){
+      signOutConfirmOverlay.classList.remove("is-open");
+      signOutConfirmOverlay.setAttribute("aria-hidden","true");
+      $("logoutBtn").focus();
+    }
+    $("logoutBtn").addEventListener("click", openSignOutConfirmation);
+    $("teamRerSignOutCancel").addEventListener("click", closeSignOutConfirmation);
+    signOutConfirmOverlay.addEventListener("click", event => {
+      if(event.target === signOutConfirmOverlay) closeSignOutConfirmation();
+    });
+    document.addEventListener("keydown", event => {
+      if(event.key === "Escape" && signOutConfirmOverlay.classList.contains("is-open")) closeSignOutConfirmation();
+    });
+
     let signingOut = false;
-    $("logoutBtn").addEventListener("click", async () => {
+    $("teamRerSignOutConfirm").addEventListener("click", async () => {
+      closeSignOutConfirmation();
       signingOut = true;
       clearIdleMonitor(true);
       showLoading("Signing out securely...");
