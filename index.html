@@ -9891,8 +9891,23 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         showEdge(key);
       };
       const goHome = () => {
-        const back = document.getElementById(backButtons[activeModule]);
         closePanel();
+        // Promos has an inner-workspace -> landing-page level. Main Menu
+        // in Quick Menu must bypass that intermediate landing page.
+        if (activeModule === "promo") {
+          const promoPage = document.getElementById("promoPage");
+          const appNav = document.getElementById("appNav");
+          if (promoPage) {
+            promoPage.classList.remove("promo-landing-active");
+            promoPage.classList.add("hidden");
+          }
+          if (appNav) appNav.classList.remove("hidden");
+          if (typeof resetPromoModuleScrollPositions === "function") resetPromoModuleScrollPositions();
+          window.scrollTo(0, 0);
+          hideEdge();
+          return;
+        }
+        const back = document.getElementById(backButtons[activeModule]);
         if (back) back.click();
         hideEdge();
       };
@@ -13118,11 +13133,12 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   try{host.setPointerCapture(event.pointerId);}catch(_){}
  });
  host.addEventListener('pointermove',event=>{
-  if(pointerId===null||event.pointerId!==pointerId)return;
-  const dx=event.clientX-startX,dy=event.clientY-startY;
-  if(!horizontalIntent&&Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)*1.12)horizontalIntent=true;
-  if(horizontalIntent)positionCards(false,dx);
- });
+   if(pointerId===null||event.pointerId!==pointerId)return;
+   const dx=event.clientX-startX,dy=event.clientY-startY;
+   // Track swipe intent without dragging the card under the finger.
+   // This prevents quick taps from making the active card jump around.
+   if(!horizontalIntent&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25)horizontalIntent=true;
+  });
  function finishPointer(event,cancelled){
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,elapsed=Math.max(1,performance.now()-startTime),velocity=dx/elapsed;
