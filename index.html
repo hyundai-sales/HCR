@@ -12897,7 +12897,7 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
-   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*72+'% + '+extraX+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
+   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*72+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
    card.style.opacity=dist<=1?(dist===0?'1':'.62'):'0';
    card.style.zIndex=String(10-dist);card.style.pointerEvents=dist<=1?'auto':'none';
   });
