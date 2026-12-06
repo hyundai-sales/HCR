@@ -4080,7 +4080,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       if (!document.getElementById("teamRerProfilePushStyles")) {
         const pushStyles = document.createElement("style");
         pushStyles.id = "teamRerProfilePushStyles";
-        pushStyles.textContent = "#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-compact{display:flex;align-items:center;gap:10px;min-height:38px}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f3f8ff;font-size:13px;font-weight:600}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:flex-start;width:51px;height:31px;min-height:31px;flex:0 0 51px;padding:2px;border:0;border-radius:999px;background:#787880;box-shadow:none;cursor:pointer;transition:background-color .2s}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch-knob{display:block;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.24);transform:translateX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch{background:#34c759;box-shadow:none}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-info{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#f3f8ff;font-weight:800;padding:0;display:grid;place-items:center;font-style:italic}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status{font-size:11px;line-height:1.4;margin:7px 2px 2px;padding:8px;border-radius:9px;background:rgba(255,255,255,.10);overflow-wrap:anywhere}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status.hidden{display:none!important}#teamRerProfileMenu #teamRerAppVersion{display:block;margin:9px 2px 0;padding-top:7px;border-top:1px solid rgba(255,255,255,.12);color:rgba(225,238,250,.62);font-size:10px;line-height:1.35;letter-spacing:.25px;text-align:left}";
+        pushStyles.textContent = "#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-compact{display:flex;align-items:center;gap:10px;min-height:38px}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f3f8ff;font-size:13px;font-weight:600}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:flex-start;width:51px;height:31px;min-height:31px;flex:0 0 51px;padding:2px;border:0;border-radius:999px;background:#787880;box-shadow:none;cursor:pointer;transition:background-color .2s}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch-knob{display:block;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.24);transform:translateX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch{background:#34c759;box-shadow:none}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-info{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#f3f8ff;font-weight:800;padding:0;display:grid;place-items:center;font-style:italic}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status{font-size:11px;line-height:1.4;margin:7px 2px 2px;padding:8px;border-radius:9px;background:rgba(255,255,255,.10);overflow-wrap:anywhere}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status.hidden{display:none!important}#teamRerProfileMenu #teamRerAppVersion{display:block;margin:9px 2px 0;padding-top:7px;border-top:1px solid rgba(255,255,255,.12);color:rgba(225,238,250,.62);font-size:10px;line-height:1.45;letter-spacing:.2px;text-align:left;overflow-wrap:anywhere}";
         document.head.appendChild(pushStyles);
       }
       const logoutButton = menu.querySelector("#logoutBtn");
@@ -4113,8 +4113,21 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
           .then(commitData => {
             const fullSha = String(commitData && commitData.sha || "");
             if (!/^[a-f0-9]{40}$/i.test(fullSha)) throw new Error("Invalid GitHub commit SHA");
-            appVersionLabel.textContent = "App Version: " + fullSha.slice(0, 7);
-            appVersionLabel.title = "Latest GitHub main commit: " + fullSha;
+            const committedAt = commitData && commitData.commit &&
+              (commitData.commit.committer && commitData.commit.committer.date ||
+               commitData.commit.author && commitData.commit.author.date);
+            if (!committedAt || !Number.isFinite(Date.parse(committedAt))) {
+              throw new Error("GitHub commit timestamp unavailable");
+            }
+            const formattedCommitDate = new Intl.DateTimeFormat("en-PH", {
+              year: "numeric", month: "short", day: "numeric",
+              hour: "numeric", minute: "2-digit", hour12: true,
+              timeZone: "Asia/Manila"
+            }).format(new Date(committedAt));
+            appVersionLabel.textContent = "App Version: " + fullSha.slice(0, 7) +
+              "  |  Last updated: " + formattedCommitDate;
+            appVersionLabel.title = "Latest GitHub main commit: " + fullSha +
+              " | Commit timestamp: " + committedAt + " (displayed in Philippine time)";
           })
           .catch(() => {
             appVersionLabel.textContent = "App Version: unavailable";
