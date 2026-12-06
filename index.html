@@ -3374,7 +3374,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 }
 </style>
 
-</head>
+<style id="teamrer-luxury-profile-menu">.brand{position:relative!important}.teamrer-profile-anchor{position:absolute;right:0;top:0;z-index:500}.teamrer-profile-trigger{display:flex!important;align-items:center;justify-content:center;gap:6px;width:52px!important;height:44px!important;padding:5px!important;border:1px solid #d9bd82!important;border-radius:24px!important;background:linear-gradient(145deg,#173b65,#071b35)!important;color:#f5dfad!important;box-shadow:0 5px 18px #00132f55,inset 0 1px #ffffff55!important}.teamrer-profile-trigger svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}.teamrer-profile-menu{position:absolute;right:0;top:51px;width:210px;padding:9px;border:1px solid #d9bd82aa;border-radius:16px;background:linear-gradient(145deg,#173b63,#071b35);box-shadow:0 16px 38px #00132f88;z-index:501}.teamrer-profile-menu button{display:block!important;width:100%!important;min-height:43px!important;margin:0!important;padding:10px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#f5f7fb!important;text-align:left!important}.teamrer-profile-menu hr{border:0;border-top:1px solid #d9bd8266;margin:5px}.teamrer-push-bell{display:flex;align-items:center;justify-content:center;width:30px;height:30px;color:#163f64}.teamrer-push-bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#appSection #teamRerPushOptIn .teamrer-push-switch{margin-left:auto!important}</style></head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
@@ -3460,6 +3460,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         <h1>Hyundai Cainta</h1>
     
         <p class="app-caption">Hyundai Sales Tools</p>
+        <div class="teamrer-profile-anchor"><button id="teamRerProfileTrigger" type="button" class="teamrer-profile-trigger hidden" aria-label="Profile menu" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.5-3.6 2.8-5.4 6.5-5.4s6 1.8 6.5 5.4"/></svg><span>⌄</span></button><div id="teamRerProfileMenu" class="teamrer-profile-menu hidden"><button type="button" data-profile-action="profile">♙　My Profile</button><button type="button" data-profile-action="settings">⚙　Account Settings</button><hr><button type="button" data-profile-action="signout">↪　Sign Out</button></div></div>
       </header>
 
       <section id="loginSection">
@@ -3548,9 +3549,9 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
               <span class="nav-copy"><span class="nav-title">Client Probing Log</span><span class="nav-description">Daily client entries and monthly CPL report</span></span>
             </button>
           </nav>
-          <div class="main-menu-account-actions">
+          <div class="main-menu-account-actions hidden" aria-hidden="true">
             <button id="logoutBtn" class="secondary" type="button">Sign Out</button>
-          </div>
+          
         </div>
 
         <section id="auditPage" class="hidden">
@@ -4022,7 +4023,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       const panel = document.createElement("div");
       panel.id = "teamRerPushOptIn";
       panel.style.cssText = "margin:12px 0;padding:14px;border:1px solid rgba(65,145,205,.45);border-radius:16px;background:rgba(15,65,105,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:inherit;";
-      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label">Push Notifications</span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
+      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-bell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
       welcome.insertAdjacentElement("afterend", panel);
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
@@ -5140,6 +5141,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       if (action === "authorize") {
         authorizationInProgress = false;
         authorizedUser = event.data.user;
+        $("teamRerProfileTrigger")?.classList.remove("hidden");
         // Expose any permitted saved module immediately after authorization.
         // Module data and module-specific initialization still run after appData
         // arrives; this early step only prevents the Main Menu from flashing.
@@ -9908,6 +9910,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
     });
 
+
+    const profileTrigger=$("teamRerProfileTrigger"), profileMenu=$("teamRerProfileMenu");
+    profileTrigger?.addEventListener("click",()=>{const open=profileMenu.classList.contains("hidden");profileMenu.classList.toggle("hidden",!open);profileTrigger.setAttribute("aria-expanded",String(open));});
+    profileMenu?.addEventListener("click",event=>{const action=event.target.closest("[data-profile-action]")?.dataset.profileAction;if(action==="signout")$("logoutBtn").click();else if(action){const u=authorizedUser||{};const name=String(u.nickname||u.name||currentUser?.displayName||"TEAM RER User");const email=String(u.email||currentUser?.email||"—");const role=String(u.role||"USER");window.alert("MY PROFILE\n\n"+name+"\n"+email+"\n"+role+"\n\nAccount settings are managed by your TEAM RER administrator.");}profileMenu.classList.add("hidden");profileTrigger.setAttribute("aria-expanded","false");});
+    document.addEventListener("click",event=>{if(profileMenu&&!profileMenu.classList.contains("hidden")&&!event.target.closest(".teamrer-profile-anchor")){profileMenu.classList.add("hidden");profileTrigger.setAttribute("aria-expanded","false");}});
     onAuthStateChanged(auth, user => {
       currentUser = user;
       if (!user) {
@@ -9930,6 +9937,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         pendingAction = null;
         pendingBridgeResolve = null; pendingBridgeReject = null;
         $("appSection").classList.add("hidden");
+        $("teamRerProfileTrigger")?.classList.add("hidden");
         $("loginSection").classList.remove("hidden");
         $("loginBtn").disabled = false;
         $("downloadLink").classList.add("hidden");
