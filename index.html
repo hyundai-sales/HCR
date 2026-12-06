@@ -4249,12 +4249,22 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     let currentUser = null;
     let authorizedUser = null;
     let teamRerProfileExpanded = false;
+    function getTeamRerProfilePosition() {
+      const email=String(authorizedUser&&authorizedUser.email||currentUser&&currentUser.email||"").trim().toLowerCase();
+      const role=String(authorizedUser&&(authorizedUser.role||authorizedUser.userRole)||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");
+      if (["super admin","superadmin","super r admin"].includes(role)) return "SUPER ADMIN";
+      if (email==="teamrer84@gmail.com") return "ADMIN";
+      const name=String(authorizedUser&&authorizedUser.name||currentUser&&currentUser.displayName||"").trim().toLowerCase();
+      const record=(Array.isArray(orgChartRecords)?orgChartRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name);
+      const position=String(record&&record.position||"").trim();
+      return position ? position.toUpperCase() : "POSITION NOT FOUND";
+    }
     function updateTeamRerProfile() {
       const wrap=$("teamRerProfileWrap"); if(!wrap)return;
       const authenticated=!!(currentUser&&authorizedUser); wrap.classList.toggle("hidden",!authenticated); if(!authenticated)return;
       const name=String(authorizedUser.name||currentUser.displayName||currentUser.email||"TEAM RER User").trim();
       $("teamRerProfileName").textContent=name;$("teamRerProfileEmail").textContent=String(authorizedUser.email||currentUser.email||"");
-      $("teamRerProfileRole").textContent=String(authorizedUser.role||authorizedUser.userRole||"User");
+      $("teamRerProfileRole").textContent=getTeamRerProfilePosition();
       $("teamRerProfileInitial").textContent=(name.charAt(0)||"U").toUpperCase();
       const record=(Array.isArray(orgChartRecords)?orgChartRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name.toLowerCase());
       const photo=String(currentUser.photoURL||(record&&record.image)||"");const avatar=$("teamRerProfileAvatar");
@@ -4264,7 +4274,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();teamRerProfileExpanded=!teamRerProfileExpanded;$("teamRerProfileMenu").classList.toggle("hidden",!teamRerProfileExpanded);$("teamRerProfileTrigger").setAttribute("aria-expanded",String(teamRerProfileExpanded))});
     document.addEventListener("click",e=>{if(!e.target.closest("#teamRerProfileWrap"))closeTeamRerProfileMenu()});
     $("teamRerMyProfileBtn").addEventListener("click",()=>$("teamRerProfileDetails").classList.toggle("hidden"));
-    $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");$("teamRerProfileRole").textContent=String(authorizedUser&&authorizedUser.role||"User")+" • Google account"});
+    $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");updateTeamRerProfile()});
     let pendingAction = null;
     let previewLoadPending = false;
     let quotationVehicles = [];
