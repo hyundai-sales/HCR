@@ -16968,10 +16968,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v50">
+<script id="teamrer-central-system-back-and-escape-v51">
 (function(){
-  if(window.__teamRerCentralBackV50)return;
-  window.__teamRerCentralBackV50=true;
+  if(window.__teamRerCentralBackV51)return;
+  window.__teamRerCentralBackV51=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -16992,14 +16992,20 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     '#appSection button[title="Back"]'
   ].join(',');
   const appSection=document.getElementById("appSection");
+  const appNav=document.getElementById("appNav");
   const edge=document.getElementById("teamRerEdgeNav");
   const edgeToggle=document.getElementById("teamRerEdgeToggle");
-  let handlingSystemBack=false;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
       !!el.getClientRects().length &&
       getComputedStyle(el).visibility!=="hidden";
+  }
+  function appIsActive(){
+    return !!appSection&&!appSection.classList.contains("hidden");
+  }
+  function isMainMenuVisible(){
+    return appIsActive()&&isVisible(appNav);
   }
   function forceHideBackControls(){
     document.querySelectorAll(backSelector).forEach(el=>{
@@ -17036,11 +17042,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     return !!(el&&(el.matches('input,textarea,select,[contenteditable="true"]')||
       el.closest('[contenteditable="true"]')));
   }
-  function clickIfVisible(id){
-    const el=document.getElementById(id);
-    if(el&&isVisible(el)){el.click();return true;}
-    return false;
-  }
   function runBackNavigation(){
     if(edge&&edge.classList.contains("is-open")){
       if(edgeToggle)edgeToggle.click();
@@ -17053,12 +17054,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       return true;
     }
 
-    // Step back inside a module before leaving its landing page.
+    // Promo workspace > Promos and Vehicle Info landing > Main Menu.
     const promo=document.getElementById("promoPage");
     if(isVisible(promo)){
       const back=document.getElementById("backToMenuFromPromo");
       if(back){back.click();return true;}
     }
+
+    // CPL Add/Generate workspace > CPL mode selector > Main Menu.
     const cpl=document.getElementById("cplPage");
     if(isVisible(cpl)){
       const addWorkspace=document.getElementById("cplAddWorkspace");
@@ -17079,44 +17082,38 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     return true;
   }
 
-  function appIsActive(){
-    return !!appSection&&!appSection.classList.contains("hidden");
-  }
-  function armBackGuard(force){
+  function armBackGuard(){
     if(!appIsActive())return;
     const state=history.state||{};
-    if(force||!state.teamRerSystemBackV50){
-      history.pushState(
-        Object.assign({},state,{teamRerSystemBackV50:true}),
-        document.title,
-        location.href
-      );
-    }
+    history.pushState(
+      Object.assign({},state,{teamRerSystemBackV51:true}),
+      document.title,
+      location.href
+    );
   }
 
-  // Hide controls after startup and after any legacy script attempts to reveal them.
+  // Re-hide any legacy Back control if another script changes its styling.
   forceHideBackControls();
   const hideObserver=new MutationObserver(forceHideBackControls);
-  hideObserver.observe(document.getElementById("appSection")||document.body,{
+  hideObserver.observe(appSection||document.body,{
     subtree:true,childList:true,attributes:true,
     attributeFilter:["style","class","hidden","aria-label","title"]
   });
 
-  // Android hardware Back and gesture: re-arm the browser history guard on
-  // EVERY popstate before handling navigation. This prevents the browser from
-  // falling through to the previous page / closing the installed app.
+  // Every Android Back/gesture event gets a fresh guard entry, even when no
+  // navigation is available at the main menu. No debounce/lock: rapid presses
+  // must each be handled independently rather than dropping a popstate event.
   window.addEventListener("popstate",function(){
-    if(handlingSystemBack)return;
-    handlingSystemBack=true;
-    const handled=appIsActive()&&runBackNavigation();
-    if(handled)armBackGuard(true);
-    window.setTimeout(()=>{handlingSystemBack=false;},120);
+    if(!appIsActive())return;
+    if(!isMainMenuVisible())runBackNavigation();
+    // At the main menu this deliberately does nothing except re-arm history.
+    // Therefore Back cannot escape the app from its main menu.
+    armBackGuard();
   });
 
-  // Re-arm when the app is opened or restored from the background.
   function armWhenReady(){
     forceHideBackControls();
-    armBackGuard(false);
+    armBackGuard();
   }
   window.addEventListener("pageshow",armWhenReady);
   document.addEventListener("visibilitychange",()=>{
@@ -17124,15 +17121,23 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   });
   if(appSection){
     const appObserver=new MutationObserver(()=>{
-      if(appIsActive())armBackGuard(false);
+      if(appIsActive())armBackGuard();
     });
     appObserver.observe(appSection,{attributes:true,attributeFilter:["class"]});
-    if(appIsActive())armBackGuard(false);
+    if(appIsActive())armBackGuard();
   }
 
-  // Desktop Escape follows the same inner-screen > module > main-menu hierarchy.
+  // Desktop Escape navigates within modules, but is always consumed at the
+  // main menu so it can never close the app/window.
   document.addEventListener("keydown",function(event){
     if(event.key!=="Escape"||event.defaultPrevented||event.isComposing)return;
+    if(!appIsActive())return;
+
+    if(isMainMenuVisible()){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if(isTypingTarget()||hasOpenDialogOrOverlay())return;
     if(runBackNavigation()){
       event.preventDefault();
