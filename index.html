@@ -13403,9 +13403,13 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  }
  function moveTo(next,animate=true){if(!items.length)return;idx=(next+items.length)%items.length;syncSelection();positionCards(animate);}
  function visibleButtons(){
+  // Read authorization/role visibility from DOM state, not computed display.
+  // The carousel CSS intentionally hides source buttons after cards render;
+  // using getComputedStyle here made the observer see zero buttons, clear the
+  // carousel, reveal the source buttons, and repeat (carousel flash loop).
   return Array.from(nav.querySelectorAll(':scope > button')).filter(b=>
    b.id!=='creditHistoryTabBtn'&&!b.classList.contains('hidden')&&
-   b.getAttribute('aria-hidden')!=='true'&&getComputedStyle(b).display!=='none'
+   b.getAttribute('aria-hidden')!=='true'&&b.getAttribute('data-role-hidden')!=='true'
   );
  }
  function signatureFor(buttons){return buttons.map(b=>b.id+':'+(b.querySelector('.nav-title')?.textContent||b.textContent||'').trim()).join('|');}
