@@ -4251,7 +4251,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     let teamRerProfileExpanded = false;
     function getTeamRerProfilePosition() {
       const email=String(authorizedUser&&authorizedUser.email||currentUser&&currentUser.email||"").trim().toLowerCase();
-      const role=String(authorizedUser&&(authorizedUser.role||authorizedUser.userRole)||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");
+      const role=String(authorizedUser&&(authorizedUser.role||authorizedUser.userRole)||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
       if (["super admin","superadmin","super r admin"].includes(role)) return "SUPER ADMIN";
       if (email==="teamrer84@gmail.com") return "ADMIN";
       const name=String(authorizedUser&&authorizedUser.name||currentUser&&currentUser.displayName||"").trim().toLowerCase();
