@@ -3389,6 +3389,40 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 #appSection #teamRerPushOptIn .teamrer-push-compact{justify-content:flex-end!important}#appSection #teamRerPushOptIn .teamrer-push-label{flex:0 0 auto!important;margin-right:auto!important;width:24px!important;height:24px!important;display:flex!important;align-items:center!important;justify-content:center!important}
 @media(max-width:560px){.brand.teamrer-lux-brand{gap:8px!important;margin:3px 0 16px!important;min-height:60px!important}.teamrer-brand-lockup{gap:9px}.teamrer-brand-lockup .logo{width:53px!important;height:48px!important;flex-basis:53px!important}.teamrer-brand-copy h1{font-size:20px!important}.teamrer-brand-copy .app-caption{font-size:12px!important}.teamrer-profile-trigger{width:54px!important;height:54px!important;border-radius:50%!important}.teamrer-profile-trigger img,.teamrer-profile-trigger #teamRerProfileInitial{width:40px;height:40px}}
 </style>
+
+<style id="teamrer-profile-avatar-only-final-v2">
+/* Header profile control: only the circular avatar is visible, never its button shell. */
+header.brand.teamrer-lux-brand #teamRerProfileWrap,
+header.brand.teamrer-lux-brand .teamrer-profile-wrap{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important}
+header.brand.teamrer-lux-brand #teamRerProfileTrigger,
+header.brand.teamrer-lux-brand button#teamRerProfileTrigger,
+header.brand.teamrer-lux-brand .teamrer-profile-trigger,
+header.brand.teamrer-lux-brand .teamrer-profile-trigger:hover,
+header.brand.teamrer-lux-brand .teamrer-profile-trigger:focus,
+header.brand.teamrer-lux-brand .teamrer-profile-trigger:active{
+  appearance:none!important;-webkit-appearance:none!important;
+  background:transparent!important;background-color:transparent!important;
+  background-image:none!important;border:0!important;border-color:transparent!important;
+  box-shadow:none!important;outline:0!important;padding:0!important;
+  width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;
+  border-radius:50%!important;transform:none!important;
+}
+header.brand.teamrer-lux-brand #teamRerProfileTrigger::before,
+header.brand.teamrer-lux-brand #teamRerProfileTrigger::after{content:none!important;display:none!important}
+header.brand.teamrer-lux-brand #teamRerProfileAvatar,
+header.brand.teamrer-lux-brand #teamRerProfileInitial{
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+  border-radius:50%!important;display:flex;object-fit:cover!important;
+}
+header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!important}
+@media(max-width:560px){
+ header.brand.teamrer-lux-brand #teamRerProfileTrigger,
+ header.brand.teamrer-lux-brand button#teamRerProfileTrigger,
+ header.brand.teamrer-lux-brand .teamrer-profile-trigger{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+ header.brand.teamrer-lux-brand #teamRerProfileAvatar,
+ header.brand.teamrer-lux-brand #teamRerProfileInitial{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -12696,6 +12730,43 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
 }
 </style>
 
+
+<script id="teamrer-carousel-rearm-after-module-return-v1">
+(function(){
+  if(window.__teamRerCarouselRearmV1)return;
+  window.__teamRerCarouselRearmV1=true;
+  const app=document.getElementById("appSection");
+  const nav=document.getElementById("appNav");
+  const host=document.getElementById("teamRerModuleCarousel");
+  if(!app||!nav||!host)return;
+  let queued=false;
+  function rearmWhenMenuReturns(){
+    queued=false;
+    const menuVisible=!app.classList.contains("hidden")&&
+      !nav.classList.contains("hidden")&&
+      !!nav.getClientRects().length&&getComputedStyle(nav).visibility!=="hidden";
+    if(!menuVisible)return;
+    /* A launch lock belongs to one launch only. Clear it when returning to the
+       dashboard so the same module card can be opened again immediately. */
+    document.body.classList.remove("rer-module-launching");
+    window.__teamRerMacLaunchActive=false;
+    host.querySelectorAll(".rer-carousel-card").forEach(card=>{
+      delete card.dataset.launching;
+      card.disabled=false;
+      card.style.pointerEvents="";
+    });
+  }
+  const observer=new MutationObserver(()=>{
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(rearmWhenMenuReturns);
+  });
+  observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden"]});
+  window.addEventListener("pageshow",rearmWhenMenuReturns);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)rearmWhenMenuReturns()});
+  rearmWhenMenuReturns();
+})();
+</script>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
