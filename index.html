@@ -13520,13 +13520,18 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  host.addEventListener('pointermove',event=>{
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,dy=event.clientY-startY;
-  if(!horizontalIntent&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25)horizontalIntent=true;
+  if(!horizontalIntent&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15)horizontalIntent=true;
+  if(horizontalIntent){
+   event.preventDefault();
+   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{card.style.transition='none';card.style.translate=dx+'px 0';});
+  }
  });
  function finishPointer(event,cancelled){
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,elapsed=Math.max(1,performance.now()-startTime),velocity=dx/elapsed;
   const threshold=Math.max(34,stage.clientWidth*.105);
   const shouldMove=!cancelled&&horizontalIntent&&(Math.abs(dx)>=threshold||(Math.abs(dx)>14&&Math.abs(velocity)>.48));
+  stage.querySelectorAll('.rer-carousel-card').forEach(card=>{card.style.translate='';});
   if(shouldMove){lastSwipeAt=Date.now();moveTo(idx+(dx<0?1:-1),true);}
   else positionCards(true);
   pointerId=null;horizontalIntent=false;
