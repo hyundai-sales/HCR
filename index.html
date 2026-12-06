@@ -17438,3 +17438,41 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   },true);
 })();
 </script>
+
+
+<style id="vehicle-quotation-color-circles-v1">
+/* Vehicle Quotation: compact circular paint swatches, arranged horizontally.
+   Backgrounds remain driven by the selected variant's source color names. */
+#appSection #quotePage #quoteColor.quote-color-checkboxes{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-start!important;
+  gap:12px!important;padding:10px 2px!important;
+}
+#appSection #quotePage #quoteColor.quote-color-checkboxes label{
+  box-sizing:border-box!important;display:flex!important;flex:0 0 44px!important;
+  width:44px!important;min-width:44px!important;height:44px!important;
+  padding:3px!important;align-items:center!important;justify-content:center!important;
+  border:2px solid rgba(28,58,81,.72)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.18)!important;overflow:visible!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.18)!important;transform:none!important;
+}
+#appSection #quotePage #quoteColor.quote-color-checkboxes label:hover{
+  border-color:#38aef0!important;transform:translateY(-1px)!important;
+}
+#appSection #quotePage #quoteColor.quote-color-checkboxes label:has(input:checked){
+  border:3px solid #12a9f4!important;padding:2px!important;
+  box-shadow:0 0 0 2px rgba(18,169,244,.2),0 0 12px rgba(18,169,244,.42)!important;
+  transform:scale(1.06)!important;
+}
+#appSection #quotePage #quoteColor.quote-color-checkboxes .quote-paint-swatch{
+  display:block!important;flex:0 0 34px!important;width:34px!important;
+  min-width:34px!important;height:34px!important;border-radius:50%!important;
+  overflow:hidden!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.58),inset 0 -2px 4px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.12)!important;
+}
+#appSection #quotePage #quoteColor.quote-color-checkboxes .quote-paint-swatch:after{border-radius:50%!important;}
+#appSection #quotePage #quoteColor.quote-color-checkboxes label:focus-within{
+  outline:2px solid #7dd3fc!important;outline-offset:3px!important;
+}
+</style>
+
