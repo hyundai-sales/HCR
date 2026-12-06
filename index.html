@@ -16858,3 +16858,55 @@ html body #promoPage.promo-landing-active > button#backToMenuFromPromo:active {
   background-color:rgba(130,139,151,.24)!important;
 }
 </style>
+
+
+<style id="teamrer-promo-gray-glass-rendered-output-v47">
+/*
+  V47 correction: the landing page has a WebGL refraction canvas above the
+  controls. Background-only overrides were insufficient because that canvas
+  also contributes blue color. Desaturate the final rendered glass surfaces,
+  including the overlay, and apply a neutral gray glass fill.
+*/
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card,
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:hover,
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:active {
+  background:
+    radial-gradient(ellipse at 16% 5%,rgba(255,255,255,.30),transparent 48%),
+    linear-gradient(145deg,rgba(205,210,218,.48),rgba(142,149,159,.37) 54%,rgba(65,72,82,.34))!important;
+  background-color:rgba(132,140,151,.38)!important;
+  -webkit-backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  filter:grayscale(1)!important;
+}
+
+/* Neutral gray glass title capsule. */
+html body #appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+  background:
+    radial-gradient(ellipse 90% 70% at 15% 0%,rgba(255,255,255,.34),transparent 78%),
+    linear-gradient(110deg,rgba(205,211,219,.48),rgba(145,152,162,.36) 60%,rgba(65,72,82,.34))!important;
+  background-color:rgba(135,143,153,.38)!important;
+  -webkit-backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  filter:grayscale(1)!important;
+}
+
+/* Neutral gray glass chevron circle. */
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:hover,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:active {
+  background:
+    radial-gradient(ellipse 100% 48% at 18% 0%,rgba(255,255,255,.36),transparent 78%),
+    linear-gradient(145deg,rgba(205,211,219,.50),rgba(145,152,162,.38) 58%,rgba(65,72,82,.36))!important;
+  background-color:rgba(135,143,153,.40)!important;
+  -webkit-backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  backdrop-filter:blur(18px) grayscale(1) saturate(.55)!important;
+  filter:grayscale(1)!important;
+}
+
+/* The WebGL refraction layer is above the glass controls; neutralize its blue
+   cast too. It is transparent outside the glass shapes, so the wallpaper
+   and the rest of the page are not recolored. */
+html body #appSection #promoPage.promo-landing-active > .teamrer-glass-webgl-overlay {
+  filter:grayscale(1)!important;
+}
+</style>
