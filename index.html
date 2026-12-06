@@ -5491,18 +5491,17 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
     }
 
     function quoteColorPaintReference(color){
-      // Paint appearance must come from an explicit reference supplied by Sheets.
-      // A plain label such as "Atlas White" is not a calibrated paint value.
+      // SRP Editor column D is the source of available color names. Accept
+      // standard CSS color names (White, Black, Red, Silver, Blue, Gray, etc.)
+      // as renderable values, plus explicit CSS color values supplied by Sheets.
+      // Do not guess a shade for OEM paint names that CSS cannot interpret.
       const candidates = color && typeof color === "object"
-        ? [color.cssColor, color.hex, color.paintHex, color.rgb, color.colorValue, color.paintReference]
+        ? [color.cssColor, color.hex, color.paintHex, color.rgb, color.colorValue, color.paintReference, color.name, color.colorName, color.color, color.value]
         : [color];
       for(const candidate of candidates){
         const value=String(candidate || "").trim();
-        if(!value) continue;
-        const isExplicitColorValue = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ||
-          /^(?:rgb|rgba|hsl|hsla)\(/i.test(value) ||
-          /^color\(/i.test(value);
-        if(isExplicitColorValue && window.CSS && CSS.supports("color",value)) return value;
+        if(!value || !window.CSS || !CSS.supports("color",value)) continue;
+        return value;
       }
       return "";
     }
