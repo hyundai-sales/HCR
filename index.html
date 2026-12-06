@@ -16952,22 +16952,26 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 </style>
 
 
-<style id="teamrer-hide-visible-back-controls-v49">
-/* Navigation now uses Android system Back and desktop Escape. Keep the
-   existing buttons in the DOM so their established module-specific handlers,
-   confirmations and nested navigation remain the single source of behavior. */
-#appSection [id^="backToMenuFrom"],
-#appSection [id^="backToCredit"] {
+<style id="teamrer-hide-visible-back-controls-v50">
+/* Remove every visible page-level Back control, including the styled Promo
+   chevron and CPL's nested Back-to-landing controls. Original elements remain
+   in the DOM so their click handlers and confirmation logic are preserved. */
+#appSection button[id^="backToMenuFrom"],
+#appSection button[id^="backToCredit"],
+#appSection button.cpl-back-to-landing,
+#appSection button[aria-label="Back"],
+#appSection button[title="Back"] {
   display:none!important;
   visibility:hidden!important;
+  opacity:0!important;
   pointer-events:none!important;
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v49">
+<script id="teamrer-central-system-back-and-escape-v50">
 (function(){
-  if(window.__teamRerCentralBackV49)return;
-  window.__teamRerCentralBackV49=true;
+  if(window.__teamRerCentralBackV50)return;
+  window.__teamRerCentralBackV50=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -16980,50 +16984,68 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     ["userManagementPage","backToMenuFromUsers"],
     ["orgChartPage","backToMenuFromOrg"]
   ];
-
-  const appSection = document.getElementById("appSection");
-  const edge = document.getElementById("teamRerEdgeNav");
-  const edgeToggle = document.getElementById("teamRerEdgeToggle");
-  let handlingSystemBack = false;
+  const backSelector = [
+    '#appSection button[id^="backToMenuFrom"]',
+    '#appSection button[id^="backToCredit"]',
+    '#appSection button.cpl-back-to-landing',
+    '#appSection button[aria-label="Back"]',
+    '#appSection button[title="Back"]'
+  ].join(',');
+  const appSection=document.getElementById("appSection");
+  const edge=document.getElementById("teamRerEdgeNav");
+  const edgeToggle=document.getElementById("teamRerEdgeToggle");
+  let handlingSystemBack=false;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
-      !!(el.getClientRects().length) &&
-      getComputedStyle(el).visibility !== "hidden";
+      !!el.getClientRects().length &&
+      getComputedStyle(el).visibility!=="hidden";
   }
-
+  function forceHideBackControls(){
+    document.querySelectorAll(backSelector).forEach(el=>{
+      const hide=(name,value)=>{
+        if(el.style.getPropertyValue(name)!==value ||
+           el.style.getPropertyPriority(name)!=="important"){
+          el.style.setProperty(name,value,"important");
+        }
+      };
+      hide("display","none");
+      hide("visibility","hidden");
+      hide("opacity","0");
+      hide("pointer-events","none");
+      if(el.getAttribute("aria-hidden")!=="true")el.setAttribute("aria-hidden","true");
+      if(el.getAttribute("tabindex")!=="-1")el.setAttribute("tabindex","-1");
+    });
+  }
   function activeBackButton(){
     for(const [pageId,buttonId] of pageBackButtons){
       const page=document.getElementById(pageId);
       const button=document.getElementById(buttonId);
-      if(isVisible(page) && button) return button;
+      if(isVisible(page)&&button)return button;
     }
     return null;
   }
-
   function hasOpenDialogOrOverlay(){
     return !!document.querySelector(
       '[role="dialog"]:not(.hidden),dialog[open],.modal:not(.hidden),' +
       '.overlay:not(.hidden),.credit-toast-backdrop:not(.hidden)'
     );
   }
-
   function isTypingTarget(){
     const el=document.activeElement;
-    return !!(el && (
-      el.matches('input,textarea,select,[contenteditable="true"]') ||
-      el.closest('[contenteditable="true"]')
-    ));
+    return !!(el&&(el.matches('input,textarea,select,[contenteditable="true"]')||
+      el.closest('[contenteditable="true"]')));
   }
-
+  function clickIfVisible(id){
+    const el=document.getElementById(id);
+    if(el&&isVisible(el)){el.click();return true;}
+    return false;
+  }
   function runBackNavigation(){
-    // The edge/quick menu is a transient layer; close it before leaving a module.
-    if(edge && edge.classList.contains("is-open")){
-      if(edgeToggle) edgeToggle.click();
+    if(edge&&edge.classList.contains("is-open")){
+      if(edgeToggle)edgeToggle.click();
       return true;
     }
-
-    // Let existing modal-specific Escape handlers retain control.
     if(hasOpenDialogOrOverlay()){
       document.dispatchEvent(new KeyboardEvent("keydown",{
         key:"Escape",bubbles:true,cancelable:true
@@ -17031,53 +17053,87 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       return true;
     }
 
-    const button=activeBackButton();
-    if(!button) return false;
+    // Step back inside a module before leaving its landing page.
+    const promo=document.getElementById("promoPage");
+    if(isVisible(promo)){
+      const back=document.getElementById("backToMenuFromPromo");
+      if(back){back.click();return true;}
+    }
+    const cpl=document.getElementById("cplPage");
+    if(isVisible(cpl)){
+      const addWorkspace=document.getElementById("cplAddWorkspace");
+      const generateWorkspace=document.getElementById("cplGenerateWorkspace");
+      if(isVisible(addWorkspace)){
+        document.getElementById("cplBackFromAdd")?.click();
+        return true;
+      }
+      if(isVisible(generateWorkspace)){
+        document.getElementById("cplBackFromGenerate")?.click();
+        return true;
+      }
+    }
 
-    // Click the original hidden control so credit unsaved-change prompts,
-    // Promo's nested landing/back flow, CPL mode flow and transitions survive.
+    const button=activeBackButton();
+    if(!button)return false;
     button.click();
     return true;
   }
 
-  function pushSystemBackSentinel(){
-    if(!appSection || appSection.classList.contains("hidden")) return;
-    const state=history.state || {};
-    if(state.teamRerSystemBackV49) return;
-    history.pushState(
-      Object.assign({},state,{teamRerSystemBackV49:true}),
-      document.title,
-      location.href
-    );
+  function appIsActive(){
+    return !!appSection&&!appSection.classList.contains("hidden");
+  }
+  function armBackGuard(force){
+    if(!appIsActive())return;
+    const state=history.state||{};
+    if(force||!state.teamRerSystemBackV50){
+      history.pushState(
+        Object.assign({},state,{teamRerSystemBackV50:true}),
+        document.title,
+        location.href
+      );
+    }
   }
 
-  // Android app/browser Back gesture and hardware Back key arrive as popstate.
-  window.addEventListener("popstate",function(){
-    if(handlingSystemBack) return;
-    handlingSystemBack=true;
-    const handled=runBackNavigation();
-    if(handled){
-      // Re-arm only when a module/layer was actually handled. At the main menu,
-      // leave browser history alone so Back can exit/navigate normally.
-      pushSystemBackSentinel();
-    }
-    window.setTimeout(()=>{handlingSystemBack=false;},80);
+  // Hide controls after startup and after any legacy script attempts to reveal them.
+  forceHideBackControls();
+  const hideObserver=new MutationObserver(forceHideBackControls);
+  hideObserver.observe(document.getElementById("appSection")||document.body,{
+    subtree:true,childList:true,attributes:true,
+    attributeFilter:["style","class","hidden","aria-label","title"]
   });
 
-  // Arm the sentinel when the authenticated app becomes visible.
+  // Android hardware Back and gesture: re-arm the browser history guard on
+  // EVERY popstate before handling navigation. This prevents the browser from
+  // falling through to the previous page / closing the installed app.
+  window.addEventListener("popstate",function(){
+    if(handlingSystemBack)return;
+    handlingSystemBack=true;
+    const handled=appIsActive()&&runBackNavigation();
+    if(handled)armBackGuard(true);
+    window.setTimeout(()=>{handlingSystemBack=false;},120);
+  });
+
+  // Re-arm when the app is opened or restored from the background.
+  function armWhenReady(){
+    forceHideBackControls();
+    armBackGuard(false);
+  }
+  window.addEventListener("pageshow",armWhenReady);
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)armWhenReady();
+  });
   if(appSection){
-    const arm=()=>pushSystemBackSentinel();
-    if(!appSection.classList.contains("hidden")) arm();
-    new MutationObserver(()=>{
-      if(!appSection.classList.contains("hidden")) arm();
-    }).observe(appSection,{attributes:true,attributeFilter:["class"]});
+    const appObserver=new MutationObserver(()=>{
+      if(appIsActive())armBackGuard(false);
+    });
+    appObserver.observe(appSection,{attributes:true,attributeFilter:["class"]});
+    if(appIsActive())armBackGuard(false);
   }
 
-  // Desktop Escape uses the same existing module-specific back handlers.
+  // Desktop Escape follows the same inner-screen > module > main-menu hierarchy.
   document.addEventListener("keydown",function(event){
-    if(event.key!=="Escape" || event.defaultPrevented || event.isComposing) return;
-    if(isTypingTarget()) return;
-    if(hasOpenDialogOrOverlay()) return;
+    if(event.key!=="Escape"||event.defaultPrevented||event.isComposing)return;
+    if(isTypingTarget()||hasOpenDialogOrOverlay())return;
     if(runBackNavigation()){
       event.preventDefault();
       event.stopImmediatePropagation();
