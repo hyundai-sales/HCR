@@ -17579,10 +17579,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v51">
+<script id="teamrer-central-system-back-and-escape-v52">
 (function(){
-  if(window.__teamRerCentralBackV51)return;
-  window.__teamRerCentralBackV51=true;
+  if(window.__teamRerCentralBackV52)return;
+  window.__teamRerCentralBackV52=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -17653,23 +17653,30 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     return !!(el&&(el.matches('input,textarea,select,[contenteditable="true"]')||
       el.closest('[contenteditable="true"]')));
   }
+  let backActionPending=false;
+  function dispatchBackAction(action){
+    if(backActionPending)return true;
+    backActionPending=true;
+    try{action();}finally{window.setTimeout(()=>{backActionPending=false;},420);}
+    return true;
+  }
   function runBackNavigation(){
+    if(backActionPending)return true;
     if(edge&&edge.classList.contains("is-open")){
-      if(edgeToggle)edgeToggle.click();
+      if(edgeToggle)return dispatchBackAction(()=>edgeToggle.click());
       return true;
     }
     if(hasOpenDialogOrOverlay()){
-      document.dispatchEvent(new KeyboardEvent("keydown",{
+      return dispatchBackAction(()=>document.dispatchEvent(new KeyboardEvent("keydown",{
         key:"Escape",bubbles:true,cancelable:true
-      }));
-      return true;
+      })));
     }
 
     // Promo workspace > Promos and Vehicle Info landing > Main Menu.
     const promo=document.getElementById("promoPage");
     if(isVisible(promo)){
       const back=document.getElementById("backToMenuFromPromo");
-      if(back){back.click();return true;}
+      if(back)return dispatchBackAction(()=>back.click());
     }
 
     // CPL Add/Generate workspace > CPL mode selector > Main Menu.
@@ -17678,19 +17685,16 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       const addWorkspace=document.getElementById("cplAddWorkspace");
       const generateWorkspace=document.getElementById("cplGenerateWorkspace");
       if(isVisible(addWorkspace)){
-        document.getElementById("cplBackFromAdd")?.click();
-        return true;
+        return dispatchBackAction(()=>document.getElementById("cplBackFromAdd")?.click());
       }
       if(isVisible(generateWorkspace)){
-        document.getElementById("cplBackFromGenerate")?.click();
-        return true;
+        return dispatchBackAction(()=>document.getElementById("cplBackFromGenerate")?.click());
       }
     }
 
     const button=activeBackButton();
     if(!button)return false;
-    button.click();
-    return true;
+    return dispatchBackAction(()=>button.click());
   }
 
   function armBackGuard(){
