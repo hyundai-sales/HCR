@@ -9726,7 +9726,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
       const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
       const consultant = isAdmin ? $("consultant").value : "";
-      if (!consultant) {
+      if (isAdmin && !consultant) {
         setMessage($("resultMessage"), "Please select a sales consultant.", "error");
         return;
       }
