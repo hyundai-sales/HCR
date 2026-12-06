@@ -16817,3 +16817,33 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
   backdrop-filter:blur(12px)!important;
 }
 </style>
+
+
+<style id="teamrer-promo-vehicle-neutral-gray-glass-v44">
+/* Neutral gray glass tint for the Promos and Vehicle Info landing screen only.
+   Preserve the existing geometry, typography, reflections, borders, blur and shadows. */
+#appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card,
+#appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:hover,
+#appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:active {
+  background:
+    radial-gradient(135% 85% at 4% 0%,rgba(255,255,255,.25) 0%,rgba(255,255,255,.085) 32%,transparent 66%),
+    radial-gradient(100% 75% at 100% 100%,rgba(210,216,224,.12),transparent 70%),
+    linear-gradient(145deg,rgba(205,211,219,.19),rgba(145,153,164,.13) 52%,rgba(35,42,52,.18))!important;
+}
+
+/* Gray glass title capsule. */
+#appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+  background:
+    radial-gradient(ellipse 90% 70% at 15% 0%,rgba(255,255,255,.25),transparent 78%),
+    linear-gradient(110deg,rgba(205,212,220,.22),rgba(150,158,168,.14) 60%,rgba(35,42,52,.17))!important;
+}
+
+/* Gray glass chevron circle; keep the existing white chevron visible. */
+#appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo,
+#appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:hover,
+#appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:active {
+  background:
+    radial-gradient(ellipse 100% 48% at 18% 0%,rgba(255,255,255,.29),transparent 78%),
+    linear-gradient(145deg,rgba(205,212,220,.25),rgba(145,153,164,.17) 58%,rgba(35,42,52,.20))!important;
+}
+</style>
