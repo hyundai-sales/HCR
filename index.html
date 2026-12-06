@@ -7708,7 +7708,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         const card=document.createElement("article"); card.className="promo-card";
         const status=v.stockStatus || "Available";
         const details=[["Model Year",v.modelYear],["Color",v.color],["Quantity",v.quantity],["Expected Arrival",promoDate(v.expectedArrival)],["Remarks",v.remarks]].filter(x=>promoText(x[1]));
-        card.innerHTML=`<div class="promo-card-head"><div><h3>${promoEsc(v.model)}${v.variant ? " • "+promoEsc(v.variant):""}</h3><p class="promo-sub">Vehicle stock information</p></div><span class="promo-status ${promoBadgeClass(status)}">${promoEsc(status)}</span></div><div class="promo-details">${details.map(d=>`<div class="promo-detail"><small>${promoEsc(d[0])}</small><strong>${promoEsc(d[1])}</strong></div>`).join("")}</div>`;
+        card.innerHTML=`<div class="promo-card-head"><div><h3>${promoEsc(v.model)}${v.variant ? " • "+promoEsc(v.variant):""}</h3></div><span class="promo-status ${promoBadgeClass(status)}">${promoEsc(status)}</span></div><div class="promo-details">${details.map(d=>`<div class="promo-detail"><small>${promoEsc(d[0])}</small><strong>${promoEsc(d[1])}</strong></div>`).join("")}</div>`;
         if(isTeamRerAdmin()){
           const actions=document.createElement("div"); actions.className="promo-card-actions";
           const edit=document.createElement("button"); edit.type="button"; edit.className="secondary"; edit.textContent="Edit"; edit.addEventListener("click",()=>openStockForm(v));
@@ -9360,6 +9360,23 @@ html body #appSection #promoPage :is(.promo-card h3,.promo-form h3,.srp-editor-v
 html body #appSection #promoPage :is(.promo-card .promo-sub,.promo-detail small,.srp-editor-vehicle small,.promo-description,.promo-empty){font-size:13px!important}
 html body #appSection #promoPage .promo-hcr-edit-table :is(th,td,.promo-hcr-view-value){font-size:13px!important}
 html body #appSection #promoPage #teamRerManagementPromoTest :is(label,input,select,textarea,button){font-size:14px!important}
+}
+</style>
+
+
+<style id="teamrer-vehicle-stock-title-contrast-v1">
+/* Vehicle Stock card model names: force high-contrast typography on light glass cards. */
+html body #appSection #promoPage #promoStockPanel #promoStockList .promo-card .promo-card-head h3,
+html body #appSection #promoPage #promoStockPanel #promoStockList .promo-card h3 {
+  color:#123b5b !important;
+  -webkit-text-fill-color:#123b5b !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  text-shadow:none !important;
+  font-size:17px !important;
+  font-weight:800 !important;
+  line-height:1.35 !important;
+  letter-spacing:.1px !important;
 }
 </style>
 
