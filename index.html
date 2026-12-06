@@ -4104,8 +4104,14 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
     // Keep the last successful shared promo/inventory response on this device.
     // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
     const PROMO_INVENTORY_CACHE_KEY = "TEAM_RER_PROMO_INVENTORY_CACHE_V1";
-    const PROMO_INVENTORY_CACHE_TTL_MS = 60 * 1000;
+    const PROMO_INVENTORY_CACHE_TTL_MS = 5 * 60 * 1000;
     let promoInventoryLastRefreshAt = 0;
+    let promoInventoryRequestPromise = null;
+    function invalidatePromoInventoryCache() {
+      promoInventoryLastRefreshAt = 0;
+      try { localStorage.removeItem(PROMO_INVENTORY_CACHE_KEY); }
+      catch (error) { console.warn("TEAM RER promo cache could not be invalidated:", error); }
+    }
     function readPromoInventoryCacheEntry() {
       try {
         const cached = JSON.parse(localStorage.getItem(PROMO_INVENTORY_CACHE_KEY) || "null");
@@ -4752,8 +4758,16 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
           }
         });
       };
+      if (action === "promoInventoryGet" && promoInventoryRequestPromise) return promoInventoryRequestPromise;
       const task = bridgeRequestQueue.then(run, run);
       bridgeRequestQueue = task.catch(() => undefined);
+      if (action === "promoInventoryGet") {
+        const trackedTask = task.finally(() => {
+          if (promoInventoryRequestPromise === trackedTask) promoInventoryRequestPromise = null;
+        });
+        promoInventoryRequestPromise = trackedTask;
+        return trackedTask;
+      }
       return task;
     }
     async function submitRequestImmediate(action, extra = {}, diagnostic = null) {
@@ -5301,6 +5315,7 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
       }
 
       if (action === "srpEditorSave") {
+        invalidatePromoInventoryCache();
         setMessage($("promoModuleMessage"), "SRP updated in the existing SRP Editor sheet. Refreshing vehicle data...", "success");
         submitRequest("promoInventoryGet").catch(error => setMessage($("promoModuleMessage"), error.message, "error"));
         return;
@@ -5322,6 +5337,7 @@ body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptPrevi
                   : savedType === "inventoryOption"
                     ? "Vehicle availability option updated successfully."
                     : "Your update has been saved successfully.";
+        invalidatePromoInventoryCache();
         setMessage($("promoModuleMessage"), successMessage, "success");
         $("promoFormHost").replaceChildren();
         $("batchPromoHost").replaceChildren();
