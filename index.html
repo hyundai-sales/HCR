@@ -3596,9 +3596,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 
         <section id="promoPage" class="hidden">
           <button id="backToMenuFromPromo" class="secondary" type="button" aria-label="Back" title="Back">Back to Menu</button>
-          <h2 class="section-title">Promos and Vehicle Info</h2>
-          <p class="app-caption">Manage promotions, vehicle availability, partner banks and vehicle SRPs in one place.</p>
-          <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
+          <h2 class="section-title">Promos and Vehicle Info</h2>          <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
             <div class="promo-landing-grid">
               <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5 5 19M7 7h.01M17 17h.01"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
               <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
@@ -3641,9 +3639,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
             <div class="promo-tools">
               <input id="srpSearch" type="search" placeholder="Search model or variant..." aria-label="Search SRP Editor vehicles">
               <button id="refreshSrpBtn" class="secondary" type="button">Refresh SRP</button>
-            </div>
-            <p class="promo-note">SRP values are read from the existing Google Sheets tab named <strong>SRP Editor</strong>. Admin changes here are saved directly to that same tab and will be reflected in the Price List and Vehicle Quotation.</p>
-            <div id="srpEditorList"></div>
+            </div>            <div id="srpEditorList"></div>
           </div>
           <div id="promoBanksPanel" class="hidden">
             <div class="promo-tools">
@@ -3655,16 +3651,12 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
           </div>
           <div id="promoBanigPanel" class="hidden">
             <div class="banig-upload-card">
-              <h3>Save Original Management Promo Image</h3>
-              <p>Archive the original HCR promo image. BANIG keeps previous versions and marks the newest image for each exact vehicle variant as LATEST.</p>
-              <div class="banig-upload-grid">
+              <h3>Save Original Management Promo Image</h3>              <div class="banig-upload-grid">
                 <label for="banigVehicleSelect">Vehicle model and variant<select id="banigVehicleSelect"><option value="">Loading official vehicle variants…</option></select></label>
                 <label for="banigPromoDate">HCR promo as-of date<input id="banigPromoDate" type="date"></label>
                 <label class="banig-file-field" for="banigImageFile">Original promo image (JPEG, PNG, WEBP)<input id="banigImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
               </div>
-              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>
-              <p class="banig-note">The selected original image is saved without cropping or compression. Maximum file size: 6 MB. Extracted table data and Preview Matrix are not archived.</p>
-            </div>
+              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>            </div>
             <div class="banig-gallery-toolbar">
               <label for="banigVariantFilter">Browse variant history<select id="banigVariantFilter"><option value="">All vehicle variants</option></select></label>
               <button id="banigRefreshBtn" type="button" class="secondary">Refresh Gallery</button>
@@ -7735,7 +7727,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         const card=document.createElement("article");card.className="promo-card partner-bank-card";card.dataset.bankId=String(bank.id||"");
         const status=bank.status||"Active";
         const handle=isTeamRerAdmin()&&!query?'<button type="button" class="bank-drag-handle" aria-label="Drag to reorder bank" title="Drag to reorder">⠿</button>':'';
-        card.innerHTML=`<div class="promo-card-head"><div class="bank-card-title">${handle}<div><h3>${promoEsc(bank.bankName)}</h3><p class="promo-sub">Partner bank</p></div></div><span class="promo-status ${promoBadgeClass(status)}">${promoEsc(status)}</span></div>`;
+        card.innerHTML=`<div class="promo-card-head"><div class="bank-card-title">${handle}<div><h3>${promoEsc(bank.bankName)}</h3></div></div><span class="promo-status ${promoBadgeClass(status)}">${promoEsc(status)}</span></div>`;
         if(isTeamRerAdmin()){
           const actions=document.createElement("div");actions.className="promo-card-actions";
           const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>openBankForm(bank));
@@ -9340,6 +9332,34 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22) !important;
   cursor:wait !important;
   transform:none !important;
+}
+</style>
+
+
+<style id="teamrer-promos-inner-modules-readable-clean-v52">
+/* V52: concise workspace screens and readable typography, scoped to Promos and Vehicle Info. */
+html body #appSection #promoPage {font-size:15px!important;line-height:1.5!important}
+html body #appSection #promoPage :is(label,.promo-card h3,.promo-form h3,.srp-editor-vehicle strong,.promo-model-accordion>summary){font-size:15px!important;line-height:1.4!important}
+html body #appSection #promoPage :is(.promo-card .promo-sub,.promo-detail small,.srp-editor-vehicle small,.promo-description,.promo-empty,.promo-tools input,.promo-tools select){font-size:14px!important;line-height:1.5!important}
+html body #appSection #promoPage :is(.promo-card .promo-detail strong,.srp-editor-price,.promo-form input,.promo-form select,.promo-form textarea,.promo-form button,.promo-card-actions button){font-size:15px!important;line-height:1.45!important}
+html body #appSection #promoPage .promo-form label,html body #appSection #promoPage .promo-tools button{font-size:14px!important}
+html body #appSection #promoPage .promo-status{font-size:12px!important;line-height:1.35!important}
+html body #appSection #promoPage .srp-editor-row{min-height:68px!important}
+html body #appSection #promoPage .srp-editor-vehicle strong{font-size:15px!important}
+html body #appSection #promoPage .srp-editor-vehicle small{font-size:13px!important}
+html body #appSection #promoPage .promo-hcr-edit-table,html body #appSection #promoPage .promo-hcr-readonly .promo-hcr-edit-table{font-size:13px!important}
+html body #appSection #promoPage .promo-hcr-edit-table :is(th,td,.promo-hcr-view-value){font-size:13px!important;line-height:1.35!important}
+html body #appSection #promoPage .promo-hcr-edit-table .promo-hcr-discount-label{font-size:12px!important;line-height:1.35!important}
+html body #appSection #promoPage .promo-hcr-edit-table input.promo-matrix-input{min-height:40px!important;font-size:14px!important}
+html body #appSection #promoPage #teamRerManagementPromoTest{font-size:14px!important;line-height:1.5!important}
+html body #appSection #promoPage #teamRerManagementPromoTest :is(label,.mpt-field label,.mpt-card p,.mpt-warning,.mpt-help,.mpt-note){font-size:14px!important;line-height:1.5!important}
+html body #appSection #promoPage #teamRerManagementPromoTest :is(input,select,textarea,button){font-size:15px!important;line-height:1.4!important}
+html body #appSection #promoPage #teamRerManagementPromoTest table :is(th,td){font-size:13px!important;line-height:1.35!important}
+@media(max-width:700px){
+html body #appSection #promoPage :is(.promo-card h3,.promo-form h3,.srp-editor-vehicle strong){font-size:15px!important}
+html body #appSection #promoPage :is(.promo-card .promo-sub,.promo-detail small,.srp-editor-vehicle small,.promo-description,.promo-empty){font-size:13px!important}
+html body #appSection #promoPage .promo-hcr-edit-table :is(th,td,.promo-hcr-view-value){font-size:13px!important}
+html body #appSection #promoPage #teamRerManagementPromoTest :is(label,input,select,textarea,button){font-size:14px!important}
 }
 </style>
 
