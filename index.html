@@ -9555,6 +9555,22 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 #appSection button[id^="backToMenu"],#appSection button[id^="backToCredit"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
 #appSection button[id^="backToMenu"]:active,#appSection button[id^="backToCredit"]:active{transform:scale(.975)}
 </style>
+
+<style id="teamrer-carousel-motion-isolated-fix-v1">
+/* Isolated carousel motion fix: keep card transforms animated even when broad button/reduced-motion rules disable transitions. */
+#appSection #teamRerModuleCarousel .rer-carousel-card{
+  transition:transform .48s cubic-bezier(.22,.78,.18,1), opacity .38s ease, filter .38s ease !important;
+  -webkit-transition:transform .48s cubic-bezier(.22,.78,.18,1), opacity .38s ease, filter .38s ease !important;
+  will-change:transform,opacity;
+}
+#appSection #teamRerModuleCarousel .rer-carousel-stage{touch-action:pan-y;}
+@media(max-width:600px){
+  #appSection #teamRerModuleCarousel .rer-carousel-card{
+    transition:transform .48s cubic-bezier(.22,.78,.18,1), opacity .38s ease, filter .38s ease !important;
+    -webkit-transition:transform .48s cubic-bezier(.22,.78,.18,1), opacity .38s ease, filter .38s ease !important;
+  }
+}
+</style>
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
