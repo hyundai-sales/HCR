@@ -3269,6 +3269,53 @@ html body #appSection #promoPage #promoBanksList > .partner-bank-card:active {
 }
 </style>
 
+
+<style id="teamrer-partner-banks-cleanup-v2">
+/* Partner Banks-only cleanup: retain the title and working bank controls. */
+body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) #appSection #promoPage > .app-caption,
+body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-controls {
+  display:none!important;
+}
+#appSection #promoPage #promoBanksPanel .partner-bank-card .bank-card-title h3 {
+  color:#173b58!important;
+  -webkit-text-fill-color:#173b58!important;
+  font-size:clamp(16px,1.15rem,19px)!important;
+  font-weight:750!important;
+  line-height:1.3!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#appSection #promoPage #promoBanksPanel .partner-bank-card .promo-sub {
+  color:#36566f!important;
+  -webkit-text-fill-color:#36566f!important;
+  font-size:14px!important;
+  font-weight:550!important;
+  line-height:1.35!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#appSection #promoPage #promoBanksPanel .partner-bank-card .promo-status {
+  font-size:13px!important;
+  font-weight:700!important;
+  opacity:1!important;
+}
+#appSection #promoPage #promoBanksPanel .promo-card-actions button {
+  min-height:44px!important;
+  font-size:15px!important;
+  font-weight:700!important;
+}
+#appSection #promoPage #promoBanksPanel #bankSearch {
+  min-height:48px!important;
+  font-size:16px!important;
+  color:#173b58!important;
+}
+@media(max-width:600px) {
+  #appSection #promoPage #promoBanksPanel .partner-bank-card .bank-card-title h3 {font-size:17px!important}
+  #appSection #promoPage #promoBanksPanel .partner-bank-card .promo-sub {font-size:14px!important}
+  #appSection #promoPage #promoBanksPanel .promo-card-actions button {font-size:15px!important}
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3603,7 +3650,6 @@ html body #appSection #promoPage #promoBanksList > .partner-bank-card:active {
               <input id="bankSearch" type="search" placeholder="Search partner banks..." aria-label="Search partner banks">
               <button id="addBankBtn" class="promo-add hidden" type="button">＋ Add Bank</button>
             </div>
-            <p class="promo-note">Manage the partner-bank list used when assigning promotions. Only active banks can be selected for a promotion.</p>
             <div id="promoBanksList"></div>
             <div id="bankFormHost"></div>
           </div>
@@ -7685,11 +7731,6 @@ html body #appSection #promoPage #promoBanksList > .partner-bank-card:active {
       const items=allItems.filter(b=>[b.bankName,b.status].join(" ").toLowerCase().includes(query));
       const host=$("promoBanksList"); host.replaceChildren();
       if(!items.length){host.innerHTML=`<div class="promo-empty">${promoInventoryData.partnerBanks.length?"No partner banks match your search.":"No partner banks added yet. Add the partner banks your team works with."}</div>`;return;}
-      if(isTeamRerAdmin()) {
-        const hint=document.createElement("p"); hint.className="promo-note bank-sort-hint";
-        hint.textContent=query?"Clear the search to rearrange banks. Drag using the six-dot handle; the order is shared across TEAM RER.":"Drag banks using the six-dot handle to arrange their order. Changes are saved for everyone.";
-        host.appendChild(hint);
-      }
       items.forEach(bank=>{
         const card=document.createElement("article");card.className="promo-card partner-bank-card";card.dataset.bankId=String(bank.id||"");
         const status=bank.status||"Active";
