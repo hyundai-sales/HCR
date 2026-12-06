@@ -4271,7 +4271,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       if(photo){avatar.src=photo;avatar.classList.remove("hidden");$("teamRerProfileInitial").classList.add("hidden")}else{avatar.removeAttribute("src");avatar.classList.add("hidden");$("teamRerProfileInitial").classList.remove("hidden")}
     }
     function closeTeamRerProfileMenu(){const m=$("teamRerProfileMenu");if(m)m.classList.add("hidden");const b=$("teamRerProfileTrigger");if(b)b.setAttribute("aria-expanded","false");teamRerProfileExpanded=false}
-    $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();teamRerProfileExpanded=!teamRerProfileExpanded;$("teamRerProfileMenu").classList.toggle("hidden",!teamRerProfileExpanded);$("teamRerProfileTrigger").setAttribute("aria-expanded",String(teamRerProfileExpanded))});
+    $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();teamRerProfileExpanded=!teamRerProfileExpanded;$("teamRerProfileMenu").classList.toggle("hidden",!teamRerProfileExpanded);if(teamRerProfileExpanded)$("teamRerProfileDetails").classList.remove("hidden");$("teamRerProfileTrigger").setAttribute("aria-expanded",String(teamRerProfileExpanded))});
     document.addEventListener("click",e=>{if(!e.target.closest("#teamRerProfileWrap"))closeTeamRerProfileMenu()});
     $("teamRerMyProfileBtn").addEventListener("click",()=>$("teamRerProfileDetails").classList.toggle("hidden"));
     $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");updateTeamRerProfile()});
@@ -9548,6 +9548,12 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 
 
 
+
+<style id="teamrer-profile-settings-temporary-hide-and-back-touch">
+#teamRerAccountSettingsBtn{display:none!important}
+#appSection button[id^="backToMenu"],#appSection button[id^="backToCredit"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
+#appSection button[id^="backToMenu"]:active,#appSection button[id^="backToCredit"]:active{transform:scale(.975)}
+</style>
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
