@@ -16910,3 +16910,43 @@ html body #appSection #promoPage.promo-landing-active > .teamrer-glass-webgl-ove
   filter:grayscale(1)!important;
 }
 </style>
+
+
+<style id="teamrer-promo-glass-balance-v48">
+/* V48: lighter, visibly translucent neutral-gray cards.
+   Do not grayscale the cards themselves: that also desaturates their contents. */
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card,
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:hover,
+html body #appSection #promoPage:not(.hidden).promo-landing-active #promoVehicleLanding .promo-landing-card:active {
+  background:
+    radial-gradient(ellipse at 16% 5%,rgba(255,255,255,.34),transparent 54%),
+    linear-gradient(145deg,rgba(224,227,232,.34),rgba(178,183,191,.25) 58%,rgba(125,132,142,.22))!important;
+  background-color:rgba(190,195,203,.25)!important;
+  -webkit-backdrop-filter:blur(11px) saturate(115%)!important;
+  backdrop-filter:blur(11px) saturate(115%)!important;
+  filter:none!important;
+}
+
+/* Keep the title capsule and back-chevron circle dark-blue translucent. */
+html body #appSection #promoPage:not(.hidden).promo-landing-active > .section-title {
+  background:
+    radial-gradient(ellipse 90% 70% at 15% 0%,rgba(255,255,255,.24),transparent 78%),
+    linear-gradient(115deg,rgba(8,67,112,.62),rgba(5,53,94,.56) 60%,rgba(4,39,72,.52))!important;
+  background-color:rgba(5,57,101,.56)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(125%)!important;
+  backdrop-filter:blur(13px) saturate(125%)!important;
+  filter:none!important;
+}
+
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:hover,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenuFromPromo:active {
+  background:
+    radial-gradient(ellipse 100% 48% at 18% 0%,rgba(255,255,255,.25),transparent 78%),
+    linear-gradient(145deg,rgba(8,67,112,.64),rgba(5,53,94,.57) 58%,rgba(4,39,72,.53))!important;
+  background-color:rgba(5,57,101,.58)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(125%)!important;
+  backdrop-filter:blur(13px) saturate(125%)!important;
+  filter:none!important;
+}
+</style>
