@@ -17555,7 +17555,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 </style>
 
 
-<style id="team-rer-santa-countdown-edge-fix-v23">
+<style id="team-rer-santa-countdown-animation-repair-v24">
 /* Santa is clipped by the countdown and fully clears its left edge when hidden. */
 #appSection .teamrer-xmas-countdown{
   position:relative!important;
@@ -17577,7 +17577,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   object-position:left center!important;
   margin:0!important;
   opacity:1!important;
-  transform:translate3d(-112%,-50%,0)!important;
+  /* Keep the resting transform non-important so the CSS animation can override it. */
+  transform:translate3d(-112%,-50%,0);
   transform-origin:left center!important;
   filter:drop-shadow(0 2px 4px rgba(0,18,42,.3))!important;
   pointer-events:none!important;
@@ -17586,11 +17587,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 #appSection #teamRerSantaPeek.santa-ready{opacity:1!important}
 #appSection #teamRerSantaPeek.santa-peek{
-  animation:teamrerSantaCountdownPeekV23 2.15s cubic-bezier(.22,.78,.24,1) both!important;
+  animation:teamrerSantaCountdownPeekV24 2.15s cubic-bezier(.22,.78,.24,1) both!important;
 }
-@keyframes teamrerSantaCountdownPeekV23{
-  0%,100%{transform:translate3d(-112%,-50%,0)!important}
-  24%,68%{transform:translate3d(-12%,-50%,0)!important}
+@keyframes teamrerSantaCountdownPeekV24{
+  0%,100%{transform:translate3d(-112%,-50%,0)}
+  24%,68%{transform:translate3d(-12%,-50%,0)}
 }
 @media(max-width:600px){
   #appSection .teamrer-xmas-countdown{padding-left:42px!important}
