@@ -4119,8 +4119,8 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
             if (!committedAt || !Number.isFinite(Date.parse(committedAt))) {
               throw new Error("GitHub commit timestamp unavailable");
             }
-            const formattedCommitDate = new Intl.DateTimeFormat("en-PH", {
-              year: "numeric", month: "short", day: "numeric",
+            const formattedCommitDate = new Intl.DateTimeFormat("en-US", {
+              month: "2-digit", day: "2-digit", year: "numeric",
               hour: "numeric", minute: "2-digit", hour12: true,
               timeZone: "Asia/Manila"
             }).format(new Date(committedAt));
