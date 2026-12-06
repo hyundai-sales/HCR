@@ -4625,7 +4625,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
 
     function normalizedSessionRole() {
       return String(authorizedUser && authorizedUser.role || "")
-        .trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");
+        .trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
     }
     function isAdminSession() {
       return ["admin","super admin","superadmin"].includes(normalizedSessionRole());
@@ -5590,7 +5590,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         console.info("[PRICE_LIST_PERF] Server stages:", priceListBackendPerf);
         console.info("[PRICE_LIST_PERF] Browser request round-trip ms:", priceListRequestPerfRoundTripMs);
         const worksheetName = String($("worksheet").value || "Price List").trim();
-        const worksheetFileName = worksheetName.replace(/[^a-z0-9 _-]/gi, "").replace(/\\s+/g, "-") + ".pdf";
+        const worksheetFileName = worksheetName.replace(/[^a-z0-9 _-]/gi, "").replace(/\s+/g, "-") + ".pdf";
         if (!result.pdfBase64) {
           throw new Error("The PDF was generated, but the download data was not received. Please try again.");
         }
@@ -8614,8 +8614,8 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     // existing Users tab data. This is frontend-only and does not expose emails
     // in the chart UI or change the Apps Script data schema.
     function normalizeOrgIdentity(value) {
-      return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+      return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
     }
     function getOrgUserEmail(name) {
       const headers = userManagementData.headers || [];
@@ -8631,7 +8631,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
           ? ["true","yes","1","active"].includes(String(values[activeHeader] || "").trim().toLowerCase())
           : true;
         return active && normalizeOrgIdentity(values[nameHeader]) === target &&
-          /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(values[emailHeader] || "").trim());
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(values[emailHeader] || "").trim());
       });
       // Do not guess when two active accounts share the same display name.
       return matches.length === 1 ? String(matches[0].values[emailHeader]).trim() : "";
