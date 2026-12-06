@@ -3374,6 +3374,21 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 }
 </style>
 
+<style id="team-rer-luxury-profile-header-v1">
+.brand.teamrer-lux-brand{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;text-align:left!important;margin:4px 0 20px!important;min-height:70px!important}
+.teamrer-brand-lockup{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}.teamrer-brand-lockup .logo{width:66px!important;height:54px!important;flex:0 0 66px!important;object-fit:contain!important;margin:0!important}
+.teamrer-brand-copy{min-width:0}.teamrer-brand-copy h1{margin:0!important;font-size:clamp(19px,4vw,25px)!important;line-height:1.12!important;white-space:nowrap}.teamrer-brand-copy .app-caption{margin:4px 0 0!important;font-size:13px!important;letter-spacing:.35px!important;font-weight:600}
+.teamrer-profile-wrap{position:relative;flex:0 0 auto;z-index:1200}.teamrer-profile-wrap.hidden{display:none!important}
+.teamrer-profile-trigger{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:58px!important;height:58px!important;min-height:58px!important;padding:4px!important;border-radius:19px!important;border:1px solid rgba(255,255,255,.64)!important;background:linear-gradient(145deg,#07558b,#062e55)!important;color:#fff!important;box-shadow:0 7px 18px rgba(0,35,72,.24),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.teamrer-profile-trigger img,.teamrer-profile-trigger #teamRerProfileInitial{width:42px;height:42px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#e8f4ff,#b7d4e9);color:#17466b;font-size:19px;font-weight:800;border:2px solid rgba(255,255,255,.85)}.teamrer-profile-trigger img.hidden{display:none!important}.teamrer-profile-chevron{font-size:17px;line-height:1;color:#fff}
+.teamrer-profile-menu{position:absolute;top:calc(100% + 10px);right:0;width:min(290px,calc(100vw - 38px));padding:10px;border:1px solid rgba(202,224,246,.65);border-radius:20px;background:linear-gradient(145deg,rgba(7,35,66,.97),rgba(4,22,44,.96));box-shadow:0 18px 42px rgba(0,17,39,.36),inset 0 1px 0 rgba(255,255,255,.16);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);color:#f3f8ff;z-index:1201;transform-origin:top right;animation:teamrerProfileIn .18s ease-out}.teamrer-profile-menu.hidden{display:none!important}
+@keyframes teamrerProfileIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.teamrer-profile-item{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;width:100%!important;min-height:48px!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#f3f8ff!important;text-align:left!important;font-size:14px!important;font-weight:600!important}.teamrer-profile-item:hover{background:rgba(126,184,231,.15)!important}.teamrer-profile-item-icon{width:24px;text-align:center;color:#e4c88f;font-size:20px}
+.teamrer-profile-divider{height:1px;margin:5px 7px;background:linear-gradient(90deg,transparent,rgba(218,194,145,.7),transparent)}.teamrer-profile-details{padding:9px 12px 12px;overflow-wrap:anywhere}.teamrer-profile-details.hidden{display:none!important}.teamrer-profile-details strong,.teamrer-profile-details span,.teamrer-profile-details small{display:block}.teamrer-profile-details strong{font-size:14px;color:#fff}.teamrer-profile-details span{margin-top:4px;font-size:11px;color:#c8d8e8}.teamrer-profile-details small{margin-top:5px;font-size:10px;color:#e1c58c;text-transform:uppercase;letter-spacing:1px}
+.teamrer-profile-signout{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:43px!important;margin:7px 0 0!important;padding:10px!important;border:1px solid rgba(224,192,133,.58)!important;border-radius:12px!important;background:linear-gradient(135deg,rgba(191,151,83,.22),rgba(130,91,40,.15))!important;color:#f4dfb8!important;font-size:13px!important;font-weight:700!important}
+#appSection #teamRerPushOptIn .teamrer-push-compact{justify-content:flex-end!important}#appSection #teamRerPushOptIn .teamrer-push-label{flex:0 0 auto!important;margin-right:auto!important;width:24px!important;height:24px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+@media(max-width:560px){.brand.teamrer-lux-brand{gap:8px!important;margin:3px 0 16px!important;min-height:60px!important}.teamrer-brand-lockup{gap:9px}.teamrer-brand-lockup .logo{width:53px!important;height:48px!important;flex-basis:53px!important}.teamrer-brand-copy h1{font-size:20px!important}.teamrer-brand-copy .app-caption{font-size:12px!important}.teamrer-profile-trigger{width:54px!important;height:54px!important;border-radius:17px!important}.teamrer-profile-trigger img,.teamrer-profile-trigger #teamRerProfileInitial{width:40px;height:40px}}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3455,11 +3470,18 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 
   <main class="wrap">
     <div class="card">
-      <header class="brand">
-        <img class="logo" src="https://cdn.simpleicons.org/hyundai/003B70" alt="Hyundai logo">
-        <h1>Hyundai Cainta</h1>
-    
-        <p class="app-caption">Hyundai Sales Tools</p>
+      <header class="brand teamrer-lux-brand">
+        <div class="teamrer-brand-lockup"><img class="logo" src="https://cdn.simpleicons.org/hyundai/003B70" alt="Hyundai logo"><div class="teamrer-brand-copy"><h1>Hyundai Cainta</h1><p class="app-caption">Sales Tools</p></div></div>
+        <div class="teamrer-profile-wrap hidden" id="teamRerProfileWrap">
+          <button type="button" class="teamrer-profile-trigger" id="teamRerProfileTrigger" aria-label="Open profile menu" aria-expanded="false" aria-controls="teamRerProfileMenu"><img id="teamRerProfileAvatar" class="hidden" alt=""><span id="teamRerProfileInitial">U</span><span class="teamrer-profile-chevron">⌄</span></button>
+          <div class="teamrer-profile-menu hidden" id="teamRerProfileMenu">
+            <button type="button" class="teamrer-profile-item" id="teamRerMyProfileBtn"><span class="teamrer-profile-item-icon">♙</span>My Profile</button>
+            <button type="button" class="teamrer-profile-item" id="teamRerAccountSettingsBtn"><span class="teamrer-profile-item-icon">⚙</span>Account Settings</button>
+            <div class="teamrer-profile-divider"></div>
+            <div id="teamRerProfileDetails" class="teamrer-profile-details hidden"><strong id="teamRerProfileName"></strong><span id="teamRerProfileEmail"></span><small id="teamRerProfileRole"></small></div>
+            <button type="button" id="logoutBtn" class="teamrer-profile-signout">↪ &nbsp; Sign Out</button>
+          </div>
+        </div>
       </header>
 
       <section id="loginSection">
@@ -3548,9 +3570,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
               <span class="nav-copy"><span class="nav-title">Client Probing Log</span><span class="nav-description">Daily client entries and monthly CPL report</span></span>
             </button>
           </nav>
-          <div class="main-menu-account-actions">
-            <button id="logoutBtn" class="secondary" type="button">Sign Out</button>
-          </div>
+          
         </div>
 
         <section id="auditPage" class="hidden">
@@ -4022,7 +4042,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       const panel = document.createElement("div");
       panel.id = "teamRerPushOptIn";
       panel.style.cssText = "margin:12px 0;padding:14px;border:1px solid rgba(65,145,205,.45);border-radius:16px;background:rgba(15,65,105,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:inherit;";
-      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label">Push Notifications</span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
+      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
       welcome.insertAdjacentElement("afterend", panel);
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
@@ -4194,6 +4214,23 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
     let pendingNonce = null;
     let currentUser = null;
     let authorizedUser = null;
+    let teamRerProfileExpanded = false;
+    function updateTeamRerProfile() {
+      const wrap=$("teamRerProfileWrap"); if(!wrap)return;
+      const authenticated=!!(currentUser&&authorizedUser); wrap.classList.toggle("hidden",!authenticated); if(!authenticated)return;
+      const name=String(authorizedUser.name||currentUser.displayName||currentUser.email||"TEAM RER User").trim();
+      $("teamRerProfileName").textContent=name;$("teamRerProfileEmail").textContent=String(authorizedUser.email||currentUser.email||"");
+      $("teamRerProfileRole").textContent=String(authorizedUser.role||authorizedUser.userRole||"User");
+      $("teamRerProfileInitial").textContent=(name.charAt(0)||"U").toUpperCase();
+      const record=(Array.isArray(orgChartRecords)?orgChartRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name.toLowerCase());
+      const photo=String(currentUser.photoURL||(record&&record.image)||"");const avatar=$("teamRerProfileAvatar");
+      if(photo){avatar.src=photo;avatar.classList.remove("hidden");$("teamRerProfileInitial").classList.add("hidden")}else{avatar.removeAttribute("src");avatar.classList.add("hidden");$("teamRerProfileInitial").classList.remove("hidden")}
+    }
+    function closeTeamRerProfileMenu(){const m=$("teamRerProfileMenu");if(m)m.classList.add("hidden");const b=$("teamRerProfileTrigger");if(b)b.setAttribute("aria-expanded","false");teamRerProfileExpanded=false}
+    $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();teamRerProfileExpanded=!teamRerProfileExpanded;$("teamRerProfileMenu").classList.toggle("hidden",!teamRerProfileExpanded);$("teamRerProfileTrigger").setAttribute("aria-expanded",String(teamRerProfileExpanded))});
+    document.addEventListener("click",e=>{if(!e.target.closest("#teamRerProfileWrap"))closeTeamRerProfileMenu()});
+    $("teamRerMyProfileBtn").addEventListener("click",()=>$("teamRerProfileDetails").classList.toggle("hidden"));
+    $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");$("teamRerProfileRole").textContent=String(authorizedUser&&authorizedUser.role||"User")+" • Google account"});
     let pendingAction = null;
     let previewLoadPending = false;
     let quotationVehicles = [];
@@ -5201,6 +5238,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
             roleLabel.textContent = "";
           }
         }
+        updateTeamRerProfile();
         const greetingName = String(authorizedUser.nickname || authorizedUser.name || "").trim();
         const firstName = greetingName || "there";
         const localHour = new Date().getHours();
@@ -5328,6 +5366,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       if (action === "cplReportGet") { renderCplReport(event.data.cplReport||{rows:[],month:""});return; }
       if (action === "orgChartGet") {
         orgChartRecords=event.data.orgChart||[];
+        updateTeamRerProfile();
         measureTeamRerDiagnosticRender(action, () => {
           renderOrgChart();
           $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
@@ -9919,6 +9958,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         signingOut = false;
         window.setTimeout(hideLoading, transitionDelay);
         authorizedUser = null;
+        updateTeamRerProfile();
+        closeTeamRerProfileMenu();
         adminScreenLocked = false;
         adminPinEntry = "";
         document.body.classList.remove("admin-screen-locked");
