@@ -4076,17 +4076,16 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       const panel = document.createElement("div");
       panel.id = "teamRerPushOptIn";
       panel.style.cssText = "margin:5px 0 8px;padding:8px 10px;border:1px solid rgba(202,224,246,.22);border-radius:12px;background:rgba(126,184,231,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f3f8ff;";
-      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;display:block;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Push Notifications</span></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
+      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;display:block;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Push Notifications</span></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
       if (!document.getElementById("teamRerProfilePushStyles")) {
         const pushStyles = document.createElement("style");
         pushStyles.id = "teamRerProfilePushStyles";
-        pushStyles.textContent = "#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-compact{display:flex;align-items:center;gap:10px;min-height:38px}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f3f8ff;font-size:13px;font-weight:600}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch{display:inline-flex;align-items:center;justify-content:flex-start;width:48px;height:28px;flex:0 0 48px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.48);background:rgba(55,75,95,.72);box-shadow:inset 0 1px 4px rgba(0,0,0,.24);cursor:pointer;transition:background .22s,box-shadow .22s}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch-knob{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transform:translateX(0);transition:transform .22s}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch{background:#16865a;border-color:rgba(255,255,255,.65);box-shadow:0 0 12px rgba(46,220,150,.32),inset 0 1px 3px rgba(0,0,0,.15)}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-info{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#f3f8ff;font-weight:800;padding:0;display:grid;place-items:center;font-style:italic}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status{font-size:11px;line-height:1.4;margin:7px 2px 2px;padding:8px;border-radius:9px;background:rgba(255,255,255,.10);overflow-wrap:anywhere}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status.hidden{display:none!important}";
+        pushStyles.textContent = "#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-compact{display:flex;align-items:center;gap:10px;min-height:38px}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f3f8ff;font-size:13px;font-weight:600}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:flex-start;width:51px;height:31px;min-height:31px;flex:0 0 51px;padding:2px;border:0;border-radius:999px;background:#787880;box-shadow:none;cursor:pointer;transition:background-color .2s}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch-knob{display:block;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.24);transform:translateX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch{background:#34c759;box-shadow:none}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-info{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#f3f8ff;font-weight:800;padding:0;display:grid;place-items:center;font-style:italic}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status{font-size:11px;line-height:1.4;margin:7px 2px 2px;padding:8px;border-radius:9px;background:rgba(255,255,255,.10);overflow-wrap:anywhere}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status.hidden{display:none!important}";
         document.head.appendChild(pushStyles);
       }
       myProfile.insertAdjacentElement("afterend", panel);
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
-      const infoBtn = panel.querySelector("#teamRerPushInfo");
       const showPushMessage = (message) => {
         if (status) status.textContent = message;
         const active = Notification.permission === "granted" && !!localStorage.getItem("TEAM_RER_FCM_PENDING_TOKEN") && String(localStorage.getItem("TEAM_RER_FCM_PENDING_EMAIL") || "").toLowerCase() === String(authorizedUser && authorizedUser.email || "").toLowerCase();
@@ -4094,10 +4093,6 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         btn.setAttribute("aria-checked", String(active));
         btn.setAttribute("aria-label", active ? "Notifications enabled. Tap to refresh registration." : "Enable push notifications");
       };
-      infoBtn.addEventListener("click", () => {
-        status.classList.toggle("hidden");
-        infoBtn.setAttribute("aria-expanded", String(!status.classList.contains("hidden")));
-      });
       const startPushListener = () => {
         if (!teamRerMessaging) teamRerMessaging = getMessaging(app);
         if (teamRerPushMessageUnsubscribe) teamRerPushMessageUnsubscribe();
@@ -13742,23 +13737,22 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
   font-weight:600!important;line-height:1.3!important;
 }
 #appSection #teamRerPushOptIn .teamrer-push-switch{
-  position:relative!important;display:inline-flex!important;align-items:center!important;
-  justify-content:flex-start!important;width:54px!important;height:31px!important;
-  flex:0 0 54px!important;padding:3px!important;border-radius:999px!important;
-  border:1px solid rgba(255,255,255,.48)!important;
-  background:rgba(55,75,95,.52)!important;box-shadow:inset 0 1px 4px rgba(0,0,0,.24)!important;
-  cursor:pointer!important;transition:background .22s ease,box-shadow .22s ease!important;
+  appearance:none!important;-webkit-appearance:none!important;position:relative!important;
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:51px!important;height:31px!important;min-height:31px!important;flex:0 0 51px!important;
+  padding:2px!important;border:0!important;border-radius:999px!important;
+  background:#787880!important;box-shadow:none!important;cursor:pointer!important;
+  transition:background-color .2s ease!important;
 }
 #appSection #teamRerPushOptIn .teamrer-push-switch-knob{
-  display:block!important;width:23px!important;height:23px!important;border-radius:50%!important;
-  background:#fff!important;box-shadow:0 2px 5px rgba(0,0,0,.25)!important;
-  transform:translateX(0)!important;transition:transform .22s ease!important;
+  display:block!important;width:27px!important;height:27px!important;flex:0 0 27px!important;
+  border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.24)!important;
+  transform:translateX(0)!important;transition:transform .2s cubic-bezier(.2,.8,.2,1)!important;
 }
 #appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch{
-  background:#16865a!important;border-color:rgba(255,255,255,.65)!important;
-  box-shadow:0 0 12px rgba(46,220,150,.32),inset 0 1px 3px rgba(0,0,0,.15)!important;
+  background:#34c759!important;box-shadow:none!important;border:0!important;
 }
-#appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(23px)!important}
+#appSection #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)!important}
 #appSection #teamRerPushOptIn .teamrer-push-info{display:none!important}
 #appSection #teamRerPushOptIn .teamrer-push-status{display:none!important}
 #appSection #teamRerPushOptIn .teamrer-push-status:not(.hidden){display:none!important}
