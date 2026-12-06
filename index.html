@@ -17714,17 +17714,31 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(appIsActive())armBackGuard();
   }
 
-  // Desktop Escape navigates within modules, but is always consumed at the
-  // main menu so it can never close the app/window.
+  // Re-arm the history guard whenever a module returns to the Main Menu.
+  // This is intentionally scoped to appNav visibility; module navigation
+  // and each module's own Back handlers remain unchanged.
+  if(appNav){
+    const menuObserver=new MutationObserver(()=>{
+      if(isMainMenuVisible())armBackGuard();
+    });
+    menuObserver.observe(appNav,{attributes:true,attributeFilter:["class","style","hidden"]});
+    if(isMainMenuVisible())armBackGuard();
+  }
+
+  // Desktop Escape and browser Back keyboard commands are consumed at the
+  // Main Menu. Hardware/gesture Back is handled separately by popstate above.
   document.addEventListener("keydown",function(event){
-    if(event.key!=="Escape"||event.defaultPrevented||event.isComposing)return;
+    if(event.defaultPrevented||event.isComposing)return;
     if(!appIsActive())return;
 
+    const isBackKey=event.key==="Escape"||event.key==="BrowserBack"||event.key==="GoBack";
+    if(!isBackKey)return;
     if(isMainMenuVisible()){
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
+    if(event.key!=="Escape")return;
     if(isTypingTarget()||hasOpenDialogOrOverlay())return;
     if(runBackNavigation()){
       event.preventDefault();
