@@ -4087,14 +4087,40 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       if (logoutButton) menu.insertBefore(panel, logoutButton);
       else myProfile.insertAdjacentElement("afterend", panel);
 
-      // Show the exact committed index revision in the profile dropdown.
+      // Show the latest GitHub main-branch commit in the profile dropdown.
+      // This is the repository revision, not proof that a separate hosting
+      // deployment has already published that revision.
       let appVersionLabel = menu.querySelector("#teamRerAppVersion");
       if (!appVersionLabel) {
         appVersionLabel = document.createElement("div");
         appVersionLabel.id = "teamRerAppVersion";
-        appVersionLabel.textContent = "App Version: 0498666";
+        appVersionLabel.textContent = "App Version: Checking…";
         if (logoutButton) logoutButton.insertAdjacentElement("afterend", appVersionLabel);
         else menu.appendChild(appVersionLabel);
+      }
+      if (!appVersionLabel.dataset.githubVersionFetchStarted) {
+        appVersionLabel.dataset.githubVersionFetchStarted = "true";
+        appVersionLabel.textContent = "App Version: Checking…";
+        fetch("https://api.github.com/repos/hyundai-sales/HCR/commits/main", {
+          method: "GET",
+          headers: { "Accept": "application/vnd.github+json" },
+          cache: "no-store"
+        })
+          .then(response => {
+            if (!response.ok) throw new Error("GitHub version lookup failed");
+            return response.json();
+          })
+          .then(commitData => {
+            const fullSha = String(commitData && commitData.sha || "");
+            if (!/^[a-f0-9]{40}$/i.test(fullSha)) throw new Error("Invalid GitHub commit SHA");
+            appVersionLabel.textContent = "App Version: " + fullSha.slice(0, 7);
+            appVersionLabel.title = "Latest GitHub main commit: " + fullSha;
+          })
+          .catch(() => {
+            appVersionLabel.textContent = "App Version: unavailable";
+            appVersionLabel.title = "Unable to retrieve the latest GitHub commit.";
+            delete appVersionLabel.dataset.githubVersionFetchStarted;
+          });
       }
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
