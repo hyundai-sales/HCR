@@ -8782,7 +8782,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     }
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
-      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());loadOrgChart();submitRequest("userManagementGet").catch(error => console.warn("Unable to load User Management profile-photo mapping:", error));
+      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());submitRequest("userManagementGet").catch(error => console.warn("Unable to load User Management profile-photo mapping:", error)).finally(() => loadOrgChart());
     }));
     $("backToMenuFromOrg").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{$("orgChartPage").classList.add("hidden");$("appNav").classList.remove("hidden");}));
     $("orgAddBtn").addEventListener("click",()=>editOrgRecord());
