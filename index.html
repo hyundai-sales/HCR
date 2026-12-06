@@ -12754,8 +12754,7 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
   window.__teamRerCarouselRearmV1=true;
   const app=document.getElementById("appSection");
   const nav=document.getElementById("appNav");
-  const host=document.getElementById("teamRerModuleCarousel");
-  if(!app||!nav||!host)return;
+  if(!app||!nav)return;
   let queued=false;
   function rearmWhenMenuReturns(){
     queued=false;
@@ -12763,13 +12762,16 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
       !nav.classList.contains("hidden")&&
       !!nav.getClientRects().length&&getComputedStyle(nav).visibility!=="hidden";
     if(!menuVisible)return;
-    /* A launch lock belongs to one launch only. Clear it when returning to the
-       dashboard so the same module card can be opened again immediately. */
+    /* Resolve the carousel lazily: this recovery script appears before the
+       carousel initializer, so a one-time lookup here would always be null. */
+    const host=document.getElementById("teamRerModuleCarousel");
     document.body.classList.remove("rer-module-launching");
     window.__teamRerMacLaunchActive=false;
+    if(!host)return;
     host.querySelectorAll(".rer-carousel-card").forEach(card=>{
       delete card.dataset.launching;
       card.disabled=false;
+      card.removeAttribute("aria-disabled");
       card.style.pointerEvents="";
     });
   }
