@@ -3374,7 +3374,7 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 }
 </style>
 
-<style id="teamrer-luxury-profile-menu">.brand{position:relative!important}.teamrer-profile-anchor{position:absolute;right:0;top:0;z-index:500}.teamrer-profile-trigger{display:flex!important;align-items:center;justify-content:center;gap:6px;width:52px!important;height:44px!important;padding:5px!important;border:1px solid #d9bd82!important;border-radius:24px!important;background:linear-gradient(145deg,#173b65,#071b35)!important;color:#f5dfad!important;box-shadow:0 5px 18px #00132f55,inset 0 1px #ffffff55!important}.teamrer-profile-trigger svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}.teamrer-profile-menu{position:absolute;right:0;top:51px;width:210px;padding:9px;border:1px solid #d9bd82aa;border-radius:16px;background:linear-gradient(145deg,#173b63,#071b35);box-shadow:0 16px 38px #00132f88;z-index:501}.teamrer-profile-menu button{display:block!important;width:100%!important;min-height:43px!important;margin:0!important;padding:10px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#f5f7fb!important;text-align:left!important}.teamrer-profile-menu hr{border:0;border-top:1px solid #d9bd8266;margin:5px}.teamrer-push-bell{display:flex;align-items:center;justify-content:center;width:30px;height:30px;color:#163f64}.teamrer-push-bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#appSection #teamRerPushOptIn .teamrer-push-switch{margin-left:auto!important}</style></head>
+<style id="teamrer-luxury-profile-menu">.brand{position:relative!important}.teamrer-profile-anchor{position:absolute;right:0;top:0;z-index:500}.teamrer-profile-trigger{display:flex;align-items:center;justify-content:center;gap:6px;width:52px!important;height:44px!important;padding:5px!important;border:1px solid #d9bd82!important;border-radius:24px!important;background:linear-gradient(145deg,#173b65,#071b35)!important;color:#f5dfad!important;box-shadow:0 5px 18px #00132f55,inset 0 1px #ffffff55!important}.teamrer-profile-trigger svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7}.teamrer-profile-menu{position:absolute;right:0;top:51px;width:210px;padding:9px;border:1px solid #d9bd82aa;border-radius:16px;background:linear-gradient(145deg,#173b63,#071b35);box-shadow:0 16px 38px #00132f88;z-index:501}.teamrer-profile-menu button{display:block!important;width:100%!important;min-height:43px!important;margin:0!important;padding:10px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#f5f7fb!important;text-align:left!important}.teamrer-profile-menu hr{border:0;border-top:1px solid #d9bd8266;margin:5px}.teamrer-profile-trigger.hidden,.teamrer-profile-menu.hidden{display:none!important}.teamrer-push-bell{display:flex;align-items:center;justify-content:center;width:30px;height:30px;color:#163f64}.teamrer-push-bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#appSection #teamRerPushOptIn .teamrer-push-switch{margin-left:auto!important}</style></head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
@@ -5145,15 +5145,10 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         // Expose any permitted saved module immediately after authorization.
         // Module data and module-specific initialization still run after appData
         // arrives; this early step only prevents the Main Menu from flashing.
-        const savedStartupView = readLastAppView();
-        const savedStartupPage = APP_VIEW_PAGES.includes(savedStartupView?.page)
-          ? savedStartupView.page : "";
-        const savedStartupPageAllowed = savedStartupPage &&
-          !(savedStartupPage === "cplPage" && !canAccessCplSession()) &&
-          !(savedStartupPage === "userManagementPage" && !isSuperAdminSession()) &&
-          !(savedStartupPage === "auditPage" && !isAdminSession()) &&
-          !(savedStartupPage === "orgChartPage" && !isSuperAdminSession());
-        const startupPageToShow = savedStartupPageAllowed ? savedStartupPage : "";
+        // Always enter the authenticated workspace on the Main Menu.
+        // A previously saved module can contain a hidden inner subview during
+        // cold startup; restoring it before its data is ready can leave a blank screen.
+        const startupPageToShow = "";
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
         // Defer vehicle catalog retrieval until a module that needs it is opened.
         // Worksheet and consultant metadata remain in the lightweight workspace response.
@@ -5184,7 +5179,6 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
           const page = $(id);
           if (page) page.classList.toggle("hidden", id !== startupPageToShow);
         });
-        if (savedStartupPageAllowed) prepareSavedStartupSubview(savedStartupView);
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
