@@ -5483,6 +5483,30 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       updateQuotePreview();
     }
 
+    function quoteColorName(color){
+      if(color && typeof color === "object"){
+        return String(color.name || color.colorName || color.color || color.value || "").trim();
+      }
+      return String(color || "").trim();
+    }
+
+    function quoteColorPaintReference(color){
+      // Paint appearance must come from an explicit reference supplied by Sheets.
+      // A plain label such as "Atlas White" is not a calibrated paint value.
+      const candidates = color && typeof color === "object"
+        ? [color.cssColor, color.hex, color.paintHex, color.rgb, color.colorValue, color.paintReference]
+        : [color];
+      for(const candidate of candidates){
+        const value=String(candidate || "").trim();
+        if(!value) continue;
+        const isExplicitColorValue = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value) ||
+          /^(?:rgb|rgba|hsl|hsla)\(/i.test(value) ||
+          /^color\(/i.test(value);
+        if(isExplicitColorValue && window.CSS && CSS.supports("color",value)) return value;
+      }
+      return "";
+    }
+
     function refreshQuoteColorDropdown() {
       const model = $("quoteModel").value;
       const variant = $("quoteVariant").value;
@@ -5491,56 +5515,21 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       const container = $("quoteColor");
       const previous = selectedQuoteColors();
       if (!colors.length) { container.innerHTML = '<span>Select variant first</span>'; return; }
-      container.innerHTML = colors.map(color => `<label title="${escapeHtml(color)}" aria-label="${escapeHtml(color)}"><input type="checkbox" value="${escapeHtml(color)}" ${previous.includes(String(color))?'checked':''}><div class="quote-paint-swatch" aria-hidden="true" style="background:${quotePaintStyle(color)}"></div></label>`).join('');
+      container.innerHTML = colors.map(color => {
+        const name=quoteColorName(color);
+        const value=typeof color === "object" ? name : String(color || "").trim();
+        const paint=quoteColorPaintReference(color);
+        const style=paint ? ` style="background-color:${escapeHtml(paint)}"` : "";
+        const status=paint ? "verified-reference" : "reference-needed";
+        const swatchText=paint ? "" : "?";
+        return `<label title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}"><input type="checkbox" value="${escapeHtml(value)}" ${previous.includes(value)?'checked':''}><div class="quote-paint-swatch ${status}" data-color-name="${escapeHtml(name)}"${style} aria-hidden="true">${swatchText}</div></label>`;
+      }).join('');
       container.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.addEventListener('change',()=>{
         if($("quoteType").value==="financing" && cb.checked){
           container.querySelectorAll('input[type="checkbox"]').forEach(other=>{if(other!==cb)other.checked=false;});
         }
         updateQuotePreview();
       }));
-    }
-    // Central Hyundai exterior-paint display catalog.
-    // Sheet values remain the source of availability; this catalog only controls swatch appearance.
-    // Values are visual approximations based on Hyundai Philippines' published color references,
-    // not calibrated paint samples or a substitute for OEM paint-code verification.
-    function quotePaintKey(value){
-      return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-        .toLowerCase().replace(/\+/g,' with ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
-    }
-    const QUOTE_PAINT_CATALOG = {
-      'abyss black pearl':'linear-gradient(135deg,#62666b 0%,#292d32 22%,#090b0e 58%,#20252b 78%,#555b62 100%)',
-      'midnight black pearl':'linear-gradient(135deg,#565b61 0%,#202329 24%,#07090c 60%,#1b2026 82%,#484e55 100%)',
-      'phantom black':'linear-gradient(135deg,#555b61 0%,#252a30 28%,#090b0e 65%,#343a41 100%)',
-      'atlas white':'linear-gradient(135deg,#ffffff 0%,#f7f8f8 24%,#e4e8eb 55%,#cbd2d8 78%,#ffffff 100%)',
-      'creamy white pearl':'linear-gradient(135deg,#fffefa 0%,#f5f1e8 28%,#e4e0d7 58%,#cfcac0 80%,#fffdf7 100%)',
-      'white cream':'linear-gradient(135deg,#fffef8 0%,#f5f1e5 35%,#ded9cc 70%,#fffdf5 100%)',
-      'cyber gray':'linear-gradient(135deg,#d0d2d3 0%,#a3a7aa 25%,#777e83 58%,#5c646a 80%,#c0c4c6 100%)',
-      'titan gray metallic':'linear-gradient(135deg,#b8bdc1 0%,#858c92 25%,#555e66 60%,#414a52 82%,#aab0b5 100%)',
-      'shadow gray':'linear-gradient(135deg,#a9adb0 0%,#747a80 30%,#454b51 65%,#252b31 100%)',
-      'magnetic silver metallic':'linear-gradient(135deg,#ffffff 0%,#d9dde0 24%,#aeb5bb 52%,#858e96 75%,#e8ebed 100%)',
-      'magnetic silver':'linear-gradient(135deg,#ffffff 0%,#d9dde0 24%,#aeb5bb 52%,#858e96 75%,#e8ebed 100%)',
-      'shimmering silver metallic':'linear-gradient(135deg,#ffffff 0%,#dfe3e5 26%,#b4bbc0 54%,#8b949b 78%,#f4f5f5 100%)',
-      'meta blue pearl':'linear-gradient(135deg,#8bb6d2 0%,#3d789f 24%,#185273 56%,#0d344d 80%,#5b91ae 100%)',
-      'slate blue pearl':'linear-gradient(135deg,#91aebf 0%,#52788e 28%,#294c63 60%,#1c3448 82%,#7898a9 100%)',
-      'deep sea':'linear-gradient(135deg,#6b9cae 0%,#32677d 28%,#164052 62%,#0c2b3b 82%,#4e8193 100%)',
-      'neoteric yellow':'linear-gradient(135deg,#fff58a 0%,#e5d93c 28%,#b6a900 62%,#8c8300 82%,#e8dc43 100%)',
-      'dragon red pearl':'linear-gradient(135deg,#ff9b9b 0%,#d83d43 25%,#a91420 58%,#690b16 82%,#d94b50 100%)',
-      'pine green matte':'linear-gradient(135deg,#a4b6a2 0%,#647f69 28%,#3d5d48 62%,#263f32 84%,#829985 100%)',
-      'amazon gray':'linear-gradient(135deg,#c0c2bd 0%,#929691 28%,#686e69 62%,#4c534e 84%,#aeb2ac 100%)',
-      'cashmere bronze metallic':'linear-gradient(135deg,#ead6b8 0%,#c6a77e 28%,#987552 62%,#6d5038 84%,#d4b58c 100%)',
-      'mangrove brown pearl':'linear-gradient(135deg,#c6aa8a 0%,#927454 28%,#624b37 62%,#403024 84%,#aa8a68 100%)',
-      'cream white pearl':'linear-gradient(135deg,#fffefa 0%,#f5f1e8 28%,#e4e0d7 58%,#cfcac0 80%,#fffdf7 100%)',
-      'midnight black':'linear-gradient(135deg,#565b61 0%,#202329 24%,#07090c 60%,#1b2026 82%,#484e55 100%)',
-      'titan gray':'linear-gradient(135deg,#b8bdc1 0%,#858c92 25%,#555e66 60%,#414a52 82%,#aab0b5 100%)'
-    };
-    function quotePaintStyle(color){
-      const key=quotePaintKey(color);
-      if(QUOTE_PAINT_CATALOG[key]) return QUOTE_PAINT_CATALOG[key];
-      const bodyKey=key.replace(/ with black roof$/,'').replace(/ with midnight black pearl roof$/,'');
-      if(bodyKey!==key && QUOTE_PAINT_CATALOG[bodyKey]){
-        return 'linear-gradient(180deg,#090b0e 0%,#202329 27%,transparent 28%),'+QUOTE_PAINT_CATALOG[bodyKey];
-      }
-      return 'linear-gradient(135deg,#e5e7eb 0%,#aab3bd 45%,#687583 78%,#d3d8dd 100%)';
     }
     function selectedQuoteColors(){ return Array.from($("quoteColor").querySelectorAll('input[type="checkbox"]:checked')).map(cb=>String(cb.value||'').trim()).filter(Boolean); }
 
@@ -17502,3 +17491,17 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
+
+<style id="vehicle-quotation-sheet-paint-reference-v2">
+/* Paint swatches only use explicit paint values supplied by the Sheet data.
+   Names without a paint value remain visibly unverified, never guessed. */
+#appSection #quotePage #quoteColor .quote-paint-swatch.reference-needed{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  background:rgba(255,255,255,.22)!important;border:1px dashed rgba(55,78,99,.62)!important;
+  color:#52677c!important;font-size:15px!important;font-weight:800!important;
+  box-shadow:none!important;
+}
+#appSection #quotePage #quoteColor .quote-paint-swatch.verified-reference{
+  border:1px solid rgba(30,48,64,.38)!important;
+}
+</style>
