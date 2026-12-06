@@ -12748,40 +12748,29 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
 </style>
 
 
-<script id="teamrer-carousel-rearm-after-module-return-v1">
+<script id="teamrer-carousel-rearm-after-module-return-v2">
 (function(){
-  if(window.__teamRerCarouselRearmV1)return;
-  window.__teamRerCarouselRearmV1=true;
-  const app=document.getElementById("appSection");
-  const nav=document.getElementById("appNav");
-  const host=document.getElementById("teamRerModuleCarousel");
-  if(!app||!nav||!host)return;
-  let queued=false;
-  function rearmWhenMenuReturns(){
-    queued=false;
-    const menuVisible=!app.classList.contains("hidden")&&
-      !nav.classList.contains("hidden")&&
-      !!nav.getClientRects().length&&getComputedStyle(nav).visibility!=="hidden";
-    if(!menuVisible)return;
-    /* A launch lock belongs to one launch only. Clear it when returning to the
-       dashboard so the same module card can be opened again immediately. */
-    document.body.classList.remove("rer-module-launching");
-    window.__teamRerMacLaunchActive=false;
-    host.querySelectorAll(".rer-carousel-card").forEach(card=>{
-      delete card.dataset.launching;
-      card.disabled=false;
-      card.style.pointerEvents="";
-    });
-  }
-  const observer=new MutationObserver(()=>{
-    if(queued)return;
-    queued=true;
-    requestAnimationFrame(rearmWhenMenuReturns);
-  });
-  observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden"]});
-  window.addEventListener("pageshow",rearmWhenMenuReturns);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)rearmWhenMenuReturns()});
-  rearmWhenMenuReturns();
+ if(window.__teamRerCarouselRearmV2)return;
+ window.__teamRerCarouselRearmV2=true;
+ const app=document.getElementById('appSection'),nav=document.getElementById('appNav');
+ function ready(){
+  if(!app||!nav||app.classList.contains('hidden')||nav.classList.contains('hidden')||!nav.getClientRects().length)return false;
+  const pages=['pdfPage','quotePage','creditPage','creditHistoryPage','promoPage','auditPage','userManagementPage','orgChartPage','cplPage'];
+  return pages.every(id=>{const p=document.getElementById(id);return !p||p.classList.contains('hidden')||!p.getClientRects().length;});
+ }
+ let queued=false;
+ function restore(){
+  queued=false;if(!ready())return;
+  document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;
+  const host=document.getElementById('teamRerModuleCarousel');if(!host)return;
+  host.querySelectorAll('.rer-carousel-card').forEach(card=>{delete card.dataset.launching;card.disabled=false;});
+ }
+ function queue(){if(queued)return;queued=true;requestAnimationFrame(()=>requestAnimationFrame(restore));}
+ if(app)new MutationObserver(queue).observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
+ if(nav)new MutationObserver(queue).observe(nav,{attributes:true,attributeFilter:['class','style']});
+ window.addEventListener('pageshow',queue);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)queue();});
+ queue();
 })();
 </script>
 </body>
@@ -13369,8 +13358,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
 <script id="team-rer-3d-glass-carousel">
 (function(){
  const nav=document.querySelector('#appNav nav.app-nav');
- if(!nav||window.__teamRerGlassCarousel)return;
- window.__teamRerGlassCarousel=true;
+ if(!nav||window.__teamRerGlassCarouselV2)return;
+ window.__teamRerGlassCarouselV2=true;
  const host=document.createElement('div');host.id='teamRerModuleCarousel';
  host.setAttribute('aria-label','Swipe to select a TEAM RER module');
  const stage=document.createElement('div');stage.className='rer-carousel-stage';
@@ -13378,20 +13367,25 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  const hint=document.createElement('div');hint.className='rer-carousel-hint';
  hint.textContent='Swipe left or right • Tap the center card to open';
  host.append(stage,dots,hint);nav.insertBefore(host,nav.firstChild);
- let items=[],idx=0,lastSwipeAt=0;
- let pointerId=null,startX=0,startY=0,startTime=0,horizontalIntent=false;
- function wrappedOffset(i){
-  let offset=i-idx;
-  if(items.length>2){if(offset>items.length/2)offset-=items.length;if(offset<-items.length/2)offset+=items.length;}
-  return offset;
+ const app=document.getElementById('appSection');
+ const pageIds=['pdfPage','quotePage','creditPage','creditHistoryPage','promoPage','auditPage','userManagementPage','orgChartPage','cplPage'];
+ const pageMap={pdfTabBtn:'pdfPage',quoteTabBtn:'quotePage',creditTabBtn:'creditPage',creditHistoryTabBtn:'creditHistoryPage',promoTabBtn:'promoPage',auditTabBtn:'auditPage',userManagementTabBtn:'userManagementPage',orgChartTabBtn:'orgChartPage',cplTabBtn:'cplPage'};
+ let items=[],idx=0,lastSwipeAt=0,pointerId=null,startX=0,startY=0,startTime=0,horizontalIntent=false;
+ let launchInFlight=false,refreshQueued=false,menuCheckQueued=false,lastSignature='';
+ function menuIsReady(){
+  return !!app&&!app.classList.contains('hidden')&&!nav.closest('#appNav')?.classList.contains('hidden')&&
+   !!nav.getClientRects().length&&getComputedStyle(nav).visibility!=='hidden'&&
+   pageIds.every(id=>{const p=document.getElementById(id);return !p||p.classList.contains('hidden')||!p.getClientRects().length;});
  }
- function positionCards(animate=true,extraX=0){
+ function wrappedOffset(i){let o=i-idx;if(items.length>2){if(o>items.length/2)o-=items.length;if(o<-items.length/2)o+=items.length;}return o;}
+ function positionCards(animate=true){
   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
-   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*72+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
+   card.style.transform='translate(-50%,-50%) translateX('+offset*72+'%) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
    card.style.opacity=dist<=1?(dist===0?'1':'.62'):'0';
-   card.style.zIndex=String(10-dist);card.style.pointerEvents=dist<=1?'auto':'none';
+   card.style.zIndex=String(10-dist);
+   card.style.pointerEvents=dist<=1?'auto':'none';
   });
  }
  function syncSelection(){
@@ -13402,16 +13396,24 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   });
   dots.querySelectorAll('.rer-carousel-dot').forEach((dot,i)=>dot.classList.toggle('is-active',i===idx));
  }
- function moveTo(next,animate=true){
-  if(!items.length)return;idx=(next+items.length)%items.length;syncSelection();positionCards(animate,0);
+ function moveTo(next,animate=true){if(!items.length)return;idx=(next+items.length)%items.length;syncSelection();positionCards(animate);}
+ function visibleButtons(){
+  return Array.from(nav.querySelectorAll(':scope > button')).filter(b=>
+   b.id!=='creditHistoryTabBtn'&&!b.classList.contains('hidden')&&
+   b.getAttribute('aria-hidden')!=='true'&&getComputedStyle(b).display!=='none'
+  );
  }
- function refreshItems(){
+ function signatureFor(buttons){return buttons.map(b=>b.id+':'+(b.querySelector('.nav-title')?.textContent||b.textContent||'').trim()).join('|');}
+ function refreshItems(force=false){
+  if(!menuIsReady())return;
+  const buttons=visibleButtons(),sig=signatureFor(buttons);
+  if(!force&&sig===lastSignature)return;
   const selectedId=items[idx]?.button?.id||'';
-  items=Array.from(nav.querySelectorAll(':scope > button'))
-   .filter(button=>button.id!=='creditHistoryTabBtn'&&!button.classList.contains('hidden')&&button.getAttribute('aria-hidden')!=='true')
-   .map(button=>({button,title:(button.querySelector('.nav-title')?.textContent||button.textContent||'Module').trim(),icon:button.querySelector('.nav-icon')?.cloneNode(true)}));
+  lastSignature=sig;
+  items=buttons.map(button=>({button,title:(button.querySelector('.nav-title')?.textContent||button.textContent||'Module').trim(),icon:button.querySelector('.nav-icon')?.cloneNode(true)}));
   const preserved=items.findIndex(item=>item.button.id===selectedId);
-  idx=preserved>=0?preserved:Math.min(idx,Math.max(0,items.length-1));render();
+  idx=preserved>=0?preserved:Math.min(idx,Math.max(0,items.length-1));
+  render();
  }
  function render(){
   stage.replaceChildren();dots.replaceChildren();
@@ -13421,68 +13423,104 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    const card=document.createElement('button');card.type='button';card.className='rer-carousel-card'+(i===idx?' is-active':'');
    card.dataset.index=String(i);card.setAttribute('aria-label',item.title+(i===idx?' selected':''));
    const iconWrap=document.createElement('div');iconWrap.className='rer-card-icon';
-   if(item.icon){iconWrap.appendChild(item.icon);iconWrap.querySelectorAll('.nav-copy').forEach(node=>node.remove());const svg=iconWrap.querySelector('svg');if(svg){svg.removeAttribute('class');svg.removeAttribute('style');}}
+   if(item.icon){iconWrap.appendChild(item.icon);iconWrap.querySelectorAll('.nav-copy').forEach(n=>n.remove());const svg=iconWrap.querySelector('svg');if(svg){svg.removeAttribute('class');svg.removeAttribute('style');}}
    else iconWrap.textContent='◇';
    card.append(iconWrap);const title=document.createElement('div');title.className='rer-card-title';title.textContent=item.title;card.append(title);
    card.addEventListener('click',()=>{
-    if(Date.now()-lastSwipeAt<420)return;
+    if(!menuIsReady()||launchInFlight)return;
+    if(Date.now()-lastSwipeAt<180)return;
     if(i!==idx){moveTo(i,true);return;}
-    if(card.dataset.launching==='1')return;card.dataset.launching='1';launchTransition(card,item.button);
+    launchTransition(card,item.button);
    });
    stage.append(card);
    const dot=document.createElement('button');dot.type='button';dot.className='rer-carousel-dot'+(i===idx?' is-active':'');
-   dot.setAttribute('aria-label','Select '+item.title);dot.addEventListener('click',()=>moveTo(i,true));dots.append(dot);
+   dot.setAttribute('aria-label','Select '+item.title);dot.addEventListener('click',()=>{if(menuIsReady()&&!launchInFlight)moveTo(i,true);});dots.append(dot);
   });
-  positionCards(false,0);
+  positionCards(false);
+ }
+ function releaseLaunchIfMenuReturned(){
+  if(!menuIsReady())return false;
+  launchInFlight=false;
+  document.body.classList.remove('rer-module-launching');
+  window.__teamRerMacLaunchActive=false;
+  stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
+   delete card.dataset.launching;card.disabled=false;
+  });
+  refreshItems();
+  positionCards(false);
+  return true;
+ }
+ function queueMenuCheck(){
+  if(menuCheckQueued)return;menuCheckQueued=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{menuCheckQueued=false;releaseLaunchIfMenuReturned();}));
  }
  function launchTransition(card,originalButton){
+  if(launchInFlight||!originalButton)return;
+  launchInFlight=true;card.dataset.launching='1';
   try{
-   const pageMap={pdfTabBtn:'pdfPage',quoteTabBtn:'quotePage',creditTabBtn:'creditPage',creditHistoryTabBtn:'creditHistoryPage',promoTabBtn:'promoPage',auditTabBtn:'auditPage',userManagementTabBtn:'userManagementPage',orgChartTabBtn:'orgChartPage',cplTabBtn:'cplPage'};
-   const target=document.getElementById(pageMap[originalButton.id]),rect=card.getBoundingClientRect();
-   document.body.classList.add('rer-module-launching');window.__teamRerMacLaunchActive=true;originalButton.click();
-   if(target){target.classList.remove('rer-live-module-reveal');const tr=target.getBoundingClientRect();target.style.transformOrigin=Math.max(0,rect.left+rect.width/2-tr.left)+'px '+Math.max(0,rect.top+rect.height/2-tr.top)+'px';void target.offsetWidth;target.classList.add('rer-live-module-reveal');}
-   setTimeout(()=>{document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;},460);
-   setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal');target.style.transformOrigin='';}},520);
-  }catch(error){window.__teamRerMacLaunchActive=false;document.body.classList.remove('rer-module-launching');originalButton.click();}
+   const target=document.getElementById(pageMap[originalButton.id]);
+   const rect=card.getBoundingClientRect();
+   document.body.classList.add('rer-module-launching');window.__teamRerMacLaunchActive=true;
+   originalButton.click();
+   if(target){
+    target.classList.remove('rer-live-module-reveal');
+    const tr=target.getBoundingClientRect();
+    target.style.transformOrigin=Math.max(0,rect.left+rect.width/2-tr.left)+'px '+Math.max(0,rect.top+rect.height/2-tr.top)+'px';
+    void target.offsetWidth;target.classList.add('rer-live-module-reveal');
+   }
+   window.setTimeout(()=>{document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;},460);
+   window.setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal');target.style.transformOrigin='';}},540);
+   // Safety release for a failed or interrupted module transition.
+   window.setTimeout(()=>{if(menuIsReady())releaseLaunchIfMenuReturned();},900);
+  }catch(error){
+   document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;launchInFlight=false;
+   delete card.dataset.launching;console.error('TEAM RER module launch failed:',error);
+   originalButton.click();
+  }
  }
- function move(delta){moveTo(idx+delta,true);}
+ function move(delta){if(!launchInFlight)moveTo(idx+delta,true);}
  host.addEventListener('pointerdown',event=>{
-  if(pointerId!==null||event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||event.target.closest('.rer-carousel-dot'))return;
+  if(launchInFlight||pointerId!==null||event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||event.target.closest('.rer-carousel-dot'))return;
   pointerId=event.pointerId;startX=event.clientX;startY=event.clientY;startTime=performance.now();horizontalIntent=false;
   try{host.setPointerCapture(event.pointerId);}catch(_){}
  });
  host.addEventListener('pointermove',event=>{
-   if(pointerId===null||event.pointerId!==pointerId)return;
-   const dx=event.clientX-startX,dy=event.clientY-startY;
-   // Track swipe intent without dragging the card under the finger.
-   // This prevents quick taps from making the active card jump around.
-   if(!horizontalIntent&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25)horizontalIntent=true;
-  });
+  if(pointerId===null||event.pointerId!==pointerId)return;
+  const dx=event.clientX-startX,dy=event.clientY-startY;
+  if(!horizontalIntent&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25)horizontalIntent=true;
+ });
  function finishPointer(event,cancelled){
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,elapsed=Math.max(1,performance.now()-startTime),velocity=dx/elapsed;
   const threshold=Math.max(34,stage.clientWidth*.105);
   const shouldMove=!cancelled&&horizontalIntent&&(Math.abs(dx)>=threshold||(Math.abs(dx)>14&&Math.abs(velocity)>.48));
   if(shouldMove){lastSwipeAt=Date.now();moveTo(idx+(dx<0?1:-1),true);}
-  else positionCards(true,0);
+  else positionCards(true);
   pointerId=null;horizontalIntent=false;
  }
- host.addEventListener('pointerup',event=>finishPointer(event,false));
- host.addEventListener('pointercancel',event=>finishPointer(event,true));
- host.addEventListener('lostpointercapture',event=>finishPointer(event,true));
+ host.addEventListener('pointerup',e=>finishPointer(e,false));
+ host.addEventListener('pointercancel',e=>finishPointer(e,true));
+ host.addEventListener('lostpointercapture',e=>finishPointer(e,true));
  host.addEventListener('keydown',event=>{
   if(event.key==='ArrowRight'){event.preventDefault();move(1);}
   else if(event.key==='ArrowLeft'){event.preventDefault();move(-1);}
   else if(event.key==='Enter'){event.preventDefault();launchSelected();}
  });
- function launchSelected(){if(!items.length||!items[idx])return;const card=stage.querySelector('.rer-carousel-card.is-active');if(!card||card.dataset.launching==='1')return;card.dataset.launching='1';launchTransition(card,items[idx].button);}
+ function launchSelected(){if(launchInFlight||!items[idx])return;const card=stage.querySelector('.rer-carousel-card.is-active');if(card)launchTransition(card,items[idx].button);}
  document.addEventListener('keydown',event=>{
   const active=document.activeElement,typing=active&&(active.matches('input,textarea,select,[contenteditable=true]')||active.closest('[contenteditable=true]'));
-  if(typing||host.classList.contains('hidden')||nav.offsetParent===null||!['ArrowLeft','ArrowRight','Enter'].includes(event.key))return;
+  if(typing||host.classList.contains('hidden')||!menuIsReady()||!['ArrowLeft','ArrowRight','Enter'].includes(event.key))return;
   event.preventDefault();event.stopPropagation();if(event.key==='ArrowLeft')move(-1);else if(event.key==='ArrowRight')move(1);else launchSelected();
  },true);
- refreshItems();const observer=new MutationObserver(()=>refreshItems());
- observer.observe(nav,{attributes:true,attributeFilter:['class','style'],childList:true,subtree:false});
+ const observer=new MutationObserver(()=>{
+  if(refreshQueued)return;refreshQueued=true;
+  requestAnimationFrame(()=>{refreshQueued=false;if(menuIsReady())refreshItems();else queueMenuCheck();});
+ });
+ observer.observe(nav,{attributes:true,attributeFilter:['class','style'],childList:true,subtree:true});
+ if(app)new MutationObserver(queueMenuCheck).observe(app,{attributes:true,attributeFilter:['class','style'],childList:true,subtree:true});
+ window.addEventListener('pageshow',queueMenuCheck);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueMenuCheck();});
+ refreshItems(true);
 })();
 </script>
 <style id="team-rer-carousel-refinement-v2">
