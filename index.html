@@ -4062,9 +4062,9 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       const role = authorizedUser && authorizedUser.role;
       if (!teamRerRoleIsPushAdmin(role)) return;
       if (document.getElementById("teamRerPushOptIn")) return;
-      const host = document.getElementById("appNav");
-      const welcome = host && host.querySelector(".dashboard-welcome");
-      if (!host || !welcome) {
+      const menu = document.getElementById("teamRerProfileMenu");
+      const myProfile = document.getElementById("teamRerMyProfileBtn");
+      if (!menu || !myProfile) {
         if (!window.__teamRerPushPanelRetryCount) window.__teamRerPushPanelRetryCount = 0;
         if (window.__teamRerPushPanelRetryCount < 120) {
           window.__teamRerPushPanelRetryCount++;
@@ -4075,9 +4075,15 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       window.__teamRerPushPanelRetryCount = 0;
       const panel = document.createElement("div");
       panel.id = "teamRerPushOptIn";
-      panel.style.cssText = "margin:12px 0;padding:14px;border:1px solid rgba(65,145,205,.45);border-radius:16px;background:rgba(15,65,105,.24);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:inherit;";
-      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
-      welcome.insertAdjacentElement("afterend", panel);
+      panel.style.cssText = "margin:5px 0 8px;padding:8px 10px;border:1px solid rgba(202,224,246,.22);border-radius:12px;background:rgba(126,184,231,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f3f8ff;";
+      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;display:block;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Push Notifications</span></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button><button id="teamRerPushInfo" type="button" class="teamrer-push-info" aria-label="Notification information" title="Notification information">i</button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
+      if (!document.getElementById("teamRerProfilePushStyles")) {
+        const pushStyles = document.createElement("style");
+        pushStyles.id = "teamRerProfilePushStyles";
+        pushStyles.textContent = "#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-compact{display:flex;align-items:center;gap:10px;min-height:38px}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#f3f8ff;font-size:13px;font-weight:600}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch{display:inline-flex;align-items:center;justify-content:flex-start;width:48px;height:28px;flex:0 0 48px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.48);background:rgba(55,75,95,.72);box-shadow:inset 0 1px 4px rgba(0,0,0,.24);cursor:pointer;transition:background .22s,box-shadow .22s}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-switch-knob{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transform:translateX(0);transition:transform .22s}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch{background:#16865a;border-color:rgba(255,255,255,.65);box-shadow:0 0 12px rgba(46,220,150,.32),inset 0 1px 3px rgba(0,0,0,.15)}#teamRerProfileMenu #teamRerPushOptIn.push-enabled .teamrer-push-switch-knob{transform:translateX(20px)}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-info{width:25px;height:25px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#f3f8ff;font-weight:800;padding:0;display:grid;place-items:center;font-style:italic}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status{font-size:11px;line-height:1.4;margin:7px 2px 2px;padding:8px;border-radius:9px;background:rgba(255,255,255,.10);overflow-wrap:anywhere}#teamRerProfileMenu #teamRerPushOptIn .teamrer-push-status.hidden{display:none!important}";
+        document.head.appendChild(pushStyles);
+      }
+      myProfile.insertAdjacentElement("afterend", panel);
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
       const infoBtn = panel.querySelector("#teamRerPushInfo");
