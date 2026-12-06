@@ -3897,10 +3897,6 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
 
       </section>
     </div>
-    <div class="page-jump-controls" aria-label="Page navigation">
-      <button id="scrollPageTop" type="button" aria-label="Scroll to top"><span aria-hidden="true">↑</span><small>Top</small></button>
-      <button id="scrollPageBottom" type="button" aria-label="Scroll to bottom"><span aria-hidden="true">↓</span><small>Bottom</small></button>
-    </div>
   </main>
 
   <iframe id="bridgeFrame" name="bridgeFrame" class="hidden" title="TEAM RER secure request"></iframe>
@@ -6716,8 +6712,6 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
       if (id) submitRequest("creditHistoryGet", {applicationId:id})
         .catch(error => setMessage($("creditMessage"), error.message, "error"));
     });
-    $("scrollPageTop").addEventListener("click", () => window.scrollTo({top:0,behavior:"smooth"}));
-    $("scrollPageBottom").addEventListener("click", () => window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}));
 
     $("refreshCreditHistoryBtn").addEventListener("click",()=>loadCreditHistory());
     $("creditHistoryConsultantFilter").addEventListener("change", renderFilteredCreditHistory);
@@ -9378,6 +9372,22 @@ html body #appSection #promoPage #promoStockPanel #promoStockList .promo-card h3
   line-height:1.35 !important;
   letter-spacing:.1px !important;
 }
+</style>
+
+
+<style id="teamrer-vehicle-stock-title-contrast-v2">
+/* Vehicle Stock: opaque high-contrast model title chip, independent of inherited text effects. */
+html body #appSection #promoPage #promoStockList article.promo-card .promo-card-head > div > h3,
+html body #appSection #promoPage #promoStockList article.promo-card .promo-card-head h3 {
+  display:inline-block!important;box-sizing:border-box!important;max-width:100%!important;
+  padding:5px 9px!important;margin:0!important;border:1px solid rgba(18,59,91,.18)!important;
+  border-radius:9px!important;background:rgba(224,239,250,.98)!important;
+  color:#092d4b!important;-webkit-text-fill-color:#092d4b!important;opacity:1!important;
+  visibility:visible!important;text-shadow:none!important;font-size:18px!important;
+  font-weight:900!important;line-height:1.35!important;letter-spacing:0!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:600px){html body #appSection #promoPage #promoStockList article.promo-card .promo-card-head h3{font-size:17px!important;line-height:1.35!important}}
 </style>
 
 </body></html>`);
