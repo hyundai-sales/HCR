@@ -17894,3 +17894,19 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   }
 }
 </style>
+
+
+<style id="team-rer-carousel-movement-only-repair">
+/* TEAM RER carousel movement-only repair: override a later transition:none!important rule; no JS or navigation changes. */
+#appSection #teamRerModuleCarousel .rer-carousel-stage .rer-carousel-card{
+  transition:transform .42s cubic-bezier(.22,.72,.2,1),opacity .32s ease,filter .32s ease !important;
+  -webkit-transition:transform .42s cubic-bezier(.22,.72,.2,1),opacity .32s ease,filter .32s ease !important;
+  will-change:transform,opacity;
+}
+@media(prefers-reduced-motion:reduce){
+  #appSection #teamRerModuleCarousel .rer-carousel-stage .rer-carousel-card{
+    transition:none !important;
+    -webkit-transition:none !important;
+  }
+}
+</style>
