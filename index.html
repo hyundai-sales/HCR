@@ -5463,6 +5463,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
           renderUserManagementTable();
           $("userManagementSummary").textContent = `${userManagementData.rows.length} registered user(s) • Headers loaded from Users tab`;
           setMessage($("userManagementMessage"), "User records loaded.", "success");
+          if (!$("orgChartPage").classList.contains("hidden")) renderOrgChart();
         }, userManagementData.rows.length);
         return;
       }
@@ -8608,6 +8609,45 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     });
     let orgChartRecords = [];
     let orgImageData = "";
+
+    // Organizational Chart profile photos: resolve each chart name against the
+    // existing Users tab data. This is frontend-only and does not expose emails
+    // in the chart UI or change the Apps Script data schema.
+    function normalizeOrgIdentity(value) {
+      return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+    }
+    function getOrgUserEmail(name) {
+      const headers = userManagementData.headers || [];
+      const nameHeader = headers.find(h => String(h).trim().toLowerCase() === "name");
+      const emailHeader = headers.find(h => String(h).trim().toLowerCase() === "email address");
+      const activeHeader = headers.find(h => String(h).trim().toLowerCase() === "active");
+      if (!nameHeader || !emailHeader) return "";
+      const target = normalizeOrgIdentity(name);
+      if (!target) return "";
+      const matches = (userManagementData.rows || []).filter(record => {
+        const values = record.values || {};
+        const active = activeHeader
+          ? ["true","yes","1","active"].includes(String(values[activeHeader] || "").trim().toLowerCase())
+          : true;
+        return active && normalizeOrgIdentity(values[nameHeader]) === target &&
+          /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(values[emailHeader] || "").trim());
+      });
+      // Do not guess when two active accounts share the same display name.
+      return matches.length === 1 ? String(matches[0].values[emailHeader]).trim() : "";
+    }
+    function setOrgAvatarFallback(img, record) {
+      const fallback = String(record.image || "").trim();
+      if (fallback && img.dataset.fallbackTried !== "true" && img.src !== fallback) {
+        img.dataset.fallbackTried = "true";
+        img.src = fallback;
+        return;
+      }
+      const avatar = document.createElement("div");
+      avatar.className = "org-avatar org-avatar-empty";
+      avatar.textContent = (record.name || "?").trim().charAt(0).toUpperCase();
+      img.replaceWith(avatar);
+    }
     function loadOrgChart() { submitRequest("orgChartGet").catch(error => setMessage($("orgChartMessage"), error.message, "error")); }
     function renderOrgChart() {
       const host = $("orgChartTree");
@@ -8626,18 +8666,23 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         const card = document.createElement("article");
         card.className = "org-person";
 
-        if (r.image) {
-          const img = document.createElement("img");
-          img.className = "org-avatar";
+        const img = document.createElement("img");
+        img.className = "org-avatar";
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => setOrgAvatarFallback(img, r), {once:true});
+        const accountEmail = getOrgUserEmail(r.name);
+        if (accountEmail) {
+          img.src = "https://www.google.com/s2/photos/profile/" + encodeURIComponent(accountEmail) + "?sz=160";
+        } else if (r.image) {
           img.src = r.image;
-          img.alt = "";
-          card.appendChild(img);
         } else {
           const avatar = document.createElement("div");
           avatar.className = "org-avatar org-avatar-empty";
           avatar.textContent = (r.name || "?").trim().charAt(0).toUpperCase();
           card.appendChild(avatar);
         }
+        if (accountEmail || r.image) card.appendChild(img);
 
         const name = document.createElement("strong");
         name.textContent = r.name || "";
@@ -8737,7 +8782,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     }
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
-      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());loadOrgChart();
+      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());loadOrgChart();submitRequest("userManagementGet").catch(error => console.warn("Unable to load User Management profile-photo mapping:", error));
     }));
     $("backToMenuFromOrg").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{$("orgChartPage").classList.add("hidden");$("appNav").classList.remove("hidden");}));
     $("orgAddBtn").addEventListener("click",()=>editOrgRecord());
