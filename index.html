@@ -5504,8 +5504,8 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
     // Values are visual approximations based on Hyundai Philippines' published color references,
     // not calibrated paint samples or a substitute for OEM paint-code verification.
     function quotePaintKey(value){
-      return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')
-        .toLowerCase().replace(/\\+/g,' with ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+      return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase().replace(/\+/g,' with ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
     }
     const QUOTE_PAINT_CATALOG = {
       'abyss black pearl':'linear-gradient(135deg,#62666b 0%,#292d32 22%,#090b0e 58%,#20252b 78%,#555b62 100%)',
