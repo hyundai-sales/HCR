@@ -3552,10 +3552,6 @@ body:has(#appSection #promoPage #promoBanksPanel:not(.hidden)) .page-jump-contro
         <section id="orgChartPage" class="hidden">
           <button id="backToMenuFromOrg" class="secondary" type="button">Back to Menu</button>
           <div class="org-head"><div><h2 class="section-title">Organizational Chart</h2><p class="app-caption">TEAM RER reporting structure and team positions.</p></div><button id="orgAddBtn" type="button" class="hidden">＋ Add Position</button></div>
-          <div id="orgChartViewControls" class="org-view-controls" aria-label="Organizational chart view options">
-            <button type="button" id="orgFitViewBtn" class="org-view-btn active" aria-pressed="true">Fit to Screen</button>
-            <button type="button" id="orgDetailViewBtn" class="org-view-btn secondary" aria-pressed="false">Detailed View</button>
-          </div>
           <p id="orgChartSummary" class="promo-note">Loading organizational chart...</p>
           <div id="orgChartTree" class="org-tree" aria-live="polite"></div>
           <div id="orgChartEditor" class="org-editor hidden">
@@ -9420,70 +9416,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 </style>
 
 
-<style id="team-rer-org-fit-screen">
-  #orgChartViewControls{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
-  #orgChartViewControls .org-view-btn{min-width:112px;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:750}
-  #orgChartViewControls .org-view-btn.active{background:linear-gradient(135deg,#0879bd,#075184);color:#fff;border:1px solid #9dd9ff;box-shadow:0 3px 10px rgba(0,95,155,.22)}
-  #orgChartTree.org-fit-mode{transform-origin:top center;will-change:transform}
-  #orgChartTree.org-fit-mode .org-level{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px 5px!important}
-  #orgChartTree.org-fit-mode .org-person{min-height:0!important;height:100%;max-width:none!important;padding:6px 4px!important;gap:3px!important;border-radius:10px!important}
-  #orgChartTree.org-fit-mode .org-avatar{width:30px!important;height:30px!important;min-width:30px!important;margin:0 auto!important}
-  #orgChartTree.org-fit-mode .org-person strong{font-size:9px!important;line-height:1.12!important}
-  #orgChartTree.org-fit-mode .org-person>span{font-size:8px!important;line-height:1.1!important}
-  #orgChartTree.org-fit-mode .org-reporting-label{display:none!important}
-  #orgChartTree.org-fit-mode .org-edit-btn{padding:3px 5px!important;font-size:8px!important;min-height:0!important}
-  #orgChartTree.org-fit-mode .org-level-connector{height:9px!important;margin:3px auto 2px!important}
-  #orgChartTree.org-fit-mode .org-level-wrap{margin:0!important}
-  #orgChartTree.org-fit-mode .org-level-title{display:none!important}
-  #orgChartTree.org-detail-mode{transform:none!important;height:auto!important;margin-bottom:0!important}
-  @media(max-width:600px){
-    #orgChartViewControls{justify-content:center}
-    #orgChartViewControls .org-view-btn{flex:1}
-    #orgChartTree.org-fit-mode .org-level{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  }
-</style>
-<script id="team-rer-org-fit-screen-script">
-(function(){
-  const tree=document.getElementById("orgChartTree");
-  const fitBtn=document.getElementById("orgFitViewBtn");
-  const detailBtn=document.getElementById("orgDetailViewBtn");
-  if(!tree||!fitBtn||!detailBtn)return;
-  let fitMode=true;
-  function applyOrgView(){
-    fitBtn.classList.toggle("active",fitMode);
-    detailBtn.classList.toggle("active",!fitMode);
-    fitBtn.setAttribute("aria-pressed",String(fitMode));
-    detailBtn.setAttribute("aria-pressed",String(!fitMode));
-    tree.classList.toggle("org-fit-mode",fitMode);
-    tree.classList.toggle("org-detail-mode",!fitMode);
-    tree.style.transform="";
-    tree.style.height="";
-    tree.style.marginBottom="";
-    if(!fitMode)return;
-    requestAnimationFrame(()=>{
-      const top=tree.getBoundingClientRect().top;
-      const available=Math.max(180,window.innerHeight-top-18);
-      const naturalHeight=tree.scrollHeight;
-      const scale=Math.min(1,available/Math.max(1,naturalHeight));
-      tree.style.transform="scale("+scale+")";
-      tree.style.height=(naturalHeight*scale)+"px";
-      tree.style.marginBottom="0";
-    });
-  }
-  fitBtn.addEventListener("click",()=>{fitMode=true;applyOrgView();});
-  detailBtn.addEventListener("click",()=>{fitMode=false;applyOrgView();});
-  if(window.ResizeObserver){
-    const observer=new ResizeObserver(()=>{if(fitMode)applyOrgView();});
-    observer.observe(tree);
-  }
-  window.addEventListener("resize",()=>{if(fitMode)applyOrgView();},{passive:true});
-  const original=window.renderOrgChart;
-  // Re-fit after the existing renderer rebuilds the hierarchy.
-  const watch=new MutationObserver(()=>{if(fitMode)applyOrgView();});
-  watch.observe(tree,{childList:true,subtree:true});
-  applyOrgView();
-})();
-</script>
+
 
 </body></html>`);
       printWin.document.close();
