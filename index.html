@@ -17942,9 +17942,34 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       return true;
     }
 
-    // Promo workspace > Promos and Vehicle Info landing > Main Menu.
+    // Organizational Chart: editor > chart landing > Main Menu.
+    const org=document.getElementById("orgChartPage");
+    if(isVisible(org)&&isVisible(document.getElementById("orgChartEditor"))){
+      document.getElementById("orgCancelBtn")?.click();
+      return true;
+    }
+
+    // User Management: editor > user list > Main Menu.
+    const users=document.getElementById("userManagementPage");
+    if(isVisible(users)&&isVisible(document.getElementById("userEditorWrap"))){
+      document.getElementById("cancelUserEditBtn")?.click();
+      return true;
+    }
+
+    // Credit Application: application form > Credit Application landing.
+    const credit=document.getElementById("creditPage");
+    if(isVisible(credit)&&credit.dataset.creditStage&&credit.dataset.creditStage!=="closed"){
+      if(typeof setCreditEditorStage==="function")setCreditEditorStage("closed");
+      return true;
+    }
+
+    // Promotions: selected workspace > Promos and Vehicle Info landing > Main Menu.
     const promo=document.getElementById("promoPage");
     if(isVisible(promo)){
+      if(!promo.classList.contains("promo-landing-active")){
+        if(typeof showPromoVehicleLanding==="function")showPromoVehicleLanding();
+        return true;
+      }
       const back=document.getElementById("backToMenuFromPromo");
       if(back){back.click();return true;}
     }
@@ -18034,13 +18059,18 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 
     const isBackKey=event.key==="Escape"||event.key==="BrowserBack"||event.key==="GoBack";
     if(!isBackKey)return;
+
+    // The Main Menu is the terminal navigation boundary: never let a hardware,
+    // browser, or Escape Back event close the installed app from this screen.
     if(isMainMenuVisible()){
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    if(event.key!=="Escape")return;
-    if(isTypingTarget()||hasOpenDialogOrOverlay())return;
+
+    // Let the OS dismiss the on-screen keyboard while a field is being edited.
+    if(isTypingTarget()&&!hasOpenDialogOrOverlay())return;
+
     if(runBackNavigation()){
       event.preventDefault();
       event.stopImmediatePropagation();
