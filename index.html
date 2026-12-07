@@ -9652,6 +9652,20 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 #appSection button[id^="backToMenu"],#appSection button[id^="backToCredit"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
 #appSection button[id^="backToMenu"]:active,#appSection button[id^="backToCredit"]:active{transform:scale(.975)}
 </style>
+
+
+<style id="cpl-landing-outer-card-invisible">
+/* CPL landing only: remove the surrounding panel while preserving both mode cards. */
+#cplPage #cplModeSelector{
+  background:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-radius:0!important;
+}
+</style>
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
