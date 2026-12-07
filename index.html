@@ -17952,6 +17952,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   // A per-document token identifies the one history entry that protects this app.
   const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   let backRestorePending=false;
+  let backRestorePendingForPriceList=false;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
@@ -18112,22 +18113,25 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   window.addEventListener("popstate",function(event){
     if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
       backRestorePending=false;
+      backRestorePendingForPriceList=false;
       return;
     }
     if(!appIsActive())return;
 
-    // Android WebView can deliver another Back traversal before the forward
-    // restoration from the previous traversal has completed. Consume that
-    // event as well; otherwise the WebView may exit while the guard is pending.
+    // Scope the overlapping-Back protection to the Price List flow while it
+    // is being fixed module by module. Other modules retain their prior path.
     if(backRestorePending){
-      event.stopImmediatePropagation();
-      history.forward();
+      if(backRestorePendingForPriceList){
+        event.stopImmediatePropagation();
+        history.forward();
+      }
       return;
     }
 
     // The traversed guard is now in the forward list. Restore it instead of
     // pushing another entry (which would still consume the browser Back stack).
     backRestorePending=true;
+    backRestorePendingForPriceList=isVisible(document.getElementById("pdfPage"));
     event.stopImmediatePropagation();
     history.forward();
 
