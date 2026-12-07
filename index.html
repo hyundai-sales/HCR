@@ -5245,6 +5245,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         if (action === "authorize") {
           authorizationInProgress = false;
           clearCachedAuthorizedUser();
+          hideLoading();
           showLoginError(error);
         }
         else {
@@ -5333,6 +5334,9 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
 
       if (action === "authorize") {
         authorizationInProgress = false;
+        // Release the initial boot overlay after a successful first-time
+        // authorization as well as on cached-session refreshes.
+        hideLoading();
         authorizedUser = event.data.user;
         cacheAuthorizedUser(authorizedUser);
         // Expose any permitted saved module immediately after authorization.
@@ -10262,7 +10266,12 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       // The role-aware idle policy is applied once the authorize response arrives.
       if (authorizationInProgress || pendingAction === "authorize") return;
       const cachedUser = readCachedAuthorizedUser(user);
-      if (cachedUser) showCachedWorkspace(user, cachedUser);
+      if (cachedUser) {
+        showCachedWorkspace(user, cachedUser);
+        // The cached workspace is already ready to display. Dismiss the
+        // initial boot overlay now; refresh authorization continues silently.
+        hideLoading();
+      }
       authorizationInProgress = true;
       // Refresh-time authorization runs silently while the cached shell is visible.
       submitRequest("authorize", {silent:true}).catch(error => {
