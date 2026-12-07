@@ -17953,6 +17953,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   let backRestorePending=false;
   let pendingPriceListBackButton=null;
+  let pendingQuotePreviewCloseButton=null;
   let pendingQuoteBackButton=null;
 
   function isVisible(el){
@@ -18005,17 +18006,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(edge&&edge.classList.contains("is-open")){
       if(edgeToggle)edgeToggle.click();
       return true;
-    }
-
-    // Vehicle Quotation preview > quotation form. Reuse the preview's existing
-    // Close button handler so its established hide behavior remains authoritative.
-    const quotePreview=document.getElementById("quotePreviewWrap");
-    if(isVisible(quotePreview)){
-      const closeQuotePreviewButton=document.getElementById("closeQuotePreviewBtn");
-      if(closeQuotePreviewButton){
-        closeQuotePreviewButton.click();
-        return true;
-      }
     }
 
     if(hasOpenDialogOrOverlay()){
@@ -18127,13 +18117,18 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
       backRestorePending=false;
       const priceListButton=pendingPriceListBackButton;
+      const quotePreviewCloseButton=pendingQuotePreviewCloseButton;
       const quoteButton=pendingQuoteBackButton;
       pendingPriceListBackButton=null;
+      pendingQuotePreviewCloseButton=null;
       pendingQuoteBackButton=null;
       // Run the exact existing module Back button handler only after the
       // Android/WebView history guard has been restored.
       if(priceListButton && isVisible(document.getElementById("pdfPage"))){
         priceListButton.click();
+      }else if(quotePreviewCloseButton && isVisible(document.getElementById("quotePage")) &&
+               isVisible(document.getElementById("quotePreviewWrap"))){
+        quotePreviewCloseButton.click();
       }else if(quoteButton && isVisible(document.getElementById("quotePage")) &&
                !hasOpenDialogOrOverlay()){
         quoteButton.click();
@@ -18156,13 +18151,19 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     backRestorePending=true;
     const priceListPage=document.getElementById("pdfPage");
     const quotePage=document.getElementById("quotePage");
+    const quotePreview=document.getElementById("quotePreviewWrap");
     pendingPriceListBackButton=isVisible(priceListPage)
       ? document.getElementById("backToMenuFromPdf")
       : null;
-    // Let the quotation preview's own Escape/close behavior run first.
-    // Only queue the module Back button when no dialog or overlay is open.
+    // Queue the existing preview Close handler when the quotation preview is
+    // open; otherwise queue the quotation module's existing Back button.
+    pendingQuotePreviewCloseButton=(!pendingPriceListBackButton &&
+      isVisible(quotePage) && isVisible(quotePreview))
+      ? document.getElementById("closeQuotePreviewBtn")
+      : null;
     pendingQuoteBackButton=(!pendingPriceListBackButton &&
-      isVisible(quotePage) && !hasOpenDialogOrOverlay())
+      !pendingQuotePreviewCloseButton && isVisible(quotePage) &&
+      !hasOpenDialogOrOverlay())
       ? document.getElementById("backToMenuFromQuote")
       : null;
     event.stopImmediatePropagation();
