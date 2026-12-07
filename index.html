@@ -17933,6 +17933,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     ["promoPage","backToMenuFromPromo"],
     ["pdfPage","backToMenuFromPdf"],
     ["quotePage","backToMenuFromQuote"],
+    ["cplAddWorkspace","cplBackFromAdd"],
+    ["cplGenerateWorkspace","cplBackFromGenerate"],
     ["cplPage","backToMenuFromCpl"],
     ["auditPage","backToMenuFromAudit"],
     ["userManagementPage","backToMenuFromUsers"],
@@ -17952,7 +17954,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   // A per-document token identifies the one history entry that protects this app.
   const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   let backRestorePending=false;
-  let pendingPriceListBackButton=null;
+  let pendingBackButton=null;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
@@ -18001,84 +18003,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       el.closest('[contenteditable="true"]')));
   }
   function runBackNavigation(){
-    if(edge&&edge.classList.contains("is-open")){
-      if(edgeToggle)edgeToggle.click();
-      return true;
-    }
     if(hasOpenDialogOrOverlay()){
       document.dispatchEvent(new KeyboardEvent("keydown",{
         key:"Escape",bubbles:true,cancelable:true
       }));
       return true;
-    }
-
-    // Organizational Chart: editor > chart landing > Main Menu.
-    const org=document.getElementById("orgChartPage");
-    if(isVisible(org)&&isVisible(document.getElementById("orgChartEditor"))){
-      document.getElementById("orgCancelBtn")?.click();
-      return true;
-    }
-
-    // User Management: editor > user list > Main Menu.
-    const users=document.getElementById("userManagementPage");
-    if(isVisible(users)&&isVisible(document.getElementById("userEditorWrap"))){
-      document.getElementById("cancelUserEditBtn")?.click();
-      return true;
-    }
-
-    // Credit Application: application form > Credit Application landing.
-    const credit=document.getElementById("creditPage");
-    if(isVisible(credit)&&credit.dataset.creditStage&&credit.dataset.creditStage!=="closed"){
-      // Mirror the existing Credit Application landing-state UI without calling
-      // module-local functions from this standalone navigation controller.
-      credit.dataset.creditStage="closed";
-      credit.classList.add("credit-editor-closed");
-      const frame=document.getElementById("creditModuleFrame");
-      const actions=document.querySelector("#creditPage .combined-credit-actions");
-      const fields=document.getElementById("creditFormFields");
-      const panel=document.getElementById("creditSelectionPanel");
-      if(frame)frame.style.setProperty("display","none","important");
-      if(actions)actions.style.removeProperty("display");
-      fields?.classList.add("hidden");
-      panel?.classList.add("hidden");
-      ["saveCreditBtn","cancelCreditBtn","generateCreditBtn"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
-      return true;
-    }
-
-    // Promotions: selected workspace > Promos and Vehicle Info landing > Main Menu.
-    const promo=document.getElementById("promoPage");
-    if(isVisible(promo)){
-      if(!promo.classList.contains("promo-landing-active")){
-        // Restore the existing Promos and Vehicle Info landing without invoking
-        // module-local functions from this standalone navigation controller.
-        promo.classList.add("promo-landing-active");
-        document.getElementById("promoVehicleLanding")?.classList.remove("hidden");
-        document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
-        ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
-        const heading=document.querySelector("#promoPage > .section-title");
-        if(heading)heading.textContent="Promos and Vehicle Info";
-        const message=document.getElementById("promoModuleMessage");
-        message?.classList.add("hidden");
-        window.scrollTo(0,0);
-        return true;
-      }
-      const back=document.getElementById("backToMenuFromPromo");
-      if(back){back.click();return true;}
-    }
-
-    // CPL Add/Generate workspace > CPL mode selector > Main Menu.
-    const cpl=document.getElementById("cplPage");
-    if(isVisible(cpl)){
-      const addWorkspace=document.getElementById("cplAddWorkspace");
-      const generateWorkspace=document.getElementById("cplGenerateWorkspace");
-      if(isVisible(addWorkspace)){
-        document.getElementById("cplBackFromAdd")?.click();
-        return true;
-      }
-      if(isVisible(generateWorkspace)){
-        document.getElementById("cplBackFromGenerate")?.click();
-        return true;
-      }
     }
 
     const button=activeBackButton();
@@ -18113,39 +18042,26 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   window.addEventListener("popstate",function(event){
     if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
       backRestorePending=false;
-      const priceListButton=pendingPriceListBackButton;
-      pendingPriceListBackButton=null;
-      // Run the exact existing Price List Back button handler only after the
-      // Android/WebView history guard has been restored.
-      if(priceListButton && isVisible(document.getElementById("pdfPage"))){
-        priceListButton.click();
+      const backButton=pendingBackButton;
+      pendingBackButton=null;
+      // Invoke the same existing Back button handler after the history guard
+      // has been restored, so its transitions and cleanup remain authoritative.
+      if(backButton && activeBackButton()===backButton){
+        backButton.click();
       }
       return;
     }
     if(!appIsActive())return;
 
-    // Scope the overlapping-Back protection to the Price List flow while it
-    // is being fixed module by module. Other modules retain their prior path.
     if(backRestorePending){
-      // Ignore repeated Back presses while the original traversal is being
-      // restored. Calling forward() again here can skip the guard entry.
       event.stopImmediatePropagation();
       return;
     }
 
-    // Restore the history guard before invoking the existing Price List
-    // Back button handler. This prevents the WebView from exiting first.
     backRestorePending=true;
-    const priceListPage=document.getElementById("pdfPage");
-    pendingPriceListBackButton=isVisible(priceListPage)
-      ? document.getElementById("backToMenuFromPdf")
-      : null;
+    pendingBackButton=isMainMenuVisible()?null:activeBackButton();
     event.stopImmediatePropagation();
     history.forward();
-
-    // Main Menu is the terminal boundary. Other modules retain their existing
-    // navigation path while Price List uses its native button behavior above.
-    if(!isMainMenuVisible() && !pendingPriceListBackButton)runBackNavigation();
   },true);
 
   function armWhenReady(){
@@ -18174,8 +18090,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(isMainMenuVisible())armBackGuard();
   }
 
-  // Desktop Escape and browser Back keyboard commands are consumed at the
-  // Main Menu. Hardware/gesture Back is handled separately by popstate above.
+  // Keyboard Back uses the same existing module Back button handlers.
+  // Hardware/gesture Back is handled through the guarded popstate path above.
   document.addEventListener("keydown",function(event){
     if(event.defaultPrevented||event.isComposing)return;
     if(!appIsActive())return;
