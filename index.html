@@ -3519,6 +3519,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       </header>
 
       <section id="loginSection">
+        <h2 class="login-welcome-title">Welcome Back</h2>
         <button id="loginBtn" class="google" type="button">Sign in with Google</button>
         <div id="loginMessage" class="message">Sign in using your authorized HCR Sales Google account.</div>
       </section>
@@ -12934,6 +12935,156 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
   rearmWhenMenuReturns();
 })();
 </script>
+
+
+<style id="teamrer-login-liquid-glass-v1">
+/* Login-only visual refresh. Authentication, app modules and signed-in screens are untouched. */
+@media screen {
+  body:has(#loginSection:not(.hidden)) {
+    background-color:#b9d8ef!important;
+    background-image:linear-gradient(145deg,rgba(4,48,86,.18),rgba(225,241,252,.24))!important;
+  }
+  body:has(#loginSection:not(.hidden))::before {
+    content:""!important;
+    display:block!important;
+    position:fixed!important;
+    inset:-22px!important;
+    z-index:0!important;
+    pointer-events:none!important;
+    background:url('./hyundai-cainta-cover.jpg') center center/cover no-repeat!important;
+    filter:blur(13px) saturate(118%)!important;
+    transform:scale(1.035)!important;
+    opacity:.88!important;
+  }
+  body:has(#loginSection:not(.hidden))::after {
+    content:""!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:0!important;
+    pointer-events:none!important;
+    background:linear-gradient(145deg,rgba(201,228,247,.43),rgba(44,126,184,.19) 55%,rgba(226,241,251,.34))!important;
+  }
+  body:has(#loginSection:not(.hidden)) .wrap {
+    width:min(100%,560px)!important;
+    max-width:560px!important;
+    margin:clamp(18px,6vh,68px) auto 24px!important;
+  }
+  body:has(#loginSection:not(.hidden)) .wrap>.card {
+    padding:clamp(16px,4vw,26px)!important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  body:has(#loginSection:not(.hidden)) .brand {
+    display:flex!important;
+    justify-content:center!important;
+    align-items:center!important;
+    margin:4px 0 clamp(28px,5vh,46px)!important;
+    text-align:center!important;
+  }
+  body:has(#loginSection:not(.hidden)) .teamrer-brand-lockup {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:8px!important;
+    width:100%!important;
+    text-align:center!important;
+  }
+  body:has(#loginSection:not(.hidden)) .teamrer-brand-lockup .logo {
+    width:76px!important;
+    height:54px!important;
+    margin:0 auto 2px!important;
+  }
+  body:has(#loginSection:not(.hidden)) .teamrer-brand-copy {
+    width:100%!important;
+    text-align:center!important;
+  }
+  body:has(#loginSection:not(.hidden)) .teamrer-brand-copy h1 {
+    color:#073b67!important;
+    font-size:clamp(25px,6vw,32px)!important;
+    line-height:1.15!important;
+    text-align:center!important;
+    text-shadow:0 1px 12px rgba(255,255,255,.45)!important;
+  }
+  body:has(#loginSection:not(.hidden)) .teamrer-brand-copy .app-caption {
+    margin:5px 0 0!important;
+    color:#174d75!important;
+    font-size:16px!important;
+    font-weight:600!important;
+    letter-spacing:.5px!important;
+    text-align:center!important;
+  }
+  body:has(#loginSection:not(.hidden)) #loginSection {
+    display:flex!important;
+    flex-direction:column!important;
+    gap:18px!important;
+    padding:clamp(22px,5vw,34px)!important;
+    border:1px solid rgba(255,255,255,.78)!important;
+    border-radius:27px!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(226,241,252,.24))!important;
+    box-shadow:0 20px 55px rgba(0,45,82,.15),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.28)!important;
+    -webkit-backdrop-filter:blur(25px) saturate(155%)!important;
+    backdrop-filter:blur(25px) saturate(155%)!important;
+    overflow:visible!important;
+  }
+  body:has(#loginSection:not(.hidden)) .login-welcome-title {
+    margin:0 0 2px!important;
+    color:#073b67!important;
+    font-size:clamp(27px,6vw,34px)!important;
+    line-height:1.15!important;
+    font-weight:800!important;
+    text-align:center!important;
+    text-shadow:0 1px 10px rgba(255,255,255,.38)!important;
+  }
+  body:has(#loginSection:not(.hidden)) #loginBtn {
+    width:100%!important;
+    min-height:64px!important;
+    margin:0!important;
+    border:1px solid rgba(255,255,255,.96)!important;
+    border-radius:999px!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(235,245,252,.88))!important;
+    color:#123d63!important;
+    font-size:17px!important;
+    font-weight:700!important;
+    box-shadow:0 9px 22px rgba(0,48,86,.12),inset 0 1px 0 #fff!important;
+  }
+  body:has(#loginSection:not(.hidden)) #loginMessage {
+    margin:0!important;
+    padding:0 4px!important;
+    border:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:#214e70!important;
+    font-size:12px!important;
+    line-height:1.45!important;
+    text-align:center!important;
+  }
+  body:has(#loginSection:not(.hidden)) #loginMessage.error {
+    margin-top:2px!important;
+    padding:10px 12px!important;
+    border:1px solid rgba(185,65,65,.25)!important;
+    border-radius:12px!important;
+    background:rgba(255,239,239,.86)!important;
+    color:#9b2525!important;
+  }
+  body:has(#loginSection:not(.hidden)) #loginMessage.success {
+    margin-top:2px!important;
+    padding:10px 12px!important;
+    border:1px solid rgba(22,128,74,.22)!important;
+    border-radius:12px!important;
+    background:rgba(236,253,245,.86)!important;
+    color:#166534!important;
+  }
+}
+@media(max-width:600px) {
+  body:has(#loginSection:not(.hidden)) .wrap { margin:clamp(14px,4vh,38px) auto 18px!important; }
+  body:has(#loginSection:not(.hidden)) .brand { margin-bottom:clamp(24px,4vh,36px)!important; }
+  body:has(#loginSection:not(.hidden)) #loginSection { gap:15px!important; }
+  body:has(#loginSection:not(.hidden)) #loginBtn { min-height:60px!important; }
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
