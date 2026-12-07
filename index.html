@@ -17952,7 +17952,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   // A per-document token identifies the one history entry that protects this app.
   const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   let backRestorePending=false;
-  let backRestorePendingForPriceList=false;
+  let pendingPriceListBackButton=null;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
@@ -18113,7 +18113,13 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   window.addEventListener("popstate",function(event){
     if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
       backRestorePending=false;
-      backRestorePendingForPriceList=false;
+      const priceListButton=pendingPriceListBackButton;
+      pendingPriceListBackButton=null;
+      // Run the exact existing Price List Back button handler only after the
+      // Android/WebView history guard has been restored.
+      if(priceListButton && isVisible(document.getElementById("pdfPage"))){
+        priceListButton.click();
+      }
       return;
     }
     if(!appIsActive())return;
@@ -18121,22 +18127,25 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     // Scope the overlapping-Back protection to the Price List flow while it
     // is being fixed module by module. Other modules retain their prior path.
     if(backRestorePending){
-      if(backRestorePendingForPriceList){
-        event.stopImmediatePropagation();
-        history.forward();
-      }
+      // Ignore repeated Back presses while the original traversal is being
+      // restored. Calling forward() again here can skip the guard entry.
+      event.stopImmediatePropagation();
       return;
     }
 
-    // The traversed guard is now in the forward list. Restore it instead of
-    // pushing another entry (which would still consume the browser Back stack).
+    // Restore the history guard before invoking the existing Price List
+    // Back button handler. This prevents the WebView from exiting first.
     backRestorePending=true;
-    backRestorePendingForPriceList=isVisible(document.getElementById("pdfPage"));
+    const priceListPage=document.getElementById("pdfPage");
+    pendingPriceListBackButton=isVisible(priceListPage)
+      ? document.getElementById("backToMenuFromPdf")
+      : null;
     event.stopImmediatePropagation();
     history.forward();
 
-    // Main Menu is the terminal boundary. Elsewhere, navigate one app level.
-    if(!isMainMenuVisible())runBackNavigation();
+    // Main Menu is the terminal boundary. Other modules retain their existing
+    // navigation path while Price List uses its native button behavior above.
+    if(!isMainMenuVisible() && !pendingPriceListBackButton)runBackNavigation();
   },true);
 
   function armWhenReady(){
