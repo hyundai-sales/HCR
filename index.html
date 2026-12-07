@@ -17930,10 +17930,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v52">
+<script id="teamrer-central-system-back-and-escape-v53">
 (function(){
-  if(window.__teamRerCentralBackV52)return;
-  window.__teamRerCentralBackV52=true;
+  if(window.__teamRerCentralBackV53)return;
+  window.__teamRerCentralBackV53=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -17957,6 +17957,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   const appNav=document.getElementById("appNav");
   const edge=document.getElementById("teamRerEdgeNav");
   const edgeToggle=document.getElementById("teamRerEdgeToggle");
+  // A per-document token identifies the one history entry that protects this app.
+  const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  let backRestorePending=false;
 
   function isVisible(el){
     return !!el && !el.classList.contains("hidden") &&
@@ -18092,14 +18095,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   }
 
   function armBackGuard(){
-    if(!appIsActive())return;
+    if(!appIsActive()||backRestorePending)return;
     const state=history.state||{};
-    // Keep exactly one active guard at the top of the history stack.
-    // DOM observers and lifecycle events may call this repeatedly; they must
-    // never create extra history entries.
-    if(state.teamRerSystemBackV52===true)return;
+    // Keep one identifiable guard entry. Repeated observer calls are idempotent.
+    if(state.teamRerSystemBackV53===backGuardToken)return;
     history.pushState(
-      Object.assign({},state,{teamRerSystemBackV52:true}),
+      Object.assign({},state,{teamRerSystemBackV53:backGuardToken}),
       document.title,
       location.href
     );
@@ -18113,27 +18114,23 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     attributeFilter:["style","class","hidden","aria-label","title"]
   });
 
-  // Capture Back traversals before any other page listener can react.
-  // Re-arm immediately on every traversal (rather than relying on a later
-  // observer/lifecycle callback), then route the Back action inside the app.
-  // This keeps the installed Android PWA on the current document at Main Menu.
+  // A real Back traversal moves from our guard entry to an older entry.
+  // Immediately go forward to the same guard; the token distinguishes that
+  // restoration popstate from the user's original Back action.
   window.addEventListener("popstate",function(event){
-    if(!appIsActive())return;
+    if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
+      backRestorePending=false;
+      return;
+    }
+    if(!appIsActive()||backRestorePending)return;
 
-    // Consume the browser traversal and synchronously restore the guard first.
-    // A fresh entry is intentional here: the just-consumed entry is now behind
-    // us, so the next hardware/gesture Back must hit this same controller.
-    const state=history.state||{};
-    history.pushState(
-      Object.assign({},state,{teamRerSystemBackV52:true}),
-      document.title,
-      location.href
-    );
-
-    // Prevent any later popstate listener from handling this same Back action.
-    event.stopImmediatePropagation();
+    // The traversed guard is now in the forward list. Restore it instead of
+    // pushing another entry (which would still consume the browser Back stack).
+    backRestorePending=true;
+    history.forward();
 
     // Main Menu is the terminal boundary. Elsewhere, navigate one app level.
+    event.stopImmediatePropagation();
     if(!isMainMenuVisible())runBackNavigation();
   },true);
 
