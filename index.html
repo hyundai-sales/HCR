@@ -17967,22 +17967,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   function isMainMenuVisible(){
     return appIsActive()&&isVisible(appNav);
   }
-  function forceHideBackControls(){
-    document.querySelectorAll(backSelector).forEach(el=>{
-      const hide=(name,value)=>{
-        if(el.style.getPropertyValue(name)!==value ||
-           el.style.getPropertyPriority(name)!=="important"){
-          el.style.setProperty(name,value,"important");
-        }
-      };
-      hide("display","none");
-      hide("visibility","hidden");
-      hide("opacity","0");
-      hide("pointer-events","none");
-      if(el.getAttribute("aria-hidden")!=="true")el.setAttribute("aria-hidden","true");
-      if(el.getAttribute("tabindex")!=="-1")el.setAttribute("tabindex","-1");
-    });
-  }
   function activeBackButton(){
     for(const [pageId,buttonId] of pageBackButtons){
       const page=document.getElementById(pageId);
@@ -18028,14 +18012,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     );
   }
 
-  // Re-hide any legacy Back control if another script changes its styling.
-  forceHideBackControls();
-  const hideObserver=new MutationObserver(forceHideBackControls);
-  hideObserver.observe(appSection||document.body,{
-    subtree:true,childList:true,attributes:true,
-    attributeFilter:["style","class","hidden","aria-label","title"]
-  });
-
   // A real Back traversal moves from our guard entry to an older entry.
   // Immediately go forward to the same guard; the token distinguishes that
   // restoration popstate from the user's original Back action.
@@ -18065,7 +18041,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   },true);
 
   function armWhenReady(){
-    forceHideBackControls();
     armBackGuard();
   }
   window.addEventListener("pageshow",armWhenReady);
@@ -18418,3 +18393,81 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
   opacity:1!important;
 }
 </style>
+
+
+<style id="teamrer-back-arrow-transparent-v1">
+/* Existing module Back buttons: visible white arrow only, with no button card.
+   Their original click handlers and hardware-Back dispatch remain unchanged. */
+#appSection button[id^="backToMenuFrom"],
+#appSection button[id^="backToCredit"],
+#appSection button.cpl-back-to-landing,
+#appSection button[aria-label="Back"],
+#appSection button[title="Back"]{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 48px!important;
+  width:48px!important;
+  min-width:48px!important;
+  max-width:48px!important;
+  height:48px!important;
+  min-height:48px!important;
+  margin:0 0 8px!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  background:transparent!important;
+  background-color:transparent!important;
+  box-shadow:none!important;
+  color:transparent!important;
+  -webkit-text-fill-color:transparent!important;
+  font-size:0!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  cursor:pointer!important;
+}
+#appSection button[id^="backToMenuFrom"]::before,
+#appSection button[id^="backToCredit"]::before,
+#appSection button.cpl-back-to-landing::before,
+#appSection button[aria-label="Back"]::before,
+#appSection button[title="Back"]::before{
+  content:"←"!important;
+  display:block!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  font-family:Arial,sans-serif!important;
+  font-size:39px!important;
+  font-weight:400!important;
+  line-height:1!important;
+  text-shadow:none!important;
+}
+#appSection button[id^="backToMenuFrom"]:hover,
+#appSection button[id^="backToCredit"]:hover,
+#appSection button.cpl-back-to-landing:hover,
+#appSection button[aria-label="Back"]:hover,
+#appSection button[title="Back"]:hover,
+#appSection button[id^="backToMenuFrom"]:active,
+#appSection button[id^="backToCredit"]:active,
+#appSection button.cpl-back-to-landing:active,
+#appSection button[aria-label="Back"]:active,
+#appSection button[title="Back"]:active{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+#appSection button[id^="backToMenuFrom"]:focus-visible,
+#appSection button[id^="backToCredit"]:focus-visible,
+#appSection button.cpl-back-to-landing:focus-visible,
+#appSection button[aria-label="Back"]:focus-visible,
+#appSection button[title="Back"]:focus-visible{
+  outline:2px solid rgba(255,255,255,.8)!important;
+  outline-offset:2px!important;
+  border-radius:8px!important;
+}
+</style>
+
