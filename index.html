@@ -18113,24 +18113,29 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     attributeFilter:["style","class","hidden","aria-label","title"]
   });
 
-  // Every Android Back/gesture event gets a fresh guard entry, even when no
-  // navigation is available at the main menu. No debounce/lock: rapid presses
-  // must each be handled independently rather than dropping a popstate event.
-  window.addEventListener("popstate",function(){
+  // Capture Back traversals before any other page listener can react.
+  // Re-arm immediately on every traversal (rather than relying on a later
+  // observer/lifecycle callback), then route the Back action inside the app.
+  // This keeps the installed Android PWA on the current document at Main Menu.
+  window.addEventListener("popstate",function(event){
     if(!appIsActive())return;
-    if(!isMainMenuVisible())runBackNavigation();
-    // The entry revealed by popstate may itself be an older guard entry.
-    // Demote it before adding one fresh guard, otherwise the idempotence check
-    // would leave the stack unprotected after the first Back press.
+
+    // Consume the browser traversal and synchronously restore the guard first.
+    // A fresh entry is intentional here: the just-consumed entry is now behind
+    // us, so the next hardware/gesture Back must hit this same controller.
     const state=history.state||{};
-    history.replaceState(
-      Object.assign({},state,{teamRerSystemBackV52:false}),
+    history.pushState(
+      Object.assign({},state,{teamRerSystemBackV52:true}),
       document.title,
       location.href
     );
-    // At Main Menu this only restores the guard; it never exits the app.
-    armBackGuard();
-  });
+
+    // Prevent any later popstate listener from handling this same Back action.
+    event.stopImmediatePropagation();
+
+    // Main Menu is the terminal boundary. Elsewhere, navigate one app level.
+    if(!isMainMenuVisible())runBackNavigation();
+  },true);
 
   function armWhenReady(){
     forceHideBackControls();
