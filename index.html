@@ -18006,6 +18006,18 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       if(edgeToggle)edgeToggle.click();
       return true;
     }
+
+    // Vehicle Quotation preview > quotation form. Reuse the preview's existing
+    // Close button handler so its established hide behavior remains authoritative.
+    const quotePreview=document.getElementById("quotePreviewWrap");
+    if(isVisible(quotePreview)){
+      const closeQuotePreviewButton=document.getElementById("closeQuotePreviewBtn");
+      if(closeQuotePreviewButton){
+        closeQuotePreviewButton.click();
+        return true;
+      }
+    }
+
     if(hasOpenDialogOrOverlay()){
       document.dispatchEvent(new KeyboardEvent("keydown",{
         key:"Escape",bubbles:true,cancelable:true
