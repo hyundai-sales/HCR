@@ -18262,3 +18262,29 @@ html body:has(#loginSection:not(.hidden)) #loginBtn {
   }
 }
 </style>
+
+<style id="cpl-landing-outer-card-transparent">
+/* CPL landing only: remove the enclosing module panel while preserving the two action cards. */
+#cplPage{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#cplPage::before,#cplPage::after{
+  content:none!important;
+  display:none!important;
+}
+#cplPage #cplModeSelector{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+</style>
