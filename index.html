@@ -18173,3 +18173,78 @@ html body:has(#loginSection:not(.hidden)) #appSection {
   pointer-events:none!important;
 }
 </style>
+
+
+<style id="teamrer-login-compact-centered-v2">
+/* Login-only layout correction: keep the glass panel content-sized and center
+   the complete brand + sign-in group in both mobile and desktop viewports. */
+html body:has(#loginSection:not(.hidden)) {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-height:100vh!important;
+  min-height:100svh!important;
+  padding:
+    max(16px,env(safe-area-inset-top))
+    max(16px,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom))
+    max(16px,env(safe-area-inset-left))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+html body:has(#loginSection:not(.hidden)) > .wrap {
+  flex:0 1 auto!important;
+  width:min(100%,560px)!important;
+  max-width:560px!important;
+  min-height:0!important;
+  margin:0 auto!important;
+}
+html body:has(#loginSection:not(.hidden)) > .wrap > .card {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:0!important;
+}
+html body:has(#loginSection:not(.hidden)) .brand {
+  flex:0 0 auto!important;
+  margin:0 0 clamp(18px,3.5vh,28px)!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection {
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-self:center!important;
+  width:100%!important;
+  max-width:560px!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+  gap:14px!important;
+  padding:clamp(20px,4vw,30px)!important;
+  overflow:visible!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginBtn {
+  min-height:56px!important;
+}
+@media(max-width:600px) {
+  html body:has(#loginSection:not(.hidden)) > .wrap {
+    width:100%!important;
+    max-width:560px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) .brand {
+    margin-bottom:clamp(16px,3vh,24px)!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection {
+    gap:13px!important;
+    padding:20px!important;
+    border-radius:24px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginBtn {
+    min-height:54px!important;
+  }
+}
+</style>
