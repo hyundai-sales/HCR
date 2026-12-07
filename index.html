@@ -18114,15 +18114,24 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
       backRestorePending=false;
       return;
     }
-    if(!appIsActive()||backRestorePending)return;
+    if(!appIsActive())return;
+
+    // Android WebView can deliver another Back traversal before the forward
+    // restoration from the previous traversal has completed. Consume that
+    // event as well; otherwise the WebView may exit while the guard is pending.
+    if(backRestorePending){
+      event.stopImmediatePropagation();
+      history.forward();
+      return;
+    }
 
     // The traversed guard is now in the forward list. Restore it instead of
     // pushing another entry (which would still consume the browser Back stack).
     backRestorePending=true;
+    event.stopImmediatePropagation();
     history.forward();
 
     // Main Menu is the terminal boundary. Elsewhere, navigate one app level.
-    event.stopImmediatePropagation();
     if(!isMainMenuVisible())runBackNavigation();
   },true);
 
