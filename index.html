@@ -17856,10 +17856,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v51">
+<script id="teamrer-central-system-back-and-escape-v52">
 (function(){
-  if(window.__teamRerCentralBackV51)return;
-  window.__teamRerCentralBackV51=true;
+  if(window.__teamRerCentralBackV52)return;
+  window.__teamRerCentralBackV52=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -18020,8 +18020,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   function armBackGuard(){
     if(!appIsActive())return;
     const state=history.state||{};
+    // Keep exactly one active guard at the top of the history stack.
+    // DOM observers and lifecycle events may call this repeatedly; they must
+    // never create extra history entries.
+    if(state.teamRerSystemBackV52===true)return;
     history.pushState(
-      Object.assign({},state,{teamRerSystemBackV51:true}),
+      Object.assign({},state,{teamRerSystemBackV52:true}),
       document.title,
       location.href
     );
@@ -18041,8 +18045,16 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   window.addEventListener("popstate",function(){
     if(!appIsActive())return;
     if(!isMainMenuVisible())runBackNavigation();
-    // At the main menu this deliberately does nothing except re-arm history.
-    // Therefore Back cannot escape the app from its main menu.
+    // The entry revealed by popstate may itself be an older guard entry.
+    // Demote it before adding one fresh guard, otherwise the idempotence check
+    // would leave the stack unprotected after the first Back press.
+    const state=history.state||{};
+    history.replaceState(
+      Object.assign({},state,{teamRerSystemBackV52:false}),
+      document.title,
+      location.href
+    );
+    // At Main Menu this only restores the guard; it never exits the app.
     armBackGuard();
   });
 
@@ -18062,9 +18074,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(appIsActive())armBackGuard();
   }
 
-  // Re-arm the history guard whenever a module returns to the Main Menu.
-  // This is intentionally scoped to appNav visibility; module navigation
-  // and each module's own Back handlers remain unchanged.
+  // Ensure the Main Menu is protected when it becomes visible. armBackGuard()
+  // is idempotent, so this observer cannot add duplicate history entries.
   if(appNav){
     const menuObserver=new MutationObserver(()=>{
       if(isMainMenuVisible())armBackGuard();
