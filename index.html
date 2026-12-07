@@ -17959,7 +17959,19 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     // Credit Application: application form > Credit Application landing.
     const credit=document.getElementById("creditPage");
     if(isVisible(credit)&&credit.dataset.creditStage&&credit.dataset.creditStage!=="closed"){
-      if(typeof setCreditEditorStage==="function")setCreditEditorStage("closed");
+      // Mirror the existing Credit Application landing-state UI without calling
+      // module-local functions from this standalone navigation controller.
+      credit.dataset.creditStage="closed";
+      credit.classList.add("credit-editor-closed");
+      const frame=document.getElementById("creditModuleFrame");
+      const actions=document.querySelector("#creditPage .combined-credit-actions");
+      const fields=document.getElementById("creditFormFields");
+      const panel=document.getElementById("creditSelectionPanel");
+      if(frame)frame.style.setProperty("display","none","important");
+      if(actions)actions.style.removeProperty("display");
+      fields?.classList.add("hidden");
+      panel?.classList.add("hidden");
+      ["saveCreditBtn","cancelCreditBtn","generateCreditBtn"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
       return true;
     }
 
@@ -17967,7 +17979,17 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     const promo=document.getElementById("promoPage");
     if(isVisible(promo)){
       if(!promo.classList.contains("promo-landing-active")){
-        if(typeof showPromoVehicleLanding==="function")showPromoVehicleLanding();
+        // Restore the existing Promos and Vehicle Info landing without invoking
+        // module-local functions from this standalone navigation controller.
+        promo.classList.add("promo-landing-active");
+        document.getElementById("promoVehicleLanding")?.classList.remove("hidden");
+        document.querySelector("#promoPage .promo-tabs")?.classList.add("hidden");
+        ["promoOffersPanel","promoStockPanel","promoBanksPanel","promoSrpPanel","promoBanigPanel","promoMptPanel"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
+        const heading=document.querySelector("#promoPage > .section-title");
+        if(heading)heading.textContent="Promos and Vehicle Info";
+        const message=document.getElementById("promoModuleMessage");
+        message?.classList.add("hidden");
+        window.scrollTo(0,0);
         return true;
       }
       const back=document.getElementById("backToMenuFromPromo");
