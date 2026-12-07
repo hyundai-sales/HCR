@@ -18150,3 +18150,26 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   }
 }
 </style>
+
+
+<style id="teamrer-login-workspace-visibility-fix-v1">
+/* Keep login and authenticated workspace mutually exclusive.
+   The login glass rule uses #loginSection { display:flex!important }, which
+   outranks the generic .hidden class. These explicit state rules restore the
+   intended visibility without changing authentication or module behavior. */
+html body #loginSection.hidden {
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html body #appSection.hidden {
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+html body:has(#loginSection:not(.hidden)) #appSection {
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+</style>
