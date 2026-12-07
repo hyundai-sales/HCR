@@ -12603,7 +12603,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 (()=>{
  const ROLE_OK=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||r.classList.contains('role-admin')||role==='super admin'||role==='admin');};
  const IS_SUPER_ADMIN=()=>{const r=document.getElementById('welcomeRoleLabel');const role=String(r?.textContent||'').trim().toLowerCase().replace(/[_-]+/g,' ');return !!r&&(r.classList.contains('role-super-admin')||role==='super admin');};
- const applyRoleUi=()=>{const superAdmin=IS_SUPER_ADMIN();['mptTsvAdminSection','mptCopyTsv','mptSaveSheet','mptGetSheet'].forEach(id=>{const node=el(id);if(node){node.classList.toggle('hidden',!superAdmin);node.hidden=!superAdmin;node.setAttribute('aria-hidden',superAdmin?'false':'true');}});};
+ const applyRoleUi=()=>{const superAdmin=IS_SUPER_ADMIN(),canUseModule=ROLE_OK();['mptTsvAdminSection','mptCopyTsv','mptGetSheet'].forEach(id=>{const node=el(id);if(node){node.classList.toggle('hidden',!superAdmin);node.hidden=!superAdmin;node.setAttribute('aria-hidden',superAdmin?'false':'true');}});const saveButton=el('mptSaveSheet');if(saveButton){saveButton.classList.toggle('hidden',!canUseModule);saveButton.hidden=!canUseModule;saveButton.setAttribute('aria-hidden',canUseModule?'false':'true');}};
  const HEAD=['Promo Date','Model','Variant','SRP','Bank Group','20%','25%','30%','35%','40%','45%','50%','Cash Discount','Bank P.O. Discount'];
  const el=id=>document.getElementById(id);let tesseractLoaded=false;let mptVehicles=[];
  let mptPendingOriginalFile=null,mptBanigSaving=false,mptBanigArchivedFor='';
