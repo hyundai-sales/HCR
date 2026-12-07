@@ -4301,6 +4301,64 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
     let pendingNonce = null;
     let currentUser = null;
     let authorizedUser = null;
+    // A short local UI cache lets the menu render immediately on refresh.
+    // It is never treated as proof of access: the server authorization request
+    // still runs in the background, and every server action verifies access.
+    const AUTH_SESSION_CACHE_KEY = "TEAM_RER_AUTH_SESSION_UI_V1";
+    function readCachedAuthorizedUser(firebaseUser) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(AUTH_SESSION_CACHE_KEY) || "null");
+        const email = String(firebaseUser && firebaseUser.email || "").trim().toLowerCase();
+        if (!cached || !cached.user || !email || cached.email !== email) return null;
+        return cached.user;
+      } catch (_) { return null; }
+    }
+    function cacheAuthorizedUser(user) {
+      if (!user || !user.email) return;
+      const safeUser = {
+        name: String(user.name || ""),
+        nickname: String(user.nickname || ""),
+        email: String(user.email || "").trim().toLowerCase(),
+        role: String(user.role || user.userRole || "")
+      };
+      try { localStorage.setItem(AUTH_SESSION_CACHE_KEY, JSON.stringify({email:safeUser.email,user:safeUser,savedAt:Date.now()})); }
+      catch (_) {}
+    }
+    function clearCachedAuthorizedUser() {
+      try { localStorage.removeItem(AUTH_SESSION_CACHE_KEY); } catch (_) {}
+    }
+    function showCachedWorkspace(firebaseUser, cachedUser) {
+      authorizedUser = cachedUser;
+      // Show only the cached shell/menu. No protected data is loaded from this
+      // cache; live authorization and appData retrieval follow immediately.
+      $("loginSection").classList.add("hidden");
+      $("appSection").classList.remove("hidden");
+      $("appNav").classList.remove("hidden");
+      APP_VIEW_PAGES.forEach(id => { const page = $(id); if (page) page.classList.add("hidden"); });
+      syncActivityLogsVisibility();
+      syncCplClearSelectionNewVisibility();
+      syncUserManagementVisibility();
+      $("cplTabBtn").classList.toggle("hidden", !canAccessCplSession());
+      $("edgeCplBtn").classList.toggle("hidden", !canAccessCplSession());
+      const orgAddButton = $("orgAddBtn");
+      if (orgAddButton) orgAddButton.classList.toggle("hidden", !isAdminSession());
+      const roleLabel = $("welcomeRoleLabel");
+      if (roleLabel) {
+        const role = normalizedSessionRole();
+        roleLabel.classList.remove("role-user", "role-admin", "role-super-admin");
+        if (role === "user" || role === "sales consultant") {
+          roleLabel.textContent = "Sales Consultant"; roleLabel.classList.add("role-user");
+        } else if (role === "admin") {
+          roleLabel.textContent = "Admin"; roleLabel.classList.add("role-admin");
+        } else if (role === "super admin" || role === "superadmin" || role === "super r admin") {
+          roleLabel.textContent = "Super Admin"; roleLabel.classList.add("role-super-admin");
+        } else roleLabel.textContent = "";
+      }
+      const greetingName = String(cachedUser.nickname || cachedUser.name || firebaseUser.displayName || "").trim();
+      const localHour = new Date().getHours();
+      $("userDetails").textContent = (localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening") + ", " + (greetingName || "there") + "!";
+      updateTeamRerProfile();
+    }
     let teamRerProfileExpanded = false;
     function getTeamRerProfilePosition() {
       const email=String(authorizedUser&&authorizedUser.email||currentUser&&currentUser.email||"").trim().toLowerCase();
@@ -5068,6 +5126,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
           : "Request took too long. Please try again.";
         if (action === "authorize") {
           authorizationInProgress = false;
+          clearCachedAuthorizedUser();
           showLoginError(message);
         } else {
           // Suppress the Group 1 workspace-initialization timeout banner only.
@@ -5185,6 +5244,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
         if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
         if (action === "authorize") {
           authorizationInProgress = false;
+          clearCachedAuthorizedUser();
           showLoginError(error);
         }
         else {
@@ -5274,6 +5334,7 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
       if (action === "authorize") {
         authorizationInProgress = false;
         authorizedUser = event.data.user;
+        cacheAuthorizedUser(authorizedUser);
         // Expose any permitted saved module immediately after authorization.
         // Module data and module-specific initialization still run after appData
         // arrives; this early step only prevents the Main Menu from flashing.
@@ -10172,6 +10233,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         signingOut = false;
         window.setTimeout(hideLoading, transitionDelay);
         authorizedUser = null;
+        clearCachedAuthorizedUser();
         updateTeamRerProfile();
         closeTeamRerProfileMenu();
         adminScreenLocked = false;
@@ -10198,11 +10260,14 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 
       // Restore the Firebase session first so the server can identify the role.
       // The role-aware idle policy is applied once the authorize response arrives.
-      if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
+      if (authorizationInProgress || pendingAction === "authorize") return;
+      const cachedUser = readCachedAuthorizedUser(user);
+      if (cachedUser) showCachedWorkspace(user, cachedUser);
       authorizationInProgress = true;
-      showLoading("Restoring your TEAM RER session...");
-      submitRequest("authorize").catch(error => {
+      // Refresh-time authorization runs silently while the cached shell is visible.
+      submitRequest("authorize", {silent:true}).catch(error => {
         authorizationInProgress = false;
+        clearCachedAuthorizedUser();
         hideLoading();
         showLoginError("Unable to restore your session: " + error.message);
       });
