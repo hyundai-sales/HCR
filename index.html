@@ -10264,19 +10264,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 
       // Restore the Firebase session first so the server can identify the role.
       // The role-aware idle policy is applied once the authorize response arrives.
-      if (authorizationInProgress || pendingAction === "authorize") return;
-      const cachedUser = readCachedAuthorizedUser(user);
-      if (cachedUser) {
-        showCachedWorkspace(user, cachedUser);
-        // The cached workspace is already ready to display. Dismiss the
-        // initial boot overlay now; refresh authorization continues silently.
-        hideLoading();
-      }
+      if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
       authorizationInProgress = true;
-      // Refresh-time authorization runs silently while the cached shell is visible.
-      submitRequest("authorize", {silent:true}).catch(error => {
+      showLoading("Restoring your TEAM RER session...");
+      submitRequest("authorize").catch(error => {
         authorizationInProgress = false;
-        clearCachedAuthorizedUser();
         hideLoading();
         showLoginError("Unable to restore your session: " + error.message);
       });
