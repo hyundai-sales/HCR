@@ -18489,3 +18489,23 @@ html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo::afte
   content:none!important;
 }
 </style>
+
+<style id="teamrer-promo-landing-back-visibility-final">
+/* The landing-page Back control is a descendant of promoPage; do not rely
+   on it being a direct child. Hide only while the landing-page state is active.
+   Its DOM node, click listener, and Android hardware-Back registration remain intact. */
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo,
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo:hover,
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo:active,
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo:focus {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::before,
+html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::after {
+  display: none !important;
+  content: none !important;
+}
+</style>
