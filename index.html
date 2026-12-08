@@ -8806,18 +8806,31 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         else roots.push(record);
       });
 
+      const skeletonAdmin = isAdminSession();
       const makeSkeletonCard = () => {
         const card = document.createElement("article");
         card.className = "org-person org-skeleton-card";
+
+        // Mirror the live card's exact child order: avatar, name, position,
+        // and (for admins) the Edit control. Shared .org-person CSS controls
+        // the card's dimensions, padding, gaps, and responsive grid sizing.
         const avatar = document.createElement("div");
         avatar.className = "org-avatar org-skeleton-avatar";
-        const name = document.createElement("div");
+
+        const name = document.createElement("strong");
         name.className = "org-skeleton-line org-skeleton-name";
-        const position = document.createElement("div");
+
+        const position = document.createElement("span");
         position.className = "org-skeleton-line org-skeleton-position";
-        const detail = document.createElement("div");
-        detail.className = "org-skeleton-line org-skeleton-detail";
-        card.append(avatar, name, position, detail);
+
+        card.append(avatar, name, position);
+
+        if (skeletonAdmin) {
+          const edit = document.createElement("div");
+          edit.className = "org-edit-btn org-skeleton-edit";
+          edit.setAttribute("aria-hidden", "true");
+          card.appendChild(edit);
+        }
         return card;
       };
 
@@ -9719,13 +9732,11 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 #quoteBankField .quote-bank-logo-art{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;border-radius:12px!important;font-size:14px!important;font-weight:850!important;letter-spacing:.2px!important;text-align:center!important;line-height:1.1!important;color:var(--bank-tile-fg,#fff)!important;}
 </style>
 
-<style id="teamrer-org-chart-skeleton-geometry-match-v1">
-/* Skeleton geometry follows the live Organizational Chart cards exactly. */
+<style id="teamrer-org-chart-skeleton-geometry-match-v2">
+/* Skeletons deliberately inherit live card/grid geometry. Only the shimmer
+   surfaces are styled here; do not assign independent card dimensions. */
 #orgChartTree[aria-busy="true"] .org-skeleton-level{margin:0!important}
 #orgChartTree[aria-busy="true"] .org-skeleton-card{
-  width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;
-  height:auto!important;padding:6px 5px!important;gap:3px!important;border-radius:10px!important;
-  box-sizing:border-box!important;justify-self:center!important;
   background:linear-gradient(145deg,rgba(245,250,255,.88),rgba(220,235,248,.72))!important;
   border:1px solid rgba(190,215,235,.55)!important;
   box-shadow:0 5px 14px rgba(15,45,75,.08)!important;
@@ -9734,16 +9745,18 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
   margin:0 auto!important;border-radius:50%!important;flex:none!important;
 }
-#orgChartTree[aria-busy="true"] .org-skeleton-line{display:block!important;flex:none!important;border-radius:99px!important}
+#orgChartTree[aria-busy="true"] .org-skeleton-line{
+  display:block!important;flex:none!important;border-radius:99px!important;
+}
 #orgChartTree[aria-busy="true"] .org-skeleton-name{width:72%!important;height:9px!important}
 #orgChartTree[aria-busy="true"] .org-skeleton-position{width:48%!important;height:8px!important}
-#orgChartTree[aria-busy="true"] .org-skeleton-detail{width:70%!important;height:7px!important}
+#orgChartTree[aria-busy="true"] .org-skeleton-edit{
+  width:100%!important;min-height:inherit!important;padding:0!important;margin:0!important;
+  background:rgba(133,158,181,.30)!important;border:1px solid rgba(255,255,255,.48)!important;
+  box-shadow:none!important;color:transparent!important;
+}
 #orgChartTree[aria-busy="true"] .org-skeleton-card::after{border-radius:inherit}
 #orgChartTree[aria-busy="true"] .org-level-connector{height:18px!important;margin:8px auto 7px!important}
-@media(max-width:600px){
-  #orgChartTree[aria-busy="true"] .org-skeleton-card{padding:6px 5px!important;gap:3px!important}
-  #orgChartTree[aria-busy="true"] .org-skeleton-avatar{width:30px!important;height:30px!important;min-width:30px!important}
-}
 </style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
@@ -13581,8 +13594,8 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
   }
   #orgChartTree .org-skeleton-card {
     position:relative; overflow:hidden; isolation:isolate;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:10px; width:min(100%,220px); min-height:172px; padding:18px 16px;
+    /* Keep display/flow from the live .org-person card; no independent
+       width, height, padding, gap, or border-radius is set here. */
     border:1px solid rgba(190,215,235,.42);
     background:linear-gradient(145deg,rgba(220,232,244,.72),rgba(190,211,231,.56));
     box-shadow:0 8px 22px rgba(15,45,75,.08);
@@ -13607,6 +13620,7 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
   #orgChartTree .org-skeleton-line { height:10px; border-radius:99px; }
   #orgChartTree .org-skeleton-name { width:66%; height:12px; }
   #orgChartTree .org-skeleton-position { width:48%; }
+  #orgChartTree .org-skeleton-edit { min-height:inherit; }
   #orgChartTree .org-skeleton-detail { width:74%; height:8px; opacity:.72; }
   #orgChartTree .org-skeleton-connector { opacity:.45; }
   @keyframes teamrerOrgShimmer {
