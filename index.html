@@ -13845,6 +13845,100 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
   }
 </style>
 
+
+<style id="teamrer-management-promo-timeline-actions-final-fix">
+/* Management Promo only: enforce the intended connected 3-step timeline. */
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:8px!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin:14px 0 18px!important;
+  padding:0 5px!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-line{
+  display:block!important;
+  position:absolute!important;
+  left:16.66%!important;
+  right:16.66%!important;
+  top:14px!important;
+  height:3px!important;
+  border-radius:99px!important;
+  background:#c8d9e7!important;
+  z-index:0!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-step{
+  position:relative!important;
+  z-index:1!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  min-width:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  font-size:clamp(10px,2.5vw,12px)!important;
+  line-height:1.25!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-dot{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 29px!important;
+  width:29px!important;
+  height:29px!important;
+  box-sizing:border-box!important;
+  border:2px solid #b9ccdc!important;
+  border-radius:50%!important;
+  background:#f4f8fb!important;
+  color:#60798e!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-step.is-current .mpt-timeline-dot{
+  border-color:#0879bd!important;background:#0879bd!important;color:#fff!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-step.is-complete .mpt-timeline-dot{
+  border-color:#299568!important;background:#299568!important;color:#fff!important;
+}
+/* Save, Load and Review must always occupy one shared three-column row. */
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  gap:8px!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions > button{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:9px 4px!important;
+  box-sizing:border-box!important;
+  white-space:nowrap!important;
+  flex:none!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-reset-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:8px!important;
+  margin-top:10px!important;
+}
+html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-reset-row > button{
+  width:100%!important;
+  min-width:0!important;
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
