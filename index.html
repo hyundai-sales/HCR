@@ -9751,6 +9751,155 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
   border-radius:0!important;
 }
 </style>
+
+<style id="teamrer-desktop-home-one-page-v2">
+/* Desktop main menu only: use the full viewport and keep the complete dashboard
+   on one screen. Module pages and the mobile layout retain their own scrolling. */
+@media (min-width: 900px) {
+  html, body {
+    min-height: 100%;
+  }
+  body:has(#appSection:not(.hidden) #appNav:not(.hidden)) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    overflow: hidden !important;
+  }
+  body:has(#appSection:not(.hidden) #appNav:not(.hidden)) > .wrap {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+  }
+  body:has(#appSection:not(.hidden) #appNav:not(.hidden)) > .wrap > .card {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 12px 18px !important;
+    overflow: hidden !important;
+  }
+  body:has(#appSection:not(.hidden) #appNav:not(.hidden)) #appSection {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  #appSection #appNav {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-areas: "welcome welcome" "applications modules" !important;
+    align-items: stretch !important;
+    column-gap: clamp(16px, 2vw, 28px) !important;
+    row-gap: 10px !important;
+    width: 100% !important;
+    max-width: 1600px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 0 clamp(8px, 1.4vw, 22px) 4px !important;
+    overflow: hidden !important;
+  }
+  #appSection #appNav > .dashboard-welcome {
+    grid-area: welcome !important;
+    min-height: 76px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 250px 10px 18px !important;
+    overflow: hidden !important;
+  }
+  #appSection #appNav > #applicationsDashboard {
+    grid-area: applications !important;
+    align-self: center !important;
+    width: 100% !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: auto !important;
+  }
+  #appSection #appNav > nav.app-nav {
+    grid-area: modules !important;
+    align-self: center !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  #appSection #teamRerModuleCarousel {
+    width: 100% !important;
+    max-width: 600px !important;
+    min-height: 0 !important;
+    height: clamp(210px, 36vh, 300px) !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-stage {
+    width: 100% !important;
+    height: clamp(165px, 29vh, 235px) !important;
+    min-height: 0 !important;
+    perspective: 1800px !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-card {
+    width: clamp(180px, 17vw, 220px) !important;
+    height: clamp(150px, 24vh, 184px) !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-card-icon {
+    width: clamp(58px, 7vh, 76px) !important;
+    height: clamp(58px, 7vh, 76px) !important;
+    flex-basis: clamp(58px, 7vh, 76px) !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-card-icon svg {
+    width: clamp(40px, 5vh, 52px) !important;
+    height: clamp(40px, 5vh, 52px) !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-dots {
+    margin-top: 0 !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-hint {
+    margin-top: 3px !important;
+    padding-bottom: 0 !important;
+  }
+  #appSection #teamRerChristmasCountdown {
+    right: 12px !important;
+    width: 225px !important;
+    max-width: 225px !important;
+  }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  body:has(#appSection:not(.hidden) #appNav:not(.hidden)) > .wrap > .card {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+  #appSection #appNav {
+    row-gap: 6px !important;
+  }
+  #appSection #appNav > .dashboard-welcome {
+    min-height: 64px !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+  }
+  #appSection #teamRerModuleCarousel {
+    height: 195px !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-stage {
+    height: 155px !important;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-card {
+    height: 142px !important;
+  }
+}
+</style>
+
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
