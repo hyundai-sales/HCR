@@ -5194,6 +5194,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 
     let applicationsDashboardPeriod = "month";
     let applicationsDashboardConsultant = "";
+    let applicationsDashboardInitialLoadPending = false;
 
     function prepareApplicationsDashboard(period = applicationsDashboardPeriod) {
       applicationsDashboardPeriod = period;
@@ -5253,6 +5254,15 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (!orgChartRecords.length && $("orgChartPage").classList.contains("hidden")) {
         try { await submitRequest("orgChartGet", {silent:true}); }
         catch (error) { console.warn("Unable to refresh profile position:", error); }
+      }
+      // Start the dashboard only after all startup hydration requests have finished.
+      // This prevents the initial dashboard request from racing the profile-position
+      // request on the single Apps Script bridge, leaving the date range on "loading...".
+      if (applicationsDashboardInitialLoadPending) {
+        applicationsDashboardInitialLoadPending = false;
+        if (!$("appNav").classList.contains("hidden")) {
+          loadApplicationsDashboard(applicationsDashboardPeriod);
+        }
       }
     }
 
@@ -5520,11 +5530,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         }
         const restoredLastView = restoreLastAppView();
         // The dashboard is part of the main menu, not a restored module page.
-        // A valid saved module view must not suppress its initial role/filter setup
-        // when the main menu remains visible.
-        if (!restoredLastView || !$("appNav").classList.contains("hidden")) {
-          loadApplicationsDashboard(applicationsDashboardPeriod);
-        }
+        // Defer its first data request until loadAppData has completed the remaining
+        // startup hydration request, so requests cannot race on the Apps Script bridge.
+        applicationsDashboardInitialLoadPending =
+          !restoredLastView || !$("appNav").classList.contains("hidden");
         // Saved-view restoration is applied after the required shared data is ready.
         return;
       }
