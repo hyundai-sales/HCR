@@ -8780,7 +8780,28 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       avatar.textContent = (record.name || "?").trim().charAt(0).toUpperCase();
       img.replaceWith(avatar);
     }
+    /* TEAM_RER_ORG_CHART_PAINT_DIAGNOSTICS: temporary, read-only timing instrumentation. */
+    window.__TEAM_RER_ORG_DIAG = {
+      startedAt: 0, marks: [], mark(label) {
+        const now = performance.now();
+        this.marks.push({label, elapsedMs: Math.round(now - this.startedAt), at: Math.round(now)});
+        console.debug("[TEAM RER OrgChart]", label, Math.round(now - this.startedAt) + "ms");
+      }
+    };
+    document.addEventListener("click", event => {
+      const trigger = event.target && event.target.closest
+        ? event.target.closest("button,a,[role='button']")
+        : null;
+      if (!trigger || !/organizational\\s+chart/i.test(trigger.innerText || trigger.getAttribute("aria-label") || "")) return;
+      const diag = window.__TEAM_RER_ORG_DIAG;
+      diag.startedAt = performance.now();
+      diag.marks = [];
+      diag.mark("navigation-click-capture");
+    }, true);
+
     function showOrgChartSkeleton() {
+      const __orgDiag = window.__TEAM_RER_ORG_DIAG;
+      if (__orgDiag) { __orgDiag.skeletonStart = performance.now(); __orgDiag.mark("skeleton-build-start"); }
       const host = $("orgChartTree");
       if (!host) return;
       host.replaceChildren();
@@ -8888,8 +8909,25 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         source.forEach(() => grid.appendChild(makeSkeletonCard()));
         host.appendChild(grid);
       }
+      if (__orgDiag) {
+        __orgDiag.mark("skeleton-dom-built");
+        __orgDiag.skeletonBuildMs = performance.now() - __orgDiag.skeletonStart;
+        requestAnimationFrame(() => {
+          __orgDiag.mark("skeleton-first-animation-frame");
+          requestAnimationFrame(() => {
+            __orgDiag.mark("skeleton-second-animation-frame");
+            const first = host.querySelector(".org-skeleton-card");
+            const rect = first ? first.getBoundingClientRect() : null;
+            __orgDiag.firstCardRect = rect ? {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : null;
+            __orgDiag.visibleAtRaf = !!(first && rect && rect.width && rect.height && getComputedStyle(first).display !== "none");
+            console.info("[TEAM RER OrgChart diagnostics]", JSON.stringify(__orgDiag));
+          });
+        });
+      }
     }
     function loadOrgChart() {
+      const __orgDiag = window.__TEAM_RER_ORG_DIAG;
+      if (__orgDiag) __orgDiag.mark("loadOrgChart-enter");
       orgChartLoading = true;
       showOrgChartSkeleton();
       return submitRequest("orgChartGet", {silent:true}).catch(error => {
