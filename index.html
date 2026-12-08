@@ -5435,6 +5435,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           if (page) page.classList.toggle("hidden", id !== startupPageToShow);
         });
         if (savedStartupPageAllowed) prepareSavedStartupSubview(savedStartupView);
+        // Credit Application History has no protected records in its initial UI.
+        // Paint its skeleton as soon as the server authorizes the saved view,
+        // before the workspace is revealed and before the slower appData request.
+        // The actual rows are still fetched only by restoreLastAppView() after appData.
+        if (startupPageToShow === "creditHistoryPage") showCreditHistorySkeleton();
         $("appSection").classList.remove("hidden");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
