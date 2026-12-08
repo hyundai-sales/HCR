@@ -13849,7 +13849,10 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  host.addEventListener('pointerdown',event=>{
   if(pointerId!==null||event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||event.target.closest('.rer-carousel-dot'))return;
   pointerId=event.pointerId;startX=event.clientX;startY=event.clientY;startTime=performance.now();horizontalIntent=false;
-  try{host.setPointerCapture(event.pointerId);}catch(_){}
+  // Mouse clicks must retain their original button target; pointer capture on
+  // the carousel host retargets the desktop click and prevents card click handlers.
+  // Keep capture for touch/pen so mobile swipes can continue outside the carousel.
+  if(event.pointerType!=='mouse'){try{host.setPointerCapture(event.pointerId);}catch(_){}}
  });
  host.addEventListener('pointermove',event=>{
    if(pointerId===null||event.pointerId!==pointerId)return;
@@ -13870,6 +13873,10 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  host.addEventListener('pointerup',event=>finishPointer(event,false));
  host.addEventListener('pointercancel',event=>finishPointer(event,true));
  host.addEventListener('lostpointercapture',event=>finishPointer(event,true));
+ // Without mouse pointer capture, finish tracking if the pointer is released
+ // outside the carousel. Releases inside are already handled by the host listener.
+ document.addEventListener('pointerup',event=>finishPointer(event,false));
+ document.addEventListener('pointercancel',event=>finishPointer(event,true));
  host.addEventListener('keydown',event=>{
   if(event.key==='ArrowRight'){event.preventDefault();move(1);}
   else if(event.key==='ArrowLeft'){event.preventDefault();move(-1);}
