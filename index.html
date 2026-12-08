@@ -19366,3 +19366,14 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<style id="team-rer-main-menu-hidden-state-fix">
+/* Keep the Main Menu hidden when a module is active.
+   The desktop layout uses #appSection #appNav { display:grid !important; },
+   which otherwise overrides the shared .hidden utility class. */
+#appSection #appNav.hidden {
+  display:none !important;
+  visibility:hidden !important;
+  pointer-events:none !important;
+}
+</style>
