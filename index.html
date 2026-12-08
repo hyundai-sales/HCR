@@ -4371,6 +4371,16 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       $("appSection").classList.remove("hidden");
       $("appNav").classList.remove("hidden");
       APP_VIEW_PAGES.forEach(id => { const page = $(id); if (page) page.classList.add("hidden"); });
+      // Paint the Credit Application History skeleton during cached-session
+      // startup, before the live appData response completes. This is only a
+      // visual loading state; saved application records still require the
+      // normal server-authorized creditHistoryList request in restoreLastAppView().
+      const savedStartupView = readLastAppView();
+      if (savedStartupView && savedStartupView.page === "creditHistoryPage") {
+        $("appNav").classList.add("hidden");
+        $("creditHistoryPage").classList.remove("hidden");
+        showCreditHistorySkeleton();
+      }
       syncActivityLogsVisibility();
       syncCplClearSelectionNewVisibility();
       syncUserManagementVisibility();
