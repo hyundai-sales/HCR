@@ -18449,3 +18449,23 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
   pointer-events: none !important;
 }
 </style>
+
+<style id="teamrer-hide-promo-landing-back-only-v1">
+/* Promo and Vehicle Info landing page only:
+   hide its visible circular Back arrow while keeping the original button,
+   click listener, and navigation behavior intact. */
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo,
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo:hover,
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo:active,
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo:focus {
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo::before,
+html body #appSection #promoPage:not(.hidden) > button#backToMenuFromPromo::after {
+  display:none!important;
+  content:none!important;
+}
+</style>
