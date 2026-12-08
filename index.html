@@ -18077,7 +18077,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
   // Keyboard Back uses the same existing module Back button handlers.
   // Hardware/gesture Back is handled through the guarded popstate path above.
   document.addEventListener("keydown",function(event){
-    if(event.defaultPrevented||event.isComposing)return;
+    // Escape must still reach this central handler if an earlier capture listener\n    // called preventDefault(); dialog and typing guards below decide whether to act.\n    if(event.isComposing||(event.defaultPrevented&&event.key!=="Escape"))return;
     if(!appIsActive())return;
 
     const isBackKey=event.key==="Escape"||event.key==="BrowserBack"||event.key==="GoBack";
