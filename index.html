@@ -13926,19 +13926,7 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
 }
 </style>
 
-<script id="team-rer-desktop-escape-navigation">
-(function(){
- if(window.__teamRerEscapeNav)return;window.__teamRerEscapeNav=true;
- const backIds=['backToMenuFromAudit','backToMenuFromUsers','backToMenuFromOrg','backToMenuFromCpl','backToMenuFromHistory','backToMenuFromCredit','backToMenuFromPdf','backToMenuFromPromo','backToMenuFromQuote'];
- function visible(el){return !!el&&el.offsetParent!==null&&!el.closest('.hidden')&&getComputedStyle(el).visibility!=='hidden';}
- document.addEventListener('keydown',function(e){
-  if(e.key!=='Escape'||e.defaultPrevented)return;
-  const a=document.activeElement;if(a&&(a.matches('input,textarea,select,[contenteditable="true"]')||a.closest('[contenteditable="true"]')))return;
-  if(document.querySelector('[role="dialog"]:not(.hidden),.modal:not(.hidden),.overlay:not(.hidden)'))return;
-  for(const id of backIds){const b=document.getElementById(id);if(visible(b)){e.preventDefault();e.stopPropagation();b.click();return;}}
- },true);
-})();
-</script>
+<!-- Desktop Escape navigation is handled by the central back controller below. -->
 
 <style id="teamrer-final-mobile-dashboard-contrast-and-glass">
 /* Final conflict-resolving overrides for mobile dashboard */
@@ -18092,6 +18080,22 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 
     const isBackKey=event.key==="Escape"||event.key==="BrowserBack"||event.key==="GoBack";
     if(!isBackKey)return;
+
+    // Desktop Escape is isolated from the mobile hardware/gesture Back path.
+    // Close the Quick Switch first; otherwise allow a visible dialog to receive
+    // the real Escape event instead of recursively synthesizing another one.
+    const desktopEscape = event.key==="Escape" &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if(desktopEscape){
+      if(edge && edge.classList.contains("is-open")){
+        if(edgeToggle)edgeToggle.click();
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if(hasOpenDialogOrOverlay())return;
+      if(isTypingTarget())return;
+    }
 
     // The Main Menu is the terminal navigation boundary: never let a hardware,
     // browser, or Escape Back event close the installed app from this screen.
