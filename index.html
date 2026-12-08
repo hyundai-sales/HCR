@@ -4386,8 +4386,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (["super admin","superadmin","super r admin"].includes(role)) return "SUPER ADMIN";
       if (email==="teamrer84@gmail.com") return "ADMIN";
       const name=String(authorizedUser&&authorizedUser.name||currentUser&&currentUser.displayName||"").trim().toLowerCase();
-      const record=(Array.isArray(orgChartRecords)?orgChartRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name);
-      const position=String(record&&record.position||"").trim();
+      const liveRecord=(Array.isArray(orgChartRecords)?orgChartRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name);
+      const cachedRecord=(Array.isArray(orgChartPositionRecords)?orgChartPositionRecords:[]).find(r=>String(r.name||"").trim().toLowerCase()===name);
+      const position=String((liveRecord||cachedRecord)&&((liveRecord||cachedRecord).position)||"").trim();
       return position ? position.toUpperCase() : "POSITION NOT FOUND";
     }
     function updateTeamRerProfile() {
@@ -5217,6 +5218,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     async function loadAppData() {
       // Workspace data is hydrated in the background after the authorized menu appears.
       await submitRequest("appData", {silent:true});
+      // Fetch the lightweight profile-position mapping after workspace hydration.
+      // Returning users already see the last successful cached position immediately.
+      if (!orgChartRecords.length && $("orgChartPage").classList.contains("hidden")) {
+        try { await submitRequest("orgChartGet", {silent:true}); }
+        catch (error) { console.warn("Unable to refresh profile position:", error); }
+      }
     }
 
     window.addEventListener("message", event => {
@@ -5548,11 +5555,17 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (action === "cplReportGet") { renderCplReport(event.data.cplReport||{rows:[],month:""});return; }
       if (action === "orgChartGet") {
         orgChartRecords=event.data.orgChart||[];
+        orgChartPositionRecords=orgChartRecords
+          .map(record=>({name:String(record.name||"").trim(),position:String(record.position||"").trim()}))
+          .filter(record=>record.name);
+        try { localStorage.setItem(ORG_POSITION_CACHE_KEY,JSON.stringify(orgChartPositionRecords)); } catch (_) {}
         updateTeamRerProfile();
-        measureTeamRerDiagnosticRender(action, () => {
-          renderOrgChart();
-          $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
-        }, orgChartRecords.length);
+        if (!$("orgChartPage").classList.contains("hidden")) {
+          measureTeamRerDiagnosticRender(action, () => {
+            renderOrgChart();
+            $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
+          }, orgChartRecords.length);
+        }
         return;
       }
       if (action === "orgChartSave" || action === "orgChartDelete") { $("orgChartEditor").classList.add("hidden");setMessage($("orgChartMessage"),action==="orgChartSave"?"Position saved.":"Position deleted.","success");loadOrgChart();return; }
@@ -8707,6 +8720,13 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       }
     });
     let orgChartRecords = [];
+    const ORG_POSITION_CACHE_KEY = "TEAM_RER_ORG_POSITION_CACHE_V1";
+    let orgChartPositionRecords = (() => {
+      try {
+        const cached = JSON.parse(localStorage.getItem(ORG_POSITION_CACHE_KEY) || "[]");
+        return Array.isArray(cached) ? cached : [];
+      } catch (_) { return []; }
+    })();
     let orgImageData = "";
 
     // Organizational Chart profile photos: resolve each chart name against the
