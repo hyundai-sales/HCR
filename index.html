@@ -19253,3 +19253,43 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<style id="team-rer-santa-desktop-containment-v27">
+/* Desktop-only: anchor Santa to the actual countdown element and clip the
+   hidden portion inside that card. The countdown ID is the element used by
+   the Christmas script; do not rely on a class that may not be present. */
+@media (min-width:601px) {
+  #appSection #teamrerChristmasCountdown {
+    position:relative!important;
+    overflow:hidden!important;
+    isolation:isolate!important;
+  }
+  #appSection #teamrerChristmasCountdown #teamRerSantaPeek {
+    position:absolute!important;
+    left:8px!important;
+    right:auto!important;
+    top:50%!important;
+    bottom:auto!important;
+    width:48px!important;
+    height:calc(100% - 8px)!important;
+    max-width:48px!important;
+    max-height:calc(100% - 8px)!important;
+    object-fit:contain!important;
+    object-position:left center!important;
+    margin:0!important;
+    opacity:1!important;
+    transform:translate3d(-110%,-50%,0);
+    transform-origin:left center!important;
+    pointer-events:none!important;
+    z-index:2!important;
+  }
+  #appSection #teamrerChristmasCountdown #teamRerSantaPeek.santa-peek {
+    animation:teamrerSantaDesktopContainedV27 2.15s cubic-bezier(.22,.78,.24,1) both!important;
+  }
+  @keyframes teamrerSantaDesktopContainedV27 {
+    0%,100% { transform:translate3d(-110%,-50%,0); }
+    24%,68% { transform:translate3d(0,-50%,0); }
+  }
+}
+</style>
