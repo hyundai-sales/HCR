@@ -3423,6 +3423,26 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
  header.brand.teamrer-lux-brand #teamRerProfileInitial{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
 }
 </style>
+
+<style id="teamrer-promo-landing-back-hidden-v2">
+/* Hide only the Back arrow on the Promos and Vehicle Info landing screen.
+   Keep the original button node, click listener, and navigation handler intact. */
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo:hover,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo:active,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo:focus {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo::before,
+html body #appSection #promoPage:not(.hidden).promo-landing-active > button#backToMenuFromPromo::after {
+  display: none !important;
+  content: none !important;
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
