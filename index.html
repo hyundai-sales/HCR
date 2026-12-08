@@ -4403,7 +4403,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if(photo){avatar.src=photo;avatar.classList.remove("hidden");$("teamRerProfileInitial").classList.add("hidden")}else{avatar.removeAttribute("src");avatar.classList.add("hidden");$("teamRerProfileInitial").classList.remove("hidden")}
     }
     function closeTeamRerProfileMenu(){const m=$("teamRerProfileMenu");if(m)m.classList.add("hidden");const d=$("teamRerProfileDetails");if(d)d.classList.add("hidden");const b=$("teamRerProfileTrigger");if(b)b.setAttribute("aria-expanded","false");teamRerProfileExpanded=false}
-    $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();if(teamRerProfileExpanded){closeTeamRerProfileMenu();return}teamRerProfileExpanded=true;$("teamRerProfileMenu").classList.remove("hidden");$("teamRerProfileDetails").classList.remove("hidden");$("teamRerProfileTrigger").setAttribute("aria-expanded","true")});
+    $("teamRerProfileTrigger").addEventListener("click",e=>{e.stopPropagation();if(teamRerProfileExpanded){closeTeamRerProfileMenu();return}teamRerProfileExpanded=true;$("teamRerProfileDetails").classList.add("hidden");$("teamRerProfileMenu").classList.remove("hidden");$("teamRerProfileTrigger").setAttribute("aria-expanded","true")});
     document.addEventListener("click",e=>{if(!e.target.closest("#teamRerProfileWrap"))closeTeamRerProfileMenu()});
     $("teamRerMyProfileBtn").addEventListener("click",()=>$("teamRerProfileDetails").classList.toggle("hidden"));
     $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");updateTeamRerProfile()});
