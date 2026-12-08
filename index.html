@@ -17985,10 +17985,17 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     return null;
   }
   function hasOpenDialogOrOverlay(){
-    return !!document.querySelector(
+    const candidates=document.querySelectorAll(
       '[role="dialog"]:not(.hidden),dialog[open],.modal:not(.hidden),' +
       '.overlay:not(.hidden),.credit-toast-backdrop:not(.hidden)'
     );
+    return Array.from(candidates).some(el=>{
+      const style=getComputedStyle(el);
+      return !!el.getClientRects().length &&
+        style.display!=="none" &&
+        style.visibility!=="hidden" &&
+        Number(style.opacity||1)>0;
+    });
   }
   function isTypingTarget(){
     const el=document.activeElement;
@@ -18074,41 +18081,51 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     if(isMainMenuVisible())armBackGuard();
   }
 
-  // Keyboard Back uses the same existing module Back button handlers.
-  // Hardware/gesture Back is handled through the guarded popstate path above.
-  document.addEventListener("keydown",function(event){
-    // Escape must still reach this central handler if an earlier capture listener\n    // called preventDefault(); dialog and typing guards below decide whether to act.\n    if(event.isComposing||(event.defaultPrevented&&event.key!=="Escape"))return;
-    if(!appIsActive())return;
+  // Desktop Escape is handled at window capture so no earlier document-level
+  // keyboard listener can swallow it before module navigation receives it.
+  // Mobile hardware/gesture Back remains on the existing document/popstate path.
+  window.addEventListener("keydown",function(event){
+    if(event.key!=="Escape" || event.isComposing || !appIsActive())return;
+    if(!window.matchMedia("(hover: hover) and (pointer: fine)").matches)return;
 
-    const isBackKey=event.key==="Escape"||event.key==="BrowserBack"||event.key==="GoBack";
-    if(!isBackKey)return;
-
-    // Desktop Escape is isolated from the mobile hardware/gesture Back path.
-    // Close the Quick Switch first; otherwise allow a visible dialog to receive
-    // the real Escape event instead of recursively synthesizing another one.
-    const desktopEscape = event.key==="Escape" &&
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if(desktopEscape){
-      if(edge && edge.classList.contains("is-open")){
-        if(edgeToggle)edgeToggle.click();
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        return;
-      }
-      if(hasOpenDialogOrOverlay())return;
-      if(isTypingTarget())return;
+    // Preserve Quick Switch dismissal as the first Escape action.
+    if(edge && edge.classList.contains("is-open")){
+      if(edgeToggle)edgeToggle.click();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
     }
 
-    // The Main Menu is the terminal navigation boundary: never let a hardware,
-    // browser, or Escape Back event close the installed app from this screen.
+    // Let a genuinely visible dialog handle its own Escape key.
+    if(hasOpenDialogOrOverlay())return;
+    if(isTypingTarget())return;
+
+    // Main Menu is the terminal boundary; Escape must not exit the app.
     if(isMainMenuVisible()){
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
 
-    // Let the OS dismiss the on-screen keyboard while a field is being edited.
-    if(isTypingTarget()&&!hasOpenDialogOrOverlay())return;
+    if(runBackNavigation()){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },true);
+
+  // Hardware/gesture Back continues to use the existing module Back handlers.
+  document.addEventListener("keydown",function(event){
+    if(event.isComposing || (event.defaultPrevented && event.key!=="Escape"))return;
+    if(!appIsActive())return;
+
+    const isBackKey=event.key==="BrowserBack"||event.key==="GoBack";
+    if(!isBackKey)return;
+
+    if(isMainMenuVisible()){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
 
     if(runBackNavigation()){
       event.preventDefault();
