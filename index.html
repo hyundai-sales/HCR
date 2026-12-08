@@ -18921,3 +18921,284 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<style id="teamrer-desktop-dashboard-carousel-visibility-fix-v1">
+/* Desktop main-menu-only repair.
+   Keep the home sections in one vertical column, restore readable dashboard
+   typography, and size carousel cards so their icon and label stay inside. */
+@media screen and (min-width: 900px) {
+  html body #appSection:has(#appNav:not(.hidden)) #appNav {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:12px!important;
+    width:100%!important;
+    max-width:1180px!important;
+    margin:0 auto!important;
+    padding:0 18px 18px!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+
+  html body #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome,
+  html body #appSection:has(#appNav:not(.hidden)) #appNav > #applicationsDashboard,
+  html body #appSection:has(#appNav:not(.hidden)) #appNav > nav.app-nav {
+    flex:0 0 auto!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+  }
+
+  /* Credit Applications dashboard: remove compressed/fixed-height behavior. */
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:16px 18px!important;
+    overflow:visible!important;
+    line-height:1.4!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard * {
+    visibility:visible;
+    text-overflow:clip!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-head {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    flex-wrap:wrap!important;
+    gap:8px 14px!important;
+    min-height:28px!important;
+    height:auto!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-head h2 {
+    display:block!important;
+    margin:0!important;
+    font-size:17px!important;
+    line-height:1.35!important;
+    font-weight:800!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    color:#123d63!important;
+    -webkit-text-fill-color:#123d63!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-period,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-consultant-wrap label,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-consultant-user,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-total span,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-date-range,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-note {
+    display:block!important;
+    height:auto!important;
+    max-height:none!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    font-size:12px!important;
+    line-height:1.45!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere!important;
+    color:#244866!important;
+    -webkit-text-fill-color:#244866!important;
+    opacity:1!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-consultant-wrap {
+    display:grid!important;
+    grid-template-columns:auto minmax(220px,1fr)!important;
+    align-items:center!important;
+    gap:8px 12px!important;
+    width:100%!important;
+    height:auto!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-consultant-wrap label {
+    font-size:13px!important;
+    font-weight:700!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-consultant-wrap select {
+    width:100%!important;
+    min-width:0!important;
+    min-height:38px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:7px 10px!important;
+    font-size:13px!important;
+    line-height:1.3!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-filters {
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:8px!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-filters button {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-width:0!important;
+    min-height:38px!important;
+    height:auto!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:8px 10px!important;
+    font-size:13px!important;
+    line-height:1.25!important;
+    white-space:normal!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-total {
+    display:flex!important;
+    align-items:baseline!important;
+    flex-wrap:wrap!important;
+    gap:8px!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-total strong {
+    display:inline-block!important;
+    font-size:26px!important;
+    line-height:1.15!important;
+    font-weight:800!important;
+    color:#123d63!important;
+    -webkit-text-fill-color:#123d63!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-date-range,
+  html body #appSection:has(#appNav:not(.hidden)) #applicationsDashboard .applications-dashboard-note {
+    font-size:11px!important;
+    line-height:1.45!important;
+  }
+
+  /* Module carousel: constrain the card itself, not the carousel transforms. */
+  html body #appSection:has(#appNav:not(.hidden)) #appNav nav.app-nav {
+    display:block!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+    display:block!important;
+    width:100%!important;
+    max-width:760px!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    margin:4px auto 8px!important;
+    padding:0 8px 12px!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+    position:relative!important;
+    width:100%!important;
+    height:220px!important;
+    min-height:220px!important;
+    max-height:220px!important;
+    overflow:visible!important;
+    perspective:1600px!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
+    width:clamp(178px,15vw,210px)!important;
+    min-width:178px!important;
+    max-width:210px!important;
+    height:164px!important;
+    min-height:164px!important;
+    max-height:164px!important;
+    padding:12px 10px!important;
+    gap:8px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+    transform-origin:center center!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card:not(.is-active) {
+    scale:.84!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card.is-active {
+    scale:.92!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon {
+    display:flex!important;
+    flex:0 0 64px!important;
+    width:64px!important;
+    min-width:64px!important;
+    height:64px!important;
+    min-height:64px!important;
+    max-height:64px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    margin:0 auto!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon svg {
+    display:block!important;
+    width:42px!important;
+    height:42px!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-title {
+    display:block!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0 2px!important;
+    font-size:14px!important;
+    line-height:1.25!important;
+    font-weight:800!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+    text-overflow:clip!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-dots {
+    position:relative!important;
+    margin:2px auto 0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-hint {
+    margin:5px auto 0!important;
+    padding:0 4px!important;
+    font-size:11px!important;
+    line-height:1.4!important;
+    overflow:visible!important;
+    white-space:normal!important;
+  }
+}
+
+/* Do not alter the mobile/tablet dashboard or carousel. */
+</style>
