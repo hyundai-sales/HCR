@@ -10134,6 +10134,20 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 }
 </style>
 
+
+<style id="credit-history-frame-transparent-v1">
+/* Credit Application History only: make its blue outer frame fully transparent. */
+@media screen {
+  #creditHistoryPage {
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+</style>
+
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
