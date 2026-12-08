@@ -13209,8 +13209,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
    el('teamrerManagementPromoTest').querySelector('.mpt-review-notes')?.classList.remove('hidden');
    el('mptMetaDate').value=d.promoDate||'';
    el('mptMetaSRP').value=d.srp||'';
-   el('mptOcrText').value=(d.uncertainties||[]).map(x=>'Review: '+x).join('\\n');
-   el('mptTsv').value=HEAD.join('\\t')+'\\n'+d.rows.map(row=>row.join('\\t')).join('\\n');
+   el('mptOcrText').value=(d.uncertainties||[]).map(x=>'Review: '+x).join('\n');
+   el('mptTsv').value=HEAD.join('\t')+'\n'+d.rows.map(row=>row.join('\t')).join('\n');
    populateMptMetaFromRows(d.rows);preview(d.rows);
    mptPendingOriginalFile=f;mptBanigArchivedFor='';
    const completionMessage='Extracted '+d.rows.length+' bank row(s). Loading official vehicle choices separately. Review every value and any uncertainty before saving.';
