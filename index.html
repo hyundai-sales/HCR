@@ -13342,6 +13342,59 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
 }
 </style>
 
+
+<style id="team-rer-christmas-santa-contained-fix">
+/* Keep Santa fully inside the countdown card on desktop and mobile. */
+#appSection #teamrerChristmasCountdown {
+  position:relative !important;
+  isolation:isolate !important;
+  overflow:hidden !important;
+  border-radius:inherit !important;
+}
+#appSection #teamrerChristmasCountdown #teamRerSantaPeek {
+  position:absolute !important;
+  z-index:2 !important;
+  left:7px !important;
+  right:auto !important;
+  top:50% !important;
+  bottom:auto !important;
+  width:clamp(25px,3.1vw,34px) !important;
+  height:auto !important;
+  max-width:34px !important;
+  max-height:72% !important;
+  object-fit:contain !important;
+  object-position:center !important;
+  margin:0 !important;
+  transform:translate3d(0,-50%,0) scale(.96) !important;
+  transform-origin:center !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.28)) !important;
+}
+#appSection #teamrerChristmasCountdown #teamRerSantaPeek.santa-ready { opacity:1 !important; }
+#appSection #teamrerChristmasCountdown #teamRerSantaPeek.santa-peek {
+  animation:teamRerSantaContainedPeek 2.15s ease-in-out both !important;
+}
+@keyframes teamRerSantaContainedPeek {
+  0% { transform:translate3d(-5px,-50%,0) scale(.94); }
+  22%,68% { transform:translate3d(0,-50%,0) scale(1); }
+  100% { transform:translate3d(-5px,-50%,0) scale(.94); }
+}
+@media(max-width:600px) {
+  #appSection #teamrerChristmasCountdown #teamRerSantaPeek {
+    left:7px !important;
+    width:clamp(25px,7vw,32px) !important;
+    max-height:68% !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #appSection #teamrerChristmasCountdown #teamRerSantaPeek.santa-peek {
+    animation:none !important;
+    transform:translate3d(0,-50%,0) !important;
+  }
+}
+</style>
+
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
