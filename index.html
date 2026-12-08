@@ -4684,6 +4684,16 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     document.addEventListener("click",event => {
       if (event.target.closest("[id^='backToMenu']")) {
         clearLastAppView();
+        // Refresh the dashboard whenever a module actually returns to the Main Menu.
+        // The zero-delay callback runs after the module's click handler reveals appNav.
+        // Keep the selected period and consultant filter unchanged.
+        setTimeout(() => {
+          const appNav = $("appNav");
+          if (appNav && !appNav.classList.contains("hidden") &&
+              !applicationsDashboardInitialLoadPending) {
+            loadApplicationsDashboard(applicationsDashboardPeriod);
+          }
+        }, 0);
         return;
       }
       if (event.target.closest("#teamRerSignOutConfirm")) {
