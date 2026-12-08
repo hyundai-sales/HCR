@@ -19730,13 +19730,24 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 </style>
 
 <style id="credit-history-outer-card-transparent-fix">
-/* Credit Application History only: remove the outer page shell's blue glass card. */
-#appSection #creditHistoryPage {
+/* Credit Application History only: make both nested outer shells fully transparent. */
+#appSection #creditHistoryPage,
+#appSection #creditHistoryPage > .credit-section {
   background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   border: none !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+/* Keep the consultant filter label legible over the page background. */
+#appSection #creditHistoryPage #creditHistoryConsultantFilterWrap > label,
+#appSection #creditHistoryPage #creditHistoryConsultantUserWrap > label {
+  color: #123d63 !important;
+  -webkit-text-fill-color: #123d63 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: 0 1px 1px rgba(255,255,255,.55) !important;
 }
 </style>
