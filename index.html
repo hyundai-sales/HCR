@@ -18411,3 +18411,18 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
 }
 </style>
 
+
+
+<style id="teamrer-hide-back-buttons-preserve-handlers">
+/* Hide Back navigation controls visually without removing their DOM nodes or listeners.
+   Existing click handlers and navigation functions remain unchanged. */
+#appSection [id^="backToMenuFrom"],
+#appSection #cplBackFromAdd,
+#appSection #cplBackFromGenerate,
+#appSection .promo-panel-back {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+</style>
