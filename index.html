@@ -8793,9 +8793,18 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         : (Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length
           ? orgChartSkeletonRecords
           : (Array.isArray(orgChartPositionRecords) ? orgChartPositionRecords : []));
-      if (!source.length) return;
+      // First visit / empty local cache: render the known chart silhouette
+      // immediately. These are layout-only placeholders, never employee data.
+      const skeletonSource = source.length ? source : [
+        {id:"skeleton-lead-1",parentId:"",sortOrder:1},
+        {id:"skeleton-lead-2",parentId:"skeleton-lead-1",sortOrder:1},
+        {id:"skeleton-lead-3",parentId:"skeleton-lead-2",sortOrder:1},
+        ...Array.from({length:9},(_,index)=>({
+          id:"skeleton-consultant-"+index,parentId:"skeleton-lead-3",sortOrder:index+1
+        }))
+      ];
 
-      const map = new Map(source.map((record, index) => [
+      const map = new Map(skeletonSource.map((record, index) => [
         String(record.id || ("cached-org-" + index)),
         {...record, id:String(record.id || ("cached-org-" + index)), children:[]}
       ]));
@@ -9024,7 +9033,21 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     }
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
-      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());orgChartLoading=true;showOrgChartSkeleton();submitRequest("userManagementGet",{silent:true}).catch(error => console.warn("Unable to load User Management profile-photo mapping:", error)).finally(() => loadOrgChart());
+      $("orgChartPage").classList.remove("hidden");
+      $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
+      orgChartLoading=true;
+      showOrgChartSkeleton();
+      // Fetch chart and user-photo mapping concurrently; neither request gates
+      // the initial skeleton, and the chart response alone controls first paint.
+      submitRequest("orgChartGet",{silent:true}).catch(error=>{
+        orgChartLoading=false;
+        const host=$("orgChartTree");
+        if(host){host.replaceChildren();host.setAttribute("aria-busy","false");}
+        setMessage($("orgChartMessage"),error.message,"error");
+      });
+      submitRequest("userManagementGet",{silent:true}).catch(error=>
+        console.warn("Unable to load User Management profile-photo mapping:",error)
+      );
     }));
     $("backToMenuFromOrg").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{$("orgChartPage").classList.add("hidden");$("appNav").classList.remove("hidden");}));
     $("orgAddBtn").addEventListener("click",()=>editOrgRecord());
