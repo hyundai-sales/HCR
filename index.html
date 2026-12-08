@@ -7065,7 +7065,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       showCreditHistorySkeleton();
       const message=$("creditHistoryMessage");
       if(message){message.classList.add("hidden");message.textContent="";}
-      submitRequest("creditHistoryList",{search:""}).catch(e=>{
+      submitRequest("creditHistoryList",{search:"",silent:true}).catch(e=>{
         const host=$("creditHistoryList");
         if(host){host.removeAttribute("aria-busy");host.replaceChildren();}
         setMessage($("creditHistoryMessage"),e.message,"error");
