@@ -5554,6 +5554,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (action === "cplActivitySave") { setMessage($("cplMessage"),(event.data[action]||{}).message||"Saved.","success");loadCpl();return; }
       if (action === "cplReportGet") { renderCplReport(event.data.cplReport||{rows:[],month:""});return; }
       if (action === "orgChartGet") {
+        orgChartLoading = false;
         orgChartRecords=event.data.orgChart||[];
         orgChartPositionRecords=orgChartRecords
           .map(record=>({name:String(record.name||"").trim(),position:String(record.position||"").trim()}))
@@ -5575,7 +5576,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           renderUserManagementTable();
           $("userManagementSummary").textContent = `${userManagementData.rows.length} registered user(s) • Headers loaded from Users tab`;
           setMessage($("userManagementMessage"), "User records loaded.", "success");
-          if (!$("orgChartPage").classList.contains("hidden")) renderOrgChart();
+          if (!orgChartLoading && !$("orgChartPage").classList.contains("hidden")) renderOrgChart();
         }, userManagementData.rows.length);
         return;
       }
@@ -8720,6 +8721,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       }
     });
     let orgChartRecords = [];
+    let orgChartLoading = false;
     const ORG_POSITION_CACHE_KEY = "TEAM_RER_ORG_POSITION_CACHE_V1";
     let orgChartPositionRecords = (() => {
       try {
@@ -8767,10 +8769,63 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       avatar.textContent = (record.name || "?").trim().charAt(0).toUpperCase();
       img.replaceWith(avatar);
     }
-    function loadOrgChart() { submitRequest("orgChartGet").catch(error => setMessage($("orgChartMessage"), error.message, "error")); }
+    function showOrgChartSkeleton() {
+      const host = $("orgChartTree");
+      if (!host) return;
+      host.replaceChildren();
+      host.setAttribute("aria-busy", "true");
+      const makeSkeletonCard = () => {
+        const card = document.createElement("article");
+        card.className = "org-person org-skeleton-card";
+        const avatar = document.createElement("div");
+        avatar.className = "org-skeleton-avatar";
+        const name = document.createElement("div");
+        name.className = "org-skeleton-line org-skeleton-name";
+        const position = document.createElement("div");
+        position.className = "org-skeleton-line org-skeleton-position";
+        const detail = document.createElement("div");
+        detail.className = "org-skeleton-line org-skeleton-detail";
+        card.append(avatar, name, position, detail);
+        return card;
+      };
+      const addLevel = (label, count) => {
+        const wrap = document.createElement("section");
+        wrap.className = "org-level-wrap org-skeleton-level";
+        const heading = document.createElement("div");
+        heading.className = "org-skeleton-heading";
+        heading.textContent = label;
+        const grid = document.createElement("div");
+        grid.className = "org-level org-skeleton-grid";
+        for (let i = 0; i < count; i++) grid.appendChild(makeSkeletonCard());
+        wrap.append(heading, grid);
+        host.appendChild(wrap);
+      };
+      addLevel("Leadership", 1);
+      const connectorOne = document.createElement("div");
+      connectorOne.className = "org-level-connector org-skeleton-connector";
+      connectorOne.setAttribute("aria-hidden", "true");
+      host.appendChild(connectorOne);
+      addLevel("Reporting Level 2", 3);
+      const connectorTwo = document.createElement("div");
+      connectorTwo.className = "org-level-connector org-skeleton-connector";
+      connectorTwo.setAttribute("aria-hidden", "true");
+      host.appendChild(connectorTwo);
+      addLevel("Reporting Level 3", 4);
+    }
+    function loadOrgChart() {
+      orgChartLoading = true;
+      showOrgChartSkeleton();
+      return submitRequest("orgChartGet", {silent:true}).catch(error => {
+        orgChartLoading = false;
+        const host = $("orgChartTree");
+        if (host) { host.replaceChildren(); host.setAttribute("aria-busy", "false"); }
+        setMessage($("orgChartMessage"), error.message, "error");
+      });
+    }
     function renderOrgChart() {
       const host = $("orgChartTree");
       host.replaceChildren();
+      host.setAttribute("aria-busy", "false");
 
       const map = new Map(orgChartRecords.map(r => [r.id, {...r, children:[]} ]));
       const roots = [];
@@ -8901,7 +8956,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     }
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
-      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());submitRequest("userManagementGet").catch(error => console.warn("Unable to load User Management profile-photo mapping:", error)).finally(() => loadOrgChart());
+      $("orgChartPage").classList.remove("hidden");$("orgAddBtn").classList.toggle("hidden",!isAdminSession());orgChartLoading=true;showOrgChartSkeleton();submitRequest("userManagementGet",{silent:true}).catch(error => console.warn("Unable to load User Management profile-photo mapping:", error)).finally(() => loadOrgChart());
     }));
     $("backToMenuFromOrg").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{$("orgChartPage").classList.add("hidden");$("appNav").classList.remove("hidden");}));
     $("orgAddBtn").addEventListener("click",()=>editOrgRecord());
@@ -13427,6 +13482,58 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
     transform:translate3d(0,-50%,0) !important;
   }
 }
+</style>
+
+
+<style id="teamrer-org-chart-shimmer-skeleton">
+  #orgChartTree[aria-busy="true"] { min-height:260px; }
+  #orgChartTree .org-skeleton-level { margin-bottom:8px; }
+  #orgChartTree .org-skeleton-heading {
+    width:132px; height:12px; margin:0 auto 12px; border-radius:99px;
+    color:transparent; font-size:0; background:rgba(190,205,220,.42);
+    position:relative; overflow:hidden;
+  }
+  #orgChartTree .org-skeleton-grid {
+    display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch;
+    gap:14px; width:100%;
+  }
+  #orgChartTree .org-skeleton-card {
+    position:relative; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; width:min(100%,220px); min-height:172px; padding:18px 16px;
+    border:1px solid rgba(190,215,235,.42);
+    background:linear-gradient(145deg,rgba(220,232,244,.72),rgba(190,211,231,.56));
+    box-shadow:0 8px 22px rgba(15,45,75,.08);
+  }
+  #orgChartTree .org-skeleton-card::after,
+  #orgChartTree .org-skeleton-heading::after {
+    content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+    transform:translateX(-110%);
+    background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,.72) 48%,transparent 76%);
+    animation:teamrerOrgShimmer 1.35s ease-in-out infinite;
+  }
+  #orgChartTree .org-skeleton-avatar,
+  #orgChartTree .org-skeleton-line {
+    position:relative; overflow:hidden; flex:none;
+    background:rgba(133,158,181,.30);
+    border:1px solid rgba(255,255,255,.48);
+  }
+  #orgChartTree .org-skeleton-avatar {
+    width:62px; height:62px; border-radius:50%;
+    box-shadow:0 2px 10px rgba(20,55,85,.08);
+  }
+  #orgChartTree .org-skeleton-line { height:10px; border-radius:99px; }
+  #orgChartTree .org-skeleton-name { width:66%; height:12px; }
+  #orgChartTree .org-skeleton-position { width:48%; }
+  #orgChartTree .org-skeleton-detail { width:74%; height:8px; opacity:.72; }
+  #orgChartTree .org-skeleton-connector { opacity:.45; }
+  @keyframes teamrerOrgShimmer {
+    100% { transform:translateX(110%); }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #orgChartTree .org-skeleton-card::after,
+    #orgChartTree .org-skeleton-heading::after { animation:none; transform:none; opacity:.18; }
+  }
 </style>
 
 </body>
