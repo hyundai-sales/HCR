@@ -5556,10 +5556,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (action === "orgChartGet") {
         orgChartLoading = false;
         orgChartRecords=event.data.orgChart||[];
+        orgChartSkeletonRecords=orgChartRecords;
         orgChartPositionRecords=orgChartRecords
           .map(record=>({name:String(record.name||"").trim(),position:String(record.position||"").trim()}))
           .filter(record=>record.name);
-        try { localStorage.setItem(ORG_POSITION_CACHE_KEY,JSON.stringify(orgChartPositionRecords)); } catch (_) {}
+        try {
+          localStorage.setItem(ORG_POSITION_CACHE_KEY,JSON.stringify(orgChartPositionRecords));
+          localStorage.setItem(ORG_CHART_CACHE_KEY,JSON.stringify(orgChartSkeletonRecords));
+        } catch (_) {}
         updateTeamRerProfile();
         if (!$("orgChartPage").classList.contains("hidden")) {
           measureTeamRerDiagnosticRender(action, () => {
@@ -8723,6 +8727,13 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     let orgChartRecords = [];
     let orgChartLoading = false;
     const ORG_POSITION_CACHE_KEY = "TEAM_RER_ORG_POSITION_CACHE_V1";
+    const ORG_CHART_CACHE_KEY = "TEAM_RER_ORG_CHART_CACHE_V1";
+    let orgChartSkeletonRecords = (() => {
+      try {
+        const cached = JSON.parse(localStorage.getItem(ORG_CHART_CACHE_KEY) || "[]");
+        return Array.isArray(cached) ? cached : [];
+      } catch (_) { return []; }
+    })();
     let orgChartPositionRecords = (() => {
       try {
         const cached = JSON.parse(localStorage.getItem(ORG_POSITION_CACHE_KEY) || "[]");
@@ -8774,6 +8785,27 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (!host) return;
       host.replaceChildren();
       host.setAttribute("aria-busy", "true");
+
+      // Use the last successfully loaded chart hierarchy so placeholders occupy
+      // the same levels, columns, and card positions as the real chart.
+      const source = Array.isArray(orgChartRecords) && orgChartRecords.length
+        ? orgChartRecords
+        : (Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length
+          ? orgChartSkeletonRecords
+          : (Array.isArray(orgChartPositionRecords) ? orgChartPositionRecords : []));
+      if (!source.length) return;
+
+      const map = new Map(source.map((record, index) => [
+        String(record.id || ("cached-org-" + index)),
+        {...record, id:String(record.id || ("cached-org-" + index)), children:[]}
+      ]));
+      const roots = [];
+      map.forEach(record => {
+        const parent = map.get(String(record.parentId || ""));
+        if (parent && parent.id !== record.id) parent.children.push(record);
+        else roots.push(record);
+      });
+
       const makeSkeletonCard = () => {
         const card = document.createElement("article");
         card.className = "org-person org-skeleton-card";
@@ -8788,29 +8820,56 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         card.append(avatar, name, position, detail);
         return card;
       };
-      const addLevel = (label, count) => {
-        const wrap = document.createElement("section");
-        wrap.className = "org-level-wrap org-skeleton-level";
-        const heading = document.createElement("div");
-        heading.className = "org-skeleton-heading";
-        heading.textContent = label;
+
+      roots.sort((a,b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
+      let level = roots.slice();
+      const visited = new Set();
+      let levelNumber = 0;
+      while (level.length && levelNumber < 50) {
+        level = level.filter(record => {
+          if (visited.has(record.id)) return false;
+          visited.add(record.id);
+          return true;
+        });
+        if (!level.length) break;
+
+        const levelWrap = document.createElement("section");
+        levelWrap.className = "org-level-wrap org-skeleton-level";
+        const levelTitle = document.createElement("div");
+        levelTitle.className = "org-level-title org-skeleton-heading";
+        levelTitle.textContent = levelNumber === 0 ? "Leadership" : "Reporting Level " + (levelNumber + 1);
+        levelWrap.appendChild(levelTitle);
+
         const grid = document.createElement("div");
         grid.className = "org-level org-skeleton-grid";
-        for (let i = 0; i < count; i++) grid.appendChild(makeSkeletonCard());
-        wrap.append(heading, grid);
-        host.appendChild(wrap);
-      };
-      addLevel("Leadership", 1);
-      const connectorOne = document.createElement("div");
-      connectorOne.className = "org-level-connector org-skeleton-connector";
-      connectorOne.setAttribute("aria-hidden", "true");
-      host.appendChild(connectorOne);
-      addLevel("Reporting Level 2", 3);
-      const connectorTwo = document.createElement("div");
-      connectorTwo.className = "org-level-connector org-skeleton-connector";
-      connectorTwo.setAttribute("aria-hidden", "true");
-      host.appendChild(connectorTwo);
-      addLevel("Reporting Level 3", 4);
+        level.sort((a,b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
+          .forEach(() => grid.appendChild(makeSkeletonCard()));
+        levelWrap.appendChild(grid);
+        host.appendChild(levelWrap);
+
+        const next = [];
+        level.forEach(record => {
+          (record.children || []).sort((a,b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
+            .forEach(child => { if (!visited.has(child.id)) next.push(child); });
+        });
+        if (next.length) {
+          const connector = document.createElement("div");
+          connector.className = "org-level-connector org-skeleton-connector";
+          connector.setAttribute("aria-hidden", "true");
+          host.appendChild(connector);
+        }
+        level = next;
+        levelNumber++;
+      }
+
+      // Legacy cache contains names only, so retain a count-based fallback until
+      // a full hierarchy has been cached by a successful chart response.
+      if (!host.children.length && source.length) {
+        const grid = document.createElement("div");
+        grid.className = "org-level org-skeleton-grid";
+        source.forEach(() => grid.appendChild(makeSkeletonCard()));
+        host.appendChild(grid);
+      }
     }
     function loadOrgChart() {
       orgChartLoading = true;
