@@ -18426,3 +18426,26 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
   pointer-events: none !important;
 }
 </style>
+
+
+<style id="teamrer-back-buttons-final-visibility-override">
+/* Higher-specificity override for the legacy rule that forces module Back buttons visible.
+   Keep every button in the DOM so its existing click handler remains available. */
+#appSection #auditPage:not(.hidden) > #backToMenuFromAudit,
+#appSection #userManagementPage:not(.hidden) > #backToMenuFromUsers,
+#appSection #orgChartPage:not(.hidden) > #backToMenuFromOrg,
+#appSection #cplPage:not(.hidden) > #backToMenuFromCpl,
+#appSection #promoPage:not(.hidden) > #backToMenuFromPromo,
+#appSection #pdfPage:not(.hidden) > #backToMenuFromPdf,
+#appSection #quotePage:not(.hidden) > #backToMenuFromQuote,
+#appSection #creditPage:not(.hidden) > #backToMenuFromCredit,
+#appSection #creditHistoryPage:not(.hidden) > #backToMenuFromHistory,
+#appSection #cplPage #cplBackFromAdd,
+#appSection #cplPage #cplBackFromGenerate,
+#appSection #promoPage .promo-panel-back {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+</style>
