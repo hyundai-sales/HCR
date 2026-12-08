@@ -3584,7 +3584,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           <section id="applicationsDashboard" class="applications-dashboard" aria-label="Credit applications dashboard">
             <div class="applications-dashboard-head">
               <div><h2>Credit Applications</h2></div>
-              <span id="applicationsDashboardPeriodLabel" class="applications-dashboard-period">Today</span>
+              <span id="applicationsDashboardPeriodLabel" class="applications-dashboard-period">This Month</span>
             </div>
             <div id="applicationsDashboardConsultantWrap" class="applications-dashboard-consultant-wrap hidden">
               <label for="applicationsDashboardConsultant">Sales Consultant</label>
@@ -3594,9 +3594,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
               <span id="applicationsDashboardConsultantUser" class="applications-dashboard-consultant-user hidden"></span>
             </div>
             <div class="applications-dashboard-filters" role="group" aria-label="Application date filter">
-              <button type="button" class="active" data-app-period="day" aria-pressed="true">Day</button>
+              <button type="button" data-app-period="day" aria-pressed="false">Day</button>
               <button type="button" data-app-period="week" aria-pressed="false">Week</button>
-              <button type="button" data-app-period="month" aria-pressed="false">Month</button>
+              <button type="button" class="active" data-app-period="month" aria-pressed="true">Month</button>
               <button type="button" data-app-period="year" aria-pressed="false">Year</button>
             </div>
             <div class="applications-dashboard-total"><strong id="applicationsDashboardCount">—</strong><span>Applications submitted</span></div>
@@ -5192,10 +5192,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       $("loginBtn").disabled = false;
     }
 
-    let applicationsDashboardPeriod = "day";
+    let applicationsDashboardPeriod = "month";
     let applicationsDashboardConsultant = "";
 
-    function loadApplicationsDashboard(period = applicationsDashboardPeriod) {
+    function prepareApplicationsDashboard(period = applicationsDashboardPeriod) {
       applicationsDashboardPeriod = period;
       const role = normalizedSessionRole();
       const canFilterConsultant = role === "admin" || role === "super admin" || role === "superadmin";
@@ -5214,7 +5214,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         button.setAttribute("aria-pressed", active ? "true" : "false");
       });
       const periodNames = {day:"Today", week:"This Week", month:"This Month", year:"This Year"};
-      $("applicationsDashboardPeriodLabel").textContent = periodNames[period] || "Today";
+      $("applicationsDashboardPeriodLabel").textContent = periodNames[period] || "This Month";
+    }
+
+    function loadApplicationsDashboard(period = applicationsDashboardPeriod) {
+      prepareApplicationsDashboard(period);
       $("applicationsDashboardDateRange").textContent = "Date range: updating...";
       $("applicationsDashboardNote").textContent = "Only applications with generated PDFs are included.";
       submitRequest("applicationsDashboardGet", {
@@ -5441,6 +5445,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         // The actual rows are still fetched only by restoreLastAppView() after appData.
         if (startupPageToShow === "creditHistoryPage") showCreditHistorySkeleton();
         $("appSection").classList.remove("hidden");
+        // Paint the dashboard period and role-based Sales Consultant visibility
+        // immediately after authorization, without competing with appData on the bridge.
+        prepareApplicationsDashboard("month");
         const roleLabel = $("welcomeRoleLabel");
         if (roleLabel) {
           const role = normalizedSessionRole();
