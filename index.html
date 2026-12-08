@@ -18748,3 +18748,125 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<style id="teamrer-desktop-menu-vertical-and-module-isolation-v2">
+/* Desktop only: stack the complete home dashboard vertically in one viewport.
+   When a module opens, the menu must be removed from layout entirely. */
+@media screen and (min-width:900px) {
+  #appSection #appNav.hidden,
+  #appSection #appNav[hidden] {
+    display:none!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) {
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    max-height:100dvh!important;
+    overflow:hidden!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto!important;
+    grid-template-areas:
+      "welcome"
+      "push"
+      "applications"
+      "carousel"
+      "signout"!important;
+    align-content:stretch!important;
+    align-items:stretch!important;
+    justify-items:stretch!important;
+    gap:clamp(5px,.8vh,9px)!important;
+    width:100%!important;
+    max-width:1180px!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0 auto!important;
+    padding:0 clamp(12px,2vw,24px) 5px!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome {
+    grid-area:welcome!important;
+    min-height:68px!important;
+    max-height:82px!important;
+    padding:8px 245px 8px 16px!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav > #teamRerPushOptIn {
+    grid-area:push!important;
+    min-height:32px!important;
+    max-height:42px!important;
+    padding:4px 10px!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav > #applicationsDashboard {
+    grid-area:applications!important;
+    min-height:0!important;
+    max-height:clamp(112px,18vh,150px)!important;
+    padding:8px 12px!important;
+    overflow:hidden!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav > nav.app-nav {
+    grid-area:carousel!important;
+    min-height:0!important;
+    height:100%!important;
+    overflow:hidden!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+    min-height:0!important;
+    height:100%!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+    min-height:0!important;
+    height:100%!important;
+    max-height:100%!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
+    width:clamp(190px,20vw,230px)!important;
+    height:clamp(145px,21vh,178px)!important;
+  }
+
+  #appSection:has(#appNav:not(.hidden)) #appNav > .main-menu-account-actions {
+    grid-area:signout!important;
+    min-height:34px!important;
+    margin:0!important;
+    padding:0 0 2px!important;
+  }
+}
+
+@media screen and (min-width:900px) and (max-height:820px) {
+  #appSection:has(#appNav:not(.hidden)) #appNav {
+    gap:5px!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome {
+    min-height:60px!important;
+    max-height:68px!important;
+    padding-top:6px!important;
+    padding-bottom:6px!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #appNav > #applicationsDashboard {
+    max-height:clamp(100px,16vh,125px)!important;
+    padding:7px 10px!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
+    height:clamp(132px,19vh,158px)!important;
+  }
+}
+
+/* Explicitly preserve the existing mobile and tablet layout. */
+</style>
