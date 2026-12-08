@@ -3485,7 +3485,6 @@ header.brand.teamrer-lux-brand #teamRerProfileAvatar.hidden{display:none!importa
           </nav>
         </aside>
 
-  <div class="seasonal-decor" aria-hidden="true"></div>
 
   <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" aria-hidden="false">
     <div class="loading-content">
@@ -18470,4 +18469,406 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
   border-radius:8px!important;
 }
 </style>
+
+
+
+<!-- TEAM RER MAIN SHELL: header / module view / persistent module dock. Visual shell only. -->
+<style id="teamrer-main-shell-layout-v1">
+@media screen {
+  html, body {
+    width:100%!important;
+    height:100%!important;
+    min-height:100%!important;
+    overflow:hidden!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) {
+    margin:0!important;
+    padding:0!important;
+    min-height:100dvh!important;
+    height:100dvh!important;
+    overflow:hidden!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap {
+    width:100%!important;
+    max-width:none!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:space-between!important;
+    gap:0!important;
+    width:100%!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+
+  /* Top band: approximately one tenth of the viewport. */
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > .brand {
+    position:relative!important;
+    top:auto!important;
+    display:flex!important;
+    flex:0 0 10vh!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    width:100%!important;
+    min-height:64px!important;
+    max-height:92px!important;
+    margin:0!important;
+    padding: max(8px,env(safe-area-inset-top)) 16px 8px!important;
+    text-align:left!important;
+    background:linear-gradient(135deg,#002c5f 0%,#003b70 58%,#07518b 100%)!important;
+    border:0!important;
+    border-bottom:1px solid rgba(0,170,210,.58)!important;
+    box-shadow:0 5px 18px rgba(0,18,43,.18)!important;
+    z-index:1205!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .teamrer-brand-lockup {
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+    min-width:0!important;
+    text-align:left!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .teamrer-brand-lockup .logo {
+    flex:0 0 38px!important;
+    width:38px!important;
+    height:38px!important;
+    margin:0!important;
+    padding:5px!important;
+    border:1px solid rgba(0,170,210,.85)!important;
+    border-radius:50%!important;
+    background:rgba(255,255,255,.08)!important;
+    object-fit:contain!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .teamrer-brand-copy {
+    min-width:0!important;
+    text-align:left!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .brand h1 {
+    margin:0!important;
+    color:#f3eee8!important;
+    -webkit-text-fill-color:#f3eee8!important;
+    font-size:clamp(17px,4.5vw,23px)!important;
+    line-height:1.05!important;
+    letter-spacing:.02em!important;
+    text-shadow:none!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption {
+    margin:3px 0 0!important;
+    color:#7fd6ee!important;
+    -webkit-text-fill-color:#7fd6ee!important;
+    font-size:9px!important;
+    font-weight:700!important;
+    letter-spacing:.19em!important;
+    line-height:1.15!important;
+    text-transform:uppercase!important;
+    text-shadow:none!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #teamRerProfileWrap {
+    flex:0 0 auto!important;
+    margin-left:auto!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #teamRerProfileTrigger {
+    width:42px!important;
+    height:42px!important;
+    min-height:42px!important;
+    border:1px solid rgba(0,170,210,.8)!important;
+    border-radius:50%!important;
+  }
+
+  /* Middle band: module pages and the home dashboard use the same viewport. */
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection {
+    position:relative!important;
+    display:flex!important;
+    flex:0 0 60vh!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:60vh!important;
+    min-height:0!important;
+    max-height:60vh!important;
+    margin:0!important;
+    padding:0 12px!important;
+    overflow:hidden!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav {
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:8px!important;
+    width:100%!important;
+    max-width:none!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:8px 0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav .dashboard-welcome {
+    flex:0 0 auto!important;
+    min-height:64px!important;
+    margin:0!important;
+    padding:10px 13px!important;
+    border-radius:16px!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav #applicationsDashboard {
+    flex:1 1 auto!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    overflow-y:auto!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #appNav nav.app-nav {
+    display:none!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection #teamRerModuleCarousel {
+    display:none!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) #appSection > section:not(.hidden) {
+    display:block!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+
+  /* Bottom band: persistent module dock delegates clicks to the existing nav buttons. */
+  #teamRerBottomDock {
+    display:flex!important;
+    flex:0 0 20vh!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:clamp(9px,2.8vw,16px)!important;
+    width:100%!important;
+    min-height:116px!important;
+    max-height:190px!important;
+    margin:0!important;
+    padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    overscroll-behavior-x:contain!important;
+    scrollbar-width:none!important;
+    background:
+      radial-gradient(65% 110% at 15% 110%,rgba(0,170,210,.30),transparent 65%),
+      linear-gradient(145deg,rgba(0,18,43,.97),rgba(0,44,95,.96) 60%,rgba(0,31,69,.98))!important;
+    border-top:1px solid rgba(0,170,210,.48)!important;
+    box-shadow:0 -12px 32px rgba(0,12,31,.22),inset 0 1px 0 rgba(255,255,255,.08)!important;
+    -webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+    backdrop-filter:blur(24px) saturate(150%)!important;
+    z-index:1200!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  #teamRerBottomDock::-webkit-scrollbar {display:none!important;width:0!important;height:0!important}
+  #teamRerBottomDock .teamrer-dock-item {
+    display:flex!important;
+    flex:0 0 clamp(58px,16vw,72px)!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:7px!important;
+    width:clamp(58px,16vw,72px)!important;
+    min-width:clamp(58px,16vw,72px)!important;
+    min-height:0!important;
+    height:100%!important;
+    margin:0!important;
+    padding:4px 2px!important;
+    border:0!important;
+    border-radius:15px!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:#dceaf5!important;
+    -webkit-text-fill-color:#dceaf5!important;
+    text-align:center!important;
+    white-space:normal!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  #teamRerBottomDock .teamrer-dock-icon {
+    display:flex!important;
+    flex:0 0 52px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:52px!important;
+    height:52px!important;
+    border:1px solid rgba(255,255,255,.36)!important;
+    border-radius:50%!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(0,170,210,.12))!important;
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.30),0 5px 14px rgba(0,0,0,.20)!important;
+    color:#f3eee8!important;
+    -webkit-text-fill-color:#f3eee8!important;
+    -webkit-backdrop-filter:blur(16px) saturate(160%)!important;
+    backdrop-filter:blur(16px) saturate(160%)!important;
+  }
+  #teamRerBottomDock .teamrer-dock-icon svg {
+    display:block!important;
+    width:27px!important;
+    height:27px!important;
+    fill:none!important;
+    stroke:currentColor!important;
+    stroke-width:1.7!important;
+  }
+  #teamRerBottomDock .teamrer-dock-icon svg path,
+  #teamRerBottomDock .teamrer-dock-icon svg circle,
+  #teamRerBottomDock .teamrer-dock-icon svg rect {
+    stroke:currentColor!important;
+  }
+  #teamRerBottomDock .teamrer-dock-title {
+    display:block!important;
+    width:100%!important;
+    max-width:72px!important;
+    color:#dceaf5!important;
+    -webkit-text-fill-color:#dceaf5!important;
+    font-size:9px!important;
+    font-weight:650!important;
+    line-height:1.15!important;
+    text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+  #teamRerBottomDock .teamrer-dock-item.is-active .teamrer-dock-icon {
+    border:1.5px solid #00aad2!important;
+    background:linear-gradient(145deg,rgba(0,170,210,.36),rgba(0,94,145,.26))!important;
+    box-shadow:0 0 0 3px rgba(0,170,210,.12),0 0 18px rgba(0,170,210,.34),inset 0 1px 2px rgba(255,255,255,.35)!important;
+  }
+  #teamRerBottomDock .teamrer-dock-item.is-active .teamrer-dock-title {
+    color:#7fd6ee!important;
+    -webkit-text-fill-color:#7fd6ee!important;
+  }
+  #teamRerBottomDock .teamrer-dock-item:focus-visible {
+    outline:2px solid #00aad2!important;
+    outline-offset:2px!important;
+  }
+
+  body:has(#appSection.hidden) #teamRerBottomDock {display:none!important}
+  @media(max-width:600px) {
+    body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > .brand {
+      padding-left:13px!important;
+      padding-right:13px!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) #appSection {
+      padding-left:9px!important;
+      padding-right:9px!important;
+    }
+    #teamRerBottomDock {
+      gap:8px!important;
+      padding-left:10px!important;
+      padding-right:10px!important;
+    }
+    #teamRerBottomDock .teamrer-dock-icon {
+      flex-basis:48px!important;
+      width:48px!important;
+      height:48px!important;
+    }
+    #teamRerBottomDock .teamrer-dock-icon svg {
+      width:25px!important;
+      height:25px!important;
+    }
+  }
+  @media(max-height:720px) {
+    #teamRerBottomDock {
+      min-height:100px!important;
+    }
+    #teamRerBottomDock .teamrer-dock-icon {
+      flex-basis:42px!important;
+      width:42px!important;
+      height:42px!important;
+    }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #teamRerBottomDock * {transition:none!important;animation:none!important}
+  }
+}
+</style>
+<script id="teamrer-persistent-module-dock-v1">
+(function(){
+  if(window.__teamRerPersistentDockV1)return;
+  window.__teamRerPersistentDockV1=true;
+  const sourceNav=document.querySelector("#appNav nav.app-nav");
+  const shell=document.querySelector(".wrap > .card");
+  const app=document.getElementById("appSection");
+  if(!sourceNav||!shell||!app)return;
+
+  const dock=document.createElement("nav");
+  dock.id="teamRerBottomDock";
+  dock.setAttribute("aria-label","TEAM RER modules");
+  const items=new Map();
+
+  function syncDock(){
+    sourceNav.querySelectorAll(":scope > button").forEach(source=>{
+      let item=items.get(source.id);
+      if(!item){
+        item=document.createElement("button");
+        item.type="button";
+        item.className="teamrer-dock-item";
+        item.dataset.sourceButton=source.id;
+        item.addEventListener("click",()=>{
+          const original=document.getElementById(item.dataset.sourceButton);
+          if(original&&!original.disabled&&!original.classList.contains("hidden")&&!original.hidden)original.click();
+        });
+        items.set(source.id,item);
+        dock.appendChild(item);
+      }
+      item.replaceChildren();
+      const sourceIcon=source.querySelector(".nav-icon");
+      if(sourceIcon){
+        const icon=sourceIcon.cloneNode(true);
+        icon.className="teamrer-dock-icon";
+        icon.removeAttribute("id");
+        icon.setAttribute("aria-hidden","true");
+        item.appendChild(icon);
+      }
+      const sourceTitle=source.querySelector(".nav-title");
+      const title=document.createElement("span");
+      title.className="teamrer-dock-title";
+      title.textContent=sourceTitle?sourceTitle.textContent.trim():source.textContent.trim();
+      item.appendChild(title);
+      const unavailable=source.classList.contains("hidden")||source.hidden||source.getAttribute("aria-hidden")==="true";
+      item.hidden=unavailable;
+      item.disabled=unavailable||source.disabled;
+      item.classList.toggle("is-active",source.classList.contains("active"));
+      item.setAttribute("aria-label",title.textContent);
+      item.setAttribute("aria-pressed",source.classList.contains("active")?"true":"false");
+    });
+  }
+
+  dock.addEventListener("click",event=>{
+    const item=event.target.closest(".teamrer-dock-item");
+    if(!item||item.disabled)return;
+    const original=document.getElementById(item.dataset.sourceButton);
+    if(original)original.click();
+  });
+
+  shell.appendChild(dock);
+  syncDock();
+  const observer=new MutationObserver(syncDock);
+  observer.observe(sourceNav,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","disabled","aria-hidden"]});
+  window.addEventListener("pageshow",syncDock);
+})();
+</script>
 
