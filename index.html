@@ -3443,6 +3443,23 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 }
 </style>
 
+<style id="credit-history-skeleton-to-content-v1">
+/* Credit Application History only: placeholders mirror the saved-application cards. */
+#creditHistoryList[aria-busy="true"]{min-height:180px}
+#creditHistoryList .credit-history-skeleton{padding:14px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:linear-gradient(145deg,#f8fcff,#e5eff8);box-shadow:5px 7px 16px rgba(0,48,91,.07),inset 0 1px 0 #fff;overflow:hidden}
+#creditHistoryList .credit-history-skeleton-line{display:block;height:12px;border-radius:8px;margin:0 0 11px;background:linear-gradient(100deg,#dce7f0 20%,#f7fbff 38%,#dce7f0 56%);background-size:220% 100%;animation:creditHistorySkeletonWave 1.25s ease-in-out infinite}
+#creditHistoryList .credit-history-skeleton-line.title{width:68%;height:15px}
+#creditHistoryList .credit-history-skeleton-line.meta{width:92%}
+#creditHistoryList .credit-history-skeleton-line.meta.short{width:58%;margin-bottom:15px}
+#creditHistoryList .credit-history-skeleton-actions{display:flex;gap:8px}
+#creditHistoryList .credit-history-skeleton-button{width:118px;height:38px;border-radius:12px;background:linear-gradient(100deg,#dce7f0 20%,#f7fbff 38%,#dce7f0 56%);background-size:220% 100%;animation:creditHistorySkeletonWave 1.25s ease-in-out infinite}
+#creditHistoryList .credit-history-card.history-content-enter{animation:creditHistoryContentReveal .42s cubic-bezier(.2,.75,.25,1) both;animation-delay:var(--history-enter-delay,0ms)}
+#creditHistoryList .credit-history-empty-enter{animation:creditHistoryContentReveal .35s ease both}
+@keyframes creditHistorySkeletonWave{to{background-position-x:-220%}}
+@keyframes creditHistoryContentReveal{from{opacity:0;transform:translateY(9px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){#creditHistoryList .credit-history-skeleton-line,#creditHistoryList .credit-history-skeleton-button,#creditHistoryList .credit-history-card.history-content-enter,#creditHistoryList .credit-history-empty-enter{animation:none!important}}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -7031,9 +7048,28 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 
     $("refreshCreditHistoryBtn").addEventListener("click",()=>loadCreditHistory());
     $("creditHistoryConsultantFilter").addEventListener("change", renderFilteredCreditHistory);
+    function showCreditHistorySkeleton() {
+      const host=$("creditHistoryList");
+      if(!host) return;
+      host.setAttribute("aria-busy","true");
+      host.innerHTML=Array.from({length:3},()=>`
+        <div class="credit-history-skeleton" aria-hidden="true">
+          <span class="credit-history-skeleton-line title"></span>
+          <span class="credit-history-skeleton-line meta"></span>
+          <span class="credit-history-skeleton-line meta"></span>
+          <span class="credit-history-skeleton-line meta short"></span>
+          <div class="credit-history-skeleton-actions"><span class="credit-history-skeleton-button"></span><span class="credit-history-skeleton-button"></span></div>
+        </div>`).join("");
+    }
     function loadCreditHistory() {
-      setMessage($("creditHistoryMessage"),"Loading saved applications...");
-      submitRequest("creditHistoryList",{search:""}).catch(e=>setMessage($("creditHistoryMessage"),e.message,"error"));
+      showCreditHistorySkeleton();
+      const message=$("creditHistoryMessage");
+      if(message){message.classList.add("hidden");message.textContent="";}
+      submitRequest("creditHistoryList",{search:""}).catch(e=>{
+        const host=$("creditHistoryList");
+        if(host){host.removeAttribute("aria-busy");host.replaceChildren();}
+        setMessage($("creditHistoryMessage"),e.message,"error");
+      });
     }
     function populateCreditHistoryConsultantFilter(rows) {
       const select = $("creditHistoryConsultantFilter");
@@ -7074,10 +7110,15 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       renderCreditHistory(rows);
     }
     function renderCreditHistory(rows) {
-      const host=$("creditHistoryList"); host.replaceChildren();
-      if(!rows || !rows.length){host.textContent="No saved applications found.";return;}
-      rows.forEach(record=>{
-        const card=document.createElement("article"); card.className="credit-history-card";
+      const host=$("creditHistoryList"); host.removeAttribute("aria-busy"); host.replaceChildren();
+      if(!rows || !rows.length){
+        const empty=document.createElement("div"); empty.className="credit-history-empty-enter";
+        empty.textContent="No saved applications found."; host.appendChild(empty);return;
+      }
+      rows.forEach((record,index)=>{
+        const card=document.createElement("article");
+        card.className="credit-history-card history-content-enter";
+        card.style.setProperty("--history-enter-delay",Math.min(index,7)*55+"ms");
         const title=document.createElement("strong"); title.textContent=(record.borrowerName || "Unnamed borrower")+" • "+record.applicationId;
         const meta=document.createElement("div"); meta.className="credit-history-meta";
         meta.textContent=[record.vehicleModel,record.vehicleVariant,"Sales Consultant: "+record.salesConsultant,"Created by: "+record.ownerName,"Updated: "+record.updatedAt,"Revisions: "+record.revisionCount].filter(Boolean).join(" | ");
