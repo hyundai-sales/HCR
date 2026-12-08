@@ -5481,7 +5481,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           workspaceReadyMessage.classList.remove("success", "error");
         }
         const restoredLastView = restoreLastAppView();
-        if (!restoredLastView) loadApplicationsDashboard(applicationsDashboardPeriod);
+        // The dashboard is part of the main menu, not a restored module page.
+        // A valid saved module view must not suppress its initial role/filter setup
+        // when the main menu remains visible.
+        if (!restoredLastView || !$("appNav").classList.contains("hidden")) {
+          loadApplicationsDashboard(applicationsDashboardPeriod);
+        }
         // Saved-view restoration is applied after the required shared data is ready.
         return;
       }
