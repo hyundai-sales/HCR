@@ -12335,8 +12335,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       if(!page.classList.contains('hidden')){
         button.classList.remove('hidden');
         button.removeAttribute('hidden');
-        button.style.setProperty('display','inline-flex','important');
-        button.style.setProperty('visibility','visible','important');
+        // Visibility is controlled by the final Back-button presentation rule.
+        // Do not write inline display/visibility styles that can override it.
       }
     });
   }
