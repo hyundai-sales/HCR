@@ -13947,7 +13947,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
-   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*72+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
+   const spread=window.matchMedia('(max-width:600px)').matches?45:72;
+   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*spread+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
    card.style.opacity=dist<=1?(dist===0?'1':'.62'):'0';
    card.style.zIndex=String(10-dist);card.style.pointerEvents=dist<=1?'auto':'none';
   });
@@ -19201,4 +19202,54 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 }
 
 /* Do not alter the mobile/tablet dashboard or carousel. */
+</style>
+
+
+<style id="teamrer-mobile-carousel-edge-visibility-fix-v1">
+/* Mobile main-menu carousel only: keep both neighboring card edges inside the
+   available width and prevent the nav/host wrappers from clipping the glass. */
+@media screen and (max-width:600px) {
+  #appSection:has(#appNav:not(.hidden)) #appNav,
+  #appSection:has(#appNav:not(.hidden)) #appNav nav.app-nav,
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel,
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+    overflow:visible!important;
+    clip-path:none!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    padding:0 2px!important;
+    box-sizing:border-box!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+    width:100%!important;
+    perspective:1500px!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
+    width:min(52vw,218px)!important;
+    min-width:0!important;
+    max-width:218px!important;
+    height:clamp(150px,23vh,188px)!important;
+    padding:10px!important;
+    box-sizing:border-box!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon {
+    width:clamp(62px,17vw,74px)!important;
+    height:clamp(62px,17vw,74px)!important;
+    flex-basis:clamp(62px,17vw,74px)!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon svg {
+    width:68%!important;
+    height:68%!important;
+  }
+  #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-title {
+    max-width:100%!important;
+    padding:0 3px!important;
+    font-size:clamp(13px,3.6vw,16px)!important;
+    line-height:1.2!important;
+    overflow-wrap:anywhere!important;
+  }
+}
 </style>
