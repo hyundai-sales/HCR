@@ -8835,13 +8835,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 
         const levelWrap = document.createElement("section");
         levelWrap.className = "org-level-wrap org-skeleton-level";
-        const levelTitle = document.createElement("div");
-        levelTitle.className = "org-level-title org-skeleton-heading";
-        levelTitle.textContent = levelNumber === 0 ? "Leadership" : "Reporting Level " + (levelNumber + 1);
-        levelWrap.appendChild(levelTitle);
-
+        // The live chart hides level headings; keep the placeholder structure identical.
         const grid = document.createElement("div");
-        grid.className = "org-level org-skeleton-grid";
+        grid.className = "org-level";
         level.sort((a,b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
           .forEach(() => grid.appendChild(makeSkeletonCard()));
         levelWrap.appendChild(grid);
@@ -8866,7 +8862,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       // a full hierarchy has been cached by a successful chart response.
       if (!host.children.length && source.length) {
         const grid = document.createElement("div");
-        grid.className = "org-level org-skeleton-grid";
+        grid.className = "org-level";
         source.forEach(() => grid.appendChild(makeSkeletonCard()));
         host.appendChild(grid);
       }
