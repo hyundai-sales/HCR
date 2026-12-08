@@ -18765,6 +18765,34 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
     outline-offset:2px!important;
   }
 
+  html body #appSection.hidden {display:none!important}
+  #appSection #appNav.hidden {display:none!important}
+  #teamRerBottomDock .teamrer-dock-item[hidden] {display:none!important}
+  body:has(#loginSection:not(.hidden)) {
+    height:auto!important;
+    min-height:100vh!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    padding:0!important;
+  }
+  body:has(#loginSection:not(.hidden)) .wrap {
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  body:has(#loginSection:not(.hidden)) .wrap > .card {
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    justify-content:center!important;
+    overflow:visible!important;
+  }
+  body:has(#loginSection:not(.hidden)) .wrap > .card > .brand {
+    flex:0 0 auto!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
   body:has(#appSection.hidden) #teamRerBottomDock {display:none!important}
   @media(max-width:600px) {
     body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > .brand {
@@ -18827,10 +18855,6 @@ html body #appSection #orgChartPage #orgChartEditor #orgSaveBtn {
         item.type="button";
         item.className="teamrer-dock-item";
         item.dataset.sourceButton=source.id;
-        item.addEventListener("click",()=>{
-          const original=document.getElementById(item.dataset.sourceButton);
-          if(original&&!original.disabled&&!original.classList.contains("hidden")&&!original.hidden)original.click();
-        });
         items.set(source.id,item);
         dock.appendChild(item);
       }
