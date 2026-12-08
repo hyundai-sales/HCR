@@ -17972,7 +17972,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     return !!appSection&&!appSection.classList.contains("hidden");
   }
   function isMainMenuVisible(){
-    return appIsActive()&&isVisible(appNav);
+    // The app navigation can remain rendered behind a module page on desktop.
+    // Treat it as the Main Menu only when no mapped module workspace is active.
+    return appIsActive()&&isVisible(appNav)&&!activeBackButton();
   }
   function activeBackButton(){
     for(const [pageId,buttonId] of pageBackButtons){
