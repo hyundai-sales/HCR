@@ -3669,7 +3669,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         <section id="userManagementPage" class="hidden">
           <button id="backToMenuFromUsers" class="secondary" type="button">Back to Menu</button>
           <h2 class="section-title">User Management</h2>
-          <p class="app-caption">Super Admin only. Fields are loaded directly from the headers in the Users tab of the connected Google Sheet.</p>
+          
           <div class="user-management-toolbar">
             <p id="userManagementSummary" class="promo-note">Loading registered users...</p>
             <button id="addUserBtn" type="button">＋ Add User</button>
@@ -20534,6 +20534,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     margin:0!important;
     box-sizing:border-box!important;
     z-index:1400!important;
+  }
+}
+</style>
+
+
+<style id="team-rer-user-management-invisible-frame">
+/* User Management outer frame only: retain layout and contents, remove card appearance. */
+@media screen {
+  #userManagementPage {
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
   }
 }
 </style>
