@@ -20411,7 +20411,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <!-- Global Hyundai header: fixed to the viewport on the Main Menu and every module. -->
 <style id="teamrer-global-header-always-on-v2">
 @media screen {
-  body:not(.printing-quote):not(.printing-financing-quote) .wrap > header.brand.teamrer-lux-brand {
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand {
     position:fixed!important;
     top:env(safe-area-inset-top,0px)!important;
     left:50%!important;
@@ -20431,7 +20431,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <script id="teamrer-global-header-height-sync-v1">
 (()=>{
   const start=()=>{
-    const header=document.querySelector('main.wrap > header.brand.teamrer-lux-brand');
+    const header=document.querySelector('body > header.brand.teamrer-lux-brand');
     if(!header)return;
     const sync=()=>{
       const height=Math.ceil(header.getBoundingClientRect().height);
@@ -20453,7 +20453,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <style id="teamrer-global-header-management-promo-design-v1">
 /* Global Hyundai header: use the exact established Management Promo glass-header treatment. */
 @media screen {
-  body:not(.printing-quote):not(.printing-financing-quote) .wrap > header.brand.teamrer-lux-brand {
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand {
     top:0!important;
     min-height:66px!important;
     padding:7px 12px!important;
@@ -20466,6 +20466,22 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<!-- Global header viewport anchor: keep it outside transformed app/menu containers. -->
+<script id="teamrer-global-header-body-anchor-v1">
+(()=>{
+  const move=()=>{
+    const header=document.querySelector('main.wrap > header.brand.teamrer-lux-brand');
+    if(header && header.parentElement!==document.body){
+      document.body.insertBefore(header,document.body.firstChild);
+    }
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move,{once:true});
+  else move();
+  const observer=new MutationObserver(move);
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 
 <!-- Management Promo: let the timeline stick to the viewport while the Promo Details content scrolls beneath it. -->
 <style id="teamrer-management-promo-timeline-viewport-alignment-fix">
