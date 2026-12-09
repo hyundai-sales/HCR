@@ -21652,10 +21652,21 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const isEnter=event.key==='Enter'||event.keyCode===13||event.which===13;
     // Android Gboard's Next action can surface as Tab rather than Enter.
     const isNextAction=event.key==='Tab'&&!event.shiftKey;
-    if((!isEnter&&!isNextAction)||(isEnter&&event.shiftKey)||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
+    const isChoice=el.matches('input[type=radio],input[type=checkbox]');
+    const isTextEntry=el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea');
+    if((!isEnter&&!isNextAction)||(isEnter&&event.shiftKey)||(!isTextEntry&&!isChoice))return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const section=el.closest('.credit-section');if(!section)return;
+    // ENTER on a radio/checkbox commits that choice first. The existing change
+    // workflow then advances a completed choice card or focuses its next
+    // required field (for example, when spouse/co-maker N/A is unchecked).
+    if(isChoice){
+      if(el.type==='radio')el.checked=true;
+      else el.checked=!el.checked;
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      return;
+    }
     const fields=controls(section),index=fields.indexOf(el);
     const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
     if(next){focusField({el:next});return;}
