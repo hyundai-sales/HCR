@@ -21293,10 +21293,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
    const sequence=++focusSequence;
    el.style.scrollMarginTop='112px';
    try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
-   // On touch devices, focusing a SELECT lets the browser open its native picker.
-   // Calling showPicker() as well can double-open the native control on mobile.
-   const touchDevice=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
-   if(el.tagName==='SELECT'&&!touchDevice){
+   // Open the next native dropdown explicitly when the browser supports it.
+   if(el.tagName==='SELECT'){
      try{if(typeof el.showPicker==='function')el.showPicker();}catch(_){}
    }
    const settle=()=>{if(sequence===focusSequence)scrollFieldIntoView(el);};
