@@ -21234,6 +21234,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  const missingIn=section=>{
    if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
    const missing=[];
+   if(section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
    controls(section).forEach(el=>{
      if(el.disabled)return;
      if(el.readOnly){if(!String(el.value||'').trim())missing.push({el,label:fieldName(el)});return;}
