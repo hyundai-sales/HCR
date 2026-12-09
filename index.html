@@ -11028,15 +11028,34 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         if (activeModule === "promo") {
           const promoPage = document.getElementById("promoPage");
           const appNav = document.getElementById("appNav");
+          const mptPanel = document.getElementById("promoMptPanel");
+
+          // Main Menu is a dashboard view, not a module tab. Rebuild that view
+          // directly without clicking a protected module button or running the
+          // access-check transition.
+          if (mptPanel) mptPanel.classList.add("hidden");
           if (promoPage) {
             promoPage.classList.remove("promo-landing-active");
             promoPage.classList.add("hidden");
           }
+          hideAllModulePages();
+          document.body.classList.remove("mpt-sticky-stack-active");
+          ["--mpt-sticky-header-height","--mpt-sticky-title-height",
+           "--mpt-sticky-stack-height","--mpt-balanced-title-top"].forEach(property => {
+            document.documentElement.style.removeProperty(property);
+          });
           if (appNav) appNav.classList.remove("hidden");
           if (typeof resetPromoModuleScrollPositions === "function") resetPromoModuleScrollPositions();
           resetQuickMenuViewportScroll();
-          requestAnimationFrame(resetQuickMenuViewportScroll);
-          hideEdge();
+
+          // Force the dashboard/header layout to recalculate after the promo
+          // workspace is removed, then reset scroll again after the paint.
+          void appNav?.offsetHeight;
+          void document.querySelector("body > header.brand.teamrer-lux-brand")?.getBoundingClientRect().height;
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            resetQuickMenuViewportScroll();
+            hideEdge();
+          }));
           return;
         }
         const back = document.getElementById(backButtons[activeModule]);
