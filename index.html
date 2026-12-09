@@ -20413,3 +20413,23 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   else start();
 })();
 </script>
+
+<!-- Management Promo: keep the progress card in the normal page width while sticky; avoid fixed-position clipping inside the app shell. -->
+<style id="teamrer-management-promo-timeline-viewport-alignment-fix">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
+    position:sticky!important;
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+    width:100%!important;
+    max-width:724px!important;
+    min-width:0!important;
+    margin:0 auto 18px!important;
+    box-sizing:border-box!important;
+    z-index:1400!important;
+  }
+}
+</style>
