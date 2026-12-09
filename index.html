@@ -10970,6 +10970,14 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         // handlers hide only a subset of other pages, which caused Org Chart
         // (and other modules) to remain visible underneath the destination.
         hideAllModulePages();
+        // Leaving Management Promo can retain its document scroll position.
+        // Reset the document and app scroll containers before the destination
+        // module handler runs, without changing any module-specific behavior.
+        window.scrollTo(0, 0);
+        const appSection = document.getElementById("appSection");
+        if (appSection) appSection.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
         target.click();
         showEdge(key);
       };
