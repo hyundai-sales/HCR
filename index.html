@@ -20262,8 +20262,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 </style>
 
 
-<!-- Management Promo workflow: preserve visuals; enforce single-step actions and a measured sticky header stack. -->
-<style id="teamrer-management-promo-sticky-stack-final-v1">
+<!-- Management Promo: single authoritative pinned stack. Original header/title/progress geometry is preserved. -->
+<style id="teamrer-management-promo-pinned-stack-final">
 @media screen {
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) header.brand.teamrer-lux-brand {
     position:fixed!important;
@@ -20273,33 +20273,37 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     transform:translateX(-50%)!important;
     width:min(calc(100vw - 36px),724px)!important;
     max-width:724px!important;
-    z-index:1400!important;
+    z-index:1402!important;
   }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #promoPage > .section-title {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage > .section-title {
     position:fixed!important;
-    top:var(--mpt-sticky-header-height,66px)!important;
+    top:var(--mpt-balanced-title-top,calc(var(--mpt-sticky-header-height,112px) + 8px))!important;
     left:50%!important;
+    right:auto!important;
     transform:translateX(-50%)!important;
-    z-index:1390!important;
-    margin:0!important;
     width:max-content!important;
     max-width:calc(100vw - 48px)!important;
+    margin:0!important;
+    z-index:1401!important;
   }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
     position:fixed!important;
-    top:calc(var(--mpt-sticky-header-height,66px) + var(--mpt-sticky-title-height,42px))!important;
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
     left:50%!important;
+    right:auto!important;
     transform:translateX(-50%)!important;
     width:min(calc(100vw - 36px),724px)!important;
     max-width:724px!important;
-    z-index:1380!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
     margin:0!important;
+    z-index:1400!important;
   }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection {
     padding-top:0!important;
   }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #promoPage {
-    padding-top:calc(var(--mpt-sticky-stack-height,220px) + 12px)!important;
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage {
+    padding-top:calc(var(--mpt-sticky-stack-height,220px) - 52px)!important;
   }
   html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions {
     display:grid!important;
@@ -20308,7 +20312,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     gap:0!important;
   }
   html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions > button {
-    grid-area:1/1!important;
+    grid-area:1 / 1!important;
     width:100%!important;
     min-width:0!important;
     max-width:none!important;
@@ -20321,166 +20325,30 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
-<script id="teamrer-management-promo-sticky-stack-final-v1">
+<script id="teamrer-management-promo-pinned-stack-final">
 (()=>{
   const active=()=>!!document.querySelector('#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest');
-  const update=()=>{
-    if(!active()){document.body?.classList.remove('mpt-sticky-stack-active');return;}
-    const header=document.querySelector('header.brand.teamrer-lux-brand');
-    const title=document.querySelector('#appSection #promoPage > .section-title');
-    const timeline=document.querySelector('#teamrerManagementPromoTest .mpt-workflow-timeline');
-    if(!header||!title||!timeline)return;
-    const h=Math.ceil(header.getBoundingClientRect().height);
-    const t=Math.ceil(title.getBoundingClientRect().height);
-    const p=Math.ceil(timeline.getBoundingClientRect().height);
-    document.documentElement.style.setProperty('--mpt-sticky-header-height',h+'px');
-    document.documentElement.style.setProperty('--mpt-sticky-title-height',t+'px');
-    document.documentElement.style.setProperty('--mpt-sticky-stack-height',(h+t+p)+'px');
-    document.body.classList.add('mpt-sticky-stack-active');
-  };
   let queued=false;
-  const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update();});};
-  const start=()=>{
-    schedule();
-    window.addEventListener('resize',schedule,{passive:true});
-    window.addEventListener('orientationchange',schedule,{passive:true});
-    const mo=new MutationObserver(schedule);
-    mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
-    if('ResizeObserver' in window){
-      const ro=new ResizeObserver(schedule);
-      const watch=()=>['header.brand.teamrer-lux-brand','#appSection #promoPage > .section-title','#teamrerManagementPromoTest .mpt-workflow-timeline'].forEach(sel=>{const node=document.querySelector(sel);if(node)ro.observe(node);});
-      watch();
-      mo.observe(document.body,{subtree:true,childList:true});
+  const update=()=>{
+    if(!active()){
+      document.body?.classList.remove('mpt-sticky-stack-active');
+      return;
     }
-    setTimeout(schedule,250);
-    setTimeout(schedule,800);
-  };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
-
-<style id="teamrer-management-promo-timeline-alignment-fix-v1">
-/* Management Promo only: keep the original progress-card design and align it
-   to the same content column as the promo cards. Sticky positioning avoids
-   the transformed-ancestor/viewport-width mismatch caused by fixed centering. */
-@media screen {
-  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
-    position:sticky!important;
-    top:calc(var(--mpt-sticky-header-height,66px) + var(--mpt-sticky-title-height,42px))!important;
-    left:auto!important;
-    right:auto!important;
-    transform:none!important;
-    width:100%!important;
-    max-width:724px!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
-    margin-left:auto!important;
-    margin-right:auto!important;
-    z-index:1380!important;
-  }
-}
-</style>
-
-<!-- Final Management Promo spacing and sequential-action cascade correction. -->
-<style id="teamrer-management-promo-title-gap-and-single-slot-v2">
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage > .section-title {
-    top:calc(var(--mpt-sticky-header-height,112px) + 16px)!important;
-    transform:translateX(-50%)!important;
-  }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
-  }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage {
-    padding-top:calc(var(--mpt-sticky-stack-height,220px) + 28px)!important;
-  }
-  #teamrerManagementPromoTest #mptApplyActions {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto!important;
-    gap:0!important;
-  }
-  #teamrerManagementPromoTest #mptApplyActions > button {
-    grid-area:1 / 1!important;
-    width:100%!important;
-    min-width:0!important;
-    margin:0!important;
-  }
-}
-</style>
-
-
-<style id="teamrer-management-promo-title-to-cards-spacing-v1">
-/* Management Promo only: bring the workflow and content cards substantially
-   closer to the floating title while preserving the title and sticky timeline. */
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage {
-    padding-top:calc(var(--mpt-sticky-stack-height,220px) - 52px)!important;
-  }
-}
-</style>
-
-<style id="teamrer-management-promo-sticky-through-progress-v2">
-/* Keep the complete Management Promo navigation stack pinned:
-   global app header -> Management Promo title -> progress timeline card.
-   Only the content below the timeline scrolls. */
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  header.brand.teamrer-lux-brand {
-    position:fixed!important;
-    top:0!important;
-    z-index:1402!important;
-  }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage > .section-title {
-    position:fixed!important;
-    top:var(--mpt-sticky-header-height,112px)!important;
-    z-index:1401!important;
-  }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #teamrerManagementPromoTest .mpt-workflow-timeline {
-    position:fixed!important;
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
-    left:50%!important;
-    right:auto!important;
-    transform:translateX(-50%)!important;
-    width:min(calc(100vw - 36px),724px)!important;
-    max-width:724px!important;
-    margin:0!important;
-    z-index:1400!important;
-  }
-}
-</style>
-
-<!-- Management Promo only: vertically center the title in the available gap
-     between the global header and the fixed progress card. Keep all visuals intact. -->
-<style id="teamrer-management-promo-title-equal-gap-v1">
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage > .section-title {
-    top:var(--mpt-balanced-title-top, calc(var(--mpt-sticky-header-height,112px) + 16px))!important;
-  }
-}
-</style>
-<script id="teamrer-management-promo-title-equal-gap-v1">
-(()=>{
-  const active=()=>!!document.querySelector('#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest');
-  let queued=false;
-  const update=()=>{
-    if(!active())return;
     const header=document.querySelector('header.brand.teamrer-lux-brand');
     const title=document.querySelector('#appSection #promoPage > .section-title');
     const timeline=document.querySelector('#teamrerManagementPromoTest .mpt-workflow-timeline');
     if(!header||!title||!timeline)return;
-    const headerBottom=header.getBoundingClientRect().bottom;
-    const timelineTop=timeline.getBoundingClientRect().top;
-    const titleHeight=title.getBoundingClientRect().height;
-    const freeSpace=timelineTop-headerBottom-titleHeight;
-    if(!Number.isFinite(freeSpace))return;
-    const balancedTop=headerBottom+Math.max(0,freeSpace/2);
-    document.documentElement.style.setProperty('--mpt-balanced-title-top',Math.round(balancedTop*100)/100+'px');
+    const headerHeight=Math.ceil(header.getBoundingClientRect().height);
+    const titleHeight=Math.ceil(title.getBoundingClientRect().height);
+    const timelineHeight=Math.ceil(timeline.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--mpt-sticky-header-height',headerHeight+'px');
+    document.documentElement.style.setProperty('--mpt-sticky-title-height',titleHeight+'px');
+    document.documentElement.style.setProperty('--mpt-sticky-stack-height',(headerHeight+titleHeight+timelineHeight+16)+'px');
+    // Preserve the existing equal-gap title placement between header and progress card.
+    const timelineTop=headerHeight+titleHeight+16;
+    const balancedTop=headerHeight+Math.max(0,(timelineTop-headerHeight-titleHeight)/2);
+    document.documentElement.style.setProperty('--mpt-balanced-title-top',balancedTop+'px');
+    document.body.classList.add('mpt-sticky-stack-active');
   };
   const schedule=()=>{
     if(queued)return;
@@ -20496,10 +20364,14 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if('ResizeObserver' in window){
       const ro=new ResizeObserver(schedule);
       const watch=()=>{
-        [ 'header.brand.teamrer-lux-brand',
+        [
+          'header.brand.teamrer-lux-brand',
           '#appSection #promoPage > .section-title',
           '#teamrerManagementPromoTest .mpt-workflow-timeline'
-        ].forEach(sel=>{const node=document.querySelector(sel);if(node)ro.observe(node);});
+        ].forEach(selector=>{
+          const node=document.querySelector(selector);
+          if(node)ro.observe(node);
+        });
       };
       watch();
       mo.observe(document.body,{subtree:true,childList:true});
@@ -20509,4 +20381,3 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   else start();
 })();
 </script>
-
