@@ -6520,7 +6520,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     function collectCreditApplication() {
       const values={};
       document.querySelectorAll("#creditFormFields [data-cell]").forEach(el=>{
-        // Hidden repeatable PDF rows are explicitly marked N/A so their mapped cells are never blank.
+        // Hidden optional rows stay N/A except unused bank rows, which must remain blank in the PDF.
         const hiddenRepeatRow = el.closest("[data-repeat-index][hidden]");
         const repeatGroup = el.closest("[data-repeat-group]")?.dataset.repeatGroup || "";
         values[el.dataset.cell] = hiddenRepeatRow ? (repeatGroup === "banks" ? "" : "N/A") : el.value;
