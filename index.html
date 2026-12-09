@@ -21619,7 +21619,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
     // Editing a saved application must begin at the first card even when its saved values are complete.
     // Otherwise refresh() marks the final card current and Enter/change cannot advance from card one.
-    const active=startAtFirst?0:(firstIncomplete<0?list.length-1:firstIncomplete);
+    const preserveFirstCard=startAtFirst||root.dataset.preserveFirstCardOnRefresh==='yes';
+    const active=preserveFirstCard?0:(firstIncomplete<0?list.length-1:firstIncomplete);
     revealThrough(Math.max(0,active));
     if(focus){
       const missing=missingIn(list[Math.max(0,active)]);
@@ -21813,6 +21814,16 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     else stopFocusTracking();
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
-  window.teamRerCreditGuidedRefresh=(options={})=>{install();refresh(options);};
+  window.teamRerCreditGuidedRefresh=(options={})=>{
+    // A saved-edit rebuild queues both the section-list and page-activation
+    // observers. Keep their follow-up refreshes on card one until the next
+    // frame, so neither observer can overwrite the edit entry state.
+    if(options.startAtFirst){
+      root.dataset.preserveFirstCardOnRefresh='yes';
+      requestAnimationFrame(()=>{delete root.dataset.preserveFirstCardOnRefresh;});
+    }
+    install();
+    refresh(options);
+  };
 })();
 </script>
