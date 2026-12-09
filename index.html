@@ -6290,6 +6290,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     // Press Enter to move to the next visible, enabled credit-application field.
     // Textareas keep normal Enter for new lines; Ctrl/Command+Enter advances.
     function installCreditEnterNavigation_(root) {
+      // Guided sequential cards own Enter navigation. Do not install the older
+      // flat-form handler, which can move focus to hidden/out-of-sequence fields.
+      if (root.dataset.guidedSectionsInstalled === "v6") {
+        root.dataset.enterNavigationInstalled = "guided";
+        return;
+      }
       if (root.dataset.enterNavigationInstalled === "yes") return;
 
       const advanceFrom = current => {
@@ -21327,8 +21333,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <script id="teamrer-credit-guided-sections-v5">
 (()=>{
   const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
-  if(!page||!root||root.dataset.guidedSectionsInstalled==='v5')return;
-  root.dataset.guidedSectionsInstalled='v5';
+  if(!page||!root||root.dataset.guidedSectionsInstalled==='v6')return;
+  root.dataset.guidedSectionsInstalled='v6';
   const consultant=document.getElementById('creditConsultant');
   const optionalGroups=new Set(['income','income-amount','banks']);
   let advancing=false,advanceReleaseQueued=false,focusSequence=0;
@@ -21546,6 +21552,19 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     handleChange(event);
   });
   root.addEventListener('change',handleChange);
+  // Some Android select controls commit their chosen option on Enter/keyup.
+  // Re-check completion after the native selection is committed, then advance
+  // through the same guided-card workflow. Stop the legacy global Enter handler
+  // from stealing focus from the newly revealed card.
+  root.addEventListener('keyup',event=>{
+    if(event.key!=='Enter'||!(event.target instanceof HTMLSelectElement))return;
+    const idx=currentIndex();
+    if(idx<0)return;
+    const section=sections()[idx];
+    if(!section||missingIn(section).length)return;
+    event.stopImmediatePropagation();
+    advance(idx);
+  });
   // Address textareas use Enter as form navigation; Shift+Enter remains available
   // for an intentional line break. Keep this scoped to the two address field types.
   root.addEventListener('keydown',event=>{
@@ -21554,6 +21573,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const label=fieldName(el).trim().toLowerCase();
     if(!['home address','company / business address'].includes(label))return;
     event.preventDefault();
+    event.stopImmediatePropagation();
     const section=el.closest('.credit-section');
     if(!section)return;
     const fields=controls(section);
