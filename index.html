@@ -21480,11 +21480,19 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // explicitly activate it as a fallback when showPicker is unavailable or
     // rejected. Do not defer this to requestAnimationFrame.
     if(el.tagName==='SELECT'){
-      let pickerOpened=false;
-      if(typeof el.showPicker==='function'){
-        try{el.showPicker();pickerOpened=true;}catch(_){}
+      // Android Chrome/WebView can expose showPicker() without actually
+      // presenting the native dropdown. Prefer the real control activation
+      // on Android; use showPicker() on other browsers, with click fallback.
+      const isAndroid=/Android/i.test(navigator.userAgent||'');
+      if(isAndroid){
+        try{el.click();}catch(_){}
+      }else{
+        let pickerOpened=false;
+        if(typeof el.showPicker==='function'){
+          try{el.showPicker();pickerOpened=true;}catch(_){}
+        }
+        if(!pickerOpened){try{el.click();}catch(_){}}
       }
-      if(!pickerOpened){try{el.click();}catch(_){}}
     }else if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){
       try{el.click();}catch(_){}
     }
