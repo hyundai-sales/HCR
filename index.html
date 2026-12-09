@@ -6202,6 +6202,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           el.id = "credit_" + cell.replace(/[^A-Z0-9]/gi,"_"); el.dataset.cell = cell;
           if (type === "select") { const blank=document.createElement("option"); blank.value=""; blank.textContent="Select"; el.appendChild(blank); (options || []).forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=cell==="N16"?v+"%":v;el.appendChild(o);}); }
           else if (type !== "textarea") el.type = type;
+          // TIN remains text to preserve leading zeroes, but requests a numeric keypad.
+          if (cell === "U9:W9") {
+            el.type = "text";
+            el.inputMode = "numeric";
+            el.setAttribute("inputmode", "numeric");
+            el.setAttribute("pattern", "[0-9]*");
+            el.autocomplete = "off";
+          }
           if (cell === "E16") {
             el.readOnly = true;
             el.placeholder = "Auto-filled from selected vehicle variant";
@@ -21594,7 +21602,19 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     }
     const idx=currentIndex();if(idx<0)return;
     const current=sections()[idx];
-    if(current&&missingIn(current).length===0)advance(idx);
+    if(!current)return;
+    // Dropdown selection advances to the immediately following enabled field,
+    // opening its native picker or mobile keyboard within the selection event.
+    if(event.target instanceof HTMLSelectElement){
+      const fields=controls(current),selectedIndex=fields.indexOf(event.target);
+      const next=selectedIndex>=0?fields.slice(selectedIndex+1).find(candidate=>!isUnavailable(candidate)):null;
+      if(next){focusField({el:next});syncActionVisibility();return;}
+      if(missingIn(current).length===0){advance(idx);return;}
+      const missing=missingIn(current)[0];
+      if(missing)focusField(missing);
+      syncActionVisibility();return;
+    }
+    if(missingIn(current).length===0)advance(idx);
     else{
       const next=controls(current).find(el=>!String(el.value||'').trim());
       if(next)focusField({el:next});
