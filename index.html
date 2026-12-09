@@ -10975,41 +10975,51 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           node.scrollTop = 0;
         });
       };
-      const goToModule = key => {
+      const goToModule = async key => {
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
         const leavingManagementPromo = activeModule === "promo" && key !== "promo";
         closePanel();
-        // Quick Menu navigation must start from a clean page state. Some module
-        // handlers hide only a subset of other pages, which caused Org Chart
-        // (and other modules) to remain visible underneath the destination.
+
+        // Fully dismantle Management Promo's nested workspace before activating
+        // another module. Its :has()-scoped fixed-header and app padding rules
+        // depend on the MPT panel remaining visible, not only on the page scroll.
+        if (leavingManagementPromo) {
+          const promoPage = document.getElementById("promoPage");
+          const mptPanel = document.getElementById("promoMptPanel");
+          if (mptPanel) mptPanel.classList.add("hidden");
+          if (promoPage) {
+            promoPage.classList.remove("promo-landing-active");
+            promoPage.classList.add("hidden");
+          }
+          document.body.classList.remove("mpt-sticky-stack-active");
+          ["--mpt-sticky-header-height","--mpt-sticky-title-height",
+           "--mpt-sticky-stack-height","--mpt-balanced-title-top"].forEach(property => {
+            document.documentElement.style.removeProperty(property);
+          });
+          // Force the browser to recalculate the non-MPT shell before navigation.
+          const header = document.querySelector("body > header.brand.teamrer-lux-brand");
+          if (header) void header.getBoundingClientRect().height;
+          void document.querySelector("main.wrap")?.offsetHeight;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+
+        // Module-level refresh: clear stale page visibility, then invoke the
+        // destination's original click handler so its own initialization runs.
+        // This is intentionally not a document reload and does not restart auth.
         hideAllModulePages();
         resetQuickMenuViewportScroll();
         target.click();
-        // Management Promo temporarily changes the app viewport/overflow rules
-        // and pins the brand header with a separate selector. Reconcile the
-        // shell only after the destination module has completed its layout.
-        const settleDestinationViewport = () => {
-          resetQuickMenuViewportScroll();
-          if (leavingManagementPromo) {
-            document.body.classList.remove("mpt-sticky-stack-active");
-            const header = document.querySelector("body > header.brand.teamrer-lux-brand");
-            if (header) {
-              // Discard any stale inline positioning so the global header rule
-              // becomes authoritative again outside Management Promo.
-              ["position","top","left","right","transform","width","max-width","margin"].forEach(property => {
-                header.style.removeProperty(property);
-              });
-              void header.offsetHeight;
-            }
-            const appSection = document.getElementById("appSection");
-            if (appSection) appSection.scrollTo({ top:0, left:0, behavior:"instant" });
-            window.scrollTo({ top:0, left:0, behavior:"instant" });
-            resetQuickMenuViewportScroll();
-          }
-        };
-        requestAnimationFrame(() => requestAnimationFrame(settleDestinationViewport));
         showEdge(key);
+
+        // Let the destination handler finish its synchronous layout changes,
+        // then normalize the viewport once more without touching auth state.
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+          resetQuickMenuViewportScroll();
+          const header = document.querySelector("body > header.brand.teamrer-lux-brand");
+          if (header) void header.getBoundingClientRect().height;
+          resolve();
+        })));
       };
       const goHome = () => {
         closePanel();
