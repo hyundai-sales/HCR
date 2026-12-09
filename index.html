@@ -7430,7 +7430,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       const revisionSummary=(record.revisions || []).map(r=>"v"+r.revision+" • "+r.savedAt+" • "+r.changeType).join(" | ");
       setMessage($("creditMessage"),"Saved application opened. Review or edit the details, then save or generate the PDF.","success");
       if (typeof showTeamRerDynamicIsland === "function") showTeamRerDynamicIsland("Application opened • Review / Edit");
-      window.scrollTo({top:0,behavior:"smooth"});
+      // Re-enter the same guided-section refresh used by New Application only
+      // after every saved value and spouse N/A state has been restored. This
+      // reveals the first incomplete card and activates its first required field.
+      applySpouseNaState();
+      window.teamRerCreditGuidedRefresh?.({focus:true});
     }
 
     $("saveCreditBtn").addEventListener("click", async () => {
