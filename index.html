@@ -6316,7 +6316,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     function installCreditEnterNavigation_(root) {
       // Guided sequential cards own Enter navigation. Do not install the older
       // flat-form handler, which can move focus to hidden/out-of-sequence fields.
-      if (root.dataset.guidedSectionsInstalled === "v6") {
+      if (root.dataset.guidedSectionsInstalled === "v7") {
         root.dataset.enterNavigationInstalled = "guided";
         return;
       }
@@ -21640,19 +21640,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   // Blur is never a navigation trigger: users can leave and edit any text field
   // without being pushed to another field or card.
   root.addEventListener('focusout',()=>syncActionVisibility());
-  // Some Android select controls commit their chosen option on Enter/keyup.
-  // Re-check completion after the native selection is committed, then advance
-  // through the same guided-card workflow. Stop the legacy global Enter handler
-  // from stealing focus from the newly revealed card.
-  root.addEventListener('keyup',event=>{
-    if(event.key!=='Enter'||!(event.target instanceof HTMLSelectElement))return;
-    const idx=currentIndex();
-    if(idx<0)return;
-    const section=sections()[idx];
-    if(!section||missingIn(section).length)return;
-    event.stopImmediatePropagation();
-    advance(idx);
-  });
+  // Dropdown selection advances through the change event above. Do not also
+  // advance on select keyup: Android can emit keyup after change, which would
+  // skip the field that was just activated.
   // Enter is the universal text-field navigation trigger. Shift+Enter remains
   // available for multiline address notes; dropdowns use their selection event.
   root.addEventListener('keydown',event=>{
