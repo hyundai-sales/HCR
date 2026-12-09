@@ -15049,9 +15049,11 @@ body:not(.printing-quote) .applications-dashboard label {
 body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-active){opacity:0!important;filter:blur(3px)!important}
 .rer-live-module-reveal{animation:rerLiveModuleReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:transform,opacity,filter}
 @keyframes rerLiveModuleReveal{0%{opacity:.2;filter:blur(12px);transform:scale(.28) perspective(1000px) rotateX(10deg)}42%{opacity:.82;filter:blur(4px);transform:scale(.82) perspective(1000px) rotateX(3deg)}100%{opacity:1;filter:blur(0);transform:scale(1) perspective(1000px) rotateX(0)}}
-/* Credit Application uses opacity/blur only: a transformed page creates a new containing block for its fixed title pill, making it appear to jump when the launch animation ends. */
-.rer-live-credit-reveal{animation:rerLiveCreditReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:opacity,filter}
-@keyframes rerLiveCreditReveal{0%{opacity:.2;filter:blur(12px)}42%{opacity:.82;filter:blur(4px)}100%{opacity:1;filter:blur(0)}}
+/* Keep the Credit Application page free of transform/filter effects during launch.
+   Both transform and filter (including will-change hints) can establish a containing
+   block for position:fixed descendants such as .credit-main-title. Animate opacity only. */
+.rer-live-credit-reveal{animation:rerLiveCreditReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:opacity}
+@keyframes rerLiveCreditReveal{0%{opacity:.2}42%{opacity:.82}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.rer-live-module-reveal{animation:none!important}}
 </style>
 
