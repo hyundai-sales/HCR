@@ -20408,6 +20408,19 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 })();
 </script>
 
+<!-- Global Hyundai header: keep the shared header anchored above the independently scrolling app content on every screen. -->
+<style id="teamrer-global-header-always-on-v1">
+@media screen {
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > header.brand.teamrer-lux-brand {
+    position:sticky!important;
+    top:0!important;
+    z-index:1402!important;
+    flex:0 0 auto!important;
+    align-self:stretch!important;
+  }
+}
+</style>
+
 <!-- Management Promo: let the timeline stick to the viewport while the Promo Details content scrolls beneath it. -->
 <style id="teamrer-management-promo-timeline-viewport-alignment-fix">
 @media screen {
