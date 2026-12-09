@@ -21480,20 +21480,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // explicitly activate it as a fallback when showPicker is unavailable or
     // rejected. Do not defer this to requestAnimationFrame.
     if(el.tagName==='SELECT'){
-      // Android Chrome/WebView can expose showPicker() without actually
-      // presenting the native dropdown. Prefer the real control activation
-      // on Android; use showPicker() on other browsers, with click fallback.
-      const isAndroid=/Android/i.test(navigator.userAgent||'');
-      if(isAndroid){
-        try{el.click();}catch(_){}
-      }else{
-        let pickerOpened=false;
-        if(typeof el.showPicker==='function'){
-          try{el.showPicker();pickerOpened=true;}catch(_){}
-        }
-        if(!pickerOpened){try{el.click();}catch(_){}}
+      // Prefer the native picker API on every supported browser, including
+      // Android Chrome/WebView. It is the direct request to open the next
+      // dropdown while the originating Enter/change/N/A/No gesture is active.
+      // Fall back to click only when showPicker is unavailable or rejects.
+      let pickerOpened=false;
+      if(typeof el.showPicker==='function'){
+        try{el.showPicker();pickerOpened=true;}catch(_){}
       }
+      if(!pickerOpened){try{el.click();}catch(_){}}
     }else if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){
+      // Focusing a text control requests the appropriate mobile keyboard.
+      // Keep the activation synchronous with the navigation gesture.
       try{el.click();}catch(_){}
     }
     requestAnimationFrame(()=>schedulePosition(sequence));
@@ -21658,11 +21656,11 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // Android IMEs may expose the action key through keyCode even when key is
     // reported as "Unidentified". Capture before page-level handlers can consume it.
     const isEnter=event.key==='Enter'||event.keyCode===13||event.which===13;
-    // Android Gboard's Next action can surface as Tab rather than Enter.
-    const isNextAction=event.key==='Tab'&&!event.shiftKey;
     const isChoice=el.matches('input[type=radio],input[type=checkbox]');
     const isTextEntry=el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea');
-    if((!isEnter&&!isNextAction)||(isEnter&&event.shiftKey)||(!isTextEntry&&!isChoice))return;
+    // Only ENTER is a text-field navigation trigger. Ordinary Tab navigation
+    // remains native and must not advance the guided form.
+    if(!isEnter||(event.shiftKey)||(!isTextEntry&&!isChoice))return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const section=el.closest('.credit-section');if(!section)return;
