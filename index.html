@@ -10228,13 +10228,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
     backdrop-filter:blur(18px) saturate(160%)!important;
   }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
-    position:fixed!important;
-    top:145px!important;
-    left:50%!important;
-    transform:translateX(-50%)!important;
-    width:min(calc(100vw - 36px),724px)!important;
+    /* Positioning is centralized in the final pinned-timeline rule. */
     box-sizing:border-box!important;
-    z-index:1380!important;
     /* Restore the large three-step progress card; no compact restyling. */
     display:grid!important;
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
@@ -20319,19 +20314,6 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     margin:0!important;
     z-index:1401!important;
   }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
-    position:fixed!important;
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
-    left:50%!important;
-    right:auto!important;
-    transform:translateX(-50%)!important;
-    width:min(calc(100vw - 36px),724px)!important;
-    max-width:724px!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
-    margin:0!important;
-    z-index:1400!important;
-  }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection {
     padding-top:0!important;
   }
@@ -20427,6 +20409,32 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     overflow-x:clip!important;
     overflow-y:visible!important;
   }
+}
+</style>
+
+
+<!-- Management Promo only: move the progress timeline and all import cards below it up by 20px.
+     Leave the Hyundai header and Management Promo title untouched. -->
+<style id="teamrer-management-promo-timeline-and-cards-up-20">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-layout {
+    position:relative!important;
+    top:-8px!important;
+  }
+}
+</style>
+
+<!-- Management Promo only: move the timeline card another 10px upward; leave all cards and content below unchanged. -->
+<style id="teamrer-management-promo-timeline-up-additional-10">
+@media screen {
+}
+</style>
+
+
+<!-- Management Promo only: one authoritative viewport-pinned timeline position. -->
+<style id="teamrer-management-promo-timeline-pinned-authoritative">
+@media screen {
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
   #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
     position:fixed!important;
@@ -20440,33 +20448,6 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     margin:0!important;
     box-sizing:border-box!important;
     z-index:1400!important;
-  }
-}
-</style>
-
-
-<!-- Management Promo only: move the progress timeline and all import cards below it up by 20px.
-     Leave the Hyundai header and Management Promo title untouched. -->
-<style id="teamrer-management-promo-timeline-and-cards-up-20">
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) - 4px)!important;
-  }
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-layout {
-    position:relative!important;
-    top:-8px!important;
-  }
-}
-</style>
-
-<!-- Management Promo only: move the timeline card another 10px upward; leave all cards and content below unchanged. -->
-<style id="teamrer-management-promo-timeline-up-additional-10">
-@media screen {
-  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) - 14px)!important;
   }
 }
 </style>
