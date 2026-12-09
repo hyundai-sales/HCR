@@ -20320,7 +20320,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
     position:fixed!important;
-    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) - 4px)!important;
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
     left:50%!important;
     right:auto!important;
     transform:translateX(-50%)!important;
@@ -20375,9 +20375,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const timelineHeight=Math.ceil(timeline.getBoundingClientRect().height);
     document.documentElement.style.setProperty('--mpt-sticky-header-height',headerHeight+'px');
     document.documentElement.style.setProperty('--mpt-sticky-title-height',titleHeight+'px');
-    document.documentElement.style.setProperty('--mpt-sticky-stack-height',(headerHeight+titleHeight+timelineHeight-4)+'px');
+    document.documentElement.style.setProperty('--mpt-sticky-stack-height',(headerHeight+titleHeight+timelineHeight+16)+'px');
     // Preserve the existing equal-gap title placement between header and progress card.
-    const timelineTop=headerHeight+titleHeight-4;
+    const timelineTop=headerHeight+titleHeight+16;
     const balancedTop=headerHeight+8;
     document.documentElement.style.setProperty('--mpt-balanced-title-top',balancedTop+'px');
     document.body.classList.add('mpt-sticky-stack-active');
