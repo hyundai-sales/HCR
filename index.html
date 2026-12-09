@@ -6279,6 +6279,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         group.options.forEach(([cell,label])=>{
           const lab=document.createElement("label"); const input=document.createElement("input");
           input.type="radio"; input.name="credit_choice_"+index; input.value=cell; input.dataset.checkboxCell=cell;
+          // Choice cards must start unselected in a new application. Disable
+          // browser form-state restoration for these controls as well.
+          input.autocomplete="off"; input.checked=false;
           lab.appendChild(input); lab.appendChild(document.createTextNode(label)); choices.appendChild(lab);
         });
         section.appendChild(choices); root.appendChild(section);
