@@ -7006,7 +7006,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       setCreditEditorStage("closed");
       setMessage($("creditMessage"), "", "");
     }
-    $("cancelCreditBtn").addEventListener("click", cancelCreditEditor);
+    $("cancelCreditBtn").addEventListener("click", () => {
+      hideCreditToast();
+      if (creditFormHasEntries()) showCreditLeaveConfirmation();
+      else returnToMainMenuFromCredit();
+    });
 
     function markCreditApplicationDirty() {
       const generateBtn = $("generateCreditBtn");
@@ -7492,26 +7496,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (!data.consultant) missingItems.push({selector:"#creditConsultant",label:"Sales Consultant"});
       if (!data.vehicleVariant) missingItems.push({selector:'#creditFormFields [data-vehicle-variant="true"]',label:"Vehicle Variant"});
 
-      // Validate common contact formats in addition to requiring a value.
-      const validPhone = value => {
-        const digits = String(value || "").replace(/\D/g, "");
-        return digits.length >= 7 && digits.length <= 15;
-      };
-      [
-        ["T29:W29","Borrower's Mobile Number"],
-        ["T37:W37","TEL. NO."],
-        ["T35:W35","Co-maker Mobile Number"],
-        ["U51:W51","Company Telephone"],
-        ["U59:W59","Co-maker Company Telephone"]
-      ].forEach(([cell,label]) => {
-        if (data.spouseNa && ["T35:W35","U59:W59"].includes(cell)) return;
-        const value = String(data.values[cell] || "").trim();
-        const optionalLine = ["T37:W37","U51:W51","U59:W59"].includes(cell);
-        if (value && value.toUpperCase() !== "N/A" && !validPhone(value)) {
-          missingItems.push({cell,label:label + " (enter a valid phone number or N/A if unavailable)"});
-        }
-        // N/A is accepted for every telephone field; the field is still required unless optionalLine is true, where blank is also allowed.
-      });
+      // Phone-number format validation is intentionally disabled. Required-field
+      // handling remains unchanged; these fields retain their telephone keyboard.
       const email = String(data.values["E43"] || "").trim();
       if (email && email.toUpperCase() !== "N/A" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         missingItems.push({cell:"E43",label:"Email Address (enter a valid email address)"});
@@ -15939,7 +15925,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  };
  const installPhone=el=>{
    if(el.dataset.naPhoneInstalled==='yes')return;
-   el.dataset.naPhoneInstalled='yes';el.type='text';el.removeAttribute('inputmode');el.removeAttribute('pattern');
+   el.dataset.naPhoneInstalled='yes';el.type='tel';el.inputMode='numeric';el.removeAttribute('pattern');
    const wrap=el.closest('.credit-field');if(!wrap)return;
    const row=document.createElement('div');row.className='credit-phone-control';
    el.parentNode.insertBefore(row,el);row.appendChild(el);
@@ -15996,7 +15982,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  const install=()=>cells.forEach(cell=>{
    const el=root.querySelector(`[data-cell="${cell}"]`);if(!el||!(el instanceof HTMLInputElement))return;
    if(el.dataset.exactNaInstalled==='yes')return;el.dataset.exactNaInstalled='yes';
-   el.type='text';el.removeAttribute('inputmode');el.removeAttribute('pattern');
+   el.type='tel';el.inputMode='numeric';el.removeAttribute('pattern');
    const wrap=el.closest('.credit-field');if(!wrap)return;
    let row=el.closest('.credit-phone-control');
    if(!row){row=document.createElement('div');row.className='credit-phone-control';el.parentNode.insertBefore(row,el);row.appendChild(el);}
