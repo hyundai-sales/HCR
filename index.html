@@ -20551,3 +20551,19 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<style id="teamrer-user-management-title-header-gap-v1">
+/* User Management only: keep the title pill exactly 8px below the measured global header. */
+@media screen {
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage > .section-title {
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    z-index:1401!important;
+    margin:0!important;
+  }
+}
+</style>
