@@ -10978,6 +10978,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       const goToModule = key => {
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
+        const leavingManagementPromo = activeModule === "promo" && key !== "promo";
         closePanel();
         // Quick Menu navigation must start from a clean page state. Some module
         // handlers hide only a subset of other pages, which caused Org Chart
@@ -10985,9 +10986,29 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         hideAllModulePages();
         resetQuickMenuViewportScroll();
         target.click();
-        // Re-apply after the destination handler has completed its synchronous
-        // layout changes; this also clears offsets restored during module setup.
-        requestAnimationFrame(resetQuickMenuViewportScroll);
+        // Management Promo temporarily changes the app viewport/overflow rules
+        // and pins the brand header with a separate selector. Reconcile the
+        // shell only after the destination module has completed its layout.
+        const settleDestinationViewport = () => {
+          resetQuickMenuViewportScroll();
+          if (leavingManagementPromo) {
+            document.body.classList.remove("mpt-sticky-stack-active");
+            const header = document.querySelector("body > header.brand.teamrer-lux-brand");
+            if (header) {
+              // Discard any stale inline positioning so the global header rule
+              // becomes authoritative again outside Management Promo.
+              ["position","top","left","right","transform","width","max-width","margin"].forEach(property => {
+                header.style.removeProperty(property);
+              });
+              void header.offsetHeight;
+            }
+            const appSection = document.getElementById("appSection");
+            if (appSection) appSection.scrollTo({ top:0, left:0, behavior:"instant" });
+            window.scrollTo({ top:0, left:0, behavior:"instant" });
+            resetQuickMenuViewportScroll();
+          }
+        };
+        requestAnimationFrame(() => requestAnimationFrame(settleDestinationViewport));
         showEdge(key);
       };
       const goHome = () => {
