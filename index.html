@@ -21391,7 +21391,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(includeHidden||!section.hidden){
       const seen=new Set();
       section.querySelectorAll('input[type=radio]').forEach(radio=>{
-        if(radio.disabled||radio.closest('[data-repeat-index][hidden]')||radio.closest('[hidden]')||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
+        if(radio.disabled||radio.closest('[data-repeat-index][hidden]')||(!includeHidden&&radio.closest('[hidden]'))||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
         seen.add(radio.name);
         if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
       });
@@ -21527,7 +21527,17 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const list=sections(),section=list[fromIndex];if(!section)return;
     const missing=missingIn(section);
     if(missing.length){focusField(missing[0]);return;}
-    const nextIndex=fromIndex+1;
+    let nextIndex=fromIndex+1;
+    // When there is no spouse/co-maker, the relationship card is not applicable.
+    // Mark it complete and bypass it rather than presenting an empty choice card.
+    while(nextIndex<list.length&&isSpouseNa()&&list[nextIndex].querySelector('input[name="credit_choice_2"]')){
+      const skipped=list[nextIndex];
+      skipped.hidden=true;
+      skipped.classList.remove('credit-step-current');
+      skipped.classList.add('credit-step-collapsed');
+      skipped.dataset.creditStepState='complete';
+      nextIndex++;
+    }
     if(nextIndex>=list.length){
       section.dataset.creditStepState='complete';section.classList.remove('credit-step-current');
       syncActionVisibility();return;
@@ -21663,7 +21673,14 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const section=el.closest('.credit-section');
     if(!section||section.dataset.creditStepState!=='current')return;
     const fields=controls(section),index=fields.indexOf(el);
-    const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
+    // Mortgagee is the final field in Address and Residence. Route its N/A
+    // action directly through section validation so it cannot restart at field one.
+    if(el.dataset.cell==='J41:P41'){
+      const idx=sections().indexOf(section);
+      if(idx>=0)advance(idx);
+      return;
+    }
+    const next=fields.slice(Math.max(-1,index)+1).find(candidate=>!isUnavailable(candidate));
     if(next){focusField({el:next});return;}
     const idx=sections().indexOf(section);
     if(idx>=0)advance(idx);
@@ -21695,6 +21712,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       if(model&&!isUnavailable(model)){focusField({el:model});return;}
     }
     const section=el.closest('.credit-section');if(!section)return;
+    // Mortgagee is the last field in its card; validate the whole card and
+    // activate the next required card/field rather than leaving focus in place.
+    if(el.dataset.cell==='J41:P41'){
+      const sectionIndex=sections().indexOf(section);
+      if(sectionIndex>=0)advance(sectionIndex);
+      return;
+    }
     // ENTER on a radio/checkbox commits that choice first. The existing change
     // workflow then advances a completed choice card or focuses its next
     // required field (for example, when spouse/co-maker N/A is unchecked).
