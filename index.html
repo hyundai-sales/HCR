@@ -13280,14 +13280,20 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
  }
  let mptActionStage='save';
   function setMptActionStage(stage){
-   mptActionStage=stage;
    const steps=['save','load','review'];
+   if(!steps.includes(stage))stage='save';
+   mptActionStage=stage;
    const buttons={save:el('mptSaveSheet'),load:el('mptGetSheet'),review:el('mptApplyPreviewBtn')};
    Object.entries(buttons).forEach(([key,button])=>{
     if(!button)return;
     const active=key===stage;
+    /* Inline important display prevents older module CSS from exposing
+       inactive workflow buttons. All three controls occupy one shared slot. */
     button.classList.toggle('hidden',!active);
     button.hidden=!active;
+    button.style.setProperty('display',active?'block':'none','important');
+    button.style.setProperty('grid-area','1 / 1','important');
+    button.style.setProperty('width','100%','important');
     if(active)button.removeAttribute('aria-hidden');
     else button.setAttribute('aria-hidden','true');
     button.disabled=!active;
@@ -20372,6 +20378,34 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     margin-left:auto!important;
     margin-right:auto!important;
     z-index:1380!important;
+  }
+}
+</style>
+
+<!-- Final Management Promo spacing and sequential-action cascade correction. -->
+<style id="teamrer-management-promo-title-gap-and-single-slot-v2">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage > .section-title {
+    top:calc(var(--mpt-sticky-header-height,112px) + 16px)!important;
+    transform:translateX(-50%)!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection #promoPage {
+    padding-top:calc(var(--mpt-sticky-stack-height,220px) + 28px)!important;
+  }
+  #teamrerManagementPromoTest #mptApplyActions {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto!important;
+    gap:0!important;
+  }
+  #teamrerManagementPromoTest #mptApplyActions > button {
+    grid-area:1 / 1!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
   }
 }
 </style>
