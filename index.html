@@ -20644,3 +20644,15 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 @media(max-width:560px){#appSection #userManagementPage .user-skeleton-pill{width:100%}#appSection #userManagementPage .user-skeleton-active{width:100%;min-height:36px}}
 @media(prefers-reduced-motion:reduce){#appSection #userManagementPage .user-skeleton-line{animation:none}}
 </style>
+
+
+<style id="teamrer-user-management-add-user-and-following-cards-up-10px">
+/* User Management only: move the Add User toolbar and all following content upward
+   as one flow, preserving the existing spacing between the cards and title/header logic. */
+@media screen {
+  body:has(#appSection #userManagementPage:not(.hidden))
+  #appSection #userManagementPage .user-management-toolbar {
+    margin-top:-10px!important;
+  }
+}
+</style>
