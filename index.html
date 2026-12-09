@@ -21219,25 +21219,24 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #saveCreditBtn.guided-incomplete-action,#creditPage #cancelCreditBtn.guided-incomplete-action{display:none!important}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields > .credit-section{scroll-behavior:auto}}
 </style>
-<script id="teamrer-credit-guided-sections-v2">
+<script id="teamrer-credit-guided-sections-v3">
 (()=>{
  const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
- if(!page||!root||root.dataset.guidedSectionsInstalled==='v2')return;
- root.dataset.guidedSectionsInstalled='v2';
+ if(!page||!root||root.dataset.guidedSectionsInstalled==='v3')return;
+ root.dataset.guidedSectionsInstalled='v3';
  const consultant=document.getElementById('creditConsultant');
  const optionalGroups=new Set(['income','income-amount','banks']);
  let advancing=false;
  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
- const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')];
+ const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')].filter(el=>!el.closest('[hidden]'));
  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
  const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
  const missingIn=section=>{
    if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
    const missing=[];
-   if(section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
    controls(section).forEach(el=>{
-     if(el.disabled||el.readOnly){if(el.readOnly&&!String(el.value||'').trim())missing.push({el,label:fieldName(el)});return;}
-     if(section.querySelector('#credit_spouse_na')&&isSpouseNa()&&el.closest('.credit-field')?.querySelector('input,select,textarea')?.disabled)return;
+     if(el.disabled)return;
+     if(el.readOnly){if(!String(el.value||'').trim())missing.push({el,label:fieldName(el)});return;}
      const value=String(el.value||'').trim();
      if(!value)missing.push({el,label:fieldName(el)});
      else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
@@ -21254,33 +21253,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  const allComplete=()=>sections().every(section=>missingIn(section).length===0);
  const syncActionVisibility=()=>{
    const complete=allComplete();
-   const save=document.getElementById('saveCreditBtn'),cancel=document.getElementById('cancelCreditBtn');
-   [save,cancel].forEach(btn=>{
-     if(!btn)return;
+   ['saveCreditBtn','cancelCreditBtn'].forEach(id=>{
+     const btn=document.getElementById(id);if(!btn)return;
      btn.classList.toggle('guided-incomplete-action',!complete);
      btn.setAttribute('aria-hidden',complete?'false':'true');
      if(!complete)btn.tabIndex=-1;else btn.removeAttribute('tabindex');
    });
- };
- const firstFocusable=section=>{
-   const radios=section.querySelector('input[type=radio]:not(:disabled)');
-   return radios||controls(section).find(el=>!el.disabled&&!el.readOnly)||section.querySelector('button:not(:disabled)');
- };
- const focusField=(item,openPicker=false)=>{
-   if(!item?.el)return;
-   const el=item.el;
-   /* Run focus/picker activation in the same input/change event so mobile browsers
-      can present the keyboard or native picker without requiring another tap. */
-   try{
-     el.focus({preventScroll:true});
-     if(el.tagName==='SELECT'&&openPicker){
-       if(typeof el.showPicker==='function')el.showPicker();
-       else el.click();
-     }
-   }catch(_){
-     try{el.focus();}catch(__){}
-   }
-   el.scrollIntoView({behavior:'smooth',block:'center'});
  };
  const revealThrough=index=>{
    const list=sections();
@@ -21292,33 +21270,70 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
      if(hint&&i!==index)hint.textContent=i<index?'Section completed.':'';
    });
    syncActionVisibility();
+   return list[index]||null;
+ };
+ const scrollFieldIntoView=el=>{
+   if(!el)return;
+   el.style.scrollMarginTop='112px';
+   const rect=el.getBoundingClientRect();
+   const vv=window.visualViewport;
+   const visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+   const visibleTop=vv?vv.offsetTop:0;
+   const targetTop=Math.max(visibleTop+24,Math.min(rect.top,visibleBottom-Math.min(rect.height,100)-24));
+   const delta=rect.top-targetTop;
+   if(Math.abs(delta)<8)return;
+   let parent=el.parentElement,scroller=null;
+   while(parent&&parent!==document.body&&parent!==document.documentElement){
+     const st=getComputedStyle(parent);
+     if(/auto|scroll|overlay/.test(st.overflowY)&&parent.scrollHeight>parent.clientHeight+2){scroller=parent;break;}
+     parent=parent.parentElement;
+   }
+   if(scroller)scroller.scrollTop+=delta;
+   else window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:'auto'});
+ };
+ const focusField=item=>{
+   const el=item?.el;if(!el)return;
+   const section=el.closest('.credit-section');
+   if(section&&section.hidden){
+     const idx=sections().indexOf(section);
+     if(idx>=0)revealThrough(idx);
+   }
+   if(!el.isConnected||el.disabled||el.closest('[hidden]'))return;
+   try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
+   if(el.tagName==='SELECT'){
+     try{if(typeof el.showPicker==='function')el.showPicker();}catch(_){}
+   }
+   scrollFieldIntoView(el);
  };
  const currentIndex=()=>sections().findIndex(section=>section.dataset.creditStepState==='current');
  const advance=fromIndex=>{
    if(advancing)return;
    const list=sections(),section=list[fromIndex];if(!section)return;
    const missing=missingIn(section);
-   if(missing.length){focusField(missing[0],true);return;}
+   if(missing.length){focusField(missing[0]);return;}
    const nextIndex=fromIndex+1;
    if(nextIndex>=list.length){
      section.dataset.creditStepState='complete';section.classList.remove('credit-step-current');
      syncActionVisibility();return;
    }
-   advancing=true;revealThrough(nextIndex);
-   const next=list[nextIndex];
-   /* Prefer the first genuinely incomplete field, preserving document order.
-      This ensures a select opens as a picker instead of focusing an unrelated control. */
-   const nextMissing=missingIn(next);
-   const target=nextMissing[0]?.el||firstFocusable(next);
-   if(target)focusField({el:target},true);
+   advancing=true;
+   const next=revealThrough(nextIndex);
+   /* Reveal the next card before resolving/focusing its first incomplete field. */
+   if(next){
+     void next.offsetHeight;
+     const nextMissing=missingIn(next);
+     const target=nextMissing[0]?.el||next.querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)');
+     if(target)focusField({el:target});
+     else scrollFieldIntoView(next);
+   }
    advancing=false;
  };
  const refresh=({focus=false}={})=>{
    const list=sections();if(!list.length)return;
    const firstIncomplete=list.findIndex(section=>missingIn(section).length>0);
    const active=firstIncomplete<0?list.length-1:firstIncomplete;
-   revealThrough(active);
-   if(focus){const missing=missingIn(list[active]);if(missing.length)focusField(missing[0],true);}
+   revealThrough(Math.max(0,active));
+   if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
    syncActionVisibility();
  };
  const install=()=>{
@@ -21333,10 +21348,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  };
  const handleChange=event=>{
    if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
-   /* Do not debounce: delayed focus loses the transient user activation needed
-      by mobile browsers to open the next keyboard or dropdown automatically. */
    const idx=currentIndex();if(idx<0)return;
-   const list=sections(),current=list[idx];
+   const current=sections()[idx];
    if(current&&missingIn(current).length===0)advance(idx);
    else syncActionVisibility();
  };
