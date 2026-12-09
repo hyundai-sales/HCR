@@ -21228,21 +21228,21 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  const optionalGroups=new Set(['income','income-amount','banks']);
  let advancing=false,advanceReleaseQueued=false,focusSequence=0;
  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
- const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
-   .filter(el=>!el.disabled&&!el.closest('[hidden]'));
+ const controls=(section,includeHidden=false)=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
+   .filter(el=>!el.disabled&&(includeHidden||!el.closest('[hidden]')));
  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
  const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
- const missingIn=section=>{
+ const missingIn=(section,{includeHidden=false}={})=>{
    if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
    const missing=[];
-   if(!section.hidden&&section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
-   controls(section).forEach(el=>{
+   if((includeHidden||!section.hidden)&&section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
+   controls(section,includeHidden).forEach(el=>{
      const value=String(el.value||'').trim();
      if(!value)missing.push({el,label:fieldName(el)});
      else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
      else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
    });
-   if(!section.hidden){
+   if(includeHidden||!section.hidden){
      const seen=new Set();
      section.querySelectorAll('input[type=radio]').forEach(radio=>{
        if(radio.disabled||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
@@ -21252,7 +21252,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
    }
    return missing;
  };
- const allComplete=()=>sections().every(section=>section.hidden||missingIn(section).length===0);
+ const allComplete=()=>sections().every(section=>missingIn(section,{includeHidden:true}).length===0);
  const syncActionVisibility=()=>{
    const complete=allComplete();
    ['saveCreditBtn','cancelCreditBtn'].forEach(id=>{
@@ -21343,7 +21343,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  };
  const refresh=({focus=false}={})=>{
    const list=sections();if(!list.length)return;
-   const firstIncomplete=list.findIndex(section=>!section.hidden&&missingIn(section).length>0);
+   const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
    const active=firstIncomplete<0?list.length-1:firstIncomplete;
    revealThrough(Math.max(0,active));
    if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
