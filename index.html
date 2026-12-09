@@ -7066,9 +7066,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         skeleton.classList.remove("is-leaving");
         first.classList.add("credit-skeleton-active");
         root.setAttribute("aria-busy","true");
-        const measured=Math.max(1,first.getBoundingClientRect().height);
-        skeleton.style.height=measured+"px";
-        skeleton.style.minHeight=measured+"px";
+        // Absolute inset sizing follows the first card after the guided refresh reveals it.
+        skeleton.style.height="";
+        skeleton.style.minHeight="";
       }else if(skeleton){
         skeleton.classList.add("is-leaving");
         if(first)first.classList.remove("credit-skeleton-active");
