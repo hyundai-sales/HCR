@@ -21374,6 +21374,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     .filter(el=>!el.disabled&&!el.readOnly&&!(isSpouseNa()&&spouseNaCells.has(el.dataset.cell))&&!el.closest('[data-repeat-index][hidden]')&&(includeHidden||!el.closest('[hidden]')));
   const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
   const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
+  // If the first Other Sources of Income entry is N/A, its amount card is not applicable.
+  const isOtherIncomeNa=()=>String(root.querySelector('[data-repeat-group="income"] [data-cell="B73"]')?.value||'').trim().toUpperCase()==='N/A';
   const spouseNaCells=new Set(["E33:H33","L33:P33","T33:W33","E35:G35","O35:R35","T35:W35","G57:W57","E59:H59","O59:P59","U59:W59","G61:W61","T73:W73"]);
   const syncSpouseNaAvailability=()=>{
     if(!isSpouseNa())return;
@@ -21538,7 +21540,10 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     let nextIndex=fromIndex+1;
     // When there is no spouse/co-maker, the relationship card is not applicable.
     // Mark it complete and bypass it rather than presenting an empty choice card.
-    while(nextIndex<list.length&&isSpouseNa()&&(list[nextIndex].querySelector('input[name="credit_choice_2"]')||list[nextIndex].querySelector('h3')?.textContent.trim()==='Spouse / Co-maker Employment')){
+    while(nextIndex<list.length&&(
+      (isSpouseNa()&&(list[nextIndex].querySelector('input[name="credit_choice_2"]')||list[nextIndex].querySelector('h3')?.textContent.trim()==='Spouse / Co-maker Employment'))||
+      (isOtherIncomeNa()&&list[nextIndex].dataset.repeatGroup==='income-amount')
+    )){
       const skipped=list[nextIndex];
       skipped.hidden=true;
       skipped.classList.remove('credit-step-current');
