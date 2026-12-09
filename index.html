@@ -21511,9 +21511,11 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       // carries user activation. Deferring to requestAnimationFrame loses that
       // activation in Chromium, so showPicker() is rejected and the dropdown stays closed.
       openNextPicker();
-    }else if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){
+    }else if((el.tagName==='INPUT'&&!['radio','checkbox'].includes(el.type))||el.tagName==='TEXTAREA'){
       // Focusing a text control requests the appropriate mobile keyboard.
-      // Keep the activation synchronous with the navigation gesture.
+      // Radio and checkbox controls must never be clicked by auto-navigation,
+      // because click() selects/toggles them before the user makes a choice.
+      // Keep text-control activation synchronous with the navigation gesture.
       try{el.click();}catch(_){}
     }
     requestAnimationFrame(()=>schedulePosition(sequence));
