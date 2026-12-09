@@ -6573,6 +6573,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     }
 
     function returnToMainMenuFromCredit() {
+      // Stop Credit Application's field auto-scroll before revealing the menu.
+      // This also invalidates any queued viewport/animation-frame positioning.
+      if (typeof window.teamRerStopCreditAutoScroll === "function") {
+        window.teamRerStopCreditAutoScroll();
+      }
       runPageTransition("Returning to Main Menu...", () => {
         $("creditPage").classList.add("hidden");
         $("pdfPage").classList.add("hidden");
@@ -21843,6 +21848,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     else stopFocusTracking();
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
+  window.teamRerStopCreditAutoScroll=()=>{
+    // Leaving Credit Application must immediately detach viewport tracking.
+    // Invalidate queued positioning callbacks so none can scroll the Main Menu.
+    ++focusSequence;
+    if(positionFrame)cancelAnimationFrame(positionFrame);
+    positionFrame=0;
+    stopFocusTracking();
+    const focused=document.activeElement;
+    if(focused instanceof HTMLElement&&root.contains(focused)){
+      try{focused.blur();}catch(_){}
+    }
+  };
   window.teamRerCreditGuidedRefresh=(options={})=>{
     // A saved-edit rebuild queues both the section-list and page-activation
     // observers. Keep their follow-up refreshes on card one until the next
