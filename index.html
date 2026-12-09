@@ -7390,19 +7390,22 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     }
     async function applyCreditHistoryRecord(record) {
       const data=record.data || {};
-      // Load the official vehicle catalogue before building/restoring the saved
-      // model and variant. Otherwise refreshCreditVehicleDropdowns() runs with
-      // an empty quotationVehicles array and clears the saved model selection.
-      if (!quotationVehiclesLoaded) await initializeVehicleQuotationVehicles();
       currentCreditApplicationId=record.applicationId || "";
       if ($("creditApplicationMode")) { $("creditApplicationMode").value = "edit"; syncCreditModeButtons(); }
       if ($("creditPreviousApplicationWrap")) $("creditPreviousApplicationWrap").classList.remove("hidden");
+      // Reveal the editor immediately after the saved record arrives. Waiting for
+      // the vehicle catalogue before switching pages made Review / Edit appear
+      // unresponsive and encouraged users to tap the action a second time.
       $("creditHistoryPage").classList.add("hidden"); $("appNav").classList.add("hidden");
       $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden");
       $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden");
       $("creditPage").classList.remove("hidden");
       buildCreditForm();
       setCreditEditorStage("save");
+      setMessage($("creditMessage"), "Opening saved application…", "success");
+      // Load the official vehicle catalogue before restoring dependent model,
+      // variant, and color values. The editor is already visible while it loads.
+      if (!quotationVehiclesLoaded) await initializeVehicleQuotationVehicles();
       const consultant=$("creditConsultant");
       if(consultant && data.consultant) {
         if(!Array.from(consultant.options).some(o=>o.value===data.consultant)){const o=document.createElement("option");o.value=data.consultant;o.textContent=data.consultant;consultant.appendChild(o);}
