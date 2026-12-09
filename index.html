@@ -21075,3 +21075,30 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   background-size:220% 100%;animation:creditEntrySkeletonShimmer 1.15s ease-in-out infinite;
 }
 .credit-entry-skeleton .credit-entry-skeleton-card i
+
+<!-- Credit Application only: place the editor frame 10px below its title and remove the intro's top gap. -->
+<style id="teamrer-credit-title-to-data-frame-10px-and-intro-top-gap-v1">
+@media screen {
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) > .credit-main-title {
+    margin-bottom:0!important;
+  }
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) .credit-module-frame {
+    margin-top:10px!important;
+  }
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) .credit-freeze-pane {
+    padding-top:0!important;
+  }
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) .credit-instructions {
+    margin-top:0!important;
+    padding-top:0!important;
+  }
+}
+@media screen and (max-width:560px) {
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) .credit-module-frame {
+    margin-top:10px!important;
+  }
+  #appSection #creditPage:not(.hidden):not(.credit-editor-closed) .credit-freeze-pane {
+    padding-top:0!important;
+  }
+}
+</style>
