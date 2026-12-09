@@ -21629,7 +21629,10 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   // available for multiline address notes; dropdowns use their selection event.
   root.addEventListener('keydown',event=>{
     const el=event.target;
-    if(event.key!=='Enter'||event.shiftKey||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
+    // Android IMEs may expose the action key through keyCode even when key is
+    // reported as "Unidentified". Capture before page-level handlers can consume it.
+    const isEnter=event.key==='Enter'||event.keyCode===13||event.which===13;
+    if(!isEnter||event.shiftKey||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const section=el.closest('.credit-section');if(!section)return;
@@ -21638,7 +21641,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(next){focusField({el:next});return;}
     const sectionIndex=sections().indexOf(section);
     if(sectionIndex>=0)advance(sectionIndex);
-  });
+  },true);
   // Android IMEs may commit the textarea Enter action as beforeinput rather
   // than dispatching a keyboard keydown event. Treat that line break as Enter
   // navigation, preventing an unintended newline in address fields.
