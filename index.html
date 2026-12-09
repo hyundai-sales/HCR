@@ -20433,3 +20433,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<!-- Management Promo only: move the progress timeline and all import cards below it up by 20px.
+     Leave the Hyundai header and Management Promo title untouched. -->
+<style id="teamrer-management-promo-timeline-and-cards-up-20">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) - 4px)!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-layout {
+    position:relative!important;
+    top:-20px!important;
+  }
+}
+</style>
