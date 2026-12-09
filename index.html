@@ -21574,38 +21574,31 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
   const handleChange=event=>{
     if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
-    // Address textareas must not advance while the user is still typing.
-    if(event.type==='input'&&event.target.matches('textarea')){syncActionVisibility();return;}
-    if(event.type==='input'&&(event.target.type==='email'||event.target.dataset.cell==='J41:P41')){syncActionVisibility();return;}
+    if(event.type==='input'){syncActionVisibility();return;}
     if(advancing)return;
     if(event.target===consultant){
-      // Focus the first required control synchronously in the consultant change gesture.
       refresh({focus:true});
       return;
+    }
+    // Only an actual option selection (or radio/checkbox choice) advances.
+    // Ordinary text/email/tel edits never advance on input, change, or blur.
+    if(event.type!=='change'||!event.target.matches('select,input[type=radio],input[type=checkbox]')){
+      syncActionVisibility();return;
     }
     const idx=currentIndex();if(idx<0)return;
     const current=sections()[idx];
     if(current&&missingIn(current).length===0)advance(idx);
-    else syncActionVisibility();
+    else{
+      const next=controls(current).find(el=>!String(el.value||'').trim());
+      if(next)focusField({el:next});
+      syncActionVisibility();
+    }
   };
-  root.addEventListener('input',event=>{
-    if(event.target.matches('select,input[type=radio],input[type=checkbox]'))return;
-    handleChange(event);
-  });
+  root.addEventListener('input',handleChange);
   root.addEventListener('change',handleChange);
-  // Recheck the active card after a field commits on blur. This catches Android
-  // keyboards and controls whose final value is dispatched after the input event.
-  root.addEventListener('focusout',event=>{
-    const section=event.target.closest('.credit-section');
-    if(!section||section.dataset.creditStepState!=='current')return;
-    requestAnimationFrame(()=>{
-      if(event.target?.type==='email'||event.target?.dataset?.cell==='J41:P41')return;
-       if(advancing||!section.isConnected||section.dataset.creditStepState!=='current')return;
-      const idx=sections().indexOf(section);
-      if(idx>=0&&missingIn(section).length===0)advance(idx);
-      else syncActionVisibility();
-    });
-  });
+  // Blur is never a navigation trigger: users can leave and edit any text field
+  // without being pushed to another field or card.
+  root.addEventListener('focusout',()=>syncActionVisibility());
   // Some Android select controls commit their chosen option on Enter/keyup.
   // Re-check completion after the native selection is committed, then advance
   // through the same guided-card workflow. Stop the legacy global Enter handler
@@ -21619,28 +21612,15 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     event.stopImmediatePropagation();
     advance(idx);
   });
-  // Address textareas use Enter as form navigation; Shift+Enter remains available
-  // for an intentional line break. Keep this scoped to the two address field types.
+  // Enter is the universal text-field navigation trigger. Shift+Enter remains
+  // available for multiline address notes; dropdowns use their selection event.
   root.addEventListener('keydown',event=>{
     const el=event.target;
-    if(event.key==='Enter'&&!event.shiftKey&&(el.type==='email'||el.dataset.cell==='J41:P41')){
-       event.preventDefault();event.stopImmediatePropagation();
-       const section=el.closest('.credit-section');if(!section)return;
-       const fields=controls(section),index=fields.indexOf(el);
-       const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
-       if(next){focusField({el:next});return;}
-       const sectionIndex=sections().indexOf(section);if(sectionIndex>=0)advance(sectionIndex);
-       return;
-     }
-     if(event.key!=='Enter'||event.shiftKey||!el.matches('textarea'))return;
-    const label=fieldName(el).trim().toLowerCase();
-    if(!['home address','company / business address'].includes(label))return;
+    if(event.key!=='Enter'||event.shiftKey||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const section=el.closest('.credit-section');
-    if(!section)return;
-    const fields=controls(section);
-    const index=fields.indexOf(el);
+    const section=el.closest('.credit-section');if(!section)return;
+    const fields=controls(section),index=fields.indexOf(el);
     const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
     if(next){focusField({el:next});return;}
     const sectionIndex=sections().indexOf(section);
