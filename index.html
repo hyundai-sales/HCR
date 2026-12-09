@@ -6505,20 +6505,32 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 
     function showCreditApplicationSkeletonTransition() {
       const page = $("creditPage");
-      if (!page) return;
-      page.classList.remove("credit-content-loading");
+      const frame = $("creditModuleFrame");
+      const actualCard = page?.querySelector("#creditSelectionPanel > .credit-consultant-section");
+      if (!page || !frame || !actualCard) return;
       page.querySelector(".credit-entry-skeleton")?.remove();
+
+      // Place the placeholder over the real consultant/data card using its live
+      // rendered geometry. This keeps the skeleton aligned at every viewport size.
+      const cardRect = actualCard.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
       const skeleton = document.createElement("div");
       skeleton.className = "credit-entry-skeleton";
       skeleton.setAttribute("aria-hidden", "true");
-      skeleton.innerHTML = '<div class="credit-entry-skeleton-card"><i class="wide"></i><i></i><i class="short"></i></div><div class="credit-entry-skeleton-card"><i class="wide"></i><i></i><i></i><i class="short"></i></div><div class="credit-entry-skeleton-card"><i class="wide"></i><i></i><i class="short"></i></div>';
-      page.appendChild(skeleton);
-      page.classList.add("credit-content-loading");
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        page.classList.remove("credit-content-loading");
+      skeleton.style.top = (cardRect.top - frameRect.top + frame.scrollTop) + "px";
+      skeleton.style.left = (cardRect.left - frameRect.left) + "px";
+      skeleton.style.width = cardRect.width + "px";
+      skeleton.style.height = cardRect.height + "px";
+      skeleton.innerHTML = '<div class="credit-entry-skeleton-card"><i class="credit-skeleton-label"></i><i class="credit-skeleton-control"></i><i class="credit-skeleton-label second"></i><div class="credit-skeleton-options"><i></i><i></i></div></div>';
+      frame.appendChild(skeleton);
+
+      // Hold the matched skeleton for approximately five seconds, then cross-fade
+      // to the already-prepared live form without changing its layout.
+      window.setTimeout(() => {
+        if (!skeleton.isConnected) return;
         skeleton.classList.add("is-leaving");
-        window.setTimeout(() => skeleton.remove(), 460);
-      }));
+        window.setTimeout(() => skeleton.remove(), 420);
+      }, 5000);
     }
 
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
@@ -21041,14 +21053,31 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 </style>
 
 
-<style id="teamrer-credit-application-entry-skeleton-transition-v1">
-/* Credit Application entry only: show a brief skeleton immediately, then reveal the prepared form. */
-#appSection #creditPage{position:relative}
-#appSection #creditPage .credit-entry-skeleton{position:absolute;z-index:1390;top:calc(var(--teamrer-global-header-height,72px) + 66px);left:0;right:0;bottom:0;display:grid;align-content:start;gap:12px;padding:10px 0 24px;background:rgba(8,25,43,.10);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:1;transition:opacity .38s ease,visibility .38s ease;pointer-events:none}
-#appSection #creditPage .credit-entry-skeleton-card{display:grid;gap:12px;padding:18px;border:1px solid rgba(255,255,255,.78);border-radius:18px;background:linear-gradient(145deg,rgba(239,247,253,.97),rgba(216,232,245,.94));box-shadow:0 8px 22px rgba(0,35,67,.10),inset 0 1px 0 #fff}
-#appSection #creditPage .credit-entry-skeleton-card i{display:block;height:13px;width:72%;border-radius:8px;background:linear-gradient(100deg,#d8e5ef 20%,#f8fcff 38%,#d8e5ef 56%);background-size:220% 100%;animation:creditEntrySkeletonShimmer 1.15s ease-in-out infinite}
-#appSection #creditPage .credit-entry-skeleton-card i.wide{width:94%;height:16px}
-#appSection #creditPage .credit-entry-skeleton-card i.short{width:46%}
+<style id="teamrer-credit-application-entry-skeleton-transition-v2">
+/* Credit Application only: skeleton occupies the exact rendered bounds of the real data card. */
+#appSection #creditPage .credit-module-frame{position:relative}
+#appSection #creditPage .credit-entry-skeleton{
+  position:absolute;z-index:1390;display:block;box-sizing:border-box;
+  margin:0;padding:0;pointer-events:none;opacity:1;visibility:visible;
+  transition:opacity .42s ease,visibility .42s ease;
+}
+#appSection #creditPage .credit-entry-skeleton-card{
+  display:grid;grid-template-columns:1fr;align-content:start;gap:12px;
+  width:100%;height:100%;box-sizing:border-box;padding:14px;
+  border:1px solid #d8e1eb;border-radius:10px;background:rgba(255,255,255,.97);
+  box-shadow:none;text-align:left;
+}
+#appSection #creditPage .credit-entry-skeleton-card i{
+  display:block;height:11px;width:42%;border-radius:6px;
+  background:linear-gradient(100deg,#d8e5ef 20%,#f8fcff 38%,#d8e5ef 56%);
+  background-size:220% 100%;animation:creditEntrySkeletonShimmer 1.15s ease-in-out infinite;
+}
+#appSection #creditPage .credit-entry-skeleton-card i.credit-skeleton-control{
+  width:100%;height:42px;border:1px solid #cbd5e1;border-radius:8px;background-color:#fff;
+}
+#appSection #creditPage .credit-entry-skeleton-card i.credit-skeleton-label.second{width:30%;margin-top:2px}
+#appSection #creditPage .credit-skeleton-options{display:flex;gap:10px}
+#appSection #creditPage .credit-skeleton-options i{width:88px;height:34px;border-radius:9px}
 #appSection #creditPage .credit-entry-skeleton.is-leaving{opacity:0;visibility:hidden}
 @keyframes creditEntrySkeletonShimmer{to{background-position-x:-220%}}
 @media(prefers-reduced-motion:reduce){#appSection #creditPage .credit-entry-skeleton-card i{animation:none}#appSection #creditPage .credit-entry-skeleton{transition:none}}
