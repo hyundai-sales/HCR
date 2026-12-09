@@ -20421,3 +20421,35 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<style id="teamrer-management-promo-sticky-through-progress-v2">
+/* Keep the complete Management Promo navigation stack pinned:
+   global app header -> Management Promo title -> progress timeline card.
+   Only the content below the timeline scrolls. */
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  header.brand.teamrer-lux-brand {
+    position:fixed!important;
+    top:0!important;
+    z-index:1402!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage > .section-title {
+    position:fixed!important;
+    top:var(--mpt-sticky-header-height,112px)!important;
+    z-index:1401!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #teamrerManagementPromoTest .mpt-workflow-timeline {
+    position:fixed!important;
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) + 16px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(calc(100vw - 36px),724px)!important;
+    max-width:724px!important;
+    margin:0!important;
+    z-index:1400!important;
+  }
+}
+</style>
