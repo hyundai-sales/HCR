@@ -4380,6 +4380,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         $("appNav").classList.add("hidden");
         $("creditHistoryPage").classList.remove("hidden");
         showCreditHistorySkeleton();
+      } else if (savedStartupView && savedStartupView.page === "userManagementPage" && isSuperAdminSession()) {
+        $("appNav").classList.add("hidden");
+        $("userManagementPage").classList.remove("hidden");
+        $("userEditorWrap").classList.add("hidden");
+        showUserManagementSkeleton();
       }
       syncActivityLogsVisibility();
       syncCplClearSelectionNewVisibility();
@@ -5465,6 +5470,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         // before the workspace is revealed and before the slower appData request.
         // The actual rows are still fetched only by restoreLastAppView() after appData.
         if (startupPageToShow === "creditHistoryPage") showCreditHistorySkeleton();
+        if (startupPageToShow === "userManagementPage") {
+          $("userEditorWrap").classList.add("hidden");
+          showUserManagementSkeleton();
+        }
         $("appSection").classList.remove("hidden");
         // Paint the dashboard period and role-based Sales Consultant visibility
         // immediately after authorization, without competing with appData on the bridge.
