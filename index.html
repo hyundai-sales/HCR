@@ -21632,7 +21632,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // Android IMEs may expose the action key through keyCode even when key is
     // reported as "Unidentified". Capture before page-level handlers can consume it.
     const isEnter=event.key==='Enter'||event.keyCode===13||event.which===13;
-    if(!isEnter||event.shiftKey||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
+    // Android Gboard's Next action can surface as Tab rather than Enter.
+    const isNextAction=event.key==='Tab'&&!event.shiftKey;
+    if((!isEnter&&!isNextAction)||(isEnter&&event.shiftKey)||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const section=el.closest('.credit-section');if(!section)return;
