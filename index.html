@@ -6230,7 +6230,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
             const naButton=document.createElement("button");
             naButton.type="button";naButton.className="credit-na-button";naButton.textContent="N/A";
             naButton.setAttribute("aria-label","Set Mortgagee to not applicable");
-            naButton.addEventListener("click",()=>{
+            naButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();
               el.value="N/A";
               el.dispatchEvent(new Event("input",{bubbles:true}));
               el.dispatchEvent(new Event("change",{bubbles:true}));
@@ -15978,7 +15978,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
    if(!row){row=document.createElement('div');row.className='credit-phone-control';el.parentNode.insertBefore(row,el);row.appendChild(el);}
    if(!row.querySelector('.credit-phone-na')){
      const btn=document.createElement('button');btn.type='button';btn.className='credit-phone-na';btn.textContent='N/A';btn.setAttribute('aria-label','Set telephone field to N/A');row.appendChild(btn);
-     btn.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+     btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
    }
  });
  const contrast=()=>root.querySelectorAll('.credit-choice label').forEach(label=>{label.style.setProperty('color','#183651','important');label.style.setProperty('-webkit-text-fill-color','#183651','important');label.style.setProperty('opacity','1','important');label.style.setProperty('font-weight','650','important');});
