@@ -7144,14 +7144,16 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         $("creditPreviousApplicationWrap")?.classList.add("hidden");
         creditAutoSaveLastPayload = "";
         setCreditEditorStage("save");
-        setMessage($("creditMessage"), "Your last saved draft has been restored. Continue completing the application.", "success");
-        window.teamRerCreditGuidedRefresh?.();
+        setMessage($("creditMessage"), "", "");
+        window.teamRerCreditGuidedRefresh?.({focus:true});
       });
       const no = document.createElement("button");
       no.type = "button";
       no.className = "credit-toast-leave";
       no.textContent = "No";
       no.addEventListener("click", async () => {
+        // Activate SOURCE within the tap gesture before async draft deletion.
+        window.teamRerCreditGuidedRefresh?.({focus:true});
         no.disabled = true;
         clearTimeout(creditAutoSaveTimer);
         creditAutoSavePending = false;
@@ -7164,8 +7166,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           if ($("creditApplicationMode")) $("creditApplicationMode").value = "new";
           syncCreditModeButtons();
           $("creditPreviousApplicationWrap")?.classList.add("hidden");
-          setMessage($("creditMessage"), "The previous draft was deleted. You can start a new application.", "success");
-          window.teamRerCreditGuidedRefresh?.();
+          setMessage($("creditMessage"), "", "");
+          window.teamRerCreditGuidedRefresh?.({focus:true});
         } catch (error) {
           no.disabled = false;
           setMessage($("creditMessage"), error.message || "Unable to delete the saved draft.", "error");
@@ -21299,6 +21301,15 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #saveCreditBtn.guided-incomplete-action,#creditPage #cancelCreditBtn.guided-incomplete-action{display:none!important}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields > .credit-section{scroll-behavior:auto}}
 </style>
+<style id="teamrer-credit-quiet-autosave-and-collapsed-steps-v1">
+#creditPage #creditAutoSaveStatus{display:none!important}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed{
+  padding-top:10px!important;padding-bottom:10px!important;
+  min-height:0!important;max-height:54px!important;overflow:hidden!important;opacity:.78;
+}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed > :not(h3){display:none!important}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed > h3{margin:0!important;cursor:default!important}
+</style>
 <script id="teamrer-credit-guided-sections-v5">
 (()=>{
   const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
@@ -21349,6 +21360,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     list.forEach((section,i)=>{
       section.hidden=i>index;
       section.classList.toggle('credit-step-current',i===index);
+      section.classList.toggle('credit-step-collapsed',i<index);
       section.dataset.creditStepState=i<index?'complete':i===index?'current':'locked';
       const hint=section.querySelector('.credit-step-hint');
       if(hint&&i!==index)hint.textContent=i<index?'Section completed.':'';
@@ -21493,6 +21505,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
   const handleChange=event=>{
     if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
+    // Address textareas must not advance while the user is still typing.
+    if(event.type==='input'&&event.target.matches('textarea')){syncActionVisibility();return;}
     if(advancing)return;
     if(event.target===consultant){
       // Focus the first required control synchronously in the consultant change gesture.
