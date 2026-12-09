@@ -10205,6 +10205,26 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 }
 </style>
 
+
+<style id="teamrer-user-management-title-add-user-gap-v1">
+/* User Management only: keep the title below the measured header and the Add User toolbar 10px below the title's actual rendered height. */
+@media screen {
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage > .section-title {
+    position:sticky!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+    z-index:1401!important;
+    width:max-content!important;
+    margin:0 auto 10px!important;
+  }
+  #appSection #userManagementPage .user-management-toolbar {
+    margin-top:0!important;
+  }
+}
+</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
