@@ -20747,3 +20747,75 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<style id="teamrer-credit-landing-final-alignment-20261209">
+/* Credit Application landing only: align title and action cards as one compact group.
+   Management Promo is the visual reference; its layout and all app behavior remain untouched. */
+@media screen {
+  #appSection #creditPage:not(.hidden) > .credit-main-title {
+    display:block!important;
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    width:max-content!important;
+    max-width:calc(100% - 24px)!important;
+    box-sizing:border-box!important;
+    margin:8px auto 14px!important;
+    padding:10px 24px!important;
+    z-index:2!important;
+    color:#f4f9ff!important;
+    -webkit-text-fill-color:#f4f9ff!important;
+    background:linear-gradient(135deg,#123f66,#071d35)!important;
+    border:1.5px solid #76b9e9!important;
+    border-radius:999px!important;
+    font-size:clamp(17px,2.5vw,21px)!important;
+    font-weight:850!important;
+    line-height:1.3!important;
+    letter-spacing:.015em!important;
+    text-align:center!important;
+    text-shadow:0 1px 3px rgba(0,0,0,.35)!important;
+    box-shadow:0 5px 16px rgba(0,12,28,.3),inset 0 1px 0 rgba(255,255,255,.15)!important;
+  }
+  #appSection #creditPage:not(.hidden) .combined-credit-actions {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    gap:clamp(12px,2vw,20px)!important;
+    width:min(100%,760px)!important;
+    margin:0 auto 22px!important;
+  }
+  #appSection #creditPage:not(.hidden) .combined-credit-actions button {
+    min-width:0!important;
+    min-height:94px!important;
+    height:auto!important;
+    padding:17px 12px!important;
+    color:#f4f9ff!important;
+    -webkit-text-fill-color:#f4f9ff!important;
+    text-shadow:0 1px 3px rgba(0,12,28,.5)!important;
+  }
+  /* Heendy is reserved for the application workspace, not the landing cards. */
+  body:has(#appSection #creditPage:not(.hidden).credit-editor-closed) #creditHeendyBuddy {
+    display:none!important;
+  }
+}
+@media screen and (max-width:560px) {
+  #appSection #creditPage:not(.hidden) > .credit-main-title {
+    max-width:calc(100% - 16px)!important;
+    margin:8px auto 14px!important;
+    padding:9px 17px!important;
+    font-size:17px!important;
+  }
+  #appSection #creditPage:not(.hidden) .combined-credit-actions {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+    margin:0 auto 22px!important;
+  }
+  #appSection #creditPage:not(.hidden) .combined-credit-actions button {
+    min-height:94px!important;
+    padding:15px 9px!important;
+    border-radius:18px!important;
+    font-size:15px!important;
+  }
+}
+</style>
