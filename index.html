@@ -21219,168 +21219,211 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #saveCreditBtn.guided-incomplete-action,#creditPage #cancelCreditBtn.guided-incomplete-action{display:none!important}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields > .credit-section{scroll-behavior:auto}}
 </style>
-<script id="teamrer-credit-guided-sections-v4">
-(()=> {
- const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
- if(!page||!root||root.dataset.guidedSectionsInstalled==='v4')return;
- root.dataset.guidedSectionsInstalled='v4';
- const consultant=document.getElementById('creditConsultant');
- const optionalGroups=new Set(['income','income-amount','banks']);
- let advancing=false,advanceReleaseQueued=false,focusSequence=0;
- const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
- const controls=(section,includeHidden=false)=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
-   .filter(el=>!el.disabled&&(includeHidden||!el.closest('[hidden]')));
- const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
- const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
- const missingIn=(section,{includeHidden=false}={})=>{
-   if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
-   const missing=[];
-   if((includeHidden||!section.hidden)&&section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
-   controls(section,includeHidden).forEach(el=>{
-     const value=String(el.value||'').trim();
-     if(!value)missing.push({el,label:fieldName(el)});
-     else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
-     else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
-   });
-   if(includeHidden||!section.hidden){
-     const seen=new Set();
-     section.querySelectorAll('input[type=radio]').forEach(radio=>{
-       if(radio.disabled||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
-       seen.add(radio.name);
-       if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
-     });
-   }
-   return missing;
- };
- const allComplete=()=>sections().every(section=>missingIn(section,{includeHidden:true}).length===0);
- const syncActionVisibility=()=>{
-   const complete=allComplete();
-   ['saveCreditBtn','cancelCreditBtn'].forEach(id=>{
-     const btn=document.getElementById(id);if(!btn)return;
-     btn.classList.toggle('guided-incomplete-action',!complete);
-     btn.setAttribute('aria-hidden',complete?'false':'true');
-     if(!complete)btn.tabIndex=-1;else btn.removeAttribute('tabindex');
-   });
- };
- const revealThrough=index=>{
-   const list=sections();
-   list.forEach((section,i)=>{
-     section.hidden=i>index;
-     section.classList.toggle('credit-step-current',i===index);
-     section.dataset.creditStepState=i<index?'complete':i===index?'current':'locked';
-     const hint=section.querySelector('.credit-step-hint');
-     if(hint&&i!==index)hint.textContent=i<index?'Section completed.':'';
-   });
-   syncActionVisibility();
-   return list[index]||null;
- };
- const scrollFieldIntoView=el=>{
-   if(!el||!el.isConnected||el.closest('[hidden]'))return;
-   const vv=window.visualViewport;
-   const visibleTop=vv?vv.offsetTop:0;
-   const visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
-   const rect=el.getBoundingClientRect();
-   const safeBottom=visibleBottom-18;
-   if(rect.bottom>safeBottom){
-     const delta=rect.bottom-safeBottom;
-     window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:'auto'});
-   }else if(rect.top<visibleTop+90){
-     window.scrollTo({top:Math.max(0,window.scrollY-(visibleTop+90-rect.top)),behavior:'auto'});
-   }
- };
- const focusField=item=>{
-   const el=item?.el;if(!el||!el.isConnected||el.disabled||el.closest('[hidden]'))return;
-   const sequence=++focusSequence;
-   el.style.scrollMarginTop='112px';
-   try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
-   // Open the next native dropdown explicitly when the browser supports it.
-   if(el.tagName==='SELECT'){
-     try{if(typeof el.showPicker==='function')el.showPicker();}catch(_){}
-   }
-   const settle=()=>{if(sequence===focusSequence)scrollFieldIntoView(el);};
-   if(window.visualViewport){
-     let done=false;
-     const finish=()=>{if(done)return;done=true;window.visualViewport.removeEventListener('resize',finish);window.visualViewport.removeEventListener('scroll',finish);requestAnimationFrame(settle);};
-     window.visualViewport.addEventListener('resize',finish,{once:true});
-     window.visualViewport.addEventListener('scroll',finish,{once:true});
-     requestAnimationFrame(()=>requestAnimationFrame(()=>{if(sequence===focusSequence)settle();}));
-     // Fallback for browsers that do not emit a visualViewport resize.
-     setTimeout(finish,260);
-   }else requestAnimationFrame(()=>requestAnimationFrame(settle));
- };
- const currentIndex=()=>sections().findIndex(section=>section.dataset.creditStepState==='current');
- const queueAdvanceRelease=()=>{
-   if(advanceReleaseQueued)return;
-   advanceReleaseQueued=true;
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-     advancing=false;advanceReleaseQueued=false;
-   }));
- };
- const advance=fromIndex=>{
-   if(advancing)return;
-   const list=sections(),section=list[fromIndex];if(!section)return;
-   const missing=missingIn(section);
-   if(missing.length){focusField(missing[0]);return;}
-   const nextIndex=fromIndex+1;
-   if(nextIndex>=list.length){
-     section.dataset.creditStepState='complete';section.classList.remove('credit-step-current');
-     syncActionVisibility();return;
-   }
-   advancing=true;
-   const next=revealThrough(nextIndex);
-   if(next){
-     requestAnimationFrame(()=>{
-       if(!next.isConnected)return queueAdvanceRelease();
-       const nextMissing=missingIn(next);
-       const target=nextMissing[0]?.el||next.querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)');
-       if(target)focusField({el:target});
-       else scrollFieldIntoView(next);
-       queueAdvanceRelease();
-     });
-   }else queueAdvanceRelease();
- };
- const refresh=({focus=false}={})=>{
-   const list=sections();if(!list.length)return;
-   const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
-   const active=firstIncomplete<0?list.length-1:firstIncomplete;
-   revealThrough(Math.max(0,active));
-   if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
-   syncActionVisibility();
- };
- const install=()=>{
-   const list=sections();if(!list.length)return;
-   list.forEach(section=>{
-     section.querySelectorAll('.credit-step-actions,.credit-step-continue').forEach(el=>el.remove());
-     if(!section.querySelector('.credit-step-hint')){
-       const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');section.appendChild(hint);
-     }
-   });
-   refresh();
- };
- const handleChange=event=>{
-   if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
-   if(advancing)return;
-   const idx=currentIndex();if(idx<0)return;
-   const current=sections()[idx];
-   if(current&&missingIn(current).length===0)advance(idx);
-   else syncActionVisibility();
- };
- // Text fields advance on input; selects/radios/checkboxes advance on committed change.
- root.addEventListener('input',event=>{
-   if(event.target.matches('select,input[type=radio],input[type=checkbox]'))return;
-   handleChange(event);
- });
- root.addEventListener('change',handleChange);
- consultant?.addEventListener('change',handleChange);
- const observer=new MutationObserver(()=>install());
- observer.observe(root,{childList:true,subtree:true});
- install();
- document.getElementById('startNewCreditApplication')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
- document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
- const activationObserver=new MutationObserver(()=>{
-   if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
- });
- activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
- window.teamRerCreditGuidedRefresh=()=>{install();refresh();};
+<script id="teamrer-credit-guided-sections-v5">
+(()=>{
+  const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
+  if(!page||!root||root.dataset.guidedSectionsInstalled==='v5')return;
+  root.dataset.guidedSectionsInstalled='v5';
+  const consultant=document.getElementById('creditConsultant');
+  const optionalGroups=new Set(['income','income-amount','banks']);
+  let advancing=false,advanceReleaseQueued=false,focusSequence=0;
+  let activeFocusTarget=null,focusCleanupTimer=0,positionFrame=0;
+  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
+  const isUnavailable=el=>!el||el.disabled||el.readOnly||!!el.closest('[data-repeat-index][hidden]')||!!el.closest('[hidden]');
+  const controls=(section,includeHidden=false)=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
+    .filter(el=>!el.disabled&&!el.readOnly&&!el.closest('[data-repeat-index][hidden]')&&(includeHidden||!el.closest('[hidden]')));
+  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
+  const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
+  const missingIn=(section,{includeHidden=false}={})=>{
+    if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
+    const missing=[];
+    if((includeHidden||!section.hidden)&&section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
+    controls(section,includeHidden).forEach(el=>{
+      const value=String(el.value||'').trim();
+      if(!value)missing.push({el,label:fieldName(el)});
+      else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
+      else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
+    });
+    if(includeHidden||!section.hidden){
+      const seen=new Set();
+      section.querySelectorAll('input[type=radio]').forEach(radio=>{
+        if(radio.disabled||radio.closest('[data-repeat-index][hidden]')||radio.closest('[hidden]')||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
+        seen.add(radio.name);
+        if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
+      });
+    }
+    return missing;
+  };
+  const allComplete=()=>sections().every(section=>missingIn(section,{includeHidden:true}).length===0);
+  const syncActionVisibility=()=>{
+    const complete=allComplete();
+    ['saveCreditBtn','cancelCreditBtn'].forEach(id=>{
+      const btn=document.getElementById(id);if(!btn)return;
+      btn.classList.toggle('guided-incomplete-action',!complete);
+      btn.setAttribute('aria-hidden',complete?'false':'true');
+      if(!complete)btn.tabIndex=-1;else btn.removeAttribute('tabindex');
+    });
+  };
+  const revealThrough=index=>{
+    const list=sections();
+    list.forEach((section,i)=>{
+      section.hidden=i>index;
+      section.classList.toggle('credit-step-current',i===index);
+      section.dataset.creditStepState=i<index?'complete':i===index?'current':'locked';
+      const hint=section.querySelector('.credit-step-hint');
+      if(hint&&i!==index)hint.textContent=i<index?'Section completed.':'';
+    });
+    syncActionVisibility();
+    return list[index]||null;
+  };
+  const nearestScrollContainer=el=>{
+    for(let node=el.parentElement;node&&node!==document.body&&node!==document.documentElement;node=node.parentElement){
+      const style=getComputedStyle(node);
+      if(/auto|scroll|overlay/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+1)return node;
+    }
+    return null;
+  };
+  const positionField=el=>{
+    if(!el||!el.isConnected||el.closest('[hidden]'))return;
+    const vv=window.visualViewport;
+    const viewportTop=vv?vv.offsetTop:0;
+    const viewportBottom=viewportTop+(vv?vv.height:window.innerHeight);
+    const rect=el.getBoundingClientRect();
+    const container=nearestScrollContainer(el);
+    let visibleTop=viewportTop+92,visibleBottom=viewportBottom-24;
+    if(container){
+      const cr=container.getBoundingClientRect();
+      visibleTop=Math.max(visibleTop,cr.top+12);
+      visibleBottom=Math.min(visibleBottom,cr.bottom-16);
+    }
+    let delta=0;
+    if(rect.bottom>visibleBottom)delta=rect.bottom-visibleBottom;
+    else if(rect.top<visibleTop)delta=rect.top-visibleTop;
+    if(Math.abs(delta)<2)return;
+    if(container)container.scrollTop+=delta;
+    else window.scrollBy({top:delta,left:0,behavior:'instant'});
+  };
+  const schedulePosition=sequence=>{
+    if(positionFrame)return;
+    positionFrame=requestAnimationFrame(()=>{
+      positionFrame=0;
+      if(sequence!==focusSequence||!activeFocusTarget)return;
+      positionField(activeFocusTarget);
+    });
+  };
+  const stopFocusTracking=()=>{
+    if(focusCleanupTimer)clearTimeout(focusCleanupTimer);
+    focusCleanupTimer=0;
+    if(window.visualViewport){
+      window.visualViewport.removeEventListener('resize',onViewportChange);
+      window.visualViewport.removeEventListener('scroll',onViewportChange);
+      window.visualViewport.removeEventListener('scrollend',onViewportChange);
+    }
+    window.removeEventListener('resize',onViewportChange);
+    activeFocusTarget=null;
+  };
+  const onViewportChange=()=>schedulePosition(focusSequence);
+  const focusField=item=>{
+    const el=item?.el;
+    if(!el||!el.isConnected||isUnavailable(el))return;
+    stopFocusTracking();
+    const sequence=++focusSequence;
+    activeFocusTarget=el;
+    el.style.scrollMarginTop='112px';
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize',onViewportChange);
+      window.visualViewport.addEventListener('scroll',onViewportChange);
+      window.visualViewport.addEventListener('scrollend',onViewportChange);
+    }
+    window.addEventListener('resize',onViewportChange);
+    try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
+    // showPicker requires transient user activation; call synchronously in the
+    // originating input/change event, never from a delayed viewport callback.
+    if(el.tagName==='SELECT'&&typeof el.showPicker==='function'){
+      try{el.showPicker();}catch(_){}
+    }
+    requestAnimationFrame(()=>schedulePosition(sequence));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>schedulePosition(sequence)));
+    focusCleanupTimer=setTimeout(()=>{if(sequence===focusSequence)stopFocusTracking();},1400);
+  };
+  const currentIndex=()=>sections().findIndex(section=>section.dataset.creditStepState==='current');
+  const queueAdvanceRelease=()=>{
+    if(advanceReleaseQueued)return;
+    advanceReleaseQueued=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      advancing=false;advanceReleaseQueued=false;
+    }));
+  };
+  const advance=fromIndex=>{
+    if(advancing)return;
+    const list=sections(),section=list[fromIndex];if(!section)return;
+    const missing=missingIn(section);
+    if(missing.length){focusField(missing[0]);return;}
+    const nextIndex=fromIndex+1;
+    if(nextIndex>=list.length){
+      section.dataset.creditStepState='complete';section.classList.remove('credit-step-current');
+      syncActionVisibility();return;
+    }
+    advancing=true;
+    const next=revealThrough(nextIndex);
+    if(next){
+      const nextMissing=missingIn(next);
+      const target=nextMissing[0]?.el||[...next.querySelectorAll('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)')].find(el=>!isUnavailable(el));
+      // Reveal and focus synchronously while the user's change/input activation
+      // is still live. This is essential for mobile keyboard/native picker behavior.
+      if(target)focusField({el:target});
+      else schedulePosition(++focusSequence);
+    }
+    queueAdvanceRelease();
+  };
+  const refresh=({focus=false}={})=>{
+    const list=sections();if(!list.length)return;
+    const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
+    const active=firstIncomplete<0?list.length-1:firstIncomplete;
+    revealThrough(Math.max(0,active));
+    if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
+    syncActionVisibility();
+  };
+  const install=()=>{
+    const list=sections();if(!list.length)return;
+    list.forEach(section=>{
+      section.querySelectorAll('.credit-step-actions,.credit-step-continue').forEach(el=>el.remove());
+      if(!section.querySelector('.credit-step-hint')){
+        const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');section.appendChild(hint);
+      }
+    });
+    refresh();
+  };
+  const handleChange=event=>{
+    if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
+    if(advancing)return;
+    const idx=currentIndex();if(idx<0)return;
+    const current=sections()[idx];
+    if(current&&missingIn(current).length===0)advance(idx);
+    else syncActionVisibility();
+  };
+  root.addEventListener('input',event=>{
+    if(event.target.matches('select,input[type=radio],input[type=checkbox]'))return;
+    handleChange(event);
+  });
+  root.addEventListener('change',handleChange);
+  consultant?.addEventListener('change',handleChange);
+  // Observe only section-list replacements. A subtree observer was reacting to
+  // every nested option/field mutation and repeatedly revalidating the entire form.
+  let installFrame=0;
+  const observer=new MutationObserver(records=>{
+    if(!records.some(record=>record.target===root))return;
+    if(installFrame)return;
+    installFrame=requestAnimationFrame(()=>{installFrame=0;install();});
+  });
+  observer.observe(root,{childList:true});
+  install();
+  document.getElementById('startNewCreditApplication')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
+  document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
+  const activationObserver=new MutationObserver(()=>{
+    if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
+  });
+  activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
+  window.teamRerCreditGuidedRefresh=()=>{install();refresh();};
 })();
 </script>
