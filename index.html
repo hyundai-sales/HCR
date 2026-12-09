@@ -21235,10 +21235,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  const install=()=>{
    const list=sections();if(!list.length)return;
    list.forEach(section=>{
-     section.querySelectorAll('.credit-step-actions,.credit-step-continue,.credit-step-hint').forEach(el=>{
-       if(el.classList.contains('credit-step-hint'))el.remove();
-       else el.remove();
-     });
+     section.querySelectorAll('.credit-step-actions,.credit-step-continue').forEach(el=>el.remove());
      if(!section.querySelector('.credit-step-hint')){
        const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');section.appendChild(hint);
      }
