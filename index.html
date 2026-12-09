@@ -6234,8 +6234,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
               el.value="N/A";
               el.dispatchEvent(new Event("input",{bubbles:true}));
               el.dispatchEvent(new Event("change",{bubbles:true}));
-              const section=el.closest(".credit-section"),idx=section?sections().indexOf(section):-1;
-              if(idx>=0&&missingIn(section).length===0)advance(idx);
+              el.dispatchEvent(new CustomEvent("credit-na-selected",{bubbles:true}));
             });
             wrap.appendChild(naButton);
           }
@@ -15920,7 +15919,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
    const row=document.createElement('div');row.className='credit-phone-control';
    el.parentNode.insertBefore(row,el);row.appendChild(el);
    const button=document.createElement('button');button.type='button';button.className='credit-phone-na';button.textContent='N/A';button.setAttribute('aria-label','Set company telephone number to N/A');row.appendChild(button);
-   button.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+   button.addEventListener('click',()=>{el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new CustomEvent('credit-na-selected',{bubbles:true}));});
  };
  const scan=()=>root.querySelectorAll('.credit-field').forEach(wrap=>{
    const el=wrap.querySelector('input:not([type=radio]):not([type=checkbox]),select,textarea');if(!el)return;
@@ -15978,7 +15977,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
    if(!row){row=document.createElement('div');row.className='credit-phone-control';el.parentNode.insertBefore(row,el);row.appendChild(el);}
    if(!row.querySelector('.credit-phone-na')){
      const btn=document.createElement('button');btn.type='button';btn.className='credit-phone-na';btn.textContent='N/A';btn.setAttribute('aria-label','Set telephone field to N/A');row.appendChild(btn);
-     btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+     btn.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();el.value='N/A';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new CustomEvent('credit-na-selected',{bubbles:true}));});
    }
  });
  const contrast=()=>root.querySelectorAll('.credit-choice label').forEach(label=>{label.style.setProperty('color','#183651','important');label.style.setProperty('-webkit-text-fill-color','#183651','important');label.style.setProperty('opacity','1','important');label.style.setProperty('font-weight','650','important');});
@@ -21596,6 +21595,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
   root.addEventListener('input',handleChange);
   root.addEventListener('change',handleChange);
+  // N/A is an explicit navigation action, just like Enter. Move to the next
+  // enabled field in the current guided card; when the card is complete,
+  // reveal the next card and activate its first input or native dropdown.
+  root.addEventListener('credit-na-selected',event=>{
+    const el=event.target;
+    if(!(el instanceof HTMLElement))return;
+    const section=el.closest('.credit-section');
+    if(!section||section.dataset.creditStepState!=='current')return;
+    const fields=controls(section),index=fields.indexOf(el);
+    const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
+    if(next){focusField({el:next});return;}
+    const idx=sections().indexOf(section);
+    if(idx>=0)advance(idx);
+  });
   // Blur is never a navigation trigger: users can leave and edit any text field
   // without being pushed to another field or card.
   root.addEventListener('focusout',()=>syncActionVisibility());
