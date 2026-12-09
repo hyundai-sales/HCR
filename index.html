@@ -6503,50 +6503,8 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       loadApplicationsDashboard(applicationsDashboardPeriod);
     });
 
-    function showCreditApplicationSkeletonTransition() {
-      const page = $("creditPage");
-      const actualCard = page?.querySelector("#creditSelectionPanel > .credit-consultant-section");
-      if (!page || !actualCard) return;
-
-      // Remove any previous overlay. Anchor a shallow clone directly to the
-      // live card's viewport rectangle (not the scrolling module frame).
-      document.querySelectorAll(".credit-entry-skeleton").forEach(node => node.remove());
-
-      const showWhenMeasurable = (attempt = 0) => {
-        if (!page.isConnected || page.classList.contains("hidden")) return;
-        const card = page.querySelector("#creditSelectionPanel > .credit-consultant-section");
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        if ((rect.width < 2 || rect.height < 2) && attempt < 12) {
-          requestAnimationFrame(() => showWhenMeasurable(attempt + 1));
-          return;
-        }
-        if (rect.width < 2 || rect.height < 2) return;
-
-        const skeleton = card.cloneNode(false);
-        skeleton.classList.add("credit-entry-skeleton");
-        skeleton.setAttribute("aria-hidden", "true");
-        skeleton.innerHTML = '<div class="credit-entry-skeleton-card"><i class="credit-skeleton-label"></i><i class="credit-skeleton-control"></i><i class="credit-skeleton-label second"></i><div class="credit-skeleton-options"><i></i><i></i></div></div>';
-        Object.assign(skeleton.style, {
-          position: "fixed", top: rect.top + "px", left: rect.left + "px",
-          width: rect.width + "px", height: rect.height + "px",
-          margin: "0", transform: "none", zIndex: "1505",
-          boxSizing: "border-box", pointerEvents: "none"
-        });
-        document.body.appendChild(skeleton);
-
-        // Five seconds from first visible frame, then reveal the real card.
-        window.setTimeout(() => {
-          if (!skeleton.isConnected) return;
-          skeleton.classList.add("is-leaving");
-          window.setTimeout(() => skeleton.remove(), 420);
-        }, 5000);
-      };
-      requestAnimationFrame(() => requestAnimationFrame(() => showWhenMeasurable()));
-    }
-
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
-      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload=""; syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); showCreditApplicationSkeletonTransition(); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
+      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload=""; syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
     }));
 
     const combinedCreditNewBtn = document.getElementById("startNewCreditApplication");
@@ -11099,6 +11057,25 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           }));
           return;
         }
+        // Credit Application: Quick Menu -> Main Menu must leave the module
+        // directly instead of invoking its shared Back handler (which first
+        // closes the editor stage). Preserve the existing unsaved-entry warning.
+        if (activeModule === "credit") {
+          const appNav = document.getElementById("appNav");
+          const returnToMainMenu = () => {
+            hideAllModulePages();
+            if (appNav) appNav.classList.remove("hidden");
+            resetQuickMenuViewportScroll();
+            hideEdge();
+          };
+          if (typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
+            showCreditLeaveConfirmation(returnToMainMenu);
+            return;
+          }
+          returnToMainMenu();
+          return;
+        }
+
         const back = document.getElementById(backButtons[activeModule]);
         if (back) back.click();
         hideEdge();
@@ -21090,13 +21067,4 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   background:linear-gradient(100deg,#d8e5ef 20%,#f8fcff 38%,#d8e5ef 56%);
   background-size:220% 100%;animation:creditEntrySkeletonShimmer 1.15s ease-in-out infinite;
 }
-.credit-entry-skeleton .credit-entry-skeleton-card i.credit-skeleton-control{
-  width:100%;height:42px;border:1px solid #cbd5e1;border-radius:8px;background-color:#fff;
-}
-.credit-entry-skeleton .credit-entry-skeleton-card i.credit-skeleton-label.second{width:30%;margin-top:2px}
-#appSection #creditPage .credit-skeleton-options{display:flex;gap:10px}
-#appSection #creditPage .credit-skeleton-options i{width:88px;height:34px;border-radius:9px}
-.credit-entry-skeleton.is-leaving{opacity:0;visibility:hidden}
-@keyframes creditEntrySkeletonShimmer{to{background-position-x:-220%}}
-@media(prefers-reduced-motion:reduce){.credit-entry-skeleton .credit-entry-skeleton-card i{animation:none}.credit-entry-skeleton{transition:none}}
-</style>
+.credit-entry-skeleton .credit-entry-skeleton-card i
