@@ -5687,7 +5687,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         return;
       }
       if (action === "creditHistoryGet") {
-        applyCreditHistoryRecord(event.data.creditHistoryRecord || {});
+        applyCreditHistoryRecord(event.data.creditHistoryRecord || {}).catch(error => {
+          console.error("Unable to open saved Credit Application:", error);
+          setMessage($("creditMessage"), error && error.message ? error.message : "Unable to load vehicle options for this saved application.", "error");
+        });
         return;
       }
       if (action === "creditHistoryPdf") {
@@ -7385,8 +7388,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         actions.append(review,pdf); card.append(title,meta,actions); host.appendChild(card);
       });
     }
-    function applyCreditHistoryRecord(record) {
+    async function applyCreditHistoryRecord(record) {
       const data=record.data || {};
+      // Load the official vehicle catalogue before building/restoring the saved
+      // model and variant. Otherwise refreshCreditVehicleDropdowns() runs with
+      // an empty quotationVehicles array and clears the saved model selection.
+      if (!quotationVehiclesLoaded) await initializeVehicleQuotationVehicles();
       currentCreditApplicationId=record.applicationId || "";
       if ($("creditApplicationMode")) { $("creditApplicationMode").value = "edit"; syncCreditModeButtons(); }
       if ($("creditPreviousApplicationWrap")) $("creditPreviousApplicationWrap").classList.remove("hidden");
