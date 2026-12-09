@@ -14317,6 +14317,76 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   }
 }
 </style>
+
+<style id="teamrer-management-promo-timeline-true-circle-compact-v6">
+/* Management Promo only: compact the sticky timeline and force geometrically circular step markers. */
+@media screen {
+  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
+    position:sticky!important;
+    top:112px!important;
+    z-index:1380!important;
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:start!important;
+    gap:4px!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    box-sizing:border-box!important;
+    margin:8px 0 10px!important;
+    padding:6px 8px 7px!important;
+    border:1px solid rgba(255,255,255,.72)!important;
+    border-radius:16px!important;
+    background:linear-gradient(145deg,rgba(239,249,255,.88),rgba(207,230,247,.76))!important;
+    box-shadow:0 6px 16px rgba(10,55,91,.10),inset 0 1px 0 rgba(255,255,255,.9)!important;
+    -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+    backdrop-filter:blur(16px) saturate(150%)!important;
+  }
+  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-step {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:3px!important;
+    min-width:0!important;
+    min-height:0!important;
+    padding:0!important;
+    font-size:clamp(10px,2.7vw,12px)!important;
+    line-height:1.15!important;
+    text-align:center!important;
+  }
+  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-dot {
+    display:grid!important;
+    place-items:center!important;
+    flex:0 0 44px!important;
+    width:44px!important;
+    min-width:44px!important;
+    max-width:44px!important;
+    height:44px!important;
+    min-height:44px!important;
+    max-height:44px!important;
+    aspect-ratio:1 / 1!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:0!important;
+    border-width:2px!important;
+    border-radius:50%!important;
+    line-height:1!important;
+    font-size:17px!important;
+  }
+  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-timeline-line {
+    top:27px!important;
+    height:3px!important;
+    left:16.66%!important;
+    right:16.66%!important;
+  }
+}
+</style>
+
 </html>
 
 <style id="team-rer-activity-logs-role-visibility-guard">
