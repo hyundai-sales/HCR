@@ -21349,8 +21349,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <script id="teamrer-credit-guided-sections-v5">
 (()=>{
   const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
-  if(!page||!root||root.dataset.guidedSectionsInstalled==='v6')return;
-  root.dataset.guidedSectionsInstalled='v6';
+  if(!page||!root||root.dataset.guidedSectionsInstalled==='v7')return;
+  root.dataset.guidedSectionsInstalled='v7';
   const consultant=document.getElementById('creditConsultant');
   const optionalGroups=new Set(['income','income-amount','banks']);
   let advancing=false,advanceReleaseQueued=false,focusSequence=0;
@@ -21630,6 +21630,21 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   root.addEventListener('keydown',event=>{
     const el=event.target;
     if(event.key!=='Enter'||event.shiftKey||!el.matches('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea'))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const section=el.closest('.credit-section');if(!section)return;
+    const fields=controls(section),index=fields.indexOf(el);
+    const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
+    if(next){focusField({el:next});return;}
+    const sectionIndex=sections().indexOf(section);
+    if(sectionIndex>=0)advance(sectionIndex);
+  });
+  // Android IMEs may commit the textarea Enter action as beforeinput rather
+  // than dispatching a keyboard keydown event. Treat that line break as Enter
+  // navigation, preventing an unintended newline in address fields.
+  root.addEventListener('beforeinput',event=>{
+    const el=event.target;
+    if(!(el instanceof HTMLTextAreaElement)||!['insertLineBreak','insertParagraph'].includes(event.inputType))return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const section=el.closest('.credit-section');if(!section)return;
