@@ -21467,10 +21467,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     }
     window.addEventListener('resize',onViewportChange);
     try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
-    // showPicker requires transient user activation; call synchronously in the
-    // originating input/change event, never from a delayed viewport callback.
-    if(el.tagName==='SELECT'&&typeof el.showPicker==='function'){
-      try{el.showPicker();}catch(_){}
+    // Keep activation inside the originating user event. Android Chrome may
+    // focus the next control without reopening the IME/native select UI, so
+    // explicitly activate it as a fallback when showPicker is unavailable or
+    // rejected. Do not defer this to requestAnimationFrame.
+    if(el.tagName==='SELECT'){
+      let pickerOpened=false;
+      if(typeof el.showPicker==='function'){
+        try{el.showPicker();pickerOpened=true;}catch(_){}
+      }
+      if(!pickerOpened){try{el.click();}catch(_){}}
+    }else if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){
+      try{el.click();}catch(_){}
     }
     requestAnimationFrame(()=>schedulePosition(sequence));
     requestAnimationFrame(()=>requestAnimationFrame(()=>schedulePosition(sequence)));
