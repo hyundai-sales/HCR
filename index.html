@@ -6978,11 +6978,18 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     let creditAutoSaveInFlight = false;
     let creditAutoSavePending = false;
     let creditAutoSaveLastPayload = "";
+    // When a user declines an old draft, remove it asynchronously. New autosaves
+    // wait for this cleanup so they cannot race with or be deleted by it.
+    let creditDraftDiscardPromise = null;
     function setCreditAutoSaveStatus(state, message) {
       const el = $("creditAutoSaveStatus"); if (!el) return;
       el.dataset.state = state; el.textContent = message;
     }
     async function runCreditDraftAutoSave() {
+      if (creditDraftDiscardPromise) {
+        await creditDraftDiscardPromise;
+        creditDraftDiscardPromise = null;
+      }
       if (!creditFormHasEntries() || !currentCreditApplicationId && !String(collectCreditApplication().consultant || "").trim()) {
         setCreditAutoSaveStatus("idle", "Draft auto-save ready — enter application details to begin."); return;
       }
@@ -7151,27 +7158,32 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       no.type = "button";
       no.className = "credit-toast-leave";
       no.textContent = "No";
-      no.addEventListener("click", async () => {
-        // Activate SOURCE within the tap gesture before async draft deletion.
-        window.teamRerCreditGuidedRefresh?.({focus:true});
-        no.disabled = true;
+      no.addEventListener("click", () => {
+        // Commit the user's decision first. Never let draft cleanup rebuild or
+        // reset the active form after the user has moved on to SOURCE.
+        creditDraftLookupSequence++;
+        hideCreditToast();
         clearTimeout(creditAutoSaveTimer);
         creditAutoSavePending = false;
-        try {
+        resetCreditApplicationForNew();
+        if ($("creditApplicationMode")) $("creditApplicationMode").value = "new";
+        syncCreditModeButtons();
+        $("creditPreviousApplicationWrap")?.classList.add("hidden");
+        setMessage($("creditMessage"), "", "");
+        window.teamRerCreditGuidedRefresh?.({focus:true});
+
+        // Cleanup runs independently; any new autosave waits for it in the
+        // background. No completion callback touches the visible form.
+        creditDraftDiscardPromise = (async () => {
           while (creditAutoSaveInFlight) await new Promise(resolve => setTimeout(resolve, 100));
-          await submitRequest("creditDraftDelete", {consultant:consultant,silent:true});
-          hideCreditToast();
-          creditDraftLookupSequence++;
-          resetCreditApplicationForNew();
-          if ($("creditApplicationMode")) $("creditApplicationMode").value = "new";
-          syncCreditModeButtons();
-          $("creditPreviousApplicationWrap")?.classList.add("hidden");
-          setMessage($("creditMessage"), "", "");
-          window.teamRerCreditGuidedRefresh?.({focus:true});
-        } catch (error) {
-          no.disabled = false;
-          setMessage($("creditMessage"), error.message || "Unable to delete the saved draft.", "error");
-        }
+          try {
+            await submitRequest("creditDraftDelete", {consultant:consultant,silent:true});
+          } catch (_) {
+            // Keep the form usable even if cleanup fails; do not surface a toast.
+          }
+          currentCreditApplicationId = "";
+          creditAutoSaveLastPayload = "";
+        })();
       });
       actions.append(yes, no);
       toast.appendChild(actions);
@@ -21308,7 +21320,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   min-height:0!important;max-height:54px!important;overflow:hidden!important;opacity:.78;
 }
 #creditPage #creditFormFields > .credit-section.credit-step-collapsed > :not(h3){display:none!important}
-#creditPage #creditFormFields > .credit-section.credit-step-collapsed > h3{margin:0!important;cursor:default!important}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed > h3{margin:0!important;cursor:pointer!important}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed{cursor:pointer!important}
+#creditPage #creditFormFields > .credit-section.credit-step-collapsed:focus-within{opacity:1}
 </style>
 <script id="teamrer-credit-guided-sections-v5">
 (()=>{
@@ -21495,8 +21509,17 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
   const install=()=>{
     const list=sections();if(!list.length)return;
-    list.forEach(section=>{
+    list.forEach((section,index)=>{
       section.querySelectorAll('.credit-step-actions,.credit-step-continue').forEach(el=>el.remove());
+      if(section.dataset.creditExpandClickInstalled!=='yes'){
+        section.dataset.creditExpandClickInstalled='yes';
+        section.addEventListener('click',event=>{
+          if(!section.classList.contains('credit-step-collapsed'))return;
+          // A collapsed completed card is a navigation target, not a dead end.
+          revealThrough(index);
+          section.scrollIntoView({behavior:'smooth',block:'start'});
+        });
+      }
       if(!section.querySelector('.credit-step-hint')){
         const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');section.appendChild(hint);
       }
