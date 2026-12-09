@@ -6513,13 +6513,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
       // Start at the page origin so the sticky title pill paints at its final position.
       window.scrollTo({top:0,left:0,behavior:"instant"});
-      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload=""; syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
+      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload=""; syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); setTimeout(checkCreditDraftForSelectedConsultant, 250); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
     }));
 
     const combinedCreditNewBtn = document.getElementById("startNewCreditApplication");
     if (combinedCreditNewBtn) combinedCreditNewBtn.addEventListener("click", () => {
       if ($("creditApplicationMode")) { $("creditApplicationMode").value = "new"; syncCreditModeButtons(); }
       resetCreditApplicationForNew();
+      setTimeout(checkCreditDraftForSelectedConsultant, 180);
     });
     const combinedCreditHistoryBtn = document.getElementById("openSavedCreditApplications");
     if (combinedCreditHistoryBtn) combinedCreditHistoryBtn.addEventListener("click", () => $("creditHistoryTabBtn").click());
@@ -7018,6 +7019,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     $("creditFormFields").addEventListener("focusout", () => scheduleCreditDraftAutoSave(350));
 
     function resetCreditApplicationForNew() {
+      clearTimeout(creditAutoSaveTimer);
+      creditAutoSavePending = false;
+      creditAutoSaveLastPayload = "";
       currentCreditApplicationId = "";
       buildCreditForm();
       document.querySelectorAll("#creditFormFields [data-cell]").forEach(field => {
@@ -7038,6 +7042,86 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if ($("creditPreviousApplication")) $("creditPreviousApplication").value = "";
       setCreditEditorStage("save");
       setMessage($("creditMessage"), "", "");
+    }
+
+    let creditDraftLookupSequence = 0;
+    async function checkCreditDraftForSelectedConsultant() {
+      if ($("creditApplicationMode")?.value === "edit" || currentCreditApplicationId || creditFormHasEntries()) return;
+      const consultant = String(collectCreditApplication().consultant || "").trim();
+      if (!consultant) return;
+      const sequence = ++creditDraftLookupSequence;
+      try {
+        const result = await submitRequest("creditDraftGet", {consultant:consultant,silent:true});
+        if (sequence !== creditDraftLookupSequence) return;
+        const draft = result.creditDraft || {};
+        if (draft.found && draft.record) showCreditDraftRecoveryPrompt(draft.record, consultant);
+      } catch (error) {
+        if (sequence === creditDraftLookupSequence) setMessage($("creditMessage"), error.message || "Unable to check for a saved draft.", "error");
+      }
+    }
+    function showCreditDraftRecoveryPrompt(record, consultant) {
+      const toast = ensureCreditToast();
+      toast.className = "credit-toast warning show";
+      $("creditToastBackdrop")?.classList.add("show");
+      toast.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "credit-toast-head";
+      const icon = document.createElement("span");
+      icon.className = "credit-toast-icon";
+      icon.textContent = "?";
+      const title = document.createElement("h3");
+      title.className = "credit-toast-title";
+      title.textContent = "Saved Draft Found";
+      head.append(icon, title);
+      toast.appendChild(head);
+      const copy = document.createElement("p");
+      copy.className = "credit-toast-copy";
+      copy.textContent = "Would you like to continue with your last saved draft?";
+      toast.appendChild(copy);
+      const actions = document.createElement("div");
+      actions.className = "credit-toast-warning-actions";
+      const yes = document.createElement("button");
+      yes.type = "button";
+      yes.className = "credit-toast-keep";
+      yes.textContent = "Yes";
+      yes.addEventListener("click", () => {
+        hideCreditToast();
+        applyCreditHistoryRecord(record);
+        if ($("creditApplicationMode")) $("creditApplicationMode").value = "new";
+        syncCreditModeButtons();
+        $("creditPreviousApplicationWrap")?.classList.add("hidden");
+        creditAutoSaveLastPayload = "";
+        setCreditEditorStage("save");
+        setMessage($("creditMessage"), "Your last saved draft has been restored. Continue completing the application.", "success");
+        window.teamRerCreditGuidedRefresh?.();
+      });
+      const no = document.createElement("button");
+      no.type = "button";
+      no.className = "credit-toast-leave";
+      no.textContent = "No";
+      no.addEventListener("click", async () => {
+        no.disabled = true;
+        clearTimeout(creditAutoSaveTimer);
+        creditAutoSavePending = false;
+        try {
+          while (creditAutoSaveInFlight) await new Promise(resolve => setTimeout(resolve, 100));
+          await submitRequest("creditDraftDelete", {consultant:consultant,silent:true});
+          hideCreditToast();
+          creditDraftLookupSequence++;
+          resetCreditApplicationForNew();
+          if ($("creditApplicationMode")) $("creditApplicationMode").value = "new";
+          syncCreditModeButtons();
+          $("creditPreviousApplicationWrap")?.classList.add("hidden");
+          setMessage($("creditMessage"), "The previous draft was deleted. You can start a new application.", "success");
+          window.teamRerCreditGuidedRefresh?.();
+        } catch (error) {
+          no.disabled = false;
+          setMessage($("creditMessage"), error.message || "Unable to delete the saved draft.", "error");
+        }
+      });
+      actions.append(yes, no);
+      toast.appendChild(actions);
+      yes.focus({preventScroll:true});
     }
 
     function fillPreviousApplicationDropdown() {
@@ -7098,6 +7182,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     });
     $("creditConsultant").addEventListener("change", () => {
       if ($("creditApplicationMode").value === "edit") fillPreviousApplicationDropdown();
+      else if (!currentCreditApplicationId && !creditFormHasEntries()) setTimeout(checkCreditDraftForSelectedConsultant, 100);
     });
     $("creditPreviousApplication").addEventListener("change", () => {
       const id = $("creditPreviousApplication").value;
