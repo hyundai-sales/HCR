@@ -7049,32 +7049,42 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       const root=$("creditFormFields");
       if(!root)return;
       let skeleton=$("creditDraftScanSkeleton");
+      const first=root.querySelector(".credit-section");
       if(show){
+        if(!first)return;
         if(!skeleton){
           skeleton=document.createElement("div");
           skeleton.id="creditDraftScanSkeleton";
           skeleton.className="credit-entry-skeleton";
           skeleton.setAttribute("aria-hidden","true");
           skeleton.innerHTML='<div class="credit-entry-skeleton-card"><i style="width:38%"></i><i style="width:72%"></i><i style="width:100%;height:42px"></i><i style="width:46%"></i><i style="width:100%;height:42px"></i><i style="width:64%"></i></div>';
-          root.parentNode.insertBefore(skeleton,root.nextSibling);
+          first.insertBefore(skeleton,first.firstChild);
+        }else if(skeleton.parentElement!==first){
+          first.insertBefore(skeleton,first.firstChild);
         }
-        const first=root.querySelector(".credit-section");
-        const measured=Math.max(230,Math.min(520,first?.getBoundingClientRect().height||310));
+        skeleton.hidden=false;
+        skeleton.classList.remove("is-leaving");
+        first.classList.add("credit-skeleton-active");
+        root.setAttribute("aria-busy","true");
+        const measured=Math.max(1,first.getBoundingClientRect().height);
         skeleton.style.height=measured+"px";
         skeleton.style.minHeight=measured+"px";
-        skeleton.classList.remove("is-leaving");
-        root.style.visibility="hidden";
-        root.setAttribute("aria-busy","true");
-        skeleton.hidden=false;
       }else if(skeleton){
         skeleton.classList.add("is-leaving");
-        root.style.visibility="";
+        if(first)first.classList.remove("credit-skeleton-active");
         root.removeAttribute("aria-busy");
-        const finish=()=>{if(skeleton?.isConnected){skeleton.hidden=true;skeleton.classList.remove("is-leaving");}};
+        const finish=()=>{
+          if(skeleton?.isConnected){
+            skeleton.hidden=true;
+            skeleton.classList.remove("is-leaving");
+            skeleton.style.height="";
+            skeleton.style.minHeight="";
+          }
+        };
         setTimeout(finish,430);
       }else{
-        root.style.visibility="";
         root.removeAttribute("aria-busy");
+        first?.classList.remove("credit-skeleton-active");
       }
     }
     async function checkCreditDraftForSelectedConsultant() {
@@ -21234,6 +21244,23 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   background-size:220% 100%;animation:creditEntrySkeletonShimmer 1.15s ease-in-out infinite;
 }
 </style>
+<style id="teamrer-credit-draft-skeleton-first-card-anchor-v4">
+/* The placeholder overlays the first real card; it never occupies a separate row. */
+#creditPage #creditFormFields > .credit-section.credit-skeleton-active{position:relative!important}
+#creditPage #creditFormFields > .credit-section.credit-skeleton-active > :not(#creditDraftScanSkeleton){visibility:hidden!important}
+#creditPage #creditFormFields #creditDraftScanSkeleton{
+  position:absolute!important;inset:0!important;z-index:5!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+  transition:opacity .22s ease,visibility .22s ease!important;
+}
+#creditPage #creditFormFields #creditDraftScanSkeleton[hidden]{display:none!important}
+#creditPage #creditFormFields #creditDraftScanSkeleton.is-leaving{opacity:0!important;visibility:hidden!important}
+#creditPage #creditFormFields #creditDraftScanSkeleton .credit-entry-skeleton-card{
+  width:100%!important;height:100%!important;min-height:0!important;
+  box-sizing:border-box!important;border-radius:inherit!important;
+}
+</style>
 
 <!-- Credit Application only: place the editor frame 10px below its title and remove the intro's top gap. -->
 <style id="teamrer-credit-title-to-data-frame-10px-and-intro-top-gap-v1">
@@ -21468,7 +21495,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
     if(advancing)return;
     if(event.target===consultant){
-      refresh({focus:false});
+      // Focus the first required control synchronously in the consultant change gesture.
+      refresh({focus:true});
       return;
     }
     const idx=currentIndex();if(idx<0)return;
