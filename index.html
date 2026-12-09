@@ -21461,7 +21461,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     activeFocusTarget=null;
   };
   const onViewportChange=()=>schedulePosition(focusSequence);
-  const focusField=item=>{
+  const focusField=(item,deferPicker=false)=>{
     const el=item?.el;
     if(!el||!el.isConnected||isUnavailable(el))return;
     stopFocusTracking();
@@ -21480,15 +21480,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // explicitly activate it as a fallback when showPicker is unavailable or
     // rejected. Do not defer this to requestAnimationFrame.
     if(el.tagName==='SELECT'){
-      // Prefer the native picker API on every supported browser, including
-      // Android Chrome/WebView. It is the direct request to open the next
-      // dropdown while the originating Enter/change/N/A/No gesture is active.
-      // Fall back to click only when showPicker is unavailable or rejects.
-      let pickerOpened=false;
-      if(typeof el.showPicker==='function'){
-        try{el.showPicker();pickerOpened=true;}catch(_){}
-      }
-      if(!pickerOpened){try{el.click();}catch(_){}}
+      // Most transitions open the next native picker synchronously. For the
+      // TIN → Vehicle Model and Downpayment → Terms transitions, defer only
+      // the picker opening until the current key/change event has completed;
+      // this avoids the browser suppressing two consecutive native pickers.
+      const openNextPicker=()=>{
+        if(sequence!==focusSequence||activeFocusTarget!==el||isUnavailable(el))return;
+        let pickerOpened=false;
+        if(typeof el.showPicker==='function'){
+          try{el.showPicker();pickerOpened=true;}catch(_){}
+        }
+        if(!pickerOpened){try{el.click();}catch(_){}}
+      };
+      if(deferPicker)requestAnimationFrame(openNextPicker);
+      else openNextPicker();
     }else if(/^(INPUT|TEXTAREA)$/.test(el.tagName)){
       // Focusing a text control requests the appropriate mobile keyboard.
       // Keep the activation synchronous with the navigation gesture.
@@ -21606,6 +21611,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(event.type!=='change'||!event.target.matches('select,input[type=radio],input[type=checkbox]')){
       syncActionVisibility();return;
     }
+    // Explicitly handle the requested Downpayment (%) → Terms transition.
+    // Defer opening the next picker until the current native picker closes.
+    if(event.target.id==='credit_N16'){
+      const terms=document.getElementById('credit_V18_W18');
+      if(terms&&!isUnavailable(terms)){focusField({el:terms},true);syncActionVisibility();return;}
+    }
     const idx=currentIndex();if(idx<0)return;
     const current=sections()[idx];
     if(!current)return;
@@ -21663,6 +21674,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(!isEnter||(event.shiftKey)||(!isTextEntry&&!isChoice))return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    // Explicitly handle the requested TIN → Vehicle Model transition.
+    // Defer opening the native picker until the Enter event has completed.
+    if(el.id==='credit_U9_W9'){
+      const model=document.getElementById('credit_E14_I14');
+      if(model&&!isUnavailable(model)){focusField({el:model},true);return;}
+    }
     const section=el.closest('.credit-section');if(!section)return;
     // ENTER on a radio/checkbox commits that choice first. The existing change
     // workflow then advances a completed choice card or focuses its next
