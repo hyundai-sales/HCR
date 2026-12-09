@@ -21551,7 +21551,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   root.addEventListener('keydown',event=>{
     const el=event.target;
     if(event.key!=='Enter'||event.shiftKey||!el.matches('textarea'))return;
-    const label=fieldName(el).replace(/\\s+/g,' ').trim().toLowerCase();
+    const label=fieldName(el).trim().toLowerCase();
     if(!['home address','company / business address'].includes(label))return;
     event.preventDefault();
     const section=el.closest('.credit-section');
