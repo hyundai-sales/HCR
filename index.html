@@ -21226,7 +21226,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  root.dataset.guidedSectionsInstalled='v2';
  const consultant=document.getElementById('creditConsultant');
  const optionalGroups=new Set(['income','income-amount','banks']);
- let advancing=false,inputTimer=0;
+ let advancing=false;
  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
  const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')];
  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
@@ -21269,15 +21269,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  const focusField=(item,openPicker=false)=>{
    if(!item?.el)return;
    const el=item.el;
+   /* Run focus/picker activation in the same input/change event so mobile browsers
+      can present the keyboard or native picker without requiring another tap. */
+   try{
+     el.focus({preventScroll:true});
+     if(el.tagName==='SELECT'&&openPicker){
+       if(typeof el.showPicker==='function')el.showPicker();
+       else el.click();
+     }
+   }catch(_){
+     try{el.focus();}catch(__){}
+   }
    el.scrollIntoView({behavior:'smooth',block:'center'});
-   window.setTimeout(()=>{
-     try{
-       el.focus({preventScroll:true});
-       if(el.tagName==='SELECT'&&openPicker&&typeof el.showPicker==='function'){
-         try{el.showPicker();}catch(_){}
-       }else if(el.tagName==='INPUT'&&el.type!=='radio'&&el.type!=='checkbox'&&el.type!=='date')el.select?.();
-     }catch(_){el.focus?.();}
-   },260);
  };
  const revealThrough=index=>{
    const list=sections();
@@ -21302,12 +21305,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
      syncActionVisibility();return;
    }
    advancing=true;revealThrough(nextIndex);
-   const next=list[nextIndex],target=firstFocusable(next);
-   window.setTimeout(()=>{
-     next.scrollIntoView({behavior:'smooth',block:'start'});
-     if(target)focusField({el:target},true);
-     advancing=false;
-   },50);
+   const next=list[nextIndex];
+   /* Prefer the first genuinely incomplete field, preserving document order.
+      This ensures a select opens as a picker instead of focusing an unrelated control. */
+   const nextMissing=missingIn(next);
+   const target=nextMissing[0]?.el||firstFocusable(next);
+   if(target)focusField({el:target},true);
+   advancing=false;
  };
  const refresh=({focus=false}={})=>{
    const list=sections();if(!list.length)return;
@@ -21329,13 +21333,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  };
  const handleChange=event=>{
    if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
-   clearTimeout(inputTimer);
-   inputTimer=window.setTimeout(()=>{
-     const idx=currentIndex();if(idx<0)return;
-     const list=sections(),current=list[idx];
-     if(current&&missingIn(current).length===0)advance(idx);
-     else syncActionVisibility();
-   },120);
+   /* Do not debounce: delayed focus loses the transient user activation needed
+      by mobile browsers to open the next keyboard or dropdown automatically. */
+   const idx=currentIndex();if(idx<0)return;
+   const list=sections(),current=list[idx];
+   if(current&&missingIn(current).length===0)advance(idx);
+   else syncActionVisibility();
  };
  root.addEventListener('input',handleChange);
  root.addEventListener('change',handleChange);
