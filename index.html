@@ -6521,7 +6521,9 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       const values={};
       document.querySelectorAll("#creditFormFields [data-cell]").forEach(el=>{
         // Hidden repeatable PDF rows are explicitly marked N/A so their mapped cells are never blank.
-        values[el.dataset.cell] = el.closest("[data-repeat-index][hidden]") ? "N/A" : el.value;
+        const hiddenRepeatRow = el.closest("[data-repeat-index][hidden]");
+        const repeatGroup = el.closest("[data-repeat-group]")?.dataset.repeatGroup || "";
+        values[el.dataset.cell] = hiddenRepeatRow ? (repeatGroup === "banks" ? "" : "N/A") : el.value;
       });
       const checkboxes={};
       creditChoiceGroups.forEach((group,index)=>{
