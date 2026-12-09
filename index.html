@@ -14144,6 +14144,48 @@ body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #t
  }
 }
 </style>
+<style id="teamrer-management-promo-compact-timeline-single-action-v4">
+/* Management Promo only. Preserve the established glass palette; reduce timeline height. */
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline{
+  position:sticky!important;
+  top:112px!important;
+  z-index:1380!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:center!important;
+  gap:6px!important;
+  margin:8px 0 12px!important;
+  padding:7px 10px 8px!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(239,249,255,.88),rgba(207,230,247,.76))!important;
+  box-shadow:0 8px 20px rgba(10,55,91,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(155%)!important;
+  backdrop-filter:blur(18px) saturate(155%)!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-dot{
+  width:48px!important;height:48px!important;min-width:48px!important;
+  font-size:20px!important;border-width:3px!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-line{
+  top:30px!important;height:3px!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-step{
+  gap:4px!important;font-size:12px!important;line-height:1.15!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest #mptApplyActions{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto!important;gap:0!important;
+}
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest #mptApplyActions>button{
+  grid-area:1/1!important;width:100%!important;min-width:0!important;margin:0!important;
+}
+/* The earlier display:block!important rule overrode the hidden attribute. */
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest #mptApplyActions>button[hidden],
+body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest #mptApplyActions>button.hidden{
+  display:none!important;
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
