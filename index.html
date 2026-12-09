@@ -20453,3 +20453,60 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<!-- Management Promo only: vertically center the title in the available gap
+     between the global header and the fixed progress card. Keep all visuals intact. -->
+<style id="teamrer-management-promo-title-equal-gap-v1">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage > .section-title {
+    top:var(--mpt-balanced-title-top, calc(var(--mpt-sticky-header-height,112px) + 16px))!important;
+  }
+}
+</style>
+<script id="teamrer-management-promo-title-equal-gap-v1">
+(()=>{
+  const active=()=>!!document.querySelector('#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest');
+  let queued=false;
+  const update=()=>{
+    if(!active())return;
+    const header=document.querySelector('header.brand.teamrer-lux-brand');
+    const title=document.querySelector('#appSection #promoPage > .section-title');
+    const timeline=document.querySelector('#teamrerManagementPromoTest .mpt-workflow-timeline');
+    if(!header||!title||!timeline)return;
+    const headerBottom=header.getBoundingClientRect().bottom;
+    const timelineTop=timeline.getBoundingClientRect().top;
+    const titleHeight=title.getBoundingClientRect().height;
+    const freeSpace=timelineTop-headerBottom-titleHeight;
+    if(!Number.isFinite(freeSpace))return;
+    const balancedTop=headerBottom+Math.max(0,freeSpace/2);
+    document.documentElement.style.setProperty('--mpt-balanced-title-top',Math.round(balancedTop*100)/100+'px');
+  };
+  const schedule=()=>{
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;update();});
+  };
+  const start=()=>{
+    schedule();
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('orientationchange',schedule,{passive:true});
+    const mo=new MutationObserver(schedule);
+    mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
+    if('ResizeObserver' in window){
+      const ro=new ResizeObserver(schedule);
+      const watch=()=>{
+        [ 'header.brand.teamrer-lux-brand',
+          '#appSection #promoPage > .section-title',
+          '#teamrerManagementPromoTest .mpt-workflow-timeline'
+        ].forEach(sel=>{const node=document.querySelector(sel);if(node)ro.observe(node);});
+      };
+      watch();
+      mo.observe(document.body,{subtree:true,childList:true});
+    }
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+</script>
+
