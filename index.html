@@ -21718,7 +21718,16 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // field's position in the card's control list.
     if(el.dataset.cell==='E43'){
       const sectionIndex=sections().indexOf(section);
-      if(sectionIndex>=0)advance(sectionIndex);
+      if(sectionIndex>=0){
+        // If Enter lands during the brief release window of the prior guided
+        // transition, retry after that transition has completed instead of
+        // silently dropping the Email Address navigation request.
+        if(advancing){
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            if(sectionIndex===sections().indexOf(section))advance(sectionIndex);
+          }));
+        }else advance(sectionIndex);
+      }
       return;
     }
     // Mortgagee is the last field in its card; validate the whole card and
