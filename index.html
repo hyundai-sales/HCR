@@ -21126,58 +21126,73 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 
 
 <!-- Credit Application guided sequential sections: only reveal the next card after current validation. -->
-<style id="teamrer-credit-guided-sections-v1">
+<style id="teamrer-credit-guided-sections-v2">
 #creditPage #creditFormFields > .credit-section[hidden]{display:none!important}
-#creditPage #creditFormFields > .credit-section .credit-step-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
-#creditPage #creditFormFields > .credit-section .credit-step-continue{min-height:44px;padding:10px 18px;border-radius:13px;font-weight:750}
 #creditPage #creditFormFields > .credit-section .credit-step-hint{margin:10px 0 0;color:#36536e;font-size:13px}
 #creditPage #creditFormFields > .credit-section.credit-step-current{outline:1px solid rgba(65,151,220,.25);outline-offset:2px}
+#creditPage #creditFormFields > .credit-section .credit-step-actions{display:none!important}
+#creditPage #saveCreditBtn.guided-incomplete-action,#creditPage #cancelCreditBtn.guided-incomplete-action{display:none!important}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields > .credit-section{scroll-behavior:auto}}
 </style>
-<script id="teamrer-credit-guided-sections-v1">
+<script id="teamrer-credit-guided-sections-v2">
 (()=>{
  const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
- if(!page||!root||root.dataset.guidedSectionsInstalled==='yes')return;
- root.dataset.guidedSectionsInstalled='yes';
+ if(!page||!root||root.dataset.guidedSectionsInstalled==='v2')return;
+ root.dataset.guidedSectionsInstalled='v2';
  const consultant=document.getElementById('creditConsultant');
  const optionalGroups=new Set(['income','income-amount','banks']);
- let advancing=false;
+ let advancing=false,inputTimer=0;
  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
  const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')];
  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
  const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
  const missingIn=section=>{
-   if(section.dataset.repeatGroup && optionalGroups.has(section.dataset.repeatGroup))return [];
+   if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
    const missing=[];
-   if(section.querySelector('[data-cell="E14:I14"]') && consultant && !consultant.disabled && !consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden') && !consultant.value.trim()) missing.push({el:consultant,label:'Sales Consultant'});
+   if(section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
    controls(section).forEach(el=>{
-     if(el.disabled || el.readOnly) {
-       if(el.readOnly && !String(el.value||'').trim())missing.push({el,label:fieldName(el)});
-       return;
-     }
-     if(section.querySelector('#credit_spouse_na') && isSpouseNa() && el.closest('.credit-field')?.querySelector('input,select,textarea')?.disabled)return;
+     if(el.disabled||el.readOnly){if(el.readOnly&&!String(el.value||'').trim())missing.push({el,label:fieldName(el)});return;}
+     if(section.querySelector('#credit_spouse_na')&&isSpouseNa()&&el.closest('.credit-field')?.querySelector('input,select,textarea')?.disabled)return;
      const value=String(el.value||'').trim();
      if(!value)missing.push({el,label:fieldName(el)});
-     else if(el.type==='email' && value.toUpperCase()!=='N/A' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
-     else if(el.type==='tel' && value.toUpperCase()!=='N/A' && !/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
+     else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
+     else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
    });
+   const seen=new Set();
    section.querySelectorAll('input[type=radio]').forEach(radio=>{
-     if(radio.disabled || (radio.name==='credit_choice_2'&&isSpouseNa()))return;
-     if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked') && !missing.some(x=>x.radioName===radio.name))
-       missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
+     if(radio.disabled||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
+     seen.add(radio.name);
+     if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
    });
    return missing;
  };
+ const allComplete=()=>sections().every(section=>missingIn(section).length===0);
+ const syncActionVisibility=()=>{
+   const complete=allComplete();
+   const save=document.getElementById('saveCreditBtn'),cancel=document.getElementById('cancelCreditBtn');
+   [save,cancel].forEach(btn=>{
+     if(!btn)return;
+     btn.classList.toggle('guided-incomplete-action',!complete);
+     btn.setAttribute('aria-hidden',complete?'false':'true');
+     if(!complete)btn.tabIndex=-1;else btn.removeAttribute('tabindex');
+   });
+ };
  const firstFocusable=section=>{
    const radios=section.querySelector('input[type=radio]:not(:disabled)');
-   if(radios)return radios;
-   return controls(section).find(el=>!el.disabled&&!el.readOnly) || section.querySelector('button:not(:disabled)');
+   return radios||controls(section).find(el=>!el.disabled&&!el.readOnly)||section.querySelector('button:not(:disabled)');
  };
- const focusMissing=(item)=>{
+ const focusField=(item,openPicker=false)=>{
    if(!item?.el)return;
    const el=item.el;
    el.scrollIntoView({behavior:'smooth',block:'center'});
-   window.setTimeout(()=>{try{el.focus({preventScroll:true});if(el.tagName==='INPUT'&&el.type!=='radio'&&el.type!=='checkbox'&&el.type!=='date')el.select?.();}catch(_){el.focus?.();}},220);
+   window.setTimeout(()=>{
+     try{
+       el.focus({preventScroll:true});
+       if(el.tagName==='SELECT'&&openPicker&&typeof el.showPicker==='function'){
+         try{el.showPicker();}catch(_){}
+       }else if(el.tagName==='INPUT'&&el.type!=='radio'&&el.type!=='checkbox'&&el.type!=='date')el.select?.();
+     }catch(_){el.focus?.();}
+   },260);
  };
  const revealThrough=index=>{
    const list=sections();
@@ -21185,86 +21200,71 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
      section.hidden=i>index;
      section.classList.toggle('credit-step-current',i===index);
      section.dataset.creditStepState=i<index?'complete':i===index?'current':'locked';
+     const hint=section.querySelector('.credit-step-hint');
+     if(hint&&i!==index)hint.textContent=i<index?'Section completed.':'';
    });
-   list.forEach((section,i)=>{
-     const btn=section.querySelector('.credit-step-continue');
-     if(btn)btn.hidden=i!==index;
-   });
+   syncActionVisibility();
  };
  const currentIndex=()=>sections().findIndex(section=>section.dataset.creditStepState==='current');
- const advance=(fromIndex,shouldFocus=true)=>{
+ const advance=fromIndex=>{
    if(advancing)return;
-   const list=sections(),section=list[fromIndex];
-   if(!section)return;
+   const list=sections(),section=list[fromIndex];if(!section)return;
    const missing=missingIn(section);
-   if(missing.length){focusMissing(missing[0]);const hint=section.querySelector('.credit-step-hint');if(hint)hint.textContent='Please complete: '+missing[0].label+'.';return;}
+   if(missing.length){focusField(missing[0],true);return;}
    const nextIndex=fromIndex+1;
    if(nextIndex>=list.length){
-     section.dataset.creditStepState='complete';
-     section.classList.remove('credit-step-current');
-     const hint=section.querySelector('.credit-step-hint');if(hint)hint.textContent='All application sections are complete.';
-     return;
+     section.dataset.creditStepState='complete';section.classList.remove('credit-step-current');
+     syncActionVisibility();return;
    }
-   advancing=true;
-   revealThrough(nextIndex);
-   const next=list[nextIndex],hint=section.querySelector('.credit-step-hint');
-   if(hint)hint.textContent='Section completed.';
-   if(shouldFocus){
-     window.setTimeout(()=>{
-       next.scrollIntoView({behavior:'smooth',block:'start'});
-       const target=firstFocusable(next);
-       if(target)window.setTimeout(()=>{try{target.focus({preventScroll:true});}catch(_){target.focus();}},260);
-       advancing=false;
-     },40);
-   } else advancing=false;
+   advancing=true;revealThrough(nextIndex);
+   const next=list[nextIndex],target=firstFocusable(next);
+   window.setTimeout(()=>{
+     next.scrollIntoView({behavior:'smooth',block:'start'});
+     if(target)focusField({el:target},true);
+     advancing=false;
+   },50);
  };
  const refresh=({focus=false}={})=>{
    const list=sections();if(!list.length)return;
-   let firstIncomplete=list.findIndex(section=>missingIn(section).length>0);
-   if(firstIncomplete<0)firstIncomplete=list.length-1;
-   revealThrough(firstIncomplete);
-   if(focus){const m=missingIn(list[firstIncomplete]);if(m.length)focusMissing(m[0]);}
+   const firstIncomplete=list.findIndex(section=>missingIn(section).length>0);
+   const active=firstIncomplete<0?list.length-1:firstIncomplete;
+   revealThrough(active);
+   if(focus){const missing=missingIn(list[active]);if(missing.length)focusField(missing[0],true);}
+   syncActionVisibility();
  };
  const install=()=>{
    const list=sections();if(!list.length)return;
-   list.forEach((section,index)=>{
-     if(section.dataset.creditStepInstalled==='yes')return;
-     section.dataset.creditStepInstalled='yes';
-     const actions=document.createElement('div');actions.className='credit-step-actions';
-     const button=document.createElement('button');button.type='button';button.className='credit-step-continue';button.textContent='Continue';
-     button.addEventListener('click',()=>advance(index,true));
-     const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');hint.textContent='Complete this section to continue.';
-     actions.appendChild(button);section.append(actions,hint);
+   list.forEach(section=>{
+     section.querySelectorAll('.credit-step-actions,.credit-step-continue,.credit-step-hint').forEach(el=>{
+       if(el.classList.contains('credit-step-hint'))el.remove();
+       else el.remove();
+     });
+     if(!section.querySelector('.credit-step-hint')){
+       const hint=document.createElement('p');hint.className='credit-step-hint';hint.setAttribute('aria-live','polite');section.appendChild(hint);
+     }
    });
    refresh();
  };
- let inputTimer=0;
  const handleChange=event=>{
-   if(!event.target.closest('#creditFormFields') && event.target!==consultant)return;
-   const idx=currentIndex();if(idx<0)return;
+   if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
    clearTimeout(inputTimer);
    inputTimer=window.setTimeout(()=>{
+     const idx=currentIndex();if(idx<0)return;
      const list=sections(),current=list[idx];
-     if(current && missingIn(current).length===0)advance(idx,true);
+     if(current&&missingIn(current).length===0)advance(idx);
+     else syncActionVisibility();
    },120);
  };
  root.addEventListener('input',handleChange);
  root.addEventListener('change',handleChange);
  consultant?.addEventListener('change',handleChange);
- root.addEventListener('click',event=>{
-   const button=event.target.closest('.credit-step-continue');if(!button)return;
-   const section=button.closest('.credit-section');advance(sections().indexOf(section),true);
- });
  const observer=new MutationObserver(()=>install());
  observer.observe(root,{childList:true,subtree:true});
  install();
  document.getElementById('startNewCreditApplication')?.addEventListener('click',()=>setTimeout(()=>{install();revealThrough(0);},80));
  document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>setTimeout(()=>{install();revealThrough(0);},80));
- document.getElementById('creditPage')?.addEventListener('click',event=>{
-   if(event.target.closest('#openSavedCreditApplications'))return;
- });
  const activationObserver=new MutationObserver(()=>{
-   if(!page.classList.contains('hidden') && root.dataset.built==='yes')refresh();
+   if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
  });
  activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
  window.teamRerCreditGuidedRefresh=()=>{install();refresh();};
