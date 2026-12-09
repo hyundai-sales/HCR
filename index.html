@@ -20408,18 +20408,44 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 })();
 </script>
 
-<!-- Global Hyundai header: keep the shared header anchored above the independently scrolling app content on every screen. -->
-<style id="teamrer-global-header-always-on-v1">
+<!-- Global Hyundai header: fixed to the viewport on the Main Menu and every module. -->
+<style id="teamrer-global-header-always-on-v2">
 @media screen {
   body:not(.printing-quote):not(.printing-financing-quote) .wrap > header.brand.teamrer-lux-brand {
-    position:sticky!important;
-    top:0!important;
+    position:fixed!important;
+    top:env(safe-area-inset-top,0px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(calc(100vw - 36px),724px)!important;
+    max-width:724px!important;
+    margin:0!important;
     z-index:1402!important;
     flex:0 0 auto!important;
-    align-self:stretch!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote):not(:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)) main.wrap {
+    padding-top:calc(var(--teamrer-global-header-height,72px) + 18px)!important;
   }
 }
 </style>
+<script id="teamrer-global-header-height-sync-v1">
+(()=>{
+  const start=()=>{
+    const header=document.querySelector('main.wrap > header.brand.teamrer-lux-brand');
+    if(!header)return;
+    const sync=()=>{
+      const height=Math.ceil(header.getBoundingClientRect().height);
+      if(height>0)document.documentElement.style.setProperty('--teamrer-global-header-height',height+'px');
+    };
+    sync();
+    window.addEventListener('resize',sync,{passive:true});
+    window.addEventListener('orientationchange',sync,{passive:true});
+    if('ResizeObserver' in window)new ResizeObserver(sync).observe(header);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+</script>
 
 <!-- Management Promo: let the timeline stick to the viewport while the Promo Details content scrolls beneath it. -->
 <style id="teamrer-management-promo-timeline-viewport-alignment-fix">
