@@ -21546,6 +21546,23 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     handleChange(event);
   });
   root.addEventListener('change',handleChange);
+  // Address textareas use Enter as form navigation; Shift+Enter remains available
+  // for an intentional line break. Keep this scoped to the two address field types.
+  root.addEventListener('keydown',event=>{
+    const el=event.target;
+    if(event.key!=='Enter'||event.shiftKey||!el.matches('textarea'))return;
+    const label=fieldName(el).replace(/\\s+/g,' ').trim().toLowerCase();
+    if(!['home address','company / business address'].includes(label))return;
+    event.preventDefault();
+    const section=el.closest('.credit-section');
+    if(!section)return;
+    const fields=controls(section);
+    const index=fields.indexOf(el);
+    const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
+    if(next){focusField({el:next});return;}
+    const sectionIndex=sections().indexOf(section);
+    if(sectionIndex>=0)advance(sectionIndex);
+  });
   consultant?.addEventListener('change',handleChange);
   // Observe only section-list replacements. A subtree observer was reacting to
   // every nested option/field mutation and repeatedly revalidating the entire form.
