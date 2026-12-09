@@ -20241,3 +20241,101 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   text-shadow: 0 1px 1px rgba(255,255,255,.55) !important;
 }
 </style>
+
+
+<!-- Management Promo workflow: preserve visuals; enforce single-step actions and a measured sticky header stack. -->
+<style id="teamrer-management-promo-sticky-stack-final-v1">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) header.brand.teamrer-lux-brand {
+    position:fixed!important;
+    top:0!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(calc(100vw - 36px),724px)!important;
+    max-width:724px!important;
+    z-index:1400!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #promoPage > .section-title {
+    position:fixed!important;
+    top:var(--mpt-sticky-header-height,66px)!important;
+    left:50%!important;
+    transform:translateX(-50%)!important;
+    z-index:1390!important;
+    margin:0!important;
+    width:max-content!important;
+    max-width:calc(100vw - 48px)!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
+    position:fixed!important;
+    top:calc(var(--mpt-sticky-header-height,66px) + var(--mpt-sticky-title-height,42px))!important;
+    left:50%!important;
+    transform:translateX(-50%)!important;
+    width:min(calc(100vw - 36px),724px)!important;
+    max-width:724px!important;
+    z-index:1380!important;
+    margin:0!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection {
+    padding-top:0!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #promoPage {
+    padding-top:calc(var(--mpt-sticky-stack-height,220px) + 12px)!important;
+  }
+  html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto!important;
+    gap:0!important;
+  }
+  html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions > button {
+    grid-area:1/1!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+    flex:none!important;
+  }
+  html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions > button[hidden],
+  html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest #mptApplyActions > button.hidden {
+    display:none!important;
+  }
+}
+</style>
+<script id="teamrer-management-promo-sticky-stack-final-v1">
+(()=>{
+  const active=()=>!!document.querySelector('#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest');
+  const update=()=>{
+    if(!active()){document.body?.classList.remove('mpt-sticky-stack-active');return;}
+    const header=document.querySelector('header.brand.teamrer-lux-brand');
+    const title=document.querySelector('#appSection #promoPage > .section-title');
+    const timeline=document.querySelector('#teamrerManagementPromoTest .mpt-workflow-timeline');
+    if(!header||!title||!timeline)return;
+    const h=Math.ceil(header.getBoundingClientRect().height);
+    const t=Math.ceil(title.getBoundingClientRect().height);
+    const p=Math.ceil(timeline.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--mpt-sticky-header-height',h+'px');
+    document.documentElement.style.setProperty('--mpt-sticky-title-height',t+'px');
+    document.documentElement.style.setProperty('--mpt-sticky-stack-height',(h+t+p)+'px');
+    document.body.classList.add('mpt-sticky-stack-active');
+  };
+  let queued=false;
+  const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update();});};
+  const start=()=>{
+    schedule();
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('orientationchange',schedule,{passive:true});
+    const mo=new MutationObserver(schedule);
+    mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
+    if('ResizeObserver' in window){
+      const ro=new ResizeObserver(schedule);
+      const watch=()=>['header.brand.teamrer-lux-brand','#appSection #promoPage > .section-title','#teamrerManagementPromoTest .mpt-workflow-timeline'].forEach(sel=>{const node=document.querySelector(sel);if(node)ro.observe(node);});
+      watch();
+      mo.observe(document.body,{subtree:true,childList:true});
+    }
+    setTimeout(schedule,250);
+    setTimeout(schedule,800);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
