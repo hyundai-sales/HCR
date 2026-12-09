@@ -10192,6 +10192,19 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 </style>
 
 
+
+<style id="teamrer-management-promo-title-and-sequence-final-fix">
+/* Management Promo only: lower the floating module title slightly without changing its design. */
+#promoPage > .section-title{
+  transform:translate(-50%,12px)!important;
+}
+/* Keep the workflow strictly Save → Load → Review in its single shared action slot.
+   The standalone TSV Preview control bypassed that sequence, so remove only that duplicate control. */
+#teamRerManagementPromoTest #mptLoadTsv{
+  display:none!important;
+}
+</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
