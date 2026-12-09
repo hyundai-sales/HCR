@@ -11057,14 +11057,18 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           }));
           return;
         }
-        // Credit Application: bypass the shared Back handler's intermediate
-        // editor-close stage and use its existing Main Menu exit routine.
-        // Keep the established unsaved-entry confirmation unchanged.
+        // Credit Application: Quick Menu Main Menu is a direct dashboard
+        // navigation, not the shared Back handler's editor-close step.
+        // Preserve the existing confirmation whenever the form has entries.
         if (activeModule === "credit") {
           if (typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
             showCreditLeaveConfirmation();
           } else {
-            returnToMainMenuFromCredit();
+            hideAllModulePages();
+            const appNav = document.getElementById("appNav");
+            if (appNav) appNav.classList.remove("hidden");
+            if (typeof clearLastAppView === "function") clearLastAppView();
+            resetQuickMenuViewportScroll();
           }
           hideEdge();
           return;
