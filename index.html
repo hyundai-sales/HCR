@@ -8559,6 +8559,35 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       const key = userManagementData.headers[userHeaderIndex(header)];
       return key ? (values[key] ?? "") : "";
     };
+    function showUserManagementSkeleton() {
+      const host = $("userManagementTableHost");
+      if (!host) return;
+      host.replaceChildren();
+      const list = document.createElement("div");
+      list.className = "user-control-list user-skeleton-list";
+      list.setAttribute("aria-label", "Loading registered users");
+      list.setAttribute("aria-busy", "true");
+      for (let index = 0; index < 4; index++) {
+        const card = document.createElement("article"); card.className = "user-control-card user-skeleton-card";
+        const top = document.createElement("div"); top.className = "user-control-top";
+        const identity = document.createElement("div"); identity.className = "user-control-identity";
+        const name = document.createElement("span"); name.className = "user-skeleton-line user-skeleton-name";
+        const email = document.createElement("span"); email.className = "user-skeleton-line user-skeleton-email"; identity.append(name,email);
+        const edit = document.createElement("span"); edit.className = "user-skeleton-line user-skeleton-edit"; top.append(identity,edit);
+        const groups = document.createElement("div"); groups.className = "user-control-groups";
+        const roles = document.createElement("div"); roles.className = "user-control-group";
+        const roleLabel = document.createElement("span"); roleLabel.className = "user-skeleton-line user-skeleton-label";
+        const roleOptions = document.createElement("div"); roleOptions.className = "user-role-switches";
+        for (let j=0;j<3;j++){const pill=document.createElement("span");pill.className="user-skeleton-line user-skeleton-pill";roleOptions.appendChild(pill);}
+        roles.append(roleLabel,roleOptions);
+        const active = document.createElement("div"); active.className = "user-control-group";
+        const activeLabel = document.createElement("span"); activeLabel.className = "user-skeleton-line user-skeleton-label";
+        const activeOptions = document.createElement("div"); activeOptions.className = "user-active-switches";
+        for (let j=0;j<2;j++){const pill=document.createElement("span");pill.className="user-skeleton-line user-skeleton-pill user-skeleton-active";activeOptions.appendChild(pill);}
+        active.append(activeLabel,activeOptions); groups.append(roles,active); card.append(top,groups); list.appendChild(card);
+      }
+      host.appendChild(list);
+    }
     function renderUserManagementTable() {
       const host = $("userManagementTableHost");
       if (!host) return;
@@ -9550,7 +9579,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         ["pdfPage","quotePage","creditPage","promoPage","auditPage"].forEach(id => $(id).classList.add("hidden"));
         $("userManagementPage").classList.remove("hidden");
         $("userEditorWrap").classList.add("hidden");
-        submitRequest("userManagementGet").catch(error => setMessage($("userManagementMessage"), error.message, "error"));
+        showUserManagementSkeleton();
+        submitRequest("userManagementGet", {silent:true}).catch(error => {
+          setMessage($("userManagementMessage"), error.message, "error");
+          const host = $("userManagementTableHost"); if (host) host.replaceChildren();
+        });
       });
     });
     $("backToMenuFromUsers").addEventListener("click", () => runPageTransition("Returning to Main Menu...", () => {
@@ -20586,4 +20619,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     margin:0!important;
   }
 }
+</style>
+<style id="teamrer-user-management-skeleton-transition-v1">
+/* Skeletons reuse actual user-card layout dimensions to prevent layout shift on content replacement. */
+#appSection #userManagementPage .user-skeleton-list{pointer-events:none}
+#appSection #userManagementPage .user-skeleton-line{display:block;flex:0 0 auto;border-radius:8px;background:linear-gradient(100deg,rgba(151,181,207,.10) 20%,rgba(190,218,241,.25) 38%,rgba(151,181,207,.10) 58%);background-size:220% 100%;animation:userManagementSkeletonShimmer 1.25s ease-in-out infinite}
+#appSection #userManagementPage .user-skeleton-name{width:min(210px,58vw);height:16px}
+#appSection #userManagementPage .user-skeleton-email{width:min(150px,42vw);height:12px;margin-top:8px}
+#appSection #userManagementPage .user-skeleton-edit{width:56px;height:32px;border-radius:9px}
+#appSection #userManagementPage .user-skeleton-label{width:54px;height:9px;margin-bottom:7px}
+#appSection #userManagementPage .user-skeleton-pill{width:84px;height:34px;border-radius:9px}
+#appSection #userManagementPage .user-skeleton-active{width:44px}
+@keyframes userManagementSkeletonShimmer{to{background-position-x:-220%}}
+@media(max-width:560px){#appSection #userManagementPage .user-skeleton-pill{width:100%}#appSection #userManagementPage .user-skeleton-active{width:100%;min-height:36px}}
+@media(prefers-reduced-motion:reduce){#appSection #userManagementPage .user-skeleton-line{animation:none}}
 </style>
