@@ -6201,7 +6201,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           const el = type === "textarea" ? document.createElement("textarea") : document.createElement(type === "select" ? "select" : "input");
           el.id = "credit_" + cell.replace(/[^A-Z0-9]/gi,"_"); el.dataset.cell = cell;
           if (type === "select") { const blank=document.createElement("option"); blank.value=""; blank.textContent="Select"; el.appendChild(blank); (options || []).forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=cell==="N16"?v+"%":v;el.appendChild(o);}); }
-          else if (type !== "textarea") el.type = type;
+          else if (type !== "textarea") el.type = type === "tel" ? "text" : type;
           // TIN remains text to preserve leading zeroes, but requests a numeric keypad.
           if (cell === "U9:W9") {
             el.type = "text";
@@ -15939,7 +15939,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  };
  const installPhone=el=>{
    if(el.dataset.naPhoneInstalled==='yes')return;
-   el.dataset.naPhoneInstalled='yes';el.type='tel';el.inputMode='numeric';
+   el.dataset.naPhoneInstalled='yes';el.type='text';el.removeAttribute('inputmode');el.removeAttribute('pattern');
    const wrap=el.closest('.credit-field');if(!wrap)return;
    const row=document.createElement('div');row.className='credit-phone-control';
    el.parentNode.insertBefore(row,el);row.appendChild(el);
@@ -15996,7 +15996,7 @@ body:has(#creditHistoryPage:not(.hidden)) .page-jump-controls { display:none!imp
  const install=()=>cells.forEach(cell=>{
    const el=root.querySelector(`[data-cell="${cell}"]`);if(!el||!(el instanceof HTMLInputElement))return;
    if(el.dataset.exactNaInstalled==='yes')return;el.dataset.exactNaInstalled='yes';
-   el.type='tel';el.inputMode='numeric';
+   el.type='text';el.removeAttribute('inputmode');el.removeAttribute('pattern');
    const wrap=el.closest('.credit-field');if(!wrap)return;
    let row=el.closest('.credit-phone-control');
    if(!row){row=document.createElement('div');row.className='credit-phone-control';el.parentNode.insertBefore(row,el);row.appendChild(el);}
@@ -21404,7 +21404,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       const value=String(el.value||'').trim();
       if(!value)missing.push({el,label:fieldName(el)});
       else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
-      else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
+
     });
     if(includeHidden||!section.hidden){
       const seen=new Set();
@@ -21459,9 +21459,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       visibleTop=Math.max(visibleTop,cr.top+12);
       visibleBottom=Math.min(visibleBottom,cr.bottom-16);
     }
-    let delta=0;
-    if(rect.bottom>visibleBottom)delta=rect.bottom-visibleBottom;
-    else if(rect.top<visibleTop)delta=rect.top-visibleTop;
+    // Keep the active data field aligned at the top of the visible viewport.
+    // This runs for both direct focus/taps and guided keyboard/dropdown navigation.
+    const delta=rect.top-visibleTop;
     if(Math.abs(delta)<2)return;
     if(container)container.scrollTop+=delta;
     else window.scrollBy({top:delta,left:0,behavior:'instant'});
@@ -21566,7 +21566,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       // Start these choice cards with no preselected answer when the user arrives.
       // Their answer must be deliberately selected on the card itself.
       const nextTitle=next.querySelector('h3')?.textContent.trim();
-      if(['Purpose','Marital Status','Spouse / Co-maker Relationship'].includes(nextTitle)){
+      if(next.querySelector('input[type="radio"]')){
         next.querySelectorAll('input[type="radio"]').forEach(radio=>{radio.checked=false;});
       }
       // Force the next card into the rendered flow. The prior implementation
@@ -21686,6 +21686,11 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       syncActionVisibility();
     }
   };
+  root.addEventListener('focusin',event=>{
+    const el=event.target;
+    if(!(el instanceof HTMLElement)||!el.matches('input:not([type=hidden]),select,textarea')||isUnavailable(el))return;
+    requestAnimationFrame(()=>{if(el.isConnected&&!isUnavailable(el))positionField(el);});
+  });
   root.addEventListener('input',handleChange);
   root.addEventListener('change',handleChange);
   // N/A is an explicit navigation action, just like Enter. Move to the next
