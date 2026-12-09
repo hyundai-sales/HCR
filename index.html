@@ -21227,7 +21227,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   const consultant=document.getElementById('creditConsultant');
   const optionalGroups=new Set(['income','income-amount','banks']);
   let advancing=false,advanceReleaseQueued=false,focusSequence=0;
-  let activeFocusTarget=null,focusCleanupTimer=0,positionFrame=0;
+  let activeFocusTarget=null,focusCleanupTimer=0,positionFrame=0,scheduledPositionSequence=0;
   const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
   const isUnavailable=el=>!el||el.disabled||el.readOnly||!!el.closest('[data-repeat-index][hidden]')||!!el.closest('[hidden]');
   const controls=(section,includeHidden=false)=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
@@ -21304,10 +21304,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     else window.scrollBy({top:delta,left:0,behavior:'instant'});
   };
   const schedulePosition=sequence=>{
+    scheduledPositionSequence=sequence;
     if(positionFrame)return;
     positionFrame=requestAnimationFrame(()=>{
       positionFrame=0;
-      if(sequence!==focusSequence||!activeFocusTarget)return;
+      const latestSequence=scheduledPositionSequence;
+      if(latestSequence!==focusSequence||!activeFocusTarget)return;
       positionField(activeFocusTarget);
     });
   };
