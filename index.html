@@ -3540,7 +3540,6 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
   </div>
 
   <main class="wrap">
-    <div class="card">
       <header class="brand teamrer-lux-brand">
         <div class="teamrer-brand-lockup"><img class="logo" src="https://cdn.simpleicons.org/hyundai/003B70" alt="Hyundai logo"><div class="teamrer-brand-copy"><h1>Hyundai Cainta</h1><p class="app-caption">Sales Tools</p></div></div>
         <div class="teamrer-profile-wrap hidden" id="teamRerProfileWrap">
@@ -3555,6 +3554,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         </div>
       </header>
 
+    <div class="card">
       <section id="loginSection">
         <h2 class="login-welcome-title">Welcome Back</h2>
         <button id="loginBtn" class="google" type="button">Sign in with Google</button>
@@ -20411,7 +20411,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 <!-- Global Hyundai header: keep the shared header anchored above the independently scrolling app content on every screen. -->
 <style id="teamrer-global-header-always-on-v1">
 @media screen {
-  body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > header.brand.teamrer-lux-brand {
+  body:not(.printing-quote):not(.printing-financing-quote) .wrap > header.brand.teamrer-lux-brand {
     position:sticky!important;
     top:0!important;
     z-index:1402!important;
