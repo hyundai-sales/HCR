@@ -6225,7 +6225,21 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
             });
           }
           if (cell === "T71:W71" || cell === "T73:W73") el.placeholder = "Monthly amount (PHP)";
-          wrap.appendChild(el); grid.appendChild(wrap);
+          wrap.appendChild(el);
+          if(cell==="J41:P41"){
+            const naButton=document.createElement("button");
+            naButton.type="button";naButton.className="credit-na-button";naButton.textContent="N/A";
+            naButton.setAttribute("aria-label","Set Mortgagee to not applicable");
+            naButton.addEventListener("click",()=>{
+              el.value="N/A";
+              el.dispatchEvent(new Event("input",{bubbles:true}));
+              el.dispatchEvent(new Event("change",{bubbles:true}));
+              const section=el.closest(".credit-section"),idx=section?sections().indexOf(section):-1;
+              if(idx>=0&&missingIn(section).length===0)advance(idx);
+            });
+            wrap.appendChild(naButton);
+          }
+          grid.appendChild(wrap);
         });
         if (group.section === "Application Details") {
           const variantWrap = document.createElement("div"); variantWrap.className = "credit-field";
@@ -21562,6 +21576,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
     // Address textareas must not advance while the user is still typing.
     if(event.type==='input'&&event.target.matches('textarea')){syncActionVisibility();return;}
+    if(event.type==='input'&&(event.target.type==='email'||event.target.dataset.cell==='J41:P41')){syncActionVisibility();return;}
     if(advancing)return;
     if(event.target===consultant){
       // Focus the first required control synchronously in the consultant change gesture.
@@ -21584,7 +21599,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     const section=event.target.closest('.credit-section');
     if(!section||section.dataset.creditStepState!=='current')return;
     requestAnimationFrame(()=>{
-      if(advancing||!section.isConnected||section.dataset.creditStepState!=='current')return;
+      if(event.target?.type==='email'||event.target?.dataset?.cell==='J41:P41')return;
+       if(advancing||!section.isConnected||section.dataset.creditStepState!=='current')return;
       const idx=sections().indexOf(section);
       if(idx>=0&&missingIn(section).length===0)advance(idx);
       else syncActionVisibility();
@@ -21607,7 +21623,16 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   // for an intentional line break. Keep this scoped to the two address field types.
   root.addEventListener('keydown',event=>{
     const el=event.target;
-    if(event.key!=='Enter'||event.shiftKey||!el.matches('textarea'))return;
+    if(event.key==='Enter'&&!event.shiftKey&&(el.type==='email'||el.dataset.cell==='J41:P41')){
+       event.preventDefault();event.stopImmediatePropagation();
+       const section=el.closest('.credit-section');if(!section)return;
+       const fields=controls(section),index=fields.indexOf(el);
+       const next=fields.slice(index+1).find(candidate=>!isUnavailable(candidate));
+       if(next){focusField({el:next});return;}
+       const sectionIndex=sections().indexOf(section);if(sectionIndex>=0)advance(sectionIndex);
+       return;
+     }
+     if(event.key!=='Enter'||event.shiftKey||!el.matches('textarea'))return;
     const label=fieldName(el).trim().toLowerCase();
     if(!['home address','company / business address'].includes(label))return;
     event.preventDefault();
