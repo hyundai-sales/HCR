@@ -20412,12 +20412,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 
 
 <style id="teamrer-management-promo-title-to-cards-spacing-v1">
-/* Management Promo only: bring the workflow and following content cards 20px
-   closer to the floating title without changing their design or sticky behavior. */
+/* Management Promo only: bring the workflow and content cards substantially
+   closer to the floating title while preserving the title and sticky timeline. */
 @media screen {
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
   #appSection #promoPage {
-    padding-top:calc(var(--mpt-sticky-stack-height,220px) + 8px)!important;
+    padding-top:calc(var(--mpt-sticky-stack-height,220px) - 52px)!important;
   }
 }
 </style>
