@@ -4632,7 +4632,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         loadAuditLogs();
       } else if (view.page === "userManagementPage") {
         $("userEditorWrap").classList.add("hidden");
-        submitRequest("userManagementGet").catch(error => setMessage($("userManagementMessage"),error.message,"error"));
+        submitRequest("userManagementGet",{silent:true}).catch(error => setMessage($("userManagementMessage"),error.message,"error"));
       } else if (view.page === "orgChartPage") {
         loadOrgChart();
       } else if (view.page === "creditHistoryPage") {
