@@ -4632,6 +4632,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         loadAuditLogs();
       } else if (view.page === "userManagementPage") {
         $("userEditorWrap").classList.add("hidden");
+        showUserManagementSkeleton();
         submitRequest("userManagementGet",{silent:true}).catch(error => setMessage($("userManagementMessage"),error.message,"error"));
       } else if (view.page === "orgChartPage") {
         loadOrgChart();
@@ -5121,7 +5122,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       // A background request may already own that overlay; close it before replacing the bridge nonce.
       if (isCplPdfRequest) hideLoading();
       const isCplAction = action.startsWith("cpl");
-      const showRequestLoading = extra.silent !== true && !isCplPdfRequest && !isCplAction;
+      const showRequestLoading = extra.silent !== true && !isCplPdfRequest && !isCplAction && action !== "userManagementGet";
       pendingRequestShowsLoading = showRequestLoading;
       if (showRequestLoading) showLoading(loadingMessages[action] || "Preparing your document...");
       if (showRequestLoading) setLoadingProgress(18, "Securing your session");
