@@ -10797,6 +10797,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
     onAuthStateChanged(auth, user => {
       currentUser = user;
       if (!user) {
+        clearAuthorizationWatchdog();
         clearIdleMonitor(true);
         authorizationInProgress = false;
         idleSignOutInProgress = false;
