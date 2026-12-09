@@ -20860,3 +20860,65 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+
+<!-- New Application only: match the actual rendered Management Promo title-pill top and height. -->
+<style id="teamrer-credit-title-use-measured-management-promo-geometry">
+@media screen {
+  #appSection #creditPage:not(.hidden).credit-editor-closed > .credit-main-title {
+    position:fixed!important;
+    top:var(--teamrer-mpt-title-rendered-top,calc(var(--teamrer-global-header-height,72px) + 8px))!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    height:var(--teamrer-mpt-title-rendered-height,44px)!important;
+    min-height:var(--teamrer-mpt-title-rendered-height,44px)!important;
+    max-height:var(--teamrer-mpt-title-rendered-height,44px)!important;
+    padding-top:0!important;
+    padding-bottom:0!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    line-height:1.3!important;
+  }
+}
+</style>
+
+<script id="teamrer-credit-title-capture-management-promo-rendered-geometry">
+(()=> {
+  const root=document.documentElement;
+  let queued=false;
+  const capture=()=>{
+    const promoActive=!!document.querySelector(
+      '#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest'
+    );
+    if(promoActive){
+      const reference=document.querySelector('#appSection #promoPage > .section-title');
+      if(reference){
+        const rect=reference.getBoundingClientRect();
+        if(rect.height>0){
+          root.style.setProperty('--teamrer-mpt-title-rendered-top',rect.top+'px');
+          root.style.setProperty('--teamrer-mpt-title-rendered-height',rect.height+'px');
+        }
+      }
+    }
+  };
+  const schedule=()=>{
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;capture();});
+  };
+  const start=()=>{
+    schedule();
+    window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('orientationchange',schedule,{passive:true});
+    new MutationObserver(schedule).observe(document.body,{
+      subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']
+    });
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+</script>
