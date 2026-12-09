@@ -3970,7 +3970,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         <section id="creditPage" class="hidden">
           <button id="backToMenuFromCredit" class="secondary" type="button">Back to Menu</button>
           <h2 class="section-title credit-main-title">Credit Application</h2>
-          <div class="combined-credit-actions"><button id="startNewCreditApplication" type="button">New Application</button><button id="openSavedCreditApplications" type="button">Saved Applications</button></div>
+          <div class="credit-entry-actions"><button id="openSavedCreditApplications" type="button" class="secondary">Saved Applications</button></div>
 
           <div id="creditModuleFrame" class="credit-module-frame">
           <div class="credit-freeze-pane">
@@ -4644,15 +4644,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       } else if (view.page === "creditHistoryPage") {
         loadCreditHistory();
       } else if (view.page === "creditPage") {
-        // Restore the Credit Application landing screen only. Do not reopen an
-        // unsaved editor or infer that an application should be resumed.
+        // Open directly into a fresh Credit Application entry form.
         currentCreditApplicationId = "";
         syncCreditConsultantForRole();
         buildCreditForm();
         $("creditApplicationMode").value = "new";
         syncCreditModeButtons();
         $("creditPreviousApplicationWrap").classList.add("hidden");
-        setCreditEditorStage("closed");
+        resetCreditApplicationForNew();
         if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore Credit Application vehicle options:",error));
       } else if (view.page === "quotePage" || view.page === "pdfPage") {
         if (!promoInventoryLoaded) submitRequest("promoInventoryGet",{silent:true}).catch(error => console.warn("Unable to reload module data:",error));
@@ -6505,7 +6504,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     });
 
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
-      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload="";  syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); setCreditEditorStage("closed"); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
+      $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload="";  syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
     }));
 
     const combinedCreditNewBtn = document.getElementById("startNewCreditApplication");
@@ -6904,7 +6903,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       $("creditHistoryPage").classList.add("hidden");
       $("appNav").classList.add("hidden");
       $("creditPage").classList.remove("hidden");
-      setCreditEditorStage("closed");
+      setCreditEditorStage("save");
     }));
 
     function setCreditEditorStage(stage) {
@@ -20952,5 +20951,29 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   #appSection #creditPage:not(.hidden):not(.credit-editor-closed) {
     padding-top:calc(var(--teamrer-mpt-title-rendered-height,44px) + 14px)!important;
   }
+}
+</style>
+
+
+<style id="teamrer-credit-direct-entry-page-v1">
+/* Credit Application opens directly into its working form; keep saved history accessible. */
+#appSection #creditPage:not(.hidden) > .credit-entry-actions {
+  display:flex!important;
+  justify-content:flex-end!important;
+  width:min(100%,760px)!important;
+  margin:0 auto 10px!important;
+}
+#appSection #creditPage .credit-entry-actions #openSavedCreditApplications {
+  width:auto!important;
+  min-width:150px!important;
+  min-height:38px!important;
+  margin:0!important;
+  padding:8px 14px!important;
+  border:1px solid rgba(144,205,255,.55)!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(185,224,255,.20),rgba(28,105,170,.27) 45%,rgba(4,30,56,.56))!important;
+  color:#f4f9ff!important;
+  -webkit-text-fill-color:#f4f9ff!important;
+  font-size:12px!important;
 }
 </style>
