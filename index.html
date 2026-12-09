@@ -21367,6 +21367,8 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   let advancing=false,advanceReleaseQueued=false,focusSequence=0;
   let activeFocusTarget=null,focusCleanupTimer=0,positionFrame=0,scheduledPositionSequence=0;
   const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
+  // Auto-scroll is strictly limited to the Credit Application workspace.
+  const isCreditPageActive=()=>page.isConnected&&!page.classList.contains('hidden');
   const isUnavailable=el=>!el||el.disabled||el.readOnly||!!el.closest('[data-repeat-index][hidden]')||!!el.closest('[hidden]');
   const controls=(section,includeHidden=false)=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
     .filter(el=>!el.disabled&&!el.readOnly&&!(isSpouseNa()&&spouseNaCells.has(el.dataset.cell))&&!el.closest('[data-repeat-index][hidden]')&&(includeHidden||!el.closest('[hidden]')));
@@ -21433,7 +21435,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     return null;
   };
   const positionField=el=>{
-    if(!el||!el.isConnected||el.closest('[hidden]'))return;
+    if(!isCreditPageActive()||!el||!el.isConnected||el.closest('[hidden]'))return;
     const vv=window.visualViewport;
     const viewportTop=vv?vv.offsetTop:0;
     const viewportBottom=viewportTop+(vv?vv.height:window.innerHeight);
@@ -21458,7 +21460,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     positionFrame=requestAnimationFrame(()=>{
       positionFrame=0;
       const latestSequence=scheduledPositionSequence;
-      if(latestSequence!==focusSequence||!activeFocusTarget)return;
+      if(!isCreditPageActive()||latestSequence!==focusSequence||!activeFocusTarget)return;
       positionField(activeFocusTarget);
     });
   };
@@ -21473,10 +21475,10 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     window.removeEventListener('resize',onViewportChange);
     activeFocusTarget=null;
   };
-  const onViewportChange=()=>schedulePosition(focusSequence);
+  const onViewportChange=()=>{if(isCreditPageActive())schedulePosition(focusSequence);};
   const focusField=(item,deferPicker=false)=>{
     const el=item?.el;
-    if(!el||!el.isConnected||isUnavailable(el))return;
+    if(!isCreditPageActive()||!el||!el.isConnected||isUnavailable(el))return;
     stopFocusTracking();
     const sequence=++focusSequence;
     activeFocusTarget=el;
@@ -21571,6 +21573,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       // Reassert visibility after the DOM paints, then bring the new card and
       // its first required field into view. This also handles delayed layout.
       requestAnimationFrame(()=>{
+        if(!isCreditPageActive())return;
         next.hidden=false;
         next.removeAttribute('hidden');
         next.classList.add('credit-step-current');
@@ -21796,6 +21799,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
   const activationObserver=new MutationObserver(()=>{
     if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
+    else stopFocusTracking();
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
   window.teamRerCreditGuidedRefresh=(options={})=>{install();refresh(options);};
