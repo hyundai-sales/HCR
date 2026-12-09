@@ -10962,6 +10962,19 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         const page = document.getElementById(id);
         if (page) page.classList.add("hidden");
       });
+      const resetQuickMenuViewportScroll = () => {
+        const appSection = document.getElementById("appSection");
+        const promoPage = document.getElementById("promoPage");
+        const wrap = document.querySelector("main.wrap");
+        // Reset both axes: Management Promo can leave a horizontal offset that
+        // shifts the body-anchored fixed header and every destination module.
+        window.scrollTo(0, 0);
+        [document.documentElement, document.body, document.scrollingElement,
+         wrap, appSection, promoPage].filter(Boolean).forEach(node => {
+          node.scrollLeft = 0;
+          node.scrollTop = 0;
+        });
+      };
       const goToModule = key => {
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
@@ -10970,15 +10983,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         // handlers hide only a subset of other pages, which caused Org Chart
         // (and other modules) to remain visible underneath the destination.
         hideAllModulePages();
-        // Leaving Management Promo can retain its document scroll position.
-        // Reset the document and app scroll containers before the destination
-        // module handler runs, without changing any module-specific behavior.
-        window.scrollTo(0, 0);
-        const appSection = document.getElementById("appSection");
-        if (appSection) appSection.scrollTop = 0;
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
+        resetQuickMenuViewportScroll();
         target.click();
+        // Re-apply after the destination handler has completed its synchronous
+        // layout changes; this also clears offsets restored during module setup.
+        requestAnimationFrame(resetQuickMenuViewportScroll);
         showEdge(key);
       };
       const goHome = () => {
@@ -10994,7 +11003,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           }
           if (appNav) appNav.classList.remove("hidden");
           if (typeof resetPromoModuleScrollPositions === "function") resetPromoModuleScrollPositions();
-          window.scrollTo(0, 0);
+          resetQuickMenuViewportScroll();
+          requestAnimationFrame(resetQuickMenuViewportScroll);
           hideEdge();
           return;
         }
