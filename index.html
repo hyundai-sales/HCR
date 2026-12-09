@@ -11057,22 +11057,16 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           }));
           return;
         }
-        // Credit Application: Quick Menu -> Main Menu must leave the module
-        // directly instead of invoking its shared Back handler (which first
-        // closes the editor stage). Preserve the existing unsaved-entry warning.
+        // Credit Application: bypass the shared Back handler's intermediate
+        // editor-close stage and use its existing Main Menu exit routine.
+        // Keep the established unsaved-entry confirmation unchanged.
         if (activeModule === "credit") {
-          const appNav = document.getElementById("appNav");
-          const returnToMainMenu = () => {
-            hideAllModulePages();
-            if (appNav) appNav.classList.remove("hidden");
-            resetQuickMenuViewportScroll();
-            hideEdge();
-          };
           if (typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
-            showCreditLeaveConfirmation(returnToMainMenu);
-            return;
+            showCreditLeaveConfirmation();
+          } else {
+            returnToMainMenuFromCredit();
           }
-          returnToMainMenu();
+          hideEdge();
           return;
         }
 
