@@ -10437,8 +10437,10 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         // on externally hosted apps when browsers partition third-party storage.
         const result = await signInWithPopup(auth, provider);
         currentUser = result.user;
-        // onAuthStateChanged performs server-side authorization for both
-        // new logins and restored sessions; do not submit it twice here.
+        // Start authorization immediately after popup success as a fallback
+        // if Firebase state notification is delayed; the shared guard prevents
+        // duplicate server authorization when onAuthStateChanged also fires.
+        startAuthorizationForUser(result.user);
       } catch (error) {
         hideLoading();
         console.error(error);
@@ -10789,6 +10791,48 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       }
     });
 
+    // Start the same server-verified authorization flow from either Firebase
+    // state restoration or the completed sign-in popup. The existing guards
+    // make this idempotent if both callbacks arrive close together.
+    function startAuthorizationForUser(user) {
+      if (!user) return;
+      currentUser = user;
+    // Restore the Firebase session first so the server can identify the role.
+    // The role-aware idle policy is applied once the authorize response arrives.
+    if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
+    authorizationInProgress = true;
+    showLoading("Restoring your TEAM RER session...");
+    clearAuthorizationWatchdog();
+    // Independent guard for the complete authorization handshake. This covers
+    // a stalled bridge queue or a request that never reaches its normal
+    // request-timeout setup; it never grants access or skips server validation.
+    authorizationWatchdog = window.setTimeout(() => {
+      authorizationWatchdog = null;
+      if (!authorizationInProgress || authorizedUser) return;
+      authorizationInProgress = false;
+      if (pendingAction === "authorize") {
+        clearPendingRequestTimeout();
+        pendingNonce = null;
+        pendingAction = null;
+        if (pendingBridgeReject) pendingBridgeReject(new Error("The server did not complete access verification. Please retry."));
+        pendingBridgeResolve = null;
+        pendingBridgeReject = null;
+        $("tokenField").value = "";
+        $("nonceField").value = "";
+      }
+      hideLoading();
+      showLoginError("Access verification timed out. Your account was not granted access. Please retry.");
+    }, 35000);
+    submitRequest("authorize").then(() => {
+      clearAuthorizationWatchdog();
+    }).catch(error => {
+      clearAuthorizationWatchdog();
+      authorizationInProgress = false;
+      hideLoading();
+      showLoginError("Unable to restore your session: " + error.message);
+    });
+    }
+
     onAuthStateChanged(auth, user => {
       currentUser = user;
       if (!user) {
@@ -10826,40 +10870,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
         return;
       }
 
-      // Restore the Firebase session first so the server can identify the role.
-      // The role-aware idle policy is applied once the authorize response arrives.
-      if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
-      authorizationInProgress = true;
-      showLoading("Restoring your TEAM RER session...");
-      clearAuthorizationWatchdog();
-      // Independent guard for the complete authorization handshake. This covers
-      // a stalled bridge queue or a request that never reaches its normal
-      // request-timeout setup; it never grants access or skips server validation.
-      authorizationWatchdog = window.setTimeout(() => {
-        authorizationWatchdog = null;
-        if (!authorizationInProgress || authorizedUser) return;
-        authorizationInProgress = false;
-        if (pendingAction === "authorize") {
-          clearPendingRequestTimeout();
-          pendingNonce = null;
-          pendingAction = null;
-          if (pendingBridgeReject) pendingBridgeReject(new Error("The server did not complete access verification. Please retry."));
-          pendingBridgeResolve = null;
-          pendingBridgeReject = null;
-          $("tokenField").value = "";
-          $("nonceField").value = "";
-        }
-        hideLoading();
-        showLoginError("Access verification timed out. Your account was not granted access. Please retry.");
-      }, 35000);
-      submitRequest("authorize").then(() => {
-        clearAuthorizationWatchdog();
-      }).catch(error => {
-        clearAuthorizationWatchdog();
-        authorizationInProgress = false;
-        hideLoading();
-        showLoginError("Unable to restore your session: " + error.message);
-      });
+      startAuthorizationForUser(user);
     });
     // TEAM RER Edge Panel: reuse the existing module navigation handlers.
     (() => {
