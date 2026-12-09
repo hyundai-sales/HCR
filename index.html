@@ -21481,12 +21481,35 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     advancing=true;
     const next=revealThrough(nextIndex);
     if(next){
+      // Force the next card into the rendered flow. The prior implementation
+      // only changed the hidden property; competing form refreshes could leave
+      // the completed-state hint visible while the next card remained visually
+      // below the current scroll position.
+      next.hidden=false;
+      next.removeAttribute('hidden');
+      next.classList.add('credit-step-current');
+      next.classList.remove('credit-step-collapsed');
+      next.dataset.creditStepState='current';
       const nextMissing=missingIn(next);
       const target=nextMissing[0]?.el||[...next.querySelectorAll('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)')].find(el=>!isUnavailable(el));
-      // Reveal and focus synchronously while the user's change/input activation
-      // is still live. This is essential for mobile keyboard/native picker behavior.
+      // Keep focus synchronous for Android keyboard/native picker activation.
       if(target)focusField({el:target});
-      else schedulePosition(++focusSequence);
+      // Reassert visibility after the DOM paints, then bring the new card and
+      // its first required field into view. This also handles delayed layout.
+      requestAnimationFrame(()=>{
+        next.hidden=false;
+        next.removeAttribute('hidden');
+        next.classList.add('credit-step-current');
+        next.classList.remove('credit-step-collapsed');
+        next.dataset.creditStepState='current';
+        next.scrollIntoView({behavior:'smooth',block:'start'});
+        if(target&&target.isConnected&&!isUnavailable(target)){
+          positionField(target);
+          if(document.activeElement!==target){
+            try{target.focus({preventScroll:true});}catch(_){}
+          }
+        }
+      });
     }
     queueAdvanceRelease();
   };
