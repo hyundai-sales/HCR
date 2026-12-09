@@ -21219,39 +21219,40 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #saveCreditBtn.guided-incomplete-action,#creditPage #cancelCreditBtn.guided-incomplete-action{display:none!important}
 @media(prefers-reduced-motion:reduce){#creditPage #creditFormFields > .credit-section{scroll-behavior:auto}}
 </style>
-<script id="teamrer-credit-guided-sections-v3">
-(()=>{
+<script id="teamrer-credit-guided-sections-v4">
+(()=> {
  const page=document.getElementById('creditPage'),root=document.getElementById('creditFormFields');
- if(!page||!root||root.dataset.guidedSectionsInstalled==='v3')return;
- root.dataset.guidedSectionsInstalled='v3';
+ if(!page||!root||root.dataset.guidedSectionsInstalled==='v4')return;
+ root.dataset.guidedSectionsInstalled='v4';
  const consultant=document.getElementById('creditConsultant');
  const optionalGroups=new Set(['income','income-amount','banks']);
- let advancing=false;
+ let advancing=false,advanceReleaseQueued=false,focusSequence=0;
  const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
- const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')].filter(el=>!el.closest('[hidden]'));
+ const controls=section=>[...section.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),select,textarea')]
+   .filter(el=>!el.disabled&&!el.closest('[hidden]'));
  const fieldName=el=>(el.closest('.credit-field')?.querySelector('label')?.textContent||el.dataset.cell||'Required field').trim();
  const isSpouseNa=()=>document.getElementById('credit_spouse_na')?.checked===true;
  const missingIn=section=>{
    if(section.dataset.repeatGroup&&optionalGroups.has(section.dataset.repeatGroup))return [];
    const missing=[];
-   if(section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
+   if(!section.hidden&&section.querySelector('[data-cell="E14:I14"]')&&consultant&&!consultant.disabled&&!consultant.closest('#creditConsultantSelectWrap')?.classList.contains('hidden')&&!consultant.value.trim())missing.push({el:consultant,label:'Sales Consultant'});
    controls(section).forEach(el=>{
-     if(el.disabled)return;
-     if(el.readOnly){if(!String(el.value||'').trim())missing.push({el,label:fieldName(el)});return;}
      const value=String(el.value||'').trim();
      if(!value)missing.push({el,label:fieldName(el)});
      else if(el.type==='email'&&value.toUpperCase()!=='N/A'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))missing.push({el,label:fieldName(el)+' (enter a valid email)'});
      else if(el.type==='tel'&&value.toUpperCase()!=='N/A'&&!/^\d{7,15}$/.test(value.replace(/\D/g,'')))missing.push({el,label:fieldName(el)+' (enter a valid phone number or N/A)'});
    });
-   const seen=new Set();
-   section.querySelectorAll('input[type=radio]').forEach(radio=>{
-     if(radio.disabled||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
-     seen.add(radio.name);
-     if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
-   });
+   if(!section.hidden){
+     const seen=new Set();
+     section.querySelectorAll('input[type=radio]').forEach(radio=>{
+       if(radio.disabled||(radio.name==='credit_choice_2'&&isSpouseNa())||seen.has(radio.name))return;
+       seen.add(radio.name);
+       if(!section.querySelector('input[type=radio][name="'+CSS.escape(radio.name)+'"]:checked'))missing.push({el:radio,label:section.querySelector('h3')?.textContent||'Choose an option',radioName:radio.name});
+     });
+   }
    return missing;
  };
- const allComplete=()=>sections().every(section=>missingIn(section).length===0);
+ const allComplete=()=>sections().every(section=>section.hidden||missingIn(section).length===0);
  const syncActionVisibility=()=>{
    const complete=allComplete();
    ['saveCreditBtn','cancelCreditBtn'].forEach(id=>{
@@ -21274,39 +21275,49 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
    return list[index]||null;
  };
  const scrollFieldIntoView=el=>{
-   if(!el)return;
-   el.style.scrollMarginTop='112px';
-   const rect=el.getBoundingClientRect();
+   if(!el||!el.isConnected||el.closest('[hidden]'))return;
    const vv=window.visualViewport;
-   const visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
    const visibleTop=vv?vv.offsetTop:0;
-   const targetTop=Math.max(visibleTop+24,Math.min(rect.top,visibleBottom-Math.min(rect.height,100)-24));
-   const delta=rect.top-targetTop;
-   if(Math.abs(delta)<8)return;
-   let parent=el.parentElement,scroller=null;
-   while(parent&&parent!==document.body&&parent!==document.documentElement){
-     const st=getComputedStyle(parent);
-     if(/auto|scroll|overlay/.test(st.overflowY)&&parent.scrollHeight>parent.clientHeight+2){scroller=parent;break;}
-     parent=parent.parentElement;
+   const visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+   const rect=el.getBoundingClientRect();
+   const safeBottom=visibleBottom-18;
+   if(rect.bottom>safeBottom){
+     const delta=rect.bottom-safeBottom;
+     window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:'auto'});
+   }else if(rect.top<visibleTop+90){
+     window.scrollTo({top:Math.max(0,window.scrollY-(visibleTop+90-rect.top)),behavior:'auto'});
    }
-   if(scroller)scroller.scrollTop+=delta;
-   else window.scrollTo({top:Math.max(0,window.scrollY+delta),behavior:'auto'});
  };
  const focusField=item=>{
-   const el=item?.el;if(!el)return;
-   const section=el.closest('.credit-section');
-   if(section&&section.hidden){
-     const idx=sections().indexOf(section);
-     if(idx>=0)revealThrough(idx);
-   }
-   if(!el.isConnected||el.disabled||el.closest('[hidden]'))return;
+   const el=item?.el;if(!el||!el.isConnected||el.disabled||el.closest('[hidden]'))return;
+   const sequence=++focusSequence;
+   el.style.scrollMarginTop='112px';
    try{el.focus({preventScroll:true});}catch(_){try{el.focus();}catch(__){}}
-   if(el.tagName==='SELECT'){
+   // On touch devices, focusing a SELECT lets the browser open its native picker.
+   // Calling showPicker() as well can double-open the native control on mobile.
+   const touchDevice=!!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
+   if(el.tagName==='SELECT'&&!touchDevice){
      try{if(typeof el.showPicker==='function')el.showPicker();}catch(_){}
    }
-   scrollFieldIntoView(el);
+   const settle=()=>{if(sequence===focusSequence)scrollFieldIntoView(el);};
+   if(window.visualViewport){
+     let done=false;
+     const finish=()=>{if(done)return;done=true;window.visualViewport.removeEventListener('resize',finish);window.visualViewport.removeEventListener('scroll',finish);requestAnimationFrame(settle);};
+     window.visualViewport.addEventListener('resize',finish,{once:true});
+     window.visualViewport.addEventListener('scroll',finish,{once:true});
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{if(sequence===focusSequence)settle();}));
+     // Fallback for browsers that do not emit a visualViewport resize.
+     setTimeout(finish,260);
+   }else requestAnimationFrame(()=>requestAnimationFrame(settle));
  };
  const currentIndex=()=>sections().findIndex(section=>section.dataset.creditStepState==='current');
+ const queueAdvanceRelease=()=>{
+   if(advanceReleaseQueued)return;
+   advanceReleaseQueued=true;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     advancing=false;advanceReleaseQueued=false;
+   }));
+ };
  const advance=fromIndex=>{
    if(advancing)return;
    const list=sections(),section=list[fromIndex];if(!section)return;
@@ -21319,19 +21330,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
    }
    advancing=true;
    const next=revealThrough(nextIndex);
-   /* Reveal the next card before resolving/focusing its first incomplete field. */
    if(next){
-     void next.offsetHeight;
-     const nextMissing=missingIn(next);
-     const target=nextMissing[0]?.el||next.querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)');
-     if(target)focusField({el:target});
-     else scrollFieldIntoView(next);
-   }
-   advancing=false;
+     requestAnimationFrame(()=>{
+       if(!next.isConnected)return queueAdvanceRelease();
+       const nextMissing=missingIn(next);
+       const target=nextMissing[0]?.el||next.querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)');
+       if(target)focusField({el:target});
+       else scrollFieldIntoView(next);
+       queueAdvanceRelease();
+     });
+   }else queueAdvanceRelease();
  };
  const refresh=({focus=false}={})=>{
    const list=sections();if(!list.length)return;
-   const firstIncomplete=list.findIndex(section=>missingIn(section).length>0);
+   const firstIncomplete=list.findIndex(section=>!section.hidden&&missingIn(section).length>0);
    const active=firstIncomplete<0?list.length-1:firstIncomplete;
    revealThrough(Math.max(0,active));
    if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
@@ -21349,19 +21361,24 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
  };
  const handleChange=event=>{
    if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
+   if(advancing)return;
    const idx=currentIndex();if(idx<0)return;
    const current=sections()[idx];
    if(current&&missingIn(current).length===0)advance(idx);
    else syncActionVisibility();
  };
- root.addEventListener('input',handleChange);
+ // Text fields advance on input; selects/radios/checkboxes advance on committed change.
+ root.addEventListener('input',event=>{
+   if(event.target.matches('select,input[type=radio],input[type=checkbox]'))return;
+   handleChange(event);
+ });
  root.addEventListener('change',handleChange);
  consultant?.addEventListener('change',handleChange);
  const observer=new MutationObserver(()=>install());
  observer.observe(root,{childList:true,subtree:true});
  install();
- document.getElementById('startNewCreditApplication')?.addEventListener('click',()=>setTimeout(()=>{install();revealThrough(0);},80));
- document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>setTimeout(()=>{install();revealThrough(0);},80));
+ document.getElementById('startNewCreditApplication')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
+ document.getElementById('creditModeNewBtn')?.addEventListener('click',()=>requestAnimationFrame(()=>{install();revealThrough(0);}));
  const activationObserver=new MutationObserver(()=>{
    if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
  });
