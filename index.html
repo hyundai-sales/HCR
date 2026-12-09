@@ -13970,6 +13970,59 @@ body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #t
 body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button[hidden],
 body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button.hidden{display:none!important;}
 </style>
+
+<style id="teamrer-management-promo-sticky-header-repair-v2">
+/* Management Promo only: keep the complete identity/title/workflow header visible
+   during document scrolling. Use a fixed brand bar because the app shell can
+   establish a different sticky containing block on mobile browsers. */
+@media screen {
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) header.brand.teamrer-lux-brand {
+   position:fixed!important;
+   top:0!important;
+   left:50%!important;
+   right:auto!important;
+   transform:translateX(-50%)!important;
+   width:min(calc(100vw - 36px),724px)!important;
+   max-width:724px!important;
+   min-height:66px!important;
+   margin:0!important;
+   padding:7px 12px!important;
+   z-index:1400!important;
+   border-radius:0 0 16px 16px!important;
+   background:rgba(224,241,252,.985)!important;
+   -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+   backdrop-filter:blur(16px) saturate(135%)!important;
+   box-shadow:0 8px 18px rgba(10,55,91,.13)!important;
+ }
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection {
+   padding-top:70px!important;
+ }
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #promoPage > .section-title {
+   position:sticky!important;
+   top:66px!important;
+   z-index:1390!important;
+   margin-top:0!important;
+   padding:8px 10px!important;
+   background:linear-gradient(180deg,rgba(224,241,252,.985),rgba(224,241,252,.94))!important;
+   -webkit-backdrop-filter:blur(14px) saturate(130%)!important;
+   backdrop-filter:blur(14px) saturate(130%)!important;
+   border-radius:0 0 12px 12px!important;
+   box-shadow:0 5px 12px rgba(10,55,91,.08)!important;
+ }
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline {
+   position:sticky!important;
+   top:112px!important;
+   z-index:1380!important;
+   margin-top:0!important;
+   padding:9px 5px 11px!important;
+   background:linear-gradient(180deg,rgba(224,241,252,.985),rgba(224,241,252,.94))!important;
+   -webkit-backdrop-filter:blur(14px) saturate(130%)!important;
+   backdrop-filter:blur(14px) saturate(130%)!important;
+   border-radius:0 0 14px 14px!important;
+   box-shadow:0 7px 14px rgba(10,55,91,.09)!important;
+ }
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
