@@ -10772,6 +10772,13 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
     });
 
     let signingOut = false;
+    let authorizationWatchdog = null;
+    function clearAuthorizationWatchdog() {
+      if (authorizationWatchdog !== null) {
+        window.clearTimeout(authorizationWatchdog);
+        authorizationWatchdog = null;
+      }
+    }
     $("teamRerSignOutConfirm").addEventListener("click", async () => {
       closeSignOutConfirmation();
       signingOut = true;
@@ -10828,7 +10835,31 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
       if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
       authorizationInProgress = true;
       showLoading("Restoring your TEAM RER session...");
-      submitRequest("authorize").catch(error => {
+      clearAuthorizationWatchdog();
+      // Independent guard for the complete authorization handshake. This covers
+      // a stalled bridge queue or a request that never reaches its normal
+      // request-timeout setup; it never grants access or skips server validation.
+      authorizationWatchdog = window.setTimeout(() => {
+        authorizationWatchdog = null;
+        if (!authorizationInProgress || authorizedUser) return;
+        authorizationInProgress = false;
+        if (pendingAction === "authorize") {
+          clearPendingRequestTimeout();
+          pendingNonce = null;
+          pendingAction = null;
+          if (pendingBridgeReject) pendingBridgeReject(new Error("The server did not complete access verification. Please retry."));
+          pendingBridgeResolve = null;
+          pendingBridgeReject = null;
+          $("tokenField").value = "";
+          $("nonceField").value = "";
+        }
+        hideLoading();
+        showLoginError("Access verification timed out. Your account was not granted access. Please retry.");
+      }, 35000);
+      submitRequest("authorize").then(() => {
+        clearAuthorizationWatchdog();
+      }).catch(error => {
+        clearAuthorizationWatchdog();
         authorizationInProgress = false;
         hideLoading();
         showLoginError("Unable to restore your session: " + error.message);
