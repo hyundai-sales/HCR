@@ -15049,6 +15049,9 @@ body:not(.printing-quote) .applications-dashboard label {
 body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-active){opacity:0!important;filter:blur(3px)!important}
 .rer-live-module-reveal{animation:rerLiveModuleReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:transform,opacity,filter}
 @keyframes rerLiveModuleReveal{0%{opacity:.2;filter:blur(12px);transform:scale(.28) perspective(1000px) rotateX(10deg)}42%{opacity:.82;filter:blur(4px);transform:scale(.82) perspective(1000px) rotateX(3deg)}100%{opacity:1;filter:blur(0);transform:scale(1) perspective(1000px) rotateX(0)}}
+/* Credit Application uses opacity/blur only: a transformed page creates a new containing block for its fixed title pill, making it appear to jump when the launch animation ends. */
+.rer-live-credit-reveal{animation:rerLiveCreditReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:opacity,filter}
+@keyframes rerLiveCreditReveal{0%{opacity:.2;filter:blur(12px)}42%{opacity:.82;filter:blur(4px)}100%{opacity:1;filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.rer-live-module-reveal{animation:none!important}}
 </style>
 
@@ -15126,10 +15129,21 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   try{
    const pageMap={pdfTabBtn:'pdfPage',quoteTabBtn:'quotePage',creditTabBtn:'creditPage',creditHistoryTabBtn:'creditHistoryPage',promoTabBtn:'promoPage',auditTabBtn:'auditPage',userManagementTabBtn:'userManagementPage',orgChartTabBtn:'orgChartPage',cplTabBtn:'cplPage'};
    const target=document.getElementById(pageMap[originalButton.id]),rect=card.getBoundingClientRect();
+   const creditLaunch=originalButton.id==='creditTabBtn';
    document.body.classList.add('rer-module-launching');window.__teamRerMacLaunchActive=true;originalButton.click();
-   if(target){target.classList.remove('rer-live-module-reveal');const tr=target.getBoundingClientRect();target.style.transformOrigin=Math.max(0,rect.left+rect.width/2-tr.left)+'px '+Math.max(0,rect.top+rect.height/2-tr.top)+'px';void target.offsetWidth;target.classList.add('rer-live-module-reveal');}
+   if(target){
+    target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal');
+    if(creditLaunch){
+     /* Do not transform #creditPage: its fixed title pill must remain viewport-anchored throughout the reveal. */
+     void target.offsetWidth;target.classList.add('rer-live-credit-reveal');
+    }else{
+     const tr=target.getBoundingClientRect();
+     target.style.transformOrigin=Math.max(0,rect.left+rect.width/2-tr.left)+'px '+Math.max(0,rect.top+rect.height/2-tr.top)+'px';
+     void target.offsetWidth;target.classList.add('rer-live-module-reveal');
+    }
+   }
    setTimeout(()=>{document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;},460);
-   setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal');target.style.transformOrigin='';}},520);
+   setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal');target.style.transformOrigin='';}},520);
   }catch(error){window.__teamRerMacLaunchActive=false;document.body.classList.remove('rer-module-launching');originalButton.click();}
  }
  function move(delta){moveTo(idx+delta,true);}
