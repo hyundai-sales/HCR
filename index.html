@@ -20724,3 +20724,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<!-- Credit Application landing only: move the title pill and both action cards another 10px upward. -->
+<style id="teamrer-credit-landing-title-and-cards-up-additional-10">
+@media screen {
+  #appSection #creditPage:not(.hidden) > .credit-main-title,
+  #appSection #creditPage:not(.hidden) > .combined-credit-actions {
+    transform:translateY(-10px)!important;
+  }
+}
+</style>
