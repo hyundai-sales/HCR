@@ -10191,39 +10191,7 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 @media(max-width:560px){#teamrerManagementPromoTest .mpt-workflow-timeline{margin:12px 0 15px}#teamrerManagementPromoTest .mpt-timeline-step{font-size:10px}#teamrerManagementPromoTest #mptApplyActions{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:8px!important;gap:6px!important}#teamrerManagementPromoTest #mptApplyActions button{padding:9px 4px!important;font-size:12px!important}#teamrerManagementPromoTest .mpt-reset-row{display:grid;grid-template-columns:1fr}#teamrerManagementPromoTest .mpt-reset-row button{width:100%!important}}
 </style>
 
-<style id="teamrer-management-promo-sticky-workflow-v1">
-/* Management Promo only: keep the import identity/progress area in view while its work area scrolls. */
-body:has(#appSection #promoMptPanel:not(.hidden) #teamRerManagementPromoTest) #appSection #promoPage{
-  scroll-padding-top:12px;
-}
-body:has(#appSection #promoMptPanel:not(.hidden) #teamRerManagementPromoTest) #teamRerManagementPromoTest .mpt-workflow-timeline{
-  position:sticky!important;
-  top:0!important;
-  z-index:80!important;
-  margin-top:0!important;
-  padding:10px 0 12px!important;
-  background:linear-gradient(180deg,rgba(224,241,252,.97),rgba(224,241,252,.88))!important;
-  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
-  backdrop-filter:blur(16px) saturate(135%)!important;
-  border-radius:0 0 16px 16px!important;
-  box-shadow:0 8px 18px rgba(10,55,91,.10)!important;
-}
-body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:0!important;
-}
-body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button{
-  grid-area:1/1!important;
-  width:100%!important;
-  min-width:0!important;
-  margin:0!important;
-}
-body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button[hidden],
-body:has(#appSection #promoMptPanel:not(.hidden) #teamRerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button.hidden{
-  display:none!important;
-}
-</style>
+
 </body></html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
@@ -13979,6 +13947,28 @@ html body #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt
   width:100%!important;
   min-width:0!important;
 }
+</style>
+<style id="teamrer-management-promo-sticky-workflow-v1">
+/* Management Promo only: pin the app identity and workflow progress while its content scrolls. */
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) .teamrer-lux-brand{
+ position:sticky!important;top:0!important;z-index:90!important;background:rgba(224,241,252,.97)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(135%)!important;backdrop-filter:blur(16px) saturate(135%)!important;
+ padding:10px 12px!important;border-radius:0 0 16px 16px!important;
+}
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest .mpt-workflow-timeline{
+ position:sticky!important;top:104px!important;z-index:80!important;margin-top:0!important;padding:10px 0 12px!important;
+ background:linear-gradient(180deg,rgba(224,241,252,.97),rgba(224,241,252,.88))!important;
+ -webkit-backdrop-filter:blur(16px) saturate(135%)!important;backdrop-filter:blur(16px) saturate(135%)!important;
+ border-radius:0 0 16px 16px!important;box-shadow:0 8px 18px rgba(10,55,91,.10)!important;
+}
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+}
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button{
+ grid-area:1/1!important;width:100%!important;min-width:0!important;margin:0!important;
+}
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button[hidden],
+body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamRerManagementPromoTest #mptApplyActions>button.hidden{display:none!important;}
 </style>
 </body>
 
