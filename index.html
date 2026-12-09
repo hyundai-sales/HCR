@@ -7045,18 +7045,60 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     }
 
     let creditDraftLookupSequence = 0;
+    function setCreditDraftScanSkeleton(show) {
+      const root=$("creditFormFields");
+      if(!root)return;
+      let skeleton=$("creditDraftScanSkeleton");
+      if(show){
+        if(!skeleton){
+          skeleton=document.createElement("div");
+          skeleton.id="creditDraftScanSkeleton";
+          skeleton.className="credit-entry-skeleton";
+          skeleton.setAttribute("aria-hidden","true");
+          skeleton.innerHTML='<div class="credit-entry-skeleton-card"><i style="width:38%"></i><i style="width:72%"></i><i style="width:100%;height:42px"></i><i style="width:46%"></i><i style="width:100%;height:42px"></i><i style="width:64%"></i></div>';
+          root.parentNode.insertBefore(skeleton,root.nextSibling);
+        }
+        const first=root.querySelector(".credit-section");
+        const measured=Math.max(230,Math.min(520,first?.getBoundingClientRect().height||310));
+        skeleton.style.height=measured+"px";
+        skeleton.style.minHeight=measured+"px";
+        skeleton.classList.remove("is-leaving");
+        root.style.visibility="hidden";
+        root.setAttribute("aria-busy","true");
+        skeleton.hidden=false;
+      }else if(skeleton){
+        skeleton.classList.add("is-leaving");
+        root.style.visibility="";
+        root.removeAttribute("aria-busy");
+        const finish=()=>{if(skeleton?.isConnected){skeleton.hidden=true;skeleton.classList.remove("is-leaving");}};
+        setTimeout(finish,430);
+      }else{
+        root.style.visibility="";
+        root.removeAttribute("aria-busy");
+      }
+    }
     async function checkCreditDraftForSelectedConsultant() {
       if ($("creditApplicationMode")?.value === "edit" || currentCreditApplicationId || creditFormHasEntries()) return;
       const consultant = String(collectCreditApplication().consultant || "").trim();
       if (!consultant) return;
       const sequence = ++creditDraftLookupSequence;
+      setCreditDraftScanSkeleton(true);
       try {
         const result = await submitRequest("creditDraftGet", {consultant:consultant,silent:true});
         if (sequence !== creditDraftLookupSequence) return;
         const draft = result.creditDraft || {};
-        if (draft.found && draft.record) showCreditDraftRecoveryPrompt(draft.record, consultant);
+        setCreditDraftScanSkeleton(false);
+        if (draft.found && draft.record) {
+          showCreditDraftRecoveryPrompt(draft.record, consultant);
+        } else {
+          requestAnimationFrame(()=>requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:true})));
+        }
       } catch (error) {
-        if (sequence === creditDraftLookupSequence) setMessage($("creditMessage"), error.message || "Unable to check for a saved draft.", "error");
+        if (sequence === creditDraftLookupSequence) {
+          setCreditDraftScanSkeleton(false);
+          setMessage($("creditMessage"), error.message || "Unable to check for a saved draft.", "error");
+          requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:true}));
+        }
       }
     }
     function showCreditDraftRecoveryPrompt(record, consultant) {
@@ -7182,7 +7224,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
     });
     $("creditConsultant").addEventListener("change", () => {
       if ($("creditApplicationMode").value === "edit") fillPreviousApplicationDropdown();
-      else if (!currentCreditApplicationId && !creditFormHasEntries()) setTimeout(checkCreditDraftForSelectedConsultant, 100);
+      else if (!currentCreditApplicationId && !creditFormHasEntries()) {
+        setCreditDraftScanSkeleton(true);
+        setTimeout(checkCreditDraftForSelectedConsultant, 0);
+      }
     });
     $("creditPreviousApplication").addEventListener("change", () => {
       const id = $("creditPreviousApplication").value;
@@ -21150,6 +21195,14 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 </style>
 
 
+<style id="teamrer-credit-draft-scan-skeleton-transition-v3">
+#creditPage .credit-entry-skeleton{width:100%;max-width:760px;margin:10px auto 0!important;opacity:1;visibility:visible}
+#creditPage .credit-entry-skeleton.is-leaving{opacity:0;visibility:hidden}
+#creditPage .credit-entry-skeleton[hidden]{display:none!important}
+#creditPage .credit-entry-skeleton-card i:nth-child(3),
+#creditPage .credit-entry-skeleton-card i:nth-child(5){height:42px;border-radius:9px}
+@keyframes creditEntrySkeletonShimmer{0%{background-position:100% 0}100%{background-position:-120% 0}}
+</style>
 <style id="teamrer-credit-application-entry-skeleton-transition-v2">
 /* Credit Application only: skeleton occupies the exact rendered bounds of the real data card. */
 #appSection #creditPage .credit-module-frame{position:relative}
@@ -21380,10 +21433,25 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
   const refresh=({focus=false}={})=>{
     const list=sections();if(!list.length)return;
+    const consultantValue=String(consultant?.value||'').trim();
+    if(!consultantValue){
+      list.forEach(section=>{
+        section.hidden=true;
+        section.classList.remove('credit-step-current');
+        section.dataset.creditStepState='locked';
+      });
+      root.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=true;});
+      syncActionVisibility();
+      return;
+    }
+    root.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=false;});
     const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
     const active=firstIncomplete<0?list.length-1:firstIncomplete;
     revealThrough(Math.max(0,active));
-    if(focus){const missing=missingIn(list[Math.max(0,active)]);if(missing.length)focusField(missing[0]);}
+    if(focus){
+      const missing=missingIn(list[Math.max(0,active)]);
+      if(missing.length)focusField(missing[0]);
+    }
     syncActionVisibility();
   };
   const install=()=>{
@@ -21399,6 +21467,10 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   const handleChange=event=>{
     if(!event.target.closest('#creditFormFields')&&event.target!==consultant)return;
     if(advancing)return;
+    if(event.target===consultant){
+      refresh({focus:false});
+      return;
+    }
     const idx=currentIndex();if(idx<0)return;
     const current=sections()[idx];
     if(current&&missingIn(current).length===0)advance(idx);
@@ -21426,6 +21498,6 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(!page.classList.contains('hidden')&&root.dataset.built==='yes')refresh();
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
-  window.teamRerCreditGuidedRefresh=()=>{install();refresh();};
+  window.teamRerCreditGuidedRefresh=(options={})=>{install();refresh(options);};
 })();
 </script>
