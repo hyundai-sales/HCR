@@ -6154,11 +6154,11 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       ]},
       { section:"Borrower Details", fields:[
         ["E25:H25","Last Name","text"], ["L25:P25","First Name","text"], ["T25:W25","Middle Name","text"],
-        ["E29:G29","Birthday","text"], ["O29:R29","Citizenship","text"], ["T29:W29","Mobile Number","tel"], ["E43","Email Address","email"]
+        ["E29:G29","Birthday","date"], ["O29:R29","Citizenship","text"], ["T29:W29","Mobile Number","tel"], ["E43","Email Address","email"]
       ]},
       { section:"Spouse / Co-maker Details", fields:[
         ["E33:H33","Last Name","text"], ["L33:P33","First Name","text"], ["T33:W33","Middle Name","text"],
-        ["E35:G35","Birthday","text"], ["O35:R35","Citizenship","text"], ["T35:W35","Mobile Number","tel"]
+        ["E35:G35","Birthday","date"], ["O35:R35","Citizenship","text"], ["T35:W35","Mobile Number","tel"]
       ]},
       { section:"Address and Residence", fields:[
         ["F37:P39","Home Address","textarea"], ["T37:W37","TEL. NO.","tel"],
@@ -6216,21 +6216,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
             el.setAttribute("aria-readonly", "true");
           }
           if (cell === "E29:G29" || cell === "E35:G35") {
-            // Both borrower and spouse/co-maker birthdays use typed MM-DD-YYYY.
-            // Never invoke the native calendar picker.
-            el.type = "text";
-            el.placeholder = "MM-DD-YYYY";
-            el.maxLength = 10;
-            el.inputMode = "numeric";
+            // Use the native date control for both birthdays. Tapping the field
+            // opens the device date picker; the same data-cell keys and form flow remain.
+            el.type = "date";
             el.autocomplete = "bday";
-            el.addEventListener("input", () => {
-              const digits = el.value.replace(/\D/g, "").slice(0, 8);
-              el.value = digits.length > 4
-                ? digits.slice(0, 2) + "-" + digits.slice(2, 4) + "-" + digits.slice(4)
-                : digits.length > 2
-                  ? digits.slice(0, 2) + "-" + digits.slice(2)
-                  : digits;
-            });
           }
           if (cell === "T71:W71" || cell === "T73:W73") el.placeholder = "Monthly amount (PHP)";
           wrap.appendChild(el);
