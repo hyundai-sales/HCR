@@ -20415,9 +20415,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 })();
 </script>
 
-<!-- Management Promo: keep the progress card in the normal page width while sticky; avoid fixed-position clipping inside the app shell. -->
+<!-- Management Promo: let the timeline stick to the viewport while the Promo Details content scrolls beneath it. -->
 <style id="teamrer-management-promo-timeline-viewport-alignment-fix">
 @media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  .wrap > .card:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) {
+    overflow:visible!important;
+  }
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection {
+    overflow-x:clip!important;
+    overflow-y:visible!important;
+  }
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
   #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
     position:sticky!important;
