@@ -6154,7 +6154,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       ]},
       { section:"Borrower Details", fields:[
         ["E25:H25","Last Name","text"], ["L25:P25","First Name","text"], ["T25:W25","Middle Name","text"],
-        ["E29:G29","Birthday","date"], ["O29:R29","Citizenship","text"], ["T29:W29","Mobile Number","tel"], ["E43","Email Address","email"]
+        ["E29:G29","Birthday","text"], ["O29:R29","Citizenship","text"], ["T29:W29","Mobile Number","tel"], ["E43","Email Address","email"]
       ]},
       { section:"Spouse / Co-maker Details", fields:[
         ["E33:H33","Last Name","text"], ["L33:P33","First Name","text"], ["T33:W33","Middle Name","text"],
@@ -6207,11 +6207,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
             el.placeholder = "Auto-filled from selected vehicle variant";
             el.setAttribute("aria-readonly", "true");
           }
-          if (cell === "E35:G35") {
+          if (cell === "E29:G29" || cell === "E35:G35") {
+            // Both borrower and spouse/co-maker birthdays use typed MM-DD-YYYY.
+            // Never invoke the native calendar picker.
             el.type = "text";
             el.placeholder = "MM-DD-YYYY";
             el.maxLength = 10;
             el.inputMode = "numeric";
+            el.autocomplete = "bday";
             el.addEventListener("input", () => {
               const digits = el.value.replace(/\D/g, "").slice(0, 8);
               el.value = digits.length > 4
@@ -21575,6 +21578,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     handleChange(event);
   });
   root.addEventListener('change',handleChange);
+  // Recheck the active card after a field commits on blur. This catches Android
+  // keyboards and controls whose final value is dispatched after the input event.
+  root.addEventListener('focusout',event=>{
+    const section=event.target.closest('.credit-section');
+    if(!section||section.dataset.creditStepState!=='current')return;
+    requestAnimationFrame(()=>{
+      if(advancing||!section.isConnected||section.dataset.creditStepState!=='current')return;
+      const idx=sections().indexOf(section);
+      if(idx>=0&&missingIn(section).length===0)advance(idx);
+      else syncActionVisibility();
+    });
+  });
   // Some Android select controls commit their chosen option on Enter/keyup.
   // Re-check completion after the native selection is committed, then advance
   // through the same guided-card workflow. Stop the legacy global Enter handler
