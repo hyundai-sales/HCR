@@ -6387,7 +6387,21 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
             const lab = document.createElement("label"); lab.textContent = label; lab.htmlFor = "credit_" + cell.replace(/[^A-Z0-9]/gi,"_");
             const input = document.createElement("input"); input.id = lab.htmlFor; input.type = type || "text"; input.dataset.cell = cell;
             if (type === "number") { input.min = "0"; input.step = "0.01"; }
-            wrap.append(lab,input); rowGrid.appendChild(wrap);
+            wrap.append(lab,input);
+            if(groupName==='income'&&label.startsWith('Source of Income')){
+              const naButton=document.createElement('button');
+              naButton.type='button';naButton.className='credit-na-button';naButton.textContent='N/A';
+              naButton.setAttribute('aria-label','Set '+label+' to not applicable');
+              naButton.addEventListener('click',event=>{
+                event.preventDefault();event.stopPropagation();
+                input.value='N/A';
+                input.dispatchEvent(new Event('input',{bubbles:true}));
+                input.dispatchEvent(new Event('change',{bubbles:true}));
+                input.dispatchEvent(new CustomEvent('credit-na-selected',{bubbles:true}));
+              });
+              wrap.appendChild(naButton);
+            }
+            rowGrid.appendChild(wrap);
           });
           rowWrap.appendChild(rowGrid); grid.appendChild(rowWrap);
         });
@@ -21360,7 +21374,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   if(!page||!root||root.dataset.guidedSectionsInstalled==='v7')return;
   root.dataset.guidedSectionsInstalled='v7';
   const consultant=document.getElementById('creditConsultant');
-  const optionalGroups=new Set(['income','income-amount','banks']);
+  const optionalGroups=new Set(['income-amount','banks']);
   let advancing=false,advanceReleaseQueued=false,focusSequence=0;
   let activeFocusTarget=null,focusCleanupTimer=0,positionFrame=0,scheduledPositionSequence=0;
   const sections=()=>[...root.querySelectorAll(':scope > .credit-section')];
@@ -21546,6 +21560,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     advancing=true;
     const next=revealThrough(nextIndex);
     if(next){
+      // Start these choice cards with no preselected answer when the user arrives.
+      // Their answer must be deliberately selected on the card itself.
+      const nextTitle=next.querySelector('h3')?.textContent.trim();
+      if(['Purpose','Marital Status','Spouse / Co-maker Relationship'].includes(nextTitle)){
+        next.querySelectorAll('input[type="radio"]').forEach(radio=>{radio.checked=false;});
+      }
       // Force the next card into the rendered flow. The prior implementation
       // only changed the hidden property; competing form refreshes could leave
       // the completed-state hint visible while the next card remained visually
