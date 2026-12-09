@@ -20339,3 +20339,26 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+<style id="teamrer-management-promo-timeline-alignment-fix-v1">
+/* Management Promo only: keep the original progress-card design and align it
+   to the same content column as the promo cards. Sticky positioning avoids
+   the transformed-ancestor/viewport-width mismatch caused by fixed centering. */
+@media screen {
+  html body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
+    position:sticky!important;
+    top:calc(var(--mpt-sticky-header-height,66px) + var(--mpt-sticky-title-height,42px))!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+    width:100%!important;
+    max-width:724px!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    z-index:1380!important;
+  }
+}
+</style>
