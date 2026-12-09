@@ -10259,6 +10259,26 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 }
 </style>
 
+
+<style id="teamrer-management-promo-original-timeline-proportions-v4">
+@media screen {
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-workflow-timeline{
+   padding:0 5px!important;
+   border:0!important;
+   border-radius:0!important;
+   background:transparent!important;
+   box-shadow:none!important;
+   -webkit-backdrop-filter:none!important;
+   backdrop-filter:none!important;
+ }
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-line{top:14px!important;height:3px!important}
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-step{gap:6px!important;font-size:11px!important}
+ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #teamrerManagementPromoTest .mpt-timeline-dot{
+   flex:0 0 29px!important;width:29px!important;height:29px!important;border-width:2px!important;font-size:11px!important;
+ }
+}
+</style>
+
 </html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
