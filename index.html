@@ -20450,3 +20450,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<!-- Management Promo only: move the timeline card another 10px upward; leave all cards and content below unchanged. -->
+<style id="teamrer-management-promo-timeline-up-additional-10">
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage #promoMptPanel #teamrerManagementPromoTest .mpt-workflow-timeline {
+    top:calc(var(--mpt-sticky-header-height,112px) + var(--mpt-sticky-title-height,42px) - 14px)!important;
+  }
+}
+</style>
