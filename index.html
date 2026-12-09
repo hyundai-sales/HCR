@@ -7593,7 +7593,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (options.fromCache === true) {
         $("promoModuleMessage").classList.add("hidden");
       } else {
-        setMessage($("promoModuleMessage"),"Promotions, vehicle information, SRP and partner banks are up to date.","info");
+        $("promoModuleMessage").classList.add("hidden");
       }
     }
     function renderSrpEditorCards() {
@@ -13057,6 +13057,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
 @media(prefers-reduced-motion:reduce){#cplPage .cpl-mode-card,#promoPage .promo-tabs button,#pdfPage .pricelist-sheet-buttons button,#quotePage .quote-type-switches .quote-type-switch{transition:none!important}}
 </style>
 
+
+<style id="teamrer-management-promo-hide-structured-import-data">
+/* Keep the internal TSV payload available to the import workflow, but remove its editor card from the visible UI for every role. */
+#teamrerManagementPromoTest #mptTsvAdminSection{display:none!important}
+</style>
 
 <script id="teamrer-superadmin-management-promo-test-script">
 (()=>{
