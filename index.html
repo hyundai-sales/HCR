@@ -7434,7 +7434,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       // after every saved value and spouse N/A state has been restored. This
       // reveals the first incomplete card and activates its first required field.
       applySpouseNaState();
-      window.teamRerCreditGuidedRefresh?.({focus:true});
+      window.teamRerCreditGuidedRefresh?.({focus:true,startAtFirst:true});
     }
 
     $("saveCreditBtn").addEventListener("click", async () => {
@@ -21592,7 +21592,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     }
     queueAdvanceRelease();
   };
-  const refresh=({focus=false}={})=>{
+  const refresh=({focus=false,startAtFirst=false}={})=>{
     const list=sections();if(!list.length)return;
     const consultantValue=String(consultant?.value||'').trim();
     if(!consultantValue){
@@ -21610,7 +21610,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // exclusions immediately so they never re-enter the navigation sequence.
     syncSpouseNaAvailability();
     const firstIncomplete=list.findIndex(section=>missingIn(section,{includeHidden:true}).length>0);
-    const active=firstIncomplete<0?list.length-1:firstIncomplete;
+    // Editing a saved application must begin at the first card even when its saved values are complete.
+    // Otherwise refresh() marks the final card current and Enter/change cannot advance from card one.
+    const active=startAtFirst?0:(firstIncomplete<0?list.length-1:firstIncomplete);
     revealThrough(Math.max(0,active));
     if(focus){
       const missing=missingIn(list[Math.max(0,active)]);
