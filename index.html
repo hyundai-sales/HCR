@@ -4223,7 +4223,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         email: presenceEmail,
         name: presenceName,
         state: "online",
-        last_changed: serverTimestamp()
+        last_changed: serverTimestamp(),
+        last_active: serverTimestamp()
       };
       try {
         if (!teamRerPresenceUnsubscribe) {
@@ -4248,10 +4249,25 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           teamRerLastActiveUnsubscribe = onValue(ref(teamRerDatabase, "presence"), snapshot => {
             const latest = new Map();
             snapshot.forEach(userSnapshot => {
+              // Read the legacy account-level timestamp when present.
               const record = userSnapshot.child("_lastActive").val() || {};
-              const email = String(record.email || "").trim().toLowerCase();
-              const timestamp = Number(record.last_active || 0);
-              if (email && Number.isFinite(timestamp) && timestamp > 0) latest.set(email, timestamp);
+              const legacyEmail = String(record.email || "").trim().toLowerCase();
+              const legacyTimestamp = Number(record.last_active || 0);
+              if (legacyEmail && Number.isFinite(legacyTimestamp) && legacyTimestamp > 0) {
+                latest.set(legacyEmail, Math.max(latest.get(legacyEmail) || 0, legacyTimestamp));
+              }
+              // The durable timestamp is also stored on the same session path
+              // that successfully publishes Online, avoiding a separate-path
+              // permission mismatch in Realtime Database rules.
+              userSnapshot.forEach(sessionSnapshot => {
+                if (sessionSnapshot.key === "_lastActive") return;
+                const session = sessionSnapshot.val() || {};
+                const email = String(session.email || "").trim().toLowerCase();
+                const timestamp = Number(session.last_active || 0);
+                if (email && Number.isFinite(timestamp) && timestamp > 0) {
+                  latest.set(email, Math.max(latest.get(email) || 0, timestamp));
+                }
+              });
             });
             const changed = latest.size !== teamRerLastActiveByEmail.size ||
               [...latest].some(([email, timestamp]) => teamRerLastActiveByEmail.get(email) !== timestamp);
@@ -4280,7 +4296,13 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           if (teamRerPresenceRef !== sessionRef) return;
 
           try {
-            await onDisconnect(sessionRef).remove();
+            await onDisconnect(sessionRef).set({
+              email: presenceEmail,
+              name: presenceName,
+              state: "offline",
+              last_changed: serverTimestamp(),
+              last_active: serverTimestamp()
+            });
           } catch (presenceDisconnectError) {
             console.warn("TEAM RER presence disconnect registration:", presenceDisconnectError);
           }
@@ -4354,9 +4376,19 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           console.warn("TEAM RER last-active cleanup:", error);
         }
       }
-      if (sessionRef) {
-        try { await remove(sessionRef); }
-        catch (error) { console.warn("TEAM RER presence cleanup:", error); }
+      if (sessionRef && lastActiveIdentity) {
+        try {
+          await onDisconnect(sessionRef).cancel();
+          await set(sessionRef, {
+            email: lastActiveIdentity.email,
+            name: lastActiveIdentity.name,
+            state: "offline",
+            last_changed: serverTimestamp(),
+            last_active: serverTimestamp()
+          });
+        } catch (error) {
+          console.warn("TEAM RER presence cleanup:", error);
+        }
       }
     }
 
