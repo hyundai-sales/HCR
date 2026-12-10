@@ -5790,10 +5790,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const result = event.data.userManagementSave || {};
         const wasQuickControlSave = userManagementQuickControlPending;
         userManagementQuickControlPending = false;
-        if (!wasQuickControlSave) {
-          $("userEditorWrap").classList.add("hidden");
-          $("userEditorWrap").classList.remove("is-modal");
-        }
+        if (!wasQuickControlSave) closeUserEditor();
         setMessage($("userManagementMessage"), result.message || "User record saved.", "success");
         submitRequest("userManagementGet").catch(error => setMessage($("userManagementMessage"), error.message, "error"));
         return;
@@ -9276,16 +9273,27 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       });
       const editorWrap = $("userEditorWrap");
       editorWrap.classList.remove("is-modal");
-      if (record) editorWrap.classList.add("is-modal");
+      if (record) {
+        /* Portal to body so fixed positioning is not trapped by module ancestors. */
+        document.body.appendChild(editorWrap);
+        editorWrap.classList.add("is-modal");
+      } else if (editorWrap.parentElement !== $("userManagementPage")) {
+        $("userManagementPage").appendChild(editorWrap);
+      }
       editorWrap.classList.remove("hidden");
       if (!record) editorWrap.scrollIntoView({ behavior:"smooth", block:"start" });
     }
-    $("addUserBtn").addEventListener("click", () => openUserEditor());
-    $("cancelUserEditBtn").addEventListener("click", () => {
-      $("userEditorWrap").classList.add("hidden");
-      $("userEditorWrap").classList.remove("is-modal");
+    function closeUserEditor() {
+      const editorWrap = $("userEditorWrap");
+      editorWrap.classList.add("hidden");
+      editorWrap.classList.remove("is-modal");
+      if (editorWrap.parentElement !== $("userManagementPage")) {
+        $("userManagementPage").appendChild(editorWrap);
+      }
       editingUserRowNumber = 0;
-    });
+    }
+    $("addUserBtn").addEventListener("click", () => openUserEditor());
+    $("cancelUserEditBtn").addEventListener("click", closeUserEditor);
     $("userEditorForm").addEventListener("submit", async event => {
       event.preventDefault();
       if (!isSuperAdminSession()) { showAccessDenied("Team RER Super Admin Access Only."); return; }
@@ -10741,65 +10749,52 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 </style>
 
 
-<style id="teamrer-user-management-modal-and-no-scroll-v1">
-/* User Management: keep the module viewport fixed and present Edit User as a true modal. */
+<style id="teamrer-user-management-modal-and-no-scroll-v2">
+/* User Management: lock the module viewport; portal the editor to body so
+   ancestor overflow, transforms, and stacking contexts cannot clip the modal. */
 @media screen {
-  body:has(#userManagementPage:not(.hidden)) {
-    height:100dvh!important;
-    overflow:hidden!important;
+  html:has(#appSection #userManagementPage:not(.hidden)),
+  body:has(#appSection #userManagementPage:not(.hidden)) {
+    height:100%!important;max-height:100%!important;overflow:hidden!important;
     overscroll-behavior:none!important;
   }
+  body:has(#appSection #userManagementPage:not(.hidden)){height:100dvh!important}
   #appSection #userManagementPage {
-    height:calc(100dvh - 150px)!important;
-    max-height:calc(100dvh - 150px)!important;
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
-    touch-action:pan-x pan-y!important;
+    box-sizing:border-box!important;height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;overflow:hidden!important;
+    overscroll-behavior:none!important;touch-action:none!important;
   }
-  #appSection #userManagementPage .user-editor-wrap.is-modal {
-    position:fixed!important;
-    inset:0!important;
-    z-index:20000!important;
-    display:flex!important;
-    align-items:center!important;
-    justify-content:center!important;
-    box-sizing:border-box!important;
-    width:100vw!important;
-    height:100dvh!important;
-    max-width:none!important;
-    max-height:none!important;
-    margin:0!important;
-    padding:20px!important;
-    overflow-y:auto!important;
-    border:0!important;
-    border-radius:0!important;
-    background:rgba(3,17,31,.66)!important;
+  #appSection #userManagementPage .user-management-table-wrap,
+  #appSection #userManagementPage .user-control-list,
+  #appSection #userManagementPage .user-skeleton-list,
+  #appSection #userManagementPage .user-management-pagination {
+    overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;
+  }
+  body > #userEditorWrap.is-modal {
+    position:fixed!important;inset:0!important;z-index:2147483500!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    box-sizing:border-box!important;width:100vw!important;height:100dvh!important;
+    max-width:none!important;max-height:none!important;margin:0!important;
+    padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
+    overflow:hidden!important;border:0!important;border-radius:0!important;
+    background:rgba(3,17,31,.70)!important;
     -webkit-backdrop-filter:blur(8px) saturate(125%)!important;
-    backdrop-filter:blur(8px) saturate(125%)!important;
+    backdrop-filter:blur(8px) saturate(125%)!important;touch-action:pan-y!important;
   }
-  #appSection #userManagementPage .user-editor-wrap.is-modal .user-editor-dialog {
-    box-sizing:border-box!important;
-    width:min(100%,460px)!important;
-    max-height:calc(100dvh - 40px)!important;
-    margin:auto!important;
-    padding:18px!important;
-    overflow-y:auto!important;
-    border:1px solid rgba(255,255,255,.2)!important;
-    border-radius:18px!important;
-    background:#102a43!important;
-    box-shadow:0 24px 70px rgba(0,0,0,.38)!important;
+  body > #userEditorWrap.is-modal .user-editor-dialog {
+    box-sizing:border-box!important;width:min(100%,460px)!important;
+    max-height:calc(100dvh - 40px)!important;margin:auto!important;padding:18px!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    border:1px solid rgba(255,255,255,.2)!important;border-radius:18px!important;
+    background:#102a43!important;box-shadow:0 24px 70px rgba(0,0,0,.38)!important;
+    touch-action:pan-y!important;
   }
-  #appSection #userManagementPage .user-editor-wrap.is-modal #userEditorTitle {
-    margin:0 0 16px!important;
-  }
+  body > #userEditorWrap.is-modal #userEditorTitle{margin:0 0 16px!important}
 }
-@media(max-width:600px) {
-  #appSection #userManagementPage .user-editor-wrap.is-modal {
-    padding:14px!important;
-  }
-  #appSection #userManagementPage .user-editor-wrap.is-modal .user-editor-dialog {
-    max-height:calc(100dvh - 28px)!important;
-    padding:16px!important;
+@media(max-width:600px){
+  body > #userEditorWrap.is-modal .user-editor-dialog{
+    max-height:calc(100dvh - 28px)!important;padding:16px!important;
   }
 }
 </style>
