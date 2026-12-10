@@ -7158,13 +7158,13 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         if (draft.found && draft.record) {
           showCreditDraftRecoveryPrompt(draft.record, consultant);
         } else {
-          requestAnimationFrame(()=>requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:true})));
+          requestAnimationFrame(()=>requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:false})));
         }
       } catch (error) {
         if (sequence === creditDraftLookupSequence) {
           setCreditDraftScanSkeleton(false);
           setMessage($("creditMessage"), error.message || "Unable to check for a saved draft.", "error");
-          requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:true}));
+          requestAnimationFrame(()=>window.teamRerCreditGuidedRefresh?.({focus:false}));
         }
       }
     }
@@ -21307,6 +21307,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #creditFormFields > .credit-section.credit-skeleton-active > :not(#creditDraftScanSkeleton){visibility:hidden!important}
 #creditPage #creditFormFields #creditDraftScanSkeleton{
   position:absolute!important;inset:0!important;z-index:5!important;
+  border-radius:inherit!important;
   width:100%!important;max-width:none!important;margin:0!important;
   box-sizing:border-box!important;overflow:hidden!important;
   transition:opacity .22s ease,visibility .22s ease!important;
@@ -21314,8 +21315,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
 #creditPage #creditFormFields #creditDraftScanSkeleton[hidden]{display:none!important}
 #creditPage #creditFormFields #creditDraftScanSkeleton.is-leaving{opacity:0!important;visibility:hidden!important}
 #creditPage #creditFormFields #creditDraftScanSkeleton .credit-entry-skeleton-card{
+  display:grid!important;box-sizing:border-box!important;
   width:100%!important;height:100%!important;min-height:0!important;
-  box-sizing:border-box!important;border-radius:inherit!important;
+  border-radius:inherit!important;
 }
 </style>
 
@@ -21686,7 +21688,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(event.type==='input'){syncActionVisibility();return;}
     if(advancing)return;
     if(event.target===consultant){
-      refresh({focus:true});
+      refresh({focus:false});
       return;
     }
     // Only an actual option selection (or radio/checkbox choice) advances.
