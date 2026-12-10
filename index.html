@@ -22327,3 +22327,71 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
 }
 </style>
+
+
+<style id="teamrer-activity-pagination-fixed-fit-v2">
+/* Activity Logs pagination only: keep every control in a fixed, non-scrollable row. */
+@media screen {
+  #appSection #auditPage #auditPagination:not(.hidden) {
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    justify-content:center!important;
+    align-items:center!important;
+    gap:3px!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    padding:12px 0 16px!important;
+    overflow:hidden!important;
+    overflow-x:hidden!important;
+    overscroll-behavior-x:none!important;
+    touch-action:pan-y!important;
+  }
+  #appSection #auditPage #auditPagination .audit-page-btn {
+    box-sizing:border-box!important;
+    flex:0 0 clamp(25px,calc((100% - 54px)/9),42px)!important;
+    width:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    min-width:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    max-width:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    height:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    min-height:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    max-height:clamp(25px,calc((100% - 54px)/9),42px)!important;
+    padding:0!important;
+    border:1px solid #c8d8e6!important;
+    border-radius:0!important;
+    background:#fff!important;
+    background-image:none!important;
+    color:#003b70!important;
+    -webkit-text-fill-color:#003b70!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    font-size:clamp(12px,3.5vw,16px)!important;
+    line-height:1!important;
+    transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .22s cubic-bezier(.2,.8,.2,1)!important;
+  }
+  #appSection #auditPage #auditPagination .audit-page-btn.is-current {
+    border-color:#003b70!important;
+    background:#003b70!important;
+    background-image:none!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+    box-shadow:none!important;
+    transform:scale(1.04)!important;
+    animation:auditPageMorphIn .22s cubic-bezier(.2,.8,.2,1) both!important;
+  }
+  #appSection #auditPage #auditPagination .audit-page-btn.audit-page-arrow {
+    font-size:clamp(16px,4.5vw,22px)!important;
+    font-weight:500!important;
+  }
+  #appSection #auditPage #auditPagination .audit-page-ellipsis {
+    box-sizing:border-box!important;
+    flex:0 0 10px!important;
+    width:10px!important;
+    min-width:10px!important;
+    max-width:10px!important;
+    color:#003b70!important;
+    text-align:center!important;
+    font-size:12px!important;
+  }
+}
+</style>
