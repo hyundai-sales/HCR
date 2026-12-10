@@ -4203,13 +4203,16 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     // Each browser/device gets its own session child so multiple sessions for one
     // team member still resolve to a single online account in User Management.
     async function startTeamRerPresenceSession(firebaseUser, profile) {
-      if (!firebaseUser?.uid || !firebaseUser.email || !profile) return;
+      if (!firebaseUser?.uid || !profile) return;
+      // The server-authorized TEAM RER profile is the canonical account identity.
+      // Firebase email may differ from the member email stored in the User sheet.
+      const presenceEmail = String(profile.email || firebaseUser.email || "").trim();
+      if (!presenceEmail) return;
       if (teamRerPresenceUid === firebaseUser.uid && teamRerPresenceRef) return;
       await stopTeamRerPresenceSession();
       const sessionId = (crypto.randomUUID && crypto.randomUUID()) ||
         Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,"0")).join("");
       const sessionRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/${sessionId}`);
-      const presenceEmail = String(firebaseUser.email || profile.email || "").trim();
       const presenceName = String(profile.name || profile.nickname || firebaseUser.displayName || "").trim();
       const lastActiveRef = ref(teamRerDatabase, `presenceLastActive/${firebaseUser.uid}`);
       teamRerPresenceRef = sessionRef;
