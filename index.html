@@ -4175,7 +4175,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js";
-    import { getDatabase, ref, set, remove, onValue, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { getDatabase, ref, set, update, remove, onValue, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyACEuFMX0ly0p4RpkqJCIhL6TTfIrsrEiA",
@@ -4191,6 +4191,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     const teamRerDatabase = getDatabase(app, "https://team-rer-hyundai-default-rtdb.asia-southeast1.firebasedatabase.app");
     let teamRerPresenceRef = null;
     let teamRerPresenceUid = "";
+    let teamRerPresenceHeartbeatTimer = null;
+    const TEAM_RER_PRESENCE_HEARTBEAT_MS = 30000;
+    const TEAM_RER_PRESENCE_STALE_MS = 90000;
     let teamRerPresenceUnsubscribe = null;
     let teamRerConnectionUnsubscribe = null;
     let teamRerOnlineEmails = new Set();
@@ -4224,7 +4227,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         name: presenceName,
         state: "online",
         last_changed: serverTimestamp(),
-        last_active: serverTimestamp()
+        last_active: serverTimestamp(),
+        heartbeat: serverTimestamp()
       };
       try {
         if (!teamRerPresenceUnsubscribe) {
@@ -4234,7 +4238,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
               userSnapshot.forEach(sessionSnapshot => {
                 const session = sessionSnapshot.val() || {};
                 const email = String(session.email || "").trim().toLowerCase();
-                if (session.state === "online" && email) online.add(email);
+                const heartbeat = Number(session.heartbeat || 0);
+                const heartbeatIsFresh = Number.isFinite(heartbeat) && heartbeat > 0 &&
+                  (Date.now() - heartbeat) <= TEAM_RER_PRESENCE_STALE_MS;
+                if (session.state === "online" && heartbeatIsFresh && email) online.add(email);
               });
             });
             const changed = online.size !== teamRerOnlineEmails.size ||
@@ -4325,6 +4332,15 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           try {
             await set(sessionRef, presenceRecord);
             if (teamRerPresenceRef !== sessionRef) return;
+            if (teamRerPresenceHeartbeatTimer) window.clearInterval(teamRerPresenceHeartbeatTimer);
+            teamRerPresenceHeartbeatTimer = window.setInterval(async () => {
+              if (teamRerPresenceRef !== sessionRef) return;
+              try {
+                await update(sessionRef, { heartbeat: serverTimestamp() });
+              } catch (heartbeatError) {
+                console.warn("TEAM RER presence heartbeat:", heartbeatError);
+              }
+            }, TEAM_RER_PRESENCE_HEARTBEAT_MS);
             const normalizedEmail = presenceEmail.toLowerCase();
             if (!teamRerOnlineEmails.has(normalizedEmail)) {
               teamRerOnlineEmails.add(normalizedEmail);
@@ -4349,6 +4365,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const lastActiveIdentity = teamRerPresenceLastActiveIdentity;
       teamRerPresenceRef = null;
       teamRerPresenceUid = "";
+      if (teamRerPresenceHeartbeatTimer) {
+        window.clearInterval(teamRerPresenceHeartbeatTimer);
+        teamRerPresenceHeartbeatTimer = null;
+      }
       teamRerPresenceLastActiveRef = null;
       teamRerPresenceLastActiveIdentity = null;
       if (teamRerPresenceUnsubscribe) {
