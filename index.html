@@ -3765,7 +3765,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           <div class="user-management-overview" id="userManagementOverview">
             <div class="user-management-stat"><strong id="userTotalCount">—</strong><span>TOTAL ACCOUNTS</span></div>
             <div class="user-management-stat is-active"><strong id="userActiveCount">—</strong><span>ACTIVE</span></div>
-            <div class="user-management-stat is-inactive"><strong id="userInactiveCount">—</strong><span>INACTIVE</span></div>
+            <div class="user-management-stat is-online"><strong id="userOnlineCount">0</strong><span>ONLINE</span></div>
           </div>
           <div class="user-management-toolbar">
             <div class="user-management-search-wrap">
@@ -9149,10 +9149,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const activeHeader = headers[userHeaderIndex("active")];
       const rows = userManagementData.rows || [];
       const activeCount = rows.filter(record => ["true","yes","1","active"].includes(String(record.values?.[activeHeader] ?? "").trim().toLowerCase())).length;
-      const total = $("userTotalCount"), active = $("userActiveCount"), inactive = $("userInactiveCount");
+      const total = $("userTotalCount"), active = $("userActiveCount"), online = $("userOnlineCount");
       if (total) total.textContent = String(rows.length);
       if (active) active.textContent = String(activeCount);
-      if (inactive) inactive.textContent = String(rows.length-activeCount);
+      if (online) online.textContent = String(teamRerOnlineEmails.size);
     }
     function showUserManagementSkeleton() {
       const host = $("userManagementTableHost");
@@ -22879,7 +22879,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
  #appSection #userManagementPage .user-management-stat strong{color:#fff;font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
  #appSection #userManagementPage .user-management-stat span{color:#a9c4da;font-size:8px;font-weight:800;letter-spacing:.65px;white-space:nowrap}
  #appSection #userManagementPage .user-management-stat.is-active strong{color:#5be0a0}
- #appSection #userManagementPage .user-management-stat.is-inactive strong{color:#f2bd77}
+ #appSection #userManagementPage .user-management-stat.is-online strong{color:#5be0a0}
  #appSection #userManagementPage .user-management-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;margin:0 0 8px!important}
  #appSection #userManagementPage .user-management-search-wrap{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:8px}
  #appSection #userManagementPage #userManagementSearch{width:100%;min-width:0;min-height:36px;height:36px;padding:7px 10px;border:1px solid rgba(145,190,220,.34);border-radius:9px;background:rgba(7,28,47,.78);color:#f3f8ff;font-size:12px}
