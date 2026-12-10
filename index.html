@@ -6622,6 +6622,13 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       leave.textContent = nextAction ? "Switch Module" : "Back to Menu";
       leave.addEventListener("click", () => {
         hideCreditToast();
+        // Every confirmed exit path (Main Menu or direct module switch) must
+        // stop Credit Application field positioning before the destination
+        // changes visibility. The direct Quick Menu switch callback otherwise
+        // bypasses returnToMainMenuFromCredit().
+        if (typeof window.teamRerStopCreditAutoScroll === "function") {
+          window.teamRerStopCreditAutoScroll();
+        }
         if (typeof nextAction === "function") nextAction();
         else returnToMainMenuFromCredit();
       });
@@ -11270,6 +11277,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
           if (typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
             showCreditLeaveConfirmation();
           } else {
+            // The no-entry Quick Menu path bypasses the shared leave handler.
+            // Stop Credit Application positioning before exposing the dashboard.
+            if (typeof window.teamRerStopCreditAutoScroll === "function") {
+              window.teamRerStopCreditAutoScroll();
+            }
             hideAllModulePages();
             const appNav = document.getElementById("appNav");
             if (appNav) appNav.classList.remove("hidden");
