@@ -4265,18 +4265,51 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         // of the transient session record that is removed on disconnect.
         teamRerConnectionUnsubscribe = onValue(ref(teamRerDatabase, ".info/connected"), async snapshot => {
           if (snapshot.val() !== true || teamRerPresenceRef !== sessionRef) return;
+
+          // Register each disconnect action independently. A denied/failed write to
+          // presenceLastActive must never prevent the actual Online session record.
           try {
             await onDisconnect(lastActiveRef).set({
               email: presenceEmail,
               name: presenceName,
               last_active: serverTimestamp()
             });
-            if (teamRerPresenceRef !== sessionRef) return;
+          } catch (lastActiveDisconnectError) {
+            console.warn("TEAM RER last-active disconnect registration:", lastActiveDisconnectError);
+          }
+          if (teamRerPresenceRef !== sessionRef) return;
+
+          try {
             await onDisconnect(sessionRef).remove();
-            if (teamRerPresenceRef !== sessionRef) return;
+          } catch (presenceDisconnectError) {
+            console.warn("TEAM RER presence disconnect registration:", presenceDisconnectError);
+          }
+          if (teamRerPresenceRef !== sessionRef) return;
+
+          // Record the successful sign-in time immediately. This is separate from
+          // onDisconnect, so a user has a timestamp even before their first sign-out.
+          try {
+            await set(lastActiveRef, {
+              email: presenceEmail,
+              name: presenceName,
+              last_active: serverTimestamp()
+            });
+          } catch (lastActiveWriteError) {
+            console.warn("TEAM RER sign-in timestamp:", lastActiveWriteError);
+          }
+          if (teamRerPresenceRef !== sessionRef) return;
+
+          // Publish Online regardless of whether last-active bookkeeping succeeded.
+          try {
             await set(sessionRef, presenceRecord);
-          } catch (connectionError) {
-            console.warn("TEAM RER presence connection:", connectionError);
+            if (teamRerPresenceRef !== sessionRef) return;
+            const normalizedEmail = presenceEmail.toLowerCase();
+            if (!teamRerOnlineEmails.has(normalizedEmail)) {
+              teamRerOnlineEmails.add(normalizedEmail);
+              if (!$("userManagementPage")?.classList.contains("hidden")) renderUserManagementTable();
+            }
+          } catch (presenceWriteError) {
+            console.warn("TEAM RER presence session write:", presenceWriteError);
           }
         }, error => console.warn("TEAM RER connection monitor:", error));
       } catch (error) {
