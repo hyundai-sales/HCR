@@ -9307,11 +9307,29 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const headers = userManagementData.headers || [];
       const nameHeader = headers[userHeaderIndex("name")];
       const emailHeader = headers[userHeaderIndex("email address")];
+      const roleHeader = headers[userHeaderIndex("role")];
       const term = userManagementSearchTerm.trim().toLowerCase();
+      const rolePriority = role => {
+        const normalized = String(role || "User").trim().toLowerCase();
+        if (normalized === "super admin") return 0;
+        if (normalized === "admin") return 1;
+        if (normalized === "user") return 2;
+        return 3;
+      };
       return (userManagementData.rows || []).filter(record => {
         if (!term) return true;
         const values = record.values || {};
         return [values[nameHeader],values[emailHeader]].some(value => String(value || "").toLowerCase().includes(term));
+      }).sort((a,b) => {
+        const av = a.values || {};
+        const bv = b.values || {};
+        const roleOrder = rolePriority(av[roleHeader]) - rolePriority(bv[roleHeader]);
+        if (roleOrder) return roleOrder;
+        return String(av[nameHeader] || "Unnamed User").trim().localeCompare(
+          String(bv[nameHeader] || "Unnamed User").trim(),
+          "en",
+          { sensitivity: "base", numeric: true }
+        );
       });
     }
     function updateUserManagementOverview() {
