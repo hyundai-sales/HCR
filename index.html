@@ -10383,64 +10383,6 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 #orgChartTree[aria-busy="true"] .org-level-connector{height:18px!important;margin:8px auto 7px!important}
 </style>
 
-<style id="teamrer-user-management-role-button-fit-final">
-/* User Management only: give each role its own readable, proportional column. */
-@media screen {
-  #appSection #userManagementPage .user-control-card .user-role-switches {
-    display:grid!important;
-    grid-template-columns:minmax(88px,1.2fr) minmax(68px,.95fr) minmax(58px,.8fr)!important;
-    grid-auto-flow:column!important;
-    justify-content:stretch!important;
-    align-items:stretch!important;
-    gap:5px!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    overflow:visible!important;
-  }
-  #appSection #userManagementPage .user-control-card .user-role-switches > .user-role-switch {
-    display:inline-flex!important;
-    box-sizing:border-box!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    flex:none!important;
-    padding:0 3px!important;
-    font-size:clamp(9px,2.5vw,12px)!important;
-    line-height:1!important;
-    letter-spacing:0!important;
-    white-space:nowrap!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-  }
-}
-@media(max-width:380px) {
-  #appSection #userManagementPage .user-control-card .user-role-switches {
-    grid-template-columns:minmax(82px,1.2fr) minmax(64px,.95fr) minmax(54px,.8fr)!important;
-    gap:3px!important;
-  }
-  #appSection #userManagementPage .user-control-card .user-role-switches > .user-role-switch {
-    font-size:clamp(8.5px,2.45vw,10px)!important;
-  }
-}
-</style>
-
-<style id="teamrer-user-management-role-button-height-final">
-/* Size role controls to the existing label typography instead of a fixed tall height. */
-#appSection #userManagementPage .user-role-switches button.user-role-switch {
-  box-sizing:border-box!important;
-  height:auto!important;
-  min-height:0!important;
-  max-height:none!important;
-  padding:.55em .45em!important;
-  line-height:1.2!important;
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  vertical-align:middle!important;
-  white-space:nowrap!important;
-}
-</style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* Correct top anchoring: title remains visible; preview floats beneath it. */
@@ -22642,7 +22584,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
  #appSection #userManagementPage .user-email-eye{width:23px;min-width:23px;min-height:22px;padding:2px;border-radius:6px}
  #appSection #userManagementPage .user-email-eye svg{width:13px;height:13px}
  #appSection #userManagementPage .user-role-switches{display:flex;flex-wrap:nowrap;gap:3px}
- #appSection #userManagementPage .user-role-switch{min-width:36px;min-height:27px;padding:4px 5px;border-radius:6px;font-size:8px;line-height:1}
+ #appSection #userManagementPage .user-role-switch{min-width:36px;padding:0 5px;border-radius:6px;font-size:8px;line-height:1}
  #appSection #userManagementPage .user-active-switch{width:auto;min-width:57px;min-height:27px;padding:4px 6px;border-radius:7px;font-size:8px;line-height:1}
  #appSection #userManagementPage .user-card-edit{width:32px;min-width:32px;min-height:27px;padding:4px;border-radius:7px;font-size:8px}
  #appSection #userManagementPage .user-management-pagination{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;margin:7px 0 0;overflow:hidden}
@@ -22666,7 +22608,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
 @media(max-width:600px){
  #appSection #userManagementPage .user-control-card{gap:5px;padding:6px 7px}
  #appSection #userManagementPage .user-control-name{font-size:11px}
- #appSection #userManagementPage .user-role-switch{min-width:31px;padding:4px 3px;font-size:7px}
+ #appSection #userManagementPage .user-role-switch{min-width:31px;padding:0 3px;font-size:7px}
  #appSection #userManagementPage .user-active-switch{min-width:51px;font-size:7px}
  #appSection #userManagementPage .user-email-value{max-width:82px}
  #appSection #userManagementPage .user-management-stat{padding:6px 5px;gap:4px}
@@ -22733,7 +22675,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
  #appSection #userManagementPage .user-role-switch{
    display:inline-flex!important;align-items:center!important;justify-content:center!important;
    box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;
-   min-width:0!important;height:26px!important;min-height:26px!important;
+   min-width:0!important;
    padding:0 5px!important;border-radius:7px!important;font-size:8px!important;line-height:1!important;
    white-space:nowrap!important;
  }
@@ -22863,7 +22805,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-role-switch {
     display:inline-flex!important;align-items:center!important;justify-content:center!important;
     flex:0 0 auto!important;box-sizing:border-box!important;
-    height:25px!important;min-height:25px!important;max-height:25px!important;
+    
     padding:0!important;margin:0!important;border-radius:6px!important;
     font-size:7.5px!important;line-height:1!important;white-space:nowrap!important;
   }
@@ -22991,7 +22933,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-role-switch {
     display:inline-flex!important;align-items:center!important;justify-content:center!important;
     box-sizing:border-box!important;flex:0 0 auto!important;
-    height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 5px!important;
+    padding:0 5px!important;
     border-radius:6px!important;font-size:8px!important;line-height:1!important;
     white-space:nowrap!important;
   }
