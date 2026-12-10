@@ -6664,8 +6664,6 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     });
 
     $("creditTabBtn").addEventListener("click",()=>runPageTransition("Opening Credit Application...",()=>{
-      // Start at the page origin so the sticky title pill paints at its final position.
-      window.scrollTo({top:0,left:0,behavior:"instant"});
       $("appNav").classList.add("hidden"); $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden"); $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden"); $("creditPage").classList.remove("hidden"); currentCreditApplicationId=""; creditAutoSaveLastPayload=""; syncCreditConsultantForRole(); buildCreditForm(); $("creditApplicationMode").value="new"; syncCreditModeButtons(); $("creditPreviousApplicationWrap").classList.add("hidden"); resetCreditApplicationForNew(); setTimeout(checkCreditDraftForSelectedConsultant, 250); if(!quotationVehiclesLoaded)initializeVehicleQuotationVehicles().catch(error=>console.warn("Unable to load Credit Application vehicle options:",error));
     }));
 
@@ -8712,8 +8710,6 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       if(mptCard)mptCard.classList.toggle("hidden",!isAdminSession());
       const srpCard=document.querySelector('#promoVehicleLanding [data-promo-view="srp"]');
       if(srpCard)srpCard.classList.toggle("hidden",!isAdminSession());
-      window.scrollTo(0,0);
-      resetPromoModuleScrollPositions();
     }
     function resetPromoModuleScrollPositions() {
       const appSection = $("appSection");
@@ -9846,7 +9842,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     function restoreCplDraft(){clearCplDraft();return false;}
     function attachCplDraftAutosave(){clearCplDraft();cplDraftAutosaveAttached=true;}
     function initCplForm(){ $('cplSaveForm').textContent='Save CPL';setCplSaveButtonVisible(false);$('cplHeaderDate').value='';$('cplManagerFixed').value='Ralph Edward Rosales';$('cplDealerFixed').value='HCR';$('cplTypeFixed').value='FIELD';$('cplEntryRows').replaceChildren();setCplConsultant(); }
-    $('cplTabBtn').addEventListener('click',()=>{if(!canAccessCplSession()){showAccessDenied("TEAM RER CPL access only.");return;}$('appNav').classList.add('hidden');Object.values({pdf:'pdfPage',quote:'quotePage',credit:'creditPage',history:'creditHistoryPage',promo:'promoPage',audit:'auditPage',users:'userManagementPage',org:'orgChartPage'}).forEach(id=>$(id).classList.add('hidden'));$('cplPage').classList.remove('hidden');clearLastAppView();window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;$('cplPage').scrollIntoView({block:'start',behavior:'auto'});loadCpl();});
+    $('cplTabBtn').addEventListener('click',()=>{if(!canAccessCplSession()){showAccessDenied("TEAM RER CPL access only.");return;}$('appNav').classList.add('hidden');Object.values({pdf:'pdfPage',quote:'quotePage',credit:'creditPage',history:'creditHistoryPage',promo:'promoPage',audit:'auditPage',users:'userManagementPage',org:'orgChartPage'}).forEach(id=>$(id).classList.add('hidden'));$('cplPage').classList.remove('hidden');clearLastAppView();loadCpl();});
     $('edgeCplBtn').addEventListener('click',()=>{});
     $('backToMenuFromCpl').addEventListener('click',()=>runPageTransition('Returning to Main Menu...',()=>{$('cplPage').classList.add('hidden');$('appNav').classList.remove('hidden');clearLastAppView();}));
     function showCplMode(mode){
@@ -11322,13 +11318,11 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const appSection = document.getElementById("appSection");
         const promoPage = document.getElementById("promoPage");
         const wrap = document.querySelector("main.wrap");
-        // Reset both axes: Management Promo can leave a horizontal offset that
-        // shifts the body-anchored fixed header and every destination module.
-        window.scrollTo(0, 0);
+        // Clear horizontal offset left by Management Promo without forcing
+        // the destination module or the user's viewport back to vertical top.
         [document.documentElement, document.body, document.scrollingElement,
          wrap, appSection, promoPage].filter(Boolean).forEach(node => {
           node.scrollLeft = 0;
-          node.scrollTop = 0;
         });
       };
       const goToModule = async key => {
