@@ -22876,7 +22876,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-control-list,
   #appSection #userManagementPage .user-skeleton-list {
     box-sizing:border-box!important;
-    height:420px!important;min-height:420px!important;max-height:420px!important;
+    height:468px!important;min-height:468px!important;max-height:468px!important;
     overflow:hidden!important;
   }
   #appSection #userManagementPage .user-control-list,
@@ -22890,7 +22890,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
     box-sizing:border-box!important;
     display:grid!important;
     grid-template-columns:minmax(0,1fr) 40px 30px!important;
-    grid-template-rows:minmax(0,1fr) 23px!important;
+    grid-template-rows:minmax(0,1fr) 30px!important;
     grid-template-areas:"identity identity identity" "roles status edit"!important;
     align-content:center!important;align-items:center!important;
     column-gap:7px!important;row-gap:2px!important;
@@ -22900,7 +22900,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-control-identity {
     grid-area:identity!important;display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:14px 18px!important;
+    grid-template-rows:14px 16px!important;
     align-content:center!important;gap:1px!important;
     min-width:0!important;overflow:hidden!important;
   }
@@ -22911,8 +22911,8 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
   #appSection #userManagementPage .user-control-email {
     display:flex!important;align-items:center!important;gap:5px!important;
-    min-width:0!important;height:18px!important;margin:0!important;
-    font-size:9px!important;line-height:1!important;
+    min-width:0!important;height:16px!important;margin:0!important;
+    font-size:8px!important;line-height:1!important;
   }
   #appSection #userManagementPage .user-email-value {
     min-width:0!important;max-width:110px!important;
@@ -22927,12 +22927,12 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-role-switches {
     grid-area:roles!important;display:flex!important;flex-wrap:nowrap!important;
     align-items:center!important;justify-content:flex-start!important;gap:4px!important;
-    min-width:0!important;height:23px!important;
+    min-width:0!important;height:30px!important;
   }
   #appSection #userManagementPage .user-role-switch {
     display:inline-flex!important;align-items:center!important;justify-content:center!important;
     box-sizing:border-box!important;flex:0 0 auto!important;
-    height:23px!important;min-height:23px!important;padding:0 5px!important;
+    height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 5px!important;
     border-radius:6px!important;font-size:8px!important;line-height:1!important;
     white-space:nowrap!important;
   }
@@ -22966,7 +22966,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
   #appSection #userManagementPage .user-skeleton-card {
     grid-template-columns:minmax(0,1fr) 40px 30px!important;
-    grid-template-rows:minmax(0,1fr) 23px!important;
+    grid-template-rows:minmax(0,1fr) 30px!important
     grid-template-areas:"identity identity identity" "role status edit"!important;
   }
   #appSection #userManagementPage .user-skeleton-identity {
@@ -23006,5 +23006,26 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
 }
 @media(prefers-reduced-motion:reduce) {
   #appSection #userManagementPage .user-active-switch-knob {transition:none!important}
+}
+
+/* Resolve legacy cascade conflicts: the host, list, grid track and role buttons share one sizing model. */
+@media screen {
+  #appSection #userManagementPage #userManagementTableHost.user-management-table-wrap {
+    box-sizing:border-box!important;height:468px!important;min-height:468px!important;max-height:468px!important;
+    overflow:hidden!important;
+  }
+  #appSection #userManagementPage .user-control-list,
+  #appSection #userManagementPage .user-skeleton-list {
+    box-sizing:border-box!important;height:468px!important;min-height:468px!important;max-height:468px!important;
+    grid-template-rows:repeat(6,minmax(0,1fr))!important;
+  }
+  #appSection #userManagementPage .user-control-card {
+    grid-template-rows:minmax(0,1fr) 30px!important;
+  }
+  #appSection #userManagementPage .user-control-card .user-control-groups .user-role-switches button.user-role-switch {
+    box-sizing:border-box!important;flex:0 0 auto!important;
+    height:30px!important;min-height:30px!important;max-height:30px!important;
+    padding:0 5px!important;line-height:1!important;transform:none!important;
+  }
 }
 </style>
