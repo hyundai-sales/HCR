@@ -22088,3 +22088,18 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
+
+<style id="teamrer-login-header-text-no-glow-final-v1">
+/* Login header only: override the higher-specificity login branding glow.
+   Keep both header lines solid Hyundai white; do not alter the welcome title. */
+body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-brand-copy h1,
+body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption {
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:none!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  animation:none!important;
+  mix-blend-mode:normal!important;
+}
+</style>
