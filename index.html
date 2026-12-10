@@ -9049,27 +9049,11 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         emailLine.className = "user-control-email";
         const email = document.createElement("span");
         email.className = "user-email-value user-skeleton-line user-skeleton-email";
-        // Keep the eye control in its real DOM position, but never shimmer it.
-        const eye = document.createElement("span");
-        eye.className = "user-email-eye";
-        eye.setAttribute("aria-hidden", "true");
-        eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-        emailLine.append(email, eye);
+        // The eye icon and role controls are live-content elements, not skeletons.
+        // Keep them out of the transition DOM; the email placeholder remains aligned
+        // to the same identity row, while status and edit retain their live grid areas.
+        emailLine.append(email);
         identity.append(name, emailLine);
-
-        // Use the same three native button elements/classes as the live row.
-        // Their individual dimensions come from the real role-button CSS.
-        const roles = document.createElement("div");
-        roles.className = "user-role-switches";
-        [{cls:"super",label:"SUPER ADMIN"},{cls:"admin",label:"ADMIN"},{cls:"user",label:"USER"}].forEach(option => {
-          const placeholder = document.createElement("button");
-          placeholder.type = "button";
-          placeholder.disabled = true;
-          placeholder.setAttribute("aria-hidden", "true");
-          placeholder.className = "user-role-switch " + option.cls + " user-skeleton-line user-skeleton-role";
-          placeholder.textContent = option.label;
-          roles.appendChild(placeholder);
-        });
 
         const status = document.createElement("span");
         status.className = "user-active-switch user-skeleton-line user-skeleton-status";
