@@ -5371,7 +5371,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       // A background request may already own that overlay; close it before replacing the bridge nonce.
       if (isCplPdfRequest) hideLoading();
       const isCplAction = action.startsWith("cpl");
-      const showRequestLoading = extra.silent !== true && !isCplPdfRequest && !isCplAction && action !== "userManagementGet";
+      const showRequestLoading = extra.silent !== true && !isCplPdfRequest && !isCplAction && action !== "userManagementGet" && action !== "userManagementSave";
       pendingRequestShowsLoading = showRequestLoading;
       if (showRequestLoading) showLoading(loadingMessages[action] || "Preparing your document...");
       if (showRequestLoading) setLoadingProgress(18, "Securing your session");
@@ -5909,7 +5909,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         measureTeamRerDiagnosticRender(action, () => {
           renderUserManagementTable();
           updateUserManagementOverview();
-          setMessage($("userManagementMessage"), "User records loaded.", "success");
+          $("userManagementMessage").textContent = "";
+          $("userManagementMessage").classList.add("hidden");
+          $("userManagementMessage").classList.remove("success");
           if (!orgChartLoading && !$("orgChartPage").classList.contains("hidden")) renderOrgChart();
         }, userManagementData.rows.length);
         return;
@@ -5919,7 +5921,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const wasQuickControlSave = userManagementQuickControlPending;
         userManagementQuickControlPending = false;
         if (!wasQuickControlSave) closeUserEditor();
-        setMessage($("userManagementMessage"), result.message || "User record saved.", "success");
+        $("userManagementMessage").textContent = "";
+        $("userManagementMessage").classList.add("hidden");
+        $("userManagementMessage").classList.remove("success");
         submitRequest("userManagementGet").catch(error => setMessage($("userManagementMessage"), error.message, "error"));
         return;
       }
@@ -9330,7 +9334,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       card.dataset.saving = "true";
       card.classList.add("is-saving");
       card.querySelectorAll("button").forEach(button => { button.disabled = true; });
-      setMessage($("userManagementMessage"), "Saving user setting...", "success");
+      showUserManagementSkeleton();
       try {
         await submitRequest("userManagementSave", { payload: JSON.stringify({
           mode: "edit",
@@ -9339,11 +9343,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         }) });
       } catch (error) {
         userManagementQuickControlPending = false;
-        card.dataset.saving = "false";
-        card.classList.remove("is-saving");
-        card.querySelectorAll("button").forEach(button => { button.disabled = false; });
+        renderUserManagementTable();
         setMessage($("userManagementMessage"), error.message || "Unable to save user setting.", "error");
-        submitRequest("userManagementGet").catch(() => {});
       }
     }
     function openUserEditor(record = null) {
@@ -9469,6 +9470,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         values[input.dataset.userHeader] = input.value;
       });
       $("saveUserBtn").disabled = true;
+      showUserManagementSkeleton();
       try {
         await submitRequest("userManagementSave", { payload: JSON.stringify({
           mode: editingUserRowNumber ? "edit" : "add",
@@ -9476,6 +9478,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           values: values
         }) });
       } catch (error) {
+        renderUserManagementTable();
         setMessage($("userManagementMessage"), error.message, "error");
       } finally {
         $("saveUserBtn").disabled = false;
