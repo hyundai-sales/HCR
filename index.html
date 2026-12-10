@@ -11768,6 +11768,41 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
           node.scrollLeft = 0;
         });
       };
+      // Global Quick Menu scroll preservation. Snapshot every currently
+      // scrollable ancestor/container before touch focus changes, then restore
+      // after the destination's own activation/initialization has completed.
+      let quickMenuScrollSnapshot = null;
+      const captureQuickMenuScroll = () => {
+        if (quickMenuScrollSnapshot) return;
+        const nodes = Array.from(document.querySelectorAll("body, body *"))
+          .filter(node => node instanceof HTMLElement &&
+            (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1))
+          .map(node => ({node, top:node.scrollTop, left:node.scrollLeft}));
+        const scrolling = document.scrollingElement || document.documentElement;
+        quickMenuScrollSnapshot = {
+          x: window.scrollX || 0,
+          y: window.scrollY || scrolling?.scrollTop || 0,
+          nodes
+        };
+      };
+      const restoreQuickMenuScroll = () => {
+        const saved = quickMenuScrollSnapshot;
+        if (!saved) return;
+        const restore = () => {
+          const scrolling = document.scrollingElement || document.documentElement;
+          const maxY = Math.max(0, (scrolling?.scrollHeight || 0) - window.innerHeight);
+          const y = Math.min(Math.max(0, saved.y), maxY);
+          window.scrollTo({left:saved.x, top:y, behavior:"instant"});
+          if (scrolling) scrolling.scrollTop = y;
+          saved.nodes.forEach(({node,top,left}) => {
+            if (!node?.isConnected) return;
+            node.scrollTop = Math.min(Math.max(0,top),Math.max(0,node.scrollHeight-node.clientHeight));
+            node.scrollLeft = Math.min(Math.max(0,left),Math.max(0,node.scrollWidth-node.clientWidth));
+          });
+          quickMenuScrollSnapshot = null;
+        };
+        requestAnimationFrame(() => requestAnimationFrame(restore));
+      };
       const goToModule = async key => {
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
@@ -11823,6 +11858,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         if (leavingCredit && typeof window.teamRerRestoreCreditExitScroll === "function") {
           window.teamRerRestoreCreditExitScroll();
         }
+        restoreQuickMenuScroll();
       };
       const goHome = () => {
         closePanel();
@@ -11894,6 +11930,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       // takes focus and Android collapses the keyboard. pointerdown runs before
       // the ensuing blur/click sequence on touch devices.
       toggle.addEventListener("pointerdown",() => {
+        captureQuickMenuScroll();
         if (activeModule !== "credit") return;
         if (edge.classList.contains("is-open")) {
           if (typeof window.teamRerCancelCreditExitScroll === "function") window.teamRerCancelCreditExitScroll();
