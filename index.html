@@ -7462,7 +7462,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       });
     }
     async function applyCreditHistoryRecord(record) {
-      const data=record.data || {};
+      const data=typeof record.data === "string" ? JSON.parse(record.data || "{}") : (record.data || {});
       currentCreditApplicationId=record.applicationId || "";
       if ($("creditApplicationMode")) { $("creditApplicationMode").value = "edit"; syncCreditModeButtons(); }
       if ($("creditPreviousApplicationWrap")) $("creditPreviousApplicationWrap").classList.remove("hidden");
