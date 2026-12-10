@@ -7502,7 +7502,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         syncCreditModeButtons();
         $("creditPreviousApplicationWrap")?.classList.add("hidden");
         setMessage($("creditMessage"), "", "");
-        window.teamRerCreditGuidedRefresh?.({focus:true});
+        // Keep the reset form ready without focusing or auto-positioning
+        // a field; this prevents queued Credit Application scrolling from
+        // carrying over when the user switches modules or returns to the menu.
+        window.teamRerCreditGuidedRefresh?.({focus:false});
 
         // Cleanup runs independently; any new autosave waits for it in the
         // background. No completion callback touches the visible form.
