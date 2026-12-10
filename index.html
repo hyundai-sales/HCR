@@ -6227,6 +6227,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           el.id = "credit_" + cell.replace(/[^A-Z0-9]/gi,"_"); el.dataset.cell = cell;
           if (type === "select") { const blank=document.createElement("option"); blank.value=""; blank.textContent="Select"; el.appendChild(blank); (options || []).forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=cell==="N16"?v+"%":v;el.appendChild(o);}); }
           else if (type !== "textarea") el.type = type === "tel" ? "text" : type;
+          // Mobile Number fields use text inputs to preserve leading zeroes,
+          // while explicitly requesting the numeric keypad on mobile devices.
+          if (type === "tel") {
+            el.inputMode = "numeric";
+            el.setAttribute("inputmode", "numeric");
+            el.setAttribute("pattern", "[0-9]*");
+            el.setAttribute("autocomplete", "tel-national");
+          }
           // TIN remains text to preserve leading zeroes, but requests a numeric keypad.
           if (cell === "U9:W9") {
             el.type = "text";
