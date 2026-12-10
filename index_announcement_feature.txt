@@ -12342,10 +12342,10 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     // TEAM RER main-menu announcements. The banner is absolutely positioned
     // inside the existing app shell and measured into the available gap so it
     // never participates in layout or pushes the dashboard/carousel.
-    let teamRerAnnouncementUnsubscribe = null;
     let teamRerAnnouncementLayoutObserver = null;
     let teamRerAnnouncementDomObserver = null;
     let teamRerAnnouncementObservedCarousel = null;
+    let teamRerAnnouncementLoadPromise = null;
     function positionTeamRerAnnouncement() {
       const banner = $("teamRerAnnouncement");
       const shell = $("appNav");
@@ -12377,6 +12377,36 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       return ["admin","super admin","superadmin","super r admin"].includes(role) ||
         isAdminSession() || isSuperAdminSession();
     }
+    function renderTeamRerAnnouncement(record) {
+      const banner = $("teamRerAnnouncement");
+      const track = $("teamRerAnnouncementTrack");
+      const textNode = $("teamRerAnnouncementText");
+      if (!banner || !track || !textNode) return;
+      const message = String(
+        record && (record.text || record.announcement || record.message) || ""
+      ).trim();
+      textNode.textContent = message || "No announcements yet.";
+      track.replaceChildren(textNode);
+      const viewport = banner.querySelector(".teamrer-announcement-viewport");
+      if (viewport) viewport.classList.toggle("is-empty", !message);
+    }
+    async function loadTeamRerAnnouncement() {
+      try {
+        const response = await submitRequest("announcementGet", {
+          payload: JSON.stringify({}),
+          silent: true
+        });
+        const record = response && (response.announcement || response.data || response);
+        renderTeamRerAnnouncement(record || {});
+      } catch (error) {
+        const textNode = $("teamRerAnnouncementText");
+        const banner = $("teamRerAnnouncement");
+        if (textNode) textNode.textContent = "Announcements are temporarily unavailable.";
+        const viewport = banner && banner.querySelector(".teamrer-announcement-viewport");
+        if (viewport) viewport.classList.add("is-empty");
+        console.warn("TEAM RER announcements could not be loaded from Google Sheets:", error);
+      }
+    }
     function initializeTeamRerAnnouncements() {
       const banner = $("teamRerAnnouncement");
       const addButton = $("teamRerAnnouncementAdd");
@@ -12400,9 +12430,6 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const shell = $("appNav");
         const dashboard = $("applicationsDashboard");
         const scheduleLayout = () => requestAnimationFrame(() => {
-          // The module carousel is created dynamically after the authorized
-          // dashboard is shown. Observe it when it actually enters the shell,
-          // then measure the announcement gap without changing either layout.
           const carousel = $("teamRerModuleCarousel");
           if (carousel && teamRerAnnouncementLayoutObserver &&
               carousel !== teamRerAnnouncementObservedCarousel) {
@@ -12417,8 +12444,6 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
           teamRerAnnouncementLayoutObserver = new ResizeObserver(scheduleLayout);
           [shell,dashboard].forEach(node=>{if(node)teamRerAnnouncementLayoutObserver.observe(node);});
         }
-        // Catch the carousel being inserted or rebuilt after sign-in. The old
-        // one-time lookup could run too early and leave the banner hidden.
         if (shell) {
           teamRerAnnouncementDomObserver = new MutationObserver(scheduleLayout);
           teamRerAnnouncementDomObserver.observe(shell,{
@@ -12427,21 +12452,9 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         }
         scheduleLayout();
       }
-      if (!teamRerAnnouncementUnsubscribe) {
-        const announcementRef = ref(teamRerDatabase, "announcements/current");
-        teamRerAnnouncementUnsubscribe = onValue(announcementRef, snapshot => {
-          const record = snapshot.val();
-          const message = String(record && record.text || "").trim();
-          const displayText = message || "No announcements yet.";
-          textNode.textContent = displayText;
-          track.replaceChildren(textNode);
-          const viewport = banner.querySelector(".teamrer-announcement-viewport");
-          if (viewport) viewport.classList.toggle("is-empty", !message);
-        }, error => {
-          textNode.textContent = "Announcements are temporarily unavailable.";
-          const viewport = banner.querySelector(".teamrer-announcement-viewport");
-          if (viewport) viewport.classList.add("is-empty");
-          console.warn("TEAM RER announcements could not be loaded:", error);
+      if (!teamRerAnnouncementLoadPromise) {
+        teamRerAnnouncementLoadPromise = loadTeamRerAnnouncement().finally(() => {
+          teamRerAnnouncementLoadPromise = null;
         });
       }
       if (!addButton.dataset.bound) {
@@ -12483,20 +12496,16 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (save) save.disabled = true;
       if (status) status.textContent = "Publishing...";
       try {
-        const author = String(authorizedUser && (authorizedUser.name || authorizedUser.email) || "TEAM RER Admin");
-        await set(ref(teamRerDatabase, "announcements/current"), {
-          text: message,
-          author: author,
-          updatedAt: serverTimestamp()
+        await submitRequest("announcementSave", {
+          payload: JSON.stringify({text:message}),
+          silent: true
         });
         const modal = $("teamRerAnnouncementModal");
         if (modal) modal.classList.add("hidden");
+        await loadTeamRerAnnouncement();
       } catch (error) {
-        const errorCode = String(error && (error.code || error.message) || "unknown");
-        if (status) status.textContent = errorCode.includes("PERMISSION_DENIED") || errorCode.includes("permission_denied")
-          ? "Firebase denied this write (PERMISSION_DENIED). The Realtime Database rules must allow authenticated Admin and Super Admin accounts to write to announcements/current."
-          : "Unable to publish: " + errorCode;
-        console.error("TEAM RER announcement publish failed:", error);
+        if (status) status.textContent = "Unable to publish: " + String(error && error.message || "Request failed.");
+        console.error("TEAM RER announcement publish failed through Google Sheets:", error);
       } finally {
         if (save) save.disabled = false;
       }
