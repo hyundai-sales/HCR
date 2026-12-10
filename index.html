@@ -4473,6 +4473,12 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         $("appNav").classList.add("hidden");
         $("creditHistoryPage").classList.remove("hidden");
         showCreditHistorySkeleton();
+      } else if (savedStartupView && savedStartupView.page === "auditPage" && isAdminSession()) {
+        // Restore Activity Logs as the active shell immediately on refresh.
+        // Its in-place skeleton is painted while server authorization continues.
+        $("appNav").classList.add("hidden");
+        $("auditPage").classList.remove("hidden");
+        showAuditLogsSkeleton();
       } else if (savedStartupView && savedStartupView.page === "userManagementPage" && isSuperAdminSession()) {
         $("appNav").classList.add("hidden");
         $("userManagementPage").classList.remove("hidden");
@@ -5570,6 +5576,11 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         // before the workspace is revealed and before the slower appData request.
         // The actual rows are still fetched only by restoreLastAppView() after appData.
         if (startupPageToShow === "creditHistoryPage") showCreditHistorySkeleton();
+        if (startupPageToShow === "auditPage") {
+          // Paint the Activity Logs skeleton before the authorized workspace is
+          // revealed and before appData finishes. The access check remains mandatory.
+          showAuditLogsSkeleton();
+        }
         if (startupPageToShow === "userManagementPage") {
           $("userEditorWrap").classList.add("hidden");
           showUserManagementSkeleton();
