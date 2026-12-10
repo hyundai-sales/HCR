@@ -5778,7 +5778,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         userManagementData = event.data.userManagement || { headers: [], rows: [], roles: ["Super Admin","Admin","User"] };
         measureTeamRerDiagnosticRender(action, () => {
           renderUserManagementTable();
-          $("userManagementSummary").textContent = `${userManagementData.rows.length} registered user(s) • Headers loaded from Users tab`;
+          updateUserManagementOverview();
           setMessage($("userManagementMessage"), "User records loaded.", "success");
           if (!orgChartLoading && !$("orgChartPage").classList.contains("hidden")) renderOrgChart();
         }, userManagementData.rows.length);
@@ -22493,4 +22493,20 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
  #appSection #userManagementPage .user-card-edit{width:27px;min-width:27px}
 }
 @media(prefers-reduced-motion:reduce){#appSection #userManagementPage .user-skeleton-line{animation:none}}
+</style>
+
+
+<style id="teamrer-user-management-viewport-fit-v2">
+@media screen {
+ #appSection #userManagementPage .user-management-table-wrap{height:244px!important;min-height:244px!important;max-height:244px!important;overflow:hidden!important}
+ #appSection #userManagementPage .user-control-list{height:244px!important;min-height:244px!important;grid-template-rows:repeat(5,minmax(0,1fr))!important}
+ #appSection #userManagementPage .user-skeleton-list{height:244px!important}
+ #appSection #userManagementPage.user-management-skeleton-active .user-management-stat strong{color:transparent!important;text-shadow:none!important}
+ #appSection #userManagementPage.user-management-skeleton-active .user-management-stat{position:relative;overflow:hidden}
+ #appSection #userManagementPage.user-management-skeleton-active .user-management-stat:after{content:"";position:absolute;inset:8px 22%;border-radius:5px;background:linear-gradient(90deg,rgba(135,166,190,.12),rgba(183,211,232,.28),rgba(135,166,190,.12));background-size:200% 100%;animation:userControlSkeletonShimmer 1.25s ease-in-out infinite}
+}
+@media(max-width:600px){
+ #appSection #userManagementPage .user-management-table-wrap,#appSection #userManagementPage .user-control-list,#appSection #userManagementPage .user-skeleton-list{height:224px!important;min-height:224px!important;max-height:224px!important}
+}
+@media(prefers-reduced-motion:reduce){#appSection #userManagementPage.user-management-skeleton-active .user-management-stat:after{animation:none}}
 </style>
