@@ -15426,8 +15426,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   stage.querySelectorAll('.rer-carousel-card').forEach(card=>{
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
-   const spread=window.matchMedia('(max-width:600px)').matches?45:72;
-   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*spread+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*105)+'px) rotateY('+(offset*-32)+'deg) scale('+(dist===0?1:.86)+')';
+   const spread=window.matchMedia('(max-width:600px)').matches?38:58;
+   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*spread+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*72)+'px) rotateY('+(offset*-18)+'deg) scale('+(dist===0?1:.92)+')';
    card.style.opacity=dist<=1?(dist===0?'1':'.62'):'0';
    card.style.zIndex=String(10-dist);card.style.pointerEvents=dist<=1?'auto':'none';
   });
@@ -22104,3 +22104,49 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   will-change:transform;
 }
 </style>
+
+
+<style id="teamrer-hyundai-corporate-carousel-v1">
+/* Main Menu carousel: restrained Hyundai corporate glass. Presentation only. */
+#appSection #teamRerModuleCarousel{max-width:700px!important;min-height:292px!important;margin:4px auto 12px!important;overflow:visible!important}
+#appSection #teamRerModuleCarousel .rer-carousel-stage{height:246px!important;perspective:1900px!important}
+#appSection #teamRerModuleCarousel .rer-carousel-card{
+ width:min(38vw,278px)!important;height:204px!important;padding:18px!important;gap:13px!important;
+ border:1px solid rgba(255,255,255,.94)!important;border-radius:25px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(235,244,251,.84) 58%,rgba(220,235,247,.78))!important;
+ color:#123b5d!important;-webkit-text-fill-color:#123b5d!important;
+ box-shadow:0 12px 28px rgba(0,43,82,.13),inset 0 1px 0 rgba(255,255,255,.98)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(135%)!important;backdrop-filter:blur(22px) saturate(135%)!important;filter:none!important;
+}
+#appSection #teamRerModuleCarousel .rer-carousel-card::before{background:linear-gradient(125deg,rgba(255,255,255,.72),rgba(255,255,255,.12) 48%,transparent 72%)!important}
+#appSection #teamRerModuleCarousel .rer-carousel-card::after{content:""!important;position:absolute!important;inset:6px!important;border:1px solid rgba(0,59,112,.075)!important;border-radius:19px!important;box-shadow:none!important;pointer-events:none!important}
+#appSection #teamRerModuleCarousel .rer-carousel-card.is-active{
+ border:1px solid rgba(0,91,150,.24)!important;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(239,247,253,.94))!important;
+ box-shadow:0 16px 34px rgba(0,48,91,.16),inset 0 1px 0 #fff!important;filter:none!important
+}
+#appSection #teamRerModuleCarousel .rer-carousel-card:not(.is-active){opacity:.58!important;filter:saturate(.72)!important;box-shadow:0 8px 20px rgba(0,43,82,.09),inset 0 1px 0 rgba(255,255,255,.9)!important}
+#appSection #teamRerModuleCarousel .rer-card-icon{
+ width:82px!important;height:82px!important;flex-basis:82px!important;border:1px solid rgba(0,75,130,.10)!important;
+ border-radius:21px!important;background:linear-gradient(145deg,#f7fbff,#e5f0f8)!important;
+ box-shadow:0 5px 13px rgba(0,59,112,.07),inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+#appSection #teamRerModuleCarousel .rer-card-icon .nav-icon{color:#07558e!important}
+#appSection #teamRerModuleCarousel .rer-card-icon svg{width:52px!important;height:52px!important;stroke:#07558e!important;stroke-width:1.65!important;filter:none!important}
+#appSection #teamRerModuleCarousel .rer-card-title{color:#123b5d!important;-webkit-text-fill-color:#123b5d!important;font-size:clamp(15px,2.2vw,19px)!important;font-weight:700!important;letter-spacing:-.2px!important;line-height:1.25!important;text-shadow:none!important}
+#appSection #teamRerModuleCarousel .rer-carousel-dots{gap:7px!important;margin:4px 0 0!important}
+#appSection #teamRerModuleCarousel .rer-carousel-dot{width:6px!important;height:6px!important;background:rgba(0,59,112,.22)!important;transition:width .2s ease,background .2s ease!important}
+#appSection #teamRerModuleCarousel .rer-carousel-dot.is-active{width:20px!important;border-radius:99px!important;background:#003b70!important;box-shadow:none!important}
+#appSection #teamRerModuleCarousel .rer-carousel-hint{color:#60788d!important;font-size:10px!important;letter-spacing:.15px!important;opacity:.9!important}
+@media(max-width:600px){
+ #appSection #teamRerModuleCarousel{min-height:260px!important;margin:0 auto 8px!important}
+ #appSection #teamRerModuleCarousel .rer-carousel-stage{height:218px!important}
+ #appSection #teamRerModuleCarousel .rer-carousel-card{width:min(69vw,252px)!important;height:188px!important;padding:13px!important;gap:10px!important;border-radius:22px!important}
+ #appSection #teamRerModuleCarousel .rer-carousel-card::after{inset:5px!important;border-radius:17px!important}
+ #appSection #teamRerModuleCarousel .rer-card-icon{width:72px!important;height:72px!important;flex-basis:72px!important;border-radius:18px!important}
+ #appSection #teamRerModuleCarousel .rer-card-icon svg{width:46px!important;height:46px!important}
+ #appSection #teamRerModuleCarousel .rer-card-title{font-size:14px!important}
+ #appSection #teamRerModuleCarousel .rer-carousel-hint{font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){#appSection #teamRerModuleCarousel .rer-carousel-card,#appSection #teamRerModuleCarousel .rer-carousel-dot{transition:none!important}}
+</style>
+
