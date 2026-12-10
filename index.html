@@ -21776,6 +21776,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       if(model&&!isUnavailable(model)){focusField({el:model});return;}
     }
     const section=el.closest('.credit-section');if(!section)return;
+    // In a new application, Enter after Borrower Middle Name must explicitly
+    // activate the Birthday date control. Do not let Android's native date
+    // input/IME handling resolve this transition to a later text field.
+    if(el.dataset.cell==='T25:W25'){
+      const birthday=document.getElementById('credit_E29_G29');
+      if(birthday&&!isUnavailable(birthday)){focusField({el:birthday});return;}
+    }
     // Email Address (E43) is the final field in Borrower Details. Advance
     // through the guided-card validator directly instead of relying on the
     // field's position in the card's control list.
