@@ -15820,12 +15820,13 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   try{
    const pageMap={pdfTabBtn:'pdfPage',quoteTabBtn:'quotePage',creditTabBtn:'creditPage',creditHistoryTabBtn:'creditHistoryPage',promoTabBtn:'promoPage',auditTabBtn:'auditPage',userManagementTabBtn:'userManagementPage',orgChartTabBtn:'orgChartPage',cplTabBtn:'cplPage'};
    const target=document.getElementById(pageMap[originalButton.id]),rect=card.getBoundingClientRect();
-   const creditLaunch=originalButton.id==='creditTabBtn';
+   const fixedTitleLaunch=originalButton.id==='creditTabBtn'||originalButton.id==='userManagementTabBtn';
    document.body.classList.add('rer-module-launching');window.__teamRerMacLaunchActive=true;originalButton.click();
    if(target){
     target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal');
-    if(creditLaunch){
-     /* Do not transform #creditPage: its fixed title pill must remain viewport-anchored throughout the reveal. */
+    if(fixedTitleLaunch){
+     /* Keep fixed title pills viewport-anchored: transform/filter on the module
+        would create a containing block and make the pill jump during launch. */
      void target.offsetWidth;target.classList.add('rer-live-credit-reveal');
     }else{
      const tr=target.getBoundingClientRect();
