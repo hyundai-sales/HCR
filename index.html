@@ -6044,6 +6044,31 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         return;
       }
 
+      if (action === "announcementGet") {
+        const record = event.data.announcement || {};
+        const message = String(record.text || record.announcement || "").trim();
+        const displayText = message || "No announcements yet.";
+        const banner = $("teamRerAnnouncement");
+        const track = $("teamRerAnnouncementTrack");
+        const textNode = $("teamRerAnnouncementText");
+        if (track && textNode) {
+          textNode.textContent = displayText;
+          const duplicate = document.createElement("span");
+          duplicate.textContent = displayText;
+          duplicate.setAttribute("aria-hidden","true");
+          track.replaceChildren(textNode, duplicate);
+        }
+        const viewport = banner && banner.querySelector(".teamrer-announcement-viewport");
+        if (viewport) viewport.classList.toggle("is-empty", !message);
+        return;
+      }
+
+      if (action === "announcementSave") {
+        const modal = $("teamRerAnnouncementModal");
+        if (modal) modal.classList.add("hidden");
+        return;
+      }
+
       if (action === "applicationsDashboardGet") {
         const dashboard = event.data.applicationsDashboard || {};
         const consultantSelect = $("applicationsDashboardConsultant");
@@ -12432,24 +12457,14 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         scheduleLayout();
       }
       if (!teamRerAnnouncementUnsubscribe) {
-        const announcementRef = ref(teamRerDatabase, "announcements/current");
-        teamRerAnnouncementUnsubscribe = onValue(announcementRef, snapshot => {
-          const record = snapshot.val();
-          const message = String(record && record.text || "").trim();
-          const displayText = message || "No announcements yet.";
-          textNode.textContent = displayText;
-          const duplicate = document.createElement("span");
-          duplicate.textContent = displayText;
-          duplicate.setAttribute("aria-hidden","true");
-          track.replaceChildren(textNode, duplicate);
-          const viewport = banner.querySelector(".teamrer-announcement-viewport");
-          if (viewport) viewport.classList.toggle("is-empty", !message);
-        }, error => {
-          textNode.textContent = "Announcements are temporarily unavailable.";
-          const viewport = banner.querySelector(".teamrer-announcement-viewport");
-          if (viewport) viewport.classList.add("is-empty");
-          console.warn("TEAM RER announcements could not be loaded:", error);
-        });
+        teamRerAnnouncementUnsubscribe = true;
+        submitRequest("announcementGet", {silent:true})
+          .catch(error => {
+            textNode.textContent = "Announcements are temporarily unavailable.";
+            const viewport = banner.querySelector(".teamrer-announcement-viewport");
+            if (viewport) viewport.classList.add("is-empty");
+            console.warn("TEAM RER announcements could not be loaded:", error);
+          });
       }
       if (!addButton.dataset.bound) {
         addButton.dataset.bound = "1";
@@ -12490,19 +12505,16 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (save) save.disabled = true;
       if (status) status.textContent = "Publishing...";
       try {
-        const author = String(authorizedUser && (authorizedUser.name || authorizedUser.email) || "TEAM RER Admin");
-        await set(ref(teamRerDatabase, "announcements/current"), {
-          text: message,
-          author: author,
-          updatedAt: serverTimestamp()
+        await submitRequest("announcementSave", {
+          payload:JSON.stringify({announcement:message}),
+          silent:true
         });
+        await submitRequest("announcementGet", {silent:true});
         const modal = $("teamRerAnnouncementModal");
         if (modal) modal.classList.add("hidden");
       } catch (error) {
-        const errorCode = String(error && (error.code || error.message) || "unknown");
-        if (status) status.textContent = errorCode.includes("PERMISSION_DENIED") || errorCode.includes("permission_denied")
-          ? "Firebase denied this write (PERMISSION_DENIED). The Realtime Database rules must allow authenticated Admin and Super Admin accounts to write to announcements/current."
-          : "Unable to publish: " + errorCode;
+        const errorCode = String(error && (error.message || error.code) || "unknown");
+        if (status) status.textContent = "Unable to publish: " + errorCode;
         console.error("TEAM RER announcement publish failed:", error);
       } finally {
         if (save) save.disabled = false;
