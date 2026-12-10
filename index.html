@@ -4577,6 +4577,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       } else if (savedStartupView && savedStartupView.page === "userManagementPage" && isSuperAdminSession()) {
         $("appNav").classList.add("hidden");
         $("userManagementPage").classList.remove("hidden");
+        // Clear any navigation notice as User Management takes over the screen.
+        hideTeamRerDynamicIsland();
         $("userEditorWrap").classList.add("hidden");
         showUserManagementSkeleton();
       }
@@ -5214,6 +5216,13 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     let teamRerIslandTimer = null;
     let teamRerIslandHold = false;
     function showTeamRerDynamicIsland(message, holdUntilNext = false) {
+      // User Management uses skeleton-to-content transitions instead of Dynamic Island
+      // notices for loading, success, and account mutations. Keep other modules unchanged.
+      const userManagementPage = document.getElementById("userManagementPage");
+      if (userManagementPage && !userManagementPage.classList.contains("hidden")) {
+        hideTeamRerDynamicIsland();
+        return;
+      }
       let island = document.getElementById("teamRerDynamicIsland");
       if (!island) {
         island = document.createElement("div");
