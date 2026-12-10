@@ -22622,9 +22622,21 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
   window.teamRerStopCreditAutoScroll=()=>{
-    // Preserve the viewport before detaching Credit Application field tracking.
-    // The destination restores this position after its own layout has settled.
-    window.teamRerCreditExitScrollY = window.scrollY || document.scrollingElement?.scrollTop || 0;
+    // Snapshot the actual scrolling ancestors before hiding Credit Application.
+    // In the Android app the page can scroll inside #appSection/main.wrap while
+    // window.scrollY remains zero; saving only window.scrollY loses that offset.
+    const scrollNodes=[];
+    for(let node=page.parentElement;node;node=node.parentElement){
+      if(node.scrollHeight>node.clientHeight+1 || node===document.body || node===document.documentElement){
+        scrollNodes.push({node,top:node.scrollTop,left:node.scrollLeft});
+      }
+    }
+    const scrolling=document.scrollingElement||document.documentElement;
+    window.teamRerCreditExitScrollState={
+      windowX:window.scrollX||0,
+      windowY:window.scrollY||scrolling?.scrollTop||0,
+      nodes:scrollNodes
+    };
     ++focusSequence;
     if(positionFrame)cancelAnimationFrame(positionFrame);
     positionFrame=0;
@@ -22635,16 +22647,22 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     }
   };
   window.teamRerRestoreCreditExitScroll=()=>{
-    const saved=window.teamRerCreditExitScrollY;
-    if(!Number.isFinite(saved))return;
+    const saved=window.teamRerCreditExitScrollState;
+    if(!saved)return;
     const restore=()=>{
       const scrolling=document.scrollingElement||document.documentElement;
       const max=Math.max(0,(scrolling?.scrollHeight||0)-(window.innerHeight||0));
-      const top=Math.min(Math.max(0,saved),max);
-      window.scrollTo({top,left:window.scrollX||0,behavior:"instant"});
+      const top=Math.min(Math.max(0,Number(saved.windowY)||0),max);
+      window.scrollTo({top,left:Number(saved.windowX)||0,behavior:"instant"});
       if(scrolling)scrolling.scrollTop=top;
       if(document.body)document.body.scrollTop=top;
-      delete window.teamRerCreditExitScrollY;
+      (saved.nodes||[]).forEach(({node,top:nodeTop,left})=>{
+        if(!node?.isConnected)return;
+        const nodeMax=Math.max(0,node.scrollHeight-node.clientHeight);
+        node.scrollTop=Math.min(Math.max(0,Number(nodeTop)||0),nodeMax);
+        node.scrollLeft=Number(left)||0;
+      });
+      delete window.teamRerCreditExitScrollState;
     };
     requestAnimationFrame(()=>requestAnimationFrame(restore));
   };
