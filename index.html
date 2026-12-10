@@ -3558,11 +3558,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 #appSection #teamRerAnnouncement{
   position:absolute!important;z-index:8;left:10px;right:10px;top:0;
   display:grid;grid-template-columns:clamp(58px,13vw,92px) minmax(0,1fr) 46px;
-  align-items:center;gap:8px;height:82px;min-height:0;padding:7px 9px;
-  border:1px solid rgba(255,255,255,.62);border-radius:19px;
-  background:linear-gradient(120deg,rgba(232,247,255,.32),rgba(255,255,255,.19) 55%,rgba(205,232,250,.26));
-  box-shadow:0 10px 25px rgba(0,39,78,.10),inset 0 1px 0 rgba(255,255,255,.7);
-  -webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%);
+  align-items:center;gap:8px;height:100px;min-height:0;padding:7px 9px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
   box-sizing:border-box;overflow:hidden;
 }
 #appSection #teamRerAnnouncement[hidden]{display:none!important}
@@ -3570,24 +3568,22 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 #appSection .teamrer-announcement-mascot img{display:block;width:100%;height:100%;max-width:82px;object-fit:contain;object-position:center bottom;overflow:visible}
 #appSection .teamrer-announcement-box{
   min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;
-  height:100%;padding:8px 12px;border:1px solid rgba(255,255,255,.72);border-radius:14px;
-  background:linear-gradient(120deg,rgba(255,255,255,.78),rgba(232,245,255,.58));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(0,43,81,.07);overflow:hidden;
+  height:100%;padding:10px 12px;border:0;border-radius:14px;background:transparent;box-shadow:none;overflow:hidden;
 }
 #appSection .teamrer-announcement-kicker{color:#315b79;font-size:9px;font-weight:800;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
 #appSection .teamrer-announcement-viewport{position:relative;width:100%;overflow:hidden;white-space:nowrap}
-#appSection .teamrer-announcement-track{display:inline-flex;width:max-content;min-width:100%;will-change:transform;animation:teamrerAnnouncementMarquee 18s linear infinite}
-#appSection .teamrer-announcement-track span{display:inline-block;padding-right:54px;color:#123d63;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap}
+#appSection .teamrer-announcement-track{display:inline-flex;width:max-content;min-width:0;will-change:transform;animation:teamrerAnnouncementMarquee 9s linear infinite}
+#appSection .teamrer-announcement-track span{display:inline-block;padding-right:0;color:#123d63;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap}
 #appSection .teamrer-announcement-viewport.is-empty .teamrer-announcement-track{animation:none}
 #appSection .teamrer-announcement-add{
   display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;
-  margin:0;padding:0;border:1px solid rgba(255,255,255,.72);border-radius:14px;
-  color:#07558e;background:rgba(255,255,255,.24);font-size:28px;font-weight:400;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+  margin:0;padding:0;border:0;border-radius:14px;
+  color:#07558e;background:transparent;font-size:30px;font-weight:400;
+  box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 #appSection .teamrer-announcement-add.hidden{display:none!important}
 #appSection .teamrer-announcement-add:active{transform:scale(.96)}
-@keyframes teamrerAnnouncementMarquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes teamrerAnnouncementMarquee{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){#appSection .teamrer-announcement-track{animation:none!important;white-space:normal}#appSection .teamrer-announcement-track span{white-space:normal;padding-right:0}}
 body > #teamRerAnnouncementModal{
   position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
@@ -12369,7 +12365,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       }
       // Keep the announcement absolutely positioned: it must not become a grid
       // item or change the existing mobile/desktop dashboard tracks.
-      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 68 : 82;
+      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 94 : 100;
       const height = Math.max(52, Math.min(desiredHeight, Math.max(52, gap - 8)));
       const top = dashRect.bottom - shellRect.top + Math.max(4, (gap - height) / 2);
       banner.style.top = Math.round(top) + "px";
@@ -12438,10 +12434,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
           const message = String(record && record.text || "").trim();
           const displayText = message || "No announcements yet.";
           textNode.textContent = displayText;
-          const duplicate = document.createElement("span");
-          duplicate.textContent = displayText;
-          duplicate.setAttribute("aria-hidden","true");
-          track.replaceChildren(textNode, duplicate);
+          track.replaceChildren(textNode);
           const viewport = banner.querySelector(".teamrer-announcement-viewport");
           if (viewport) viewport.classList.toggle("is-empty", !message);
         }, error => {
