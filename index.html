@@ -3762,11 +3762,20 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           <button id="backToMenuFromUsers" class="secondary" type="button">Back to Menu</button>
           <h2 class="section-title">User Management</h2>
           
+          <div class="user-management-overview" id="userManagementOverview">
+            <div class="user-management-stat"><strong id="userTotalCount">—</strong><span>TOTAL ACCOUNTS</span></div>
+            <div class="user-management-stat is-active"><strong id="userActiveCount">—</strong><span>ACTIVE</span></div>
+            <div class="user-management-stat is-inactive"><strong id="userInactiveCount">—</strong><span>INACTIVE</span></div>
+          </div>
           <div class="user-management-toolbar">
-            <p id="userManagementSummary" class="promo-note">Loading registered users...</p>
+            <div class="user-management-search-wrap">
+              <input id="userManagementSearch" type="search" autocomplete="off" placeholder="Search name or email..." aria-label="Search user accounts">
+              <p id="userManagementSummary" class="promo-note">Loading registered users...</p>
+            </div>
             <button id="addUserBtn" type="button">＋ Add User</button>
           </div>
           <div id="userManagementTableHost" class="user-management-table-wrap"></div>
+          <div id="userManagementPagination" class="user-management-pagination" aria-label="User account pages"></div>
           <div id="userManagementMessage" class="message hidden" aria-live="polite"></div>
           <div id="userEditorWrap" class="user-editor-wrap hidden">
             <h3 id="userEditorTitle">Add User</h3>
@@ -8991,37 +9000,66 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const key = userManagementData.headers[userHeaderIndex(header)];
       return key ? (values[key] ?? "") : "";
     };
+    let userManagementPageNumber = 1;
+    const USER_MANAGEMENT_PAGE_SIZE = 5;
+    let userManagementSearchTerm = "";
+    function getFilteredUserManagementRows() {
+      const headers = userManagementData.headers || [];
+      const nameHeader = headers[userHeaderIndex("name")];
+      const emailHeader = headers[userHeaderIndex("email address")];
+      const term = userManagementSearchTerm.trim().toLowerCase();
+      return (userManagementData.rows || []).filter(record => {
+        if (!term) return true;
+        const values = record.values || {};
+        return [values[nameHeader],values[emailHeader]].some(value => String(value || "").toLowerCase().includes(term));
+      });
+    }
+    function updateUserManagementOverview() {
+      const headers = userManagementData.headers || [];
+      const activeHeader = headers[userHeaderIndex("active")];
+      const rows = userManagementData.rows || [];
+      const activeCount = rows.filter(record => ["true","yes","1","active"].includes(String(record.values?.[activeHeader] ?? "").trim().toLowerCase())).length;
+      const total = $("userTotalCount"), active = $("userActiveCount"), inactive = $("userInactiveCount");
+      if (total) total.textContent = String(rows.length);
+      if (active) active.textContent = String(activeCount);
+      if (inactive) inactive.textContent = String(rows.length-activeCount);
+    }
     function showUserManagementSkeleton() {
       const host = $("userManagementTableHost");
+      const pagination = $("userManagementPagination");
+      const page = $("userManagementPage");
       if (!host) return;
+      page?.classList.add("user-management-skeleton-active");
       host.replaceChildren();
       const list = document.createElement("div");
       list.className = "user-control-list user-skeleton-list";
       list.setAttribute("aria-label", "Loading registered users");
       list.setAttribute("aria-busy", "true");
-      for (let index = 0; index < 4; index++) {
-        const card = document.createElement("article"); card.className = "user-control-card user-skeleton-card";
-        const top = document.createElement("div"); top.className = "user-control-top";
-        const identity = document.createElement("div"); identity.className = "user-control-identity";
+      for (let index = 0; index < USER_MANAGEMENT_PAGE_SIZE; index++) {
+        const row = document.createElement("article");
+        row.className = "user-control-card user-skeleton-card";
+        const identity = document.createElement("div"); identity.className = "user-skeleton-identity";
         const name = document.createElement("span"); name.className = "user-skeleton-line user-skeleton-name";
-        const email = document.createElement("span"); email.className = "user-skeleton-line user-skeleton-email"; identity.append(name,email);
-        const edit = document.createElement("span"); edit.className = "user-skeleton-line user-skeleton-edit"; top.append(identity,edit);
-        const groups = document.createElement("div"); groups.className = "user-control-groups";
-        const roles = document.createElement("div"); roles.className = "user-control-group";
-        const roleLabel = document.createElement("span"); roleLabel.className = "user-skeleton-line user-skeleton-label";
-        const roleOptions = document.createElement("div"); roleOptions.className = "user-role-switches";
-        for (let j=0;j<3;j++){const pill=document.createElement("span");pill.className="user-skeleton-line user-skeleton-pill";roleOptions.appendChild(pill);}
-        roles.append(roleLabel,roleOptions);
-        const active = document.createElement("div"); active.className = "user-control-group";
-        const activeLabel = document.createElement("span"); activeLabel.className = "user-skeleton-line user-skeleton-label";
-        const activeOptions = document.createElement("div"); activeOptions.className = "user-active-switches";
-        for (let j=0;j<2;j++){const pill=document.createElement("span");pill.className="user-skeleton-line user-skeleton-pill user-skeleton-active";activeOptions.appendChild(pill);}
-        active.append(activeLabel,activeOptions); groups.append(roles,active); card.append(top,groups); list.appendChild(card);
+        const email = document.createElement("span"); email.className = "user-skeleton-line user-skeleton-email";
+        identity.append(name,email);
+        const role = document.createElement("span"); role.className = "user-skeleton-line user-skeleton-role";
+        const status = document.createElement("span"); status.className = "user-skeleton-line user-skeleton-status";
+        const edit = document.createElement("span"); edit.className = "user-skeleton-line user-skeleton-edit";
+        row.append(identity,role,status,edit);
+        list.appendChild(row);
       }
       host.appendChild(list);
+      if (pagination) {
+        pagination.replaceChildren();
+        pagination.classList.remove("hidden");
+        for(let i=0;i<5;i++){const item=document.createElement("span");item.className="user-skeleton-line user-skeleton-page";pagination.appendChild(item);}
+      }
+      updateUserManagementOverview();
     }
     function renderUserManagementTable() {
       const host = $("userManagementTableHost");
+      const pagination = $("userManagementPagination");
+      const page = $("userManagementPage");
       if (!host) return;
       const headers = userManagementData.headers || [];
       const nameHeader = headers[userHeaderIndex("name")];
@@ -9030,126 +9068,99 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const activeHeader = headers[userHeaderIndex("active")];
       if (!headers.length || !nameHeader || !emailHeader || !roleHeader || !activeHeader) {
         host.textContent = "The Users tab must contain Name, Email Address, Role and Active headers.";
+        page?.classList.remove("user-management-skeleton-active");
+        if(pagination) pagination.replaceChildren();
         return;
       }
-
+      const filteredRows = getFilteredUserManagementRows();
+      const pageCount = Math.max(1,Math.ceil(filteredRows.length/USER_MANAGEMENT_PAGE_SIZE));
+      userManagementPageNumber = Math.min(Math.max(1,userManagementPageNumber),pageCount);
+      const startIndex=(userManagementPageNumber-1)*USER_MANAGEMENT_PAGE_SIZE;
+      const visibleRows=filteredRows.slice(startIndex,startIndex+USER_MANAGEMENT_PAGE_SIZE);
       host.replaceChildren();
       const list = document.createElement("div");
       list.className = "user-control-list";
-
-      (userManagementData.rows || []).forEach(record => {
+      visibleRows.forEach(record => {
         const values = record.values || {};
         const role = String(values[roleHeader] || "User").trim();
         const active = ["true","yes","1","active"].includes(String(values[activeHeader]).trim().toLowerCase());
         const email = String(values[emailHeader] || "");
-        const card = document.createElement("article");
-        card.className = "user-control-card";
-        card.dataset.rowNumber = String(record.rowNumber);
-
-        const top = document.createElement("div");
-        top.className = "user-control-top";
-        const identity = document.createElement("div");
-        identity.className = "user-control-identity";
-        const name = document.createElement("strong");
-        name.className = "user-control-name";
+        const row = document.createElement("article");
+        row.className = "user-control-card";
+        row.dataset.rowNumber = String(record.rowNumber);
+        const identity = document.createElement("div"); identity.className = "user-control-identity";
+        const name = document.createElement("strong"); name.className = "user-control-name";
         name.textContent = String(values[nameHeader] || "Unnamed User");
-        const emailLine = document.createElement("div");
-        emailLine.className = "user-control-email";
-        const emailText = document.createElement("span");
-        emailText.className = "user-email-value";
-        emailText.textContent = "••••••••••••";
-        emailText.dataset.email = email;
-        emailText.dataset.revealed = "false";
-        const eye = document.createElement("button");
-        eye.type = "button";
-        eye.className = "user-email-eye";
-        eye.setAttribute("aria-label", "Reveal email address");
-        eye.setAttribute("aria-pressed", "false");
-        eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-        eye.addEventListener("click", () => {
-          const reveal = emailText.dataset.revealed !== "true";
-          emailText.textContent = reveal ? emailText.dataset.email : "••••••••••••";
-          emailText.dataset.revealed = reveal ? "true" : "false";
-          eye.setAttribute("aria-pressed", reveal ? "true" : "false");
-          eye.setAttribute("aria-label", reveal ? "Conceal email address" : "Reveal email address");
-          eye.classList.toggle("is-lit", reveal);
+        const emailLine = document.createElement("div"); emailLine.className = "user-control-email";
+        const emailText = document.createElement("span"); emailText.className = "user-email-value";
+        emailText.textContent = "••••••••••••"; emailText.dataset.email=email; emailText.dataset.revealed="false";
+        const eye=document.createElement("button"); eye.type="button"; eye.className="user-email-eye";
+        eye.setAttribute("aria-label","Reveal email address"); eye.setAttribute("aria-pressed","false");
+        eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        eye.addEventListener("click",()=>{
+          const reveal=emailText.dataset.revealed!=="true";
+          emailText.textContent=reveal?emailText.dataset.email:"••••••••••••";
+          emailText.dataset.revealed=reveal?"true":"false";
+          eye.setAttribute("aria-pressed",reveal?"true":"false");
+          eye.setAttribute("aria-label",reveal?"Conceal email address":"Reveal email address");
+          eye.classList.toggle("is-lit",reveal);
         });
-        emailLine.append(emailText, eye);
-        identity.append(name, emailLine);
-        top.appendChild(identity);
-
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "user-card-edit";
-        edit.textContent = "Edit";
-        edit.addEventListener("click", () => openUserEditor(record));
-        top.appendChild(edit);
-        card.appendChild(top);
-
-        const controls = document.createElement("div");
-        controls.className = "user-control-groups";
-
-        const roleGroup = document.createElement("div");
-        roleGroup.className = "user-control-group";
-        const roleLabel = document.createElement("span");
-        roleLabel.className = "user-control-label";
-        roleLabel.textContent = "ROLE";
-        const roleChoices = document.createElement("div");
-        roleChoices.className = "user-role-switches";
-        [
-          { value:"Super Admin", cls:"super", label:"Super Admin" },
-          { value:"Admin", cls:"admin", label:"Admin" },
-          { value:"User", cls:"user", label:"User" }
-        ].forEach(option => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "user-role-switch " + option.cls + (role.toLowerCase() === option.value.toLowerCase() ? " is-on" : "");
-          button.textContent = option.label;
-          button.setAttribute("aria-pressed", role.toLowerCase() === option.value.toLowerCase() ? "true" : "false");
-          button.addEventListener("click", () => {
-            if (button.classList.contains("is-on") || card.dataset.saving === "true") return;
-            saveUserQuickControl(record, { role: option.value }, card);
-          });
+        emailLine.append(emailText,eye); identity.append(name,emailLine);
+        const roleChoices=document.createElement("div"); roleChoices.className="user-role-switches";
+        [{value:"Super Admin",cls:"super",label:"SUPER"},{value:"Admin",cls:"admin",label:"ADMIN"},{value:"User",cls:"user",label:"USER"}].forEach(option=>{
+          const button=document.createElement("button"); button.type="button";
+          const selected=role.toLowerCase()===option.value.toLowerCase();
+          button.className="user-role-switch "+option.cls+(selected?" is-on":"");
+          button.textContent=option.label; button.setAttribute("aria-pressed",selected?"true":"false");
+          button.setAttribute("aria-label","Set role "+option.value);
+          button.addEventListener("click",()=>{if(!selected&&row.dataset.saving!=="true")saveUserQuickControl(record,{role:option.value},row);});
           roleChoices.appendChild(button);
         });
-        roleGroup.append(roleLabel, roleChoices);
-
-        const activeGroup = document.createElement("div");
-        activeGroup.className = "user-control-group user-active-group";
-        const activeLabel = document.createElement("span");
-        activeLabel.className = "user-control-label";
-        activeLabel.textContent = "ACTIVE";
-        const activeChoices = document.createElement("div");
-        activeChoices.className = "user-active-switches";
-        [["true","ON"],["false","OFF"]].forEach(([value,label]) => {
-          const on = value === "true";
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "user-active-switch " + (on ? "on" : "off") + ((active === on) ? " is-on" : "");
-          button.textContent = label;
-          button.setAttribute("aria-pressed", active === on ? "true" : "false");
-          button.addEventListener("click", () => {
-            if (active === on || card.dataset.saving === "true") return;
-            saveUserQuickControl(record, { active: on }, card);
-          });
-          activeChoices.appendChild(button);
-        });
-        activeGroup.append(activeLabel, activeChoices);
-        controls.append(roleGroup, activeGroup);
-        card.appendChild(controls);
-        list.appendChild(card);
+        const status=document.createElement("button"); status.type="button";
+        status.className="user-active-switch "+(active?"on is-on":"off is-on");
+        status.textContent=active?"ACTIVE":"INACTIVE";
+        status.setAttribute("aria-pressed",active?"true":"false");
+        status.setAttribute("aria-label",active?"Deactivate account":"Activate account");
+        status.addEventListener("click",()=>{if(row.dataset.saving!=="true")saveUserQuickControl(record,{active:!active},row);});
+        const edit=document.createElement("button"); edit.type="button"; edit.className="user-card-edit";
+        edit.textContent="EDIT"; edit.setAttribute("aria-label","Edit "+String(values[nameHeader]||"user"));
+        edit.addEventListener("click",()=>openUserEditor(record));
+        row.append(identity,roleChoices,status,edit);
+        list.appendChild(row);
       });
-
-      if (!list.children.length) {
-        const empty = document.createElement("p");
-        empty.className = "user-control-empty";
-        empty.textContent = "No registered users found.";
+      if(!visibleRows.length){
+        const empty=document.createElement("p"); empty.className="user-control-empty";
+        empty.textContent=userManagementSearchTerm?"No accounts match your search.":"No registered users found.";
         host.appendChild(empty);
-      } else {
-        host.appendChild(list);
-      }
+      }else host.appendChild(list);
+      page?.classList.remove("user-management-skeleton-active");
+      updateUserManagementOverview();
+      const summary=$("userManagementSummary");
+      if(summary) summary.textContent=filteredRows.length?(`${startIndex+1}–${Math.min(startIndex+USER_MANAGEMENT_PAGE_SIZE,filteredRows.length)} OF ${filteredRows.length} ACCOUNTS`):"0 MATCHING ACCOUNTS";
+      if(!pagination)return;
+      pagination.replaceChildren();
+      if(pageCount<=1){pagination.classList.add("hidden");return;}
+      pagination.classList.remove("hidden");
+      const addPage=(label,target,disabled,current=false)=>{
+        const button=document.createElement("button");button.type="button";button.className="user-page-btn"+(current?" is-current":"");
+        button.textContent=label;button.disabled=!!disabled;
+        if(current)button.setAttribute("aria-current","page");
+        button.addEventListener("click",()=>{if(target===userManagementPageNumber)return;userManagementPageNumber=target;renderUserManagementTable();});
+        pagination.appendChild(button);
+      };
+      addPage("‹",Math.max(1,userManagementPageNumber-1),userManagementPageNumber===1);
+      const pages=pageCount<=5?Array.from({length:pageCount},(_,i)=>i+1):
+        userManagementPageNumber<=3?[1,2,3,4,pageCount]:
+        userManagementPageNumber>=pageCount-2?[1,pageCount-3,pageCount-2,pageCount-1,pageCount]:
+        [1,userManagementPageNumber-1,userManagementPageNumber,userManagementPageNumber+1,pageCount];
+      pages.forEach((n,i)=>{if(i&&n-pages[i-1]>1){const dots=document.createElement("span");dots.className="user-page-ellipsis";dots.textContent="…";pagination.appendChild(dots);}addPage(String(n),n,false,n===userManagementPageNumber);});
+      addPage("›",Math.min(pageCount,userManagementPageNumber+1),userManagementPageNumber===pageCount);
     }
-
+    $("userManagementSearch")?.addEventListener("input",event=>{
+      userManagementSearchTerm=String(event.target.value||"");
+      userManagementPageNumber=1;
+      renderUserManagementTable();
+    });
     async function saveUserQuickControl(record, changes, card) {
       if (!isSuperAdminSession()) {
         showAccessDenied("Team RER Super Admin Access Only.");
@@ -22415,4 +22426,71 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
     font-size:12px!important;
   }
 }
+</style>
+
+
+<style id="teamrer-user-management-it-control-center-v1">
+@media screen {
+ #appSection #userManagementPage{display:flex;flex-direction:column;min-height:0}
+ #appSection #userManagementPage .user-management-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 8px}
+ #appSection #userManagementPage .user-management-stat{min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 9px;border:1px solid rgba(144,195,229,.24);border-radius:11px;background:linear-gradient(145deg,rgba(12,49,78,.88),rgba(7,31,52,.92));}
+ #appSection #userManagementPage .user-management-stat strong{color:#fff;font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
+ #appSection #userManagementPage .user-management-stat span{color:#a9c4da;font-size:8px;font-weight:800;letter-spacing:.65px;white-space:nowrap}
+ #appSection #userManagementPage .user-management-stat.is-active strong{color:#5be0a0}
+ #appSection #userManagementPage .user-management-stat.is-inactive strong{color:#f2bd77}
+ #appSection #userManagementPage .user-management-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;margin:0 0 8px!important}
+ #appSection #userManagementPage .user-management-search-wrap{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:8px}
+ #appSection #userManagementPage #userManagementSearch{width:100%;min-width:0;min-height:36px;height:36px;padding:7px 10px;border:1px solid rgba(145,190,220,.34);border-radius:9px;background:rgba(7,28,47,.78);color:#f3f8ff;font-size:12px}
+ #appSection #userManagementPage #userManagementSearch::placeholder{color:#a5bed1}
+ #appSection #userManagementPage #userManagementSummary{flex:0 0 auto;margin:0!important;color:#b7cde0!important;font-size:9px;white-space:nowrap}
+ #appSection #userManagementPage #addUserBtn{flex:0 0 auto;width:auto;min-width:74px;min-height:36px;padding:7px 11px;margin:0;border:1px solid rgba(130,201,247,.55);border-radius:9px;background:linear-gradient(135deg,#087bc5,#003b70);font-size:11px}
+ #appSection #userManagementPage .user-management-table-wrap{min-height:0;max-height:none;overflow:hidden;border:0;border-radius:0}
+ #appSection #userManagementPage .user-control-list{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:6px}
+ #appSection #userManagementPage .user-control-card{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;min-height:0;padding:7px 9px;border:1px solid rgba(144,190,220,.23);border-radius:11px;background:linear-gradient(145deg,rgba(17,48,72,.96),rgba(8,29,48,.96));box-shadow:0 3px 10px rgba(0,0,0,.12)}
+ #appSection #userManagementPage .user-control-identity{min-width:0}
+ #appSection #userManagementPage .user-control-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.25}
+ #appSection #userManagementPage .user-control-email{gap:4px;margin-top:2px;font-size:9px;line-height:1}
+ #appSection #userManagementPage .user-email-value{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #appSection #userManagementPage .user-email-eye{width:23px;min-width:23px;min-height:22px;padding:2px;border-radius:6px}
+ #appSection #userManagementPage .user-email-eye svg{width:13px;height:13px}
+ #appSection #userManagementPage .user-role-switches{display:flex;flex-wrap:nowrap;gap:3px}
+ #appSection #userManagementPage .user-role-switch{min-width:36px;min-height:27px;padding:4px 5px;border-radius:6px;font-size:8px;line-height:1}
+ #appSection #userManagementPage .user-active-switch{width:auto;min-width:57px;min-height:27px;padding:4px 6px;border-radius:7px;font-size:8px;line-height:1}
+ #appSection #userManagementPage .user-card-edit{width:32px;min-width:32px;min-height:27px;padding:4px;border-radius:7px;font-size:8px}
+ #appSection #userManagementPage .user-management-pagination{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;margin:7px 0 0;overflow:hidden}
+ #appSection #userManagementPage .user-page-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 29px;width:29px;min-width:29px;height:29px;min-height:29px;padding:0;border:1px solid rgba(163,198,224,.35);border-radius:6px;background:#fff;color:#003b70;font-size:11px;font-weight:800}
+ #appSection #userManagementPage .user-page-btn.is-current{border-color:#087bc5;background:#087bc5;color:#fff}
+ #appSection #userManagementPage .user-page-btn:disabled{opacity:.35}
+ #appSection #userManagementPage .user-page-ellipsis{color:#b8cfe1;font-size:11px}
+ #appSection #userManagementPage .user-skeleton-list{pointer-events:none}
+ #appSection #userManagementPage .user-skeleton-card{grid-template-columns:minmax(0,1fr) auto auto auto}
+ #appSection #userManagementPage .user-skeleton-identity{display:grid;gap:6px;min-width:0}
+ #appSection #userManagementPage .user-skeleton-line{display:block;border-radius:5px;background:linear-gradient(90deg,rgba(135,166,190,.16),rgba(183,211,232,.30),rgba(135,166,190,.16));background-size:200% 100%;animation:userControlSkeletonShimmer 1.25s ease-in-out infinite}
+ #appSection #userManagementPage .user-skeleton-name{width:68%;height:12px}
+ #appSection #userManagementPage .user-skeleton-email{width:48%;height:8px}
+ #appSection #userManagementPage .user-skeleton-role{width:116px;height:27px;border-radius:6px}
+ #appSection #userManagementPage .user-skeleton-status{width:57px;height:27px;border-radius:7px}
+ #appSection #userManagementPage .user-skeleton-edit{width:32px;height:27px;border-radius:7px}
+ #appSection #userManagementPage .user-skeleton-page{width:29px;height:29px;border-radius:6px}
+ #appSection #userManagementPage.user-management-skeleton-active #userManagementSummary{visibility:hidden}
+}
+@keyframes userControlSkeletonShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(max-width:600px){
+ #appSection #userManagementPage .user-control-card{gap:5px;padding:6px 7px}
+ #appSection #userManagementPage .user-control-name{font-size:11px}
+ #appSection #userManagementPage .user-role-switch{min-width:31px;padding:4px 3px;font-size:7px}
+ #appSection #userManagementPage .user-active-switch{min-width:51px;font-size:7px}
+ #appSection #userManagementPage .user-email-value{max-width:82px}
+ #appSection #userManagementPage .user-management-stat{padding:6px 5px;gap:4px}
+ #appSection #userManagementPage .user-management-stat strong{font-size:17px}
+ #appSection #userManagementPage .user-management-stat span{font-size:7px;letter-spacing:.35px}
+ #appSection #userManagementPage #userManagementSummary{display:none}
+}
+@media(max-width:380px){
+ #appSection #userManagementPage .user-control-card{grid-template-columns:minmax(0,1fr) auto auto auto;gap:3px;padding:5px}
+ #appSection #userManagementPage .user-role-switch{min-width:27px;font-size:6.5px}
+ #appSection #userManagementPage .user-active-switch{min-width:46px;font-size:6.5px}
+ #appSection #userManagementPage .user-card-edit{width:27px;min-width:27px}
+}
+@media(prefers-reduced-motion:reduce){#appSection #userManagementPage .user-skeleton-line{animation:none}}
 </style>
