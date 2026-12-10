@@ -23029,3 +23029,81 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
 }
 </style>
+
+<style id="teamrer-user-management-role-fit-toolbar-refinement-v1">
+/* User Management: keep the existing card design while giving role controls
+   their own full-width row so every role label remains legible and contained. */
+@media screen {
+  #appSection #userManagementPage .user-management-overview {
+    margin-bottom: 0 !important;
+  }
+  #appSection #userManagementPage .user-management-toolbar {
+    margin-top: 22px !important;
+  }
+  #appSection #userManagementPage #addUserBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+  }
+  #appSection #userManagementPage #addUserBtn::before {
+    content: "+" !important;
+    display: block !important;
+    font-size: 32px !important;
+    font-weight: 400 !important;
+    line-height: 1 !important;
+  }
+  #appSection #userManagementPage .user-control-card {
+    grid-template-columns: minmax(0,1fr) auto auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    row-gap: 4px !important;
+  }
+  #appSection #userManagementPage .user-control-identity {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+  #appSection #userManagementPage .user-role-switches {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+  #appSection #userManagementPage .user-role-switch {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 5px 2px !important;
+    white-space: nowrap !important;
+    font-size: clamp(7px, 2.1vw, 9px) !important;
+    line-height: 1.1 !important;
+  }
+  #appSection #userManagementPage .user-active-switch {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+  }
+  #appSection #userManagementPage .user-card-edit {
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+  }
+}
+</style>
