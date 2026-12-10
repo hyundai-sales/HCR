@@ -9472,15 +9472,40 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         });
         emailLine.append(emailText,eye); identity.append(name,emailLine);
         const roleChoices=document.createElement("div"); roleChoices.className="user-role-switches";
-        [{value:"Super Admin",cls:"super",label:"SUPER ADMIN"},{value:"Admin",cls:"admin",label:"ADMIN"},{value:"User",cls:"user",label:"USER"}].forEach(option=>{
+        const roleOptions=[{value:"Super Admin",cls:"super",label:"SUPER ADMIN"},{value:"Admin",cls:"admin",label:"ADMIN"},{value:"User",cls:"user",label:"USER"}];
+        const currentRoleOption=roleOptions.find(option=>role.toLowerCase()===option.value.toLowerCase())||roleOptions[2];
+        const canEditRole=isSuperAdminSession();
+        const roleTrigger=document.createElement("button"); roleTrigger.type="button";
+        roleTrigger.className="user-role-switch "+currentRoleOption.cls+" is-on";
+        roleTrigger.textContent=currentRoleOption.label;
+        roleTrigger.setAttribute("aria-pressed","true");
+        roleTrigger.setAttribute("aria-haspopup","true");
+        roleTrigger.setAttribute("aria-expanded","false");
+        roleTrigger.setAttribute("aria-label",canEditRole?"Change role (currently "+currentRoleOption.value+")":"Role: "+currentRoleOption.value);
+        roleTrigger.disabled=!canEditRole;
+        const roleMenu=document.createElement("div"); roleMenu.className="user-role-menu";
+        roleMenu.setAttribute("role","group");
+        roleMenu.setAttribute("aria-label","Select user role");
+        roleOptions.forEach(option=>{
           const button=document.createElement("button"); button.type="button";
           const selected=role.toLowerCase()===option.value.toLowerCase();
           button.className="user-role-switch "+option.cls+(selected?" is-on":"");
-          button.textContent=option.label; button.setAttribute("aria-pressed",selected?"true":"false");
+          button.textContent=option.label;
+          button.setAttribute("aria-pressed",selected?"true":"false");
           button.setAttribute("aria-label","Set role "+option.value);
-          button.addEventListener("click",()=>{if(!selected&&row.dataset.saving!=="true")saveUserQuickControl(record,{role:option.value},row);});
-          roleChoices.appendChild(button);
+          button.addEventListener("click",()=>{
+            roleChoices.classList.remove("is-open");
+            roleTrigger.setAttribute("aria-expanded","false");
+            if(!selected&&row.dataset.saving!=="true")saveUserQuickControl(record,{role:option.value},row);
+          });
+          roleMenu.appendChild(button);
         });
+        roleTrigger.addEventListener("click",()=>{
+          if(!canEditRole||row.dataset.saving==="true")return;
+          const open=roleChoices.classList.toggle("is-open");
+          roleTrigger.setAttribute("aria-expanded",open?"true":"false");
+        });
+        roleChoices.append(roleTrigger,roleMenu);
         const status=document.createElement("button"); status.type="button";
         status.className="user-active-switch "+(active?"on is-on":"off is-on");
         status.innerHTML='<span class="user-active-switch-knob" aria-hidden="true"></span>';
@@ -12913,6 +12938,11 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     .user-control-group { min-width:0; }
     .user-control-label { display:block; margin-bottom:7px; color:#8fa9bf; font-size:9px; font-weight:800; letter-spacing:1.15px; }
     .user-role-switches,.user-active-switches { display:flex; flex-wrap:wrap; gap:6px; }
+    .user-role-switches { position:relative; display:inline-flex; align-items:center; }
+    .user-role-menu { position:absolute; top:calc(100% + 6px); left:0; z-index:80; display:none; flex-direction:column; gap:5px; width:max-content; min-width:100%; max-width:min(190px,calc(100vw - 48px)); padding:6px; border:1px solid rgba(166,202,230,.34); border-radius:11px; background:linear-gradient(145deg,#19364f,#10263a); box-shadow:0 12px 28px rgba(0,0,0,.38); }
+    .user-role-switches.is-open .user-role-menu { display:flex; }
+    .user-role-menu .user-role-switch { width:100%; min-width:0; justify-content:center; white-space:nowrap; }
+    .user-role-switch:disabled { cursor:default; opacity:1!important; }
     .user-role-switch,.user-active-switch {
       display:inline-flex; align-items:center; justify-content:center;
       width:auto; min-width:0; min-height:34px; margin:0; padding:7px 10px;
