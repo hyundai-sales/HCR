@@ -14623,8 +14623,10 @@ body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #t
    left:50%!important;
    right:auto!important;
    transform:translateX(-50%)!important;
-   width:min(calc(100vw - 36px),724px)!important;
-   max-width:724px!important;
+   width:100vw!important;
+   min-width:100vw!important;
+   max-width:100vw!important;
+   
    min-height:66px!important;
    margin:0!important;
    padding:7px 12px!important;
@@ -14634,9 +14636,10 @@ body:has(#appSection #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #t
    background-color:#003B70!important;
    background-image:none!important;
    border:1px solid rgba(255,255,255,.20)!important;
+   border-top:0!important;
    -webkit-backdrop-filter:none!important;
    backdrop-filter:none!important;
-   box-shadow:0 7px 20px rgba(0,35,75,.20),inset 0 1px 0 rgba(255,255,255,.16)!important;
+   box-shadow:0 7px 20px rgba(0,35,75,.20)!important;
  }
  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest) #appSection {
    padding-top:70px!important;
