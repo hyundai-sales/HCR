@@ -22287,3 +22287,43 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
 }
 </style>
 
+
+
+<style id="teamrer-activity-pagination-flat-square-v1">
+/* Activity Logs pagination only: compact square, flat Hyundai palette. */
+@media screen {
+  #appSection #auditPage #auditPagination:not(.audit-skeleton-active) .audit-page-btn {
+    box-sizing:border-box!important;
+    flex:0 0 clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    width:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    min-width:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    max-width:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    height:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    min-height:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    max-height:clamp(32px,calc((100vw - 112px)/8),52px)!important;
+    padding:0!important;
+    border:1px solid #c8d8e6!important;
+    border-radius:0!important;
+    background:#fff!important;
+    background-image:none!important;
+    color:#003b70!important;
+    -webkit-text-fill-color:#003b70!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    font-size:clamp(13px,3.7vw,17px)!important;
+    font-weight:700!important;
+  }
+  #appSection #auditPage #auditPagination:not(.audit-skeleton-active) .audit-page-btn.is-current {
+    border-color:#003b70!important;
+    background:#003b70!important;
+    background-image:none!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+    box-shadow:none!important;
+  }
+  #appSection #auditPage #auditPagination:not(.audit-skeleton-active) .audit-page-btn.audit-page-arrow {
+    font-size:clamp(18px,5vw,25px)!important;
+    font-weight:500!important;
+  }
+}
+</style>
