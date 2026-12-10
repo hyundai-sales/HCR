@@ -4192,6 +4192,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     let teamRerPresenceRef = null;
     let teamRerPresenceUid = "";
     let teamRerPresenceUnsubscribe = null;
+    let teamRerConnectionUnsubscribe = null;
     let teamRerOnlineEmails = new Set();
 
     // Presence is published only after the existing server authorization succeeds.
@@ -4206,14 +4207,13 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const sessionRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/${sessionId}`);
       teamRerPresenceRef = sessionRef;
       teamRerPresenceUid = firebaseUser.uid;
+      const presenceRecord = {
+        email: String(firebaseUser.email || profile.email || "").trim(),
+        name: String(profile.name || profile.nickname || firebaseUser.displayName || "").trim(),
+        state: "online",
+        last_changed: serverTimestamp()
+      };
       try {
-        await onDisconnect(sessionRef).remove();
-        await set(sessionRef, {
-          email: String(firebaseUser.email || profile.email || "").trim().toLowerCase(),
-          name: String(profile.name || profile.nickname || firebaseUser.displayName || "").trim(),
-          state: "online",
-          last_changed: serverTimestamp()
-        });
         if (!teamRerPresenceUnsubscribe) {
           teamRerPresenceUnsubscribe = onValue(ref(teamRerDatabase, "presence"), snapshot => {
             const online = new Set();
@@ -4232,6 +4232,18 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
             }
           }, error => console.warn("TEAM RER presence listener:", error));
         }
+        // Re-register onDisconnect after every network reconnection. Firebase
+        // executes each onDisconnect operation once, when that connection drops.
+        teamRerConnectionUnsubscribe = onValue(ref(teamRerDatabase, ".info/connected"), async snapshot => {
+          if (snapshot.val() !== true || teamRerPresenceRef !== sessionRef) return;
+          try {
+            await onDisconnect(sessionRef).remove();
+            if (teamRerPresenceRef !== sessionRef) return;
+            await set(sessionRef, presenceRecord);
+          } catch (connectionError) {
+            console.warn("TEAM RER presence connection:", connectionError);
+          }
+        }, error => console.warn("TEAM RER connection monitor:", error));
       } catch (error) {
         console.warn("TEAM RER presence could not be started:", error);
         if (teamRerPresenceRef === sessionRef) {
@@ -4248,6 +4260,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       if (teamRerPresenceUnsubscribe) {
         teamRerPresenceUnsubscribe();
         teamRerPresenceUnsubscribe = null;
+      }
+      if (teamRerConnectionUnsubscribe) {
+        teamRerConnectionUnsubscribe();
+        teamRerConnectionUnsubscribe = null;
       }
       teamRerOnlineEmails = new Set();
       if (sessionRef) {
