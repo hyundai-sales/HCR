@@ -3936,7 +3936,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
         <section id="promoPage" class="hidden">
           <button id="backToMenuFromPromo" class="secondary" type="button" aria-label="Back" title="Back">Back to Menu</button>
-          <h2 class="section-title">Promos and Vehicle Info</h2>          <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
+          <h2 class="section-title">Promos and Vehicle Info</h2>
+          <section id="promoVehicleLanding" class="promo-vehicle-landing" aria-label="Promos and Vehicle Info workspaces">
             <div class="promo-landing-grid">
               <button type="button" class="promo-landing-card" data-promo-view="promos"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5 5 19M7 7h.01M17 17h.01"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></span><strong>Promotions</strong><small>Financing and transaction offers</small></button>
               <button type="button" class="promo-landing-card" data-promo-view="mpt"><span class="promo-landing-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><strong>Management Promo</strong><small>Import and review HCR promos</small></button>
@@ -3979,7 +3980,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
             <div class="promo-tools">
               <input id="srpSearch" type="search" placeholder="Search model or variant..." aria-label="Search SRP Editor vehicles">
               <button id="refreshSrpBtn" class="secondary" type="button">Refresh SRP</button>
-            </div>            <div id="srpEditorList"></div>
+            </div>
+            <div id="srpEditorList"></div>
           </div>
           <div id="promoBanksPanel" class="hidden">
             <div class="promo-tools">
@@ -3991,12 +3993,14 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           </div>
           <div id="promoBanigPanel" class="hidden">
             <div class="banig-upload-card">
-              <h3>Save Original Management Promo Image</h3>              <div class="banig-upload-grid">
+              <h3>Save Original Management Promo Image</h3>
+              <div class="banig-upload-grid">
                 <label for="banigVehicleSelect">Vehicle model and variant<select id="banigVehicleSelect"><option value="">Loading official vehicle variants…</option></select></label>
                 <label for="banigPromoDate">HCR promo as-of date<input id="banigPromoDate" type="date"></label>
                 <label class="banig-file-field" for="banigImageFile">Original promo image (JPEG, PNG, WEBP)<input id="banigImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
               </div>
-              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>            </div>
+              <button id="banigSaveBtn" type="button">Save Original Image to BANIG</button>
+            </div>
             <div class="banig-gallery-toolbar">
               <label for="banigVariantFilter">Browse variant history<select id="banigVariantFilter"><option value="">All vehicle variants</option></select></label>
               <button id="banigRefreshBtn" type="button" class="secondary">Refresh Gallery</button>
@@ -12389,7 +12393,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       const track = $("teamRerAnnouncementTrack");
       const textNode = $("teamRerAnnouncementText");
       if (!banner || !addButton || !track || !textNode) return;
-      const canManage = isAdminSession();
+      const canManage = isAdminSession() || isSuperAdminSession();
       addButton.classList.toggle("hidden", !canManage);
       addButton.setAttribute("aria-hidden", canManage ? "false" : "true");
       if (!banner.dataset.layoutBound) {
@@ -12451,7 +12455,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       requestAnimationFrame(positionTeamRerAnnouncement);
     }
     function openTeamRerAnnouncementEditor() {
-      if (!isAdminSession()) return;
+      if (!(isAdminSession() || isSuperAdminSession())) return;
       let modal = $("teamRerAnnouncementModal");
       if (!modal) {
         modal = document.createElement("div");
@@ -12473,7 +12477,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (status) status.textContent = "";
     }
     async function saveTeamRerAnnouncement() {
-      if (!isAdminSession()) return;
+      if (!(isAdminSession() || isSuperAdminSession())) return;
       const input = $("teamRerAnnouncementInput");
       const status = $("teamRerAnnouncementStatus");
       const save = $("teamRerAnnouncementSave");
