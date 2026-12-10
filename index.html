@@ -12357,7 +12357,8 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     // never participates in layout or pushes the dashboard/carousel.
     let teamRerAnnouncementUnsubscribe = null;
     let teamRerAnnouncementLayoutObserver = null;
-    let teamRerAnnouncementResizeBound = false;
+    let teamRerAnnouncementDomObserver = null;
+    let teamRerAnnouncementObservedCarousel = null;
     function positionTeamRerAnnouncement() {
       const banner = $("teamRerAnnouncement");
       const shell = $("appNav");
@@ -12395,15 +12396,32 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         banner.dataset.layoutBound = "1";
         const shell = $("appNav");
         const dashboard = $("applicationsDashboard");
-        const carousel = $("teamRerModuleCarousel");
-        const scheduleLayout = () => requestAnimationFrame(positionTeamRerAnnouncement);
+        const scheduleLayout = () => requestAnimationFrame(() => {
+          // The module carousel is created dynamically after the authorized
+          // dashboard is shown. Observe it when it actually enters the shell,
+          // then measure the announcement gap without changing either layout.
+          const carousel = $("teamRerModuleCarousel");
+          if (carousel && teamRerAnnouncementLayoutObserver &&
+              carousel !== teamRerAnnouncementObservedCarousel) {
+            teamRerAnnouncementLayoutObserver.observe(carousel);
+            teamRerAnnouncementObservedCarousel = carousel;
+          }
+          positionTeamRerAnnouncement();
+        });
         window.addEventListener("resize", scheduleLayout, {passive:true});
         window.addEventListener("orientationchange", scheduleLayout, {passive:true});
         if (typeof ResizeObserver === "function") {
           teamRerAnnouncementLayoutObserver = new ResizeObserver(scheduleLayout);
-          [shell,dashboard,carousel].forEach(node=>{if(node)teamRerAnnouncementLayoutObserver.observe(node);});
+          [shell,dashboard].forEach(node=>{if(node)teamRerAnnouncementLayoutObserver.observe(node);});
         }
-        if (shell) new MutationObserver(scheduleLayout).observe(shell,{attributes:true,attributeFilter:["class"]});
+        // Catch the carousel being inserted or rebuilt after sign-in. The old
+        // one-time lookup could run too early and leave the banner hidden.
+        if (shell) {
+          teamRerAnnouncementDomObserver = new MutationObserver(scheduleLayout);
+          teamRerAnnouncementDomObserver.observe(shell,{
+            childList:true,subtree:true,attributes:true,attributeFilter:["class"]
+          });
+        }
         scheduleLayout();
       }
       if (!teamRerAnnouncementUnsubscribe) {
