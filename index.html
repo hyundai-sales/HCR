@@ -9336,7 +9336,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         row.dataset.rowNumber = String(record.rowNumber);
         const identity = document.createElement("div"); identity.className = "user-control-identity";
         const name = document.createElement("strong"); name.className = "user-control-name";
-        name.textContent = String(values[nameHeader] || "Unnamed User");
+        const nameText = document.createElement("span");
+        nameText.className = "user-control-name-text";
+        nameText.textContent = String(values[nameHeader] || "Unnamed User");
+        name.appendChild(nameText);
         const onlineIndicator = document.createElement("span");
         const normalizedEmail = String(email || "").trim().toLowerCase();
         const isOnline = teamRerOnlineEmails.has(normalizedEmail);
@@ -15526,6 +15529,48 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
    navigation, or module-scroll behavior is changed. */
 #appSection #userManagementPage .user-email-value { font-variant-numeric:tabular-nums; }
 #appSection #userManagementPage .user-control-card .user-email-value[title^="Last active"] { color:#a9c4da; }
+</style>
+
+
+<style id="teamrer-user-management-status-visibility-v1">
+/* Keep the member name and presence/last-active indicator in separate flex
+   items so the card's name ellipsis cannot clip the status beside it. */
+#appSection #userManagementPage .user-control-name {
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-control-name-text {
+  display:block!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-online-indicator {
+  display:inline-block!important;
+  flex:0 0 7px!important;
+  width:7px!important;
+  margin:0!important;
+}
+#appSection #userManagementPage .user-last-active-indicator {
+  display:inline-flex!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:145px!important;
+  margin:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-last-active-indicator svg {
+  display:block!important;
+  flex:0 0 11px!important;
+}
 </style>
 
 </body>
