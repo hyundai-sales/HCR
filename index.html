@@ -10424,6 +10424,30 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
   }
 }
 </style>
+
+<style id="teamrer-user-management-role-button-height-final">
+/* Keep all three User Management role controls the same compact height and center their labels. */
+#appSection #userManagementPage .user-role-switches button.user-role-switch {
+  box-sizing:border-box!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  padding:0 9px!important;
+  line-height:1!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  vertical-align:middle!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-role-switches button.user-role-switch.super,
+#appSection #userManagementPage .user-role-switches button.user-role-switch.admin,
+#appSection #userManagementPage .user-role-switches button.user-role-switch.user {
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+}
+</style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* Correct top anchoring: title remains visible; preview floats beneath it. */
