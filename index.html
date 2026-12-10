@@ -23616,3 +23616,103 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
 }
 </style>
+
+
+<style id="teamrer-user-management-modal-scroll-final-v3">
+/* FINAL User Management interaction lock — intentionally last so global viewport rules cannot override it. */
+@media screen {
+  /* The app has later global rules that re-enable document and app-shell scrolling.
+     This higher-specificity active-module rule wins only while User Management is open. */
+  html:has(body #appSection #userManagementPage:not(.hidden)),
+  body:has(#appSection #userManagementPage:not(.hidden)) {
+    width:100%!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    overflow:hidden!important;
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:none!important;
+  }
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection,
+  body:has(#appSection #userManagementPage:not(.hidden)) main.wrap {
+    height:100dvh!important;
+    max-height:100dvh!important;
+    overflow:hidden!important;
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:none!important;
+  }
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage {
+    box-sizing:border-box!important;
+    height:calc(100dvh - 150px)!important;
+    min-height:0!important;
+    max-height:calc(100dvh - 150px)!important;
+    overflow:hidden!important;
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:none!important;
+  }
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage .user-management-table-wrap,
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage .user-control-list,
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage .user-skeleton-list,
+  body:has(#appSection #userManagementPage:not(.hidden)) #appSection #userManagementPage .user-management-pagination {
+    overflow:hidden!important;
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:none!important;
+  }
+
+  /* The edit card is portaled to body by openUserEditor(record), outside
+     #appSection and all transformed/overflow-clipped module ancestors. */
+  body > #userEditorWrap.is-modal {
+    position:fixed!important;
+    inset:0!important;
+    z-index:2147483647!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:100vw!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-width:none!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
+    overflow:hidden!important;
+    border:0!important;
+    border-radius:0!important;
+    background:rgba(3,17,31,.76)!important;
+    -webkit-backdrop-filter:blur(9px) saturate(125%)!important;
+    backdrop-filter:blur(9px) saturate(125%)!important;
+    touch-action:none!important;
+  }
+  body > #userEditorWrap.is-modal .user-editor-dialog {
+    position:relative!important;
+    box-sizing:border-box!important;
+    width:min(100%,460px)!important;
+    max-height:calc(100dvh - 40px)!important;
+    min-height:0!important;
+    margin:auto!important;
+    padding:18px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    border:1px solid rgba(255,255,255,.2)!important;
+    border-radius:18px!important;
+    background:#102a43!important;
+    box-shadow:0 24px 70px rgba(0,0,0,.48)!important;
+    touch-action:pan-y!important;
+  }
+  body > #userEditorWrap.is-modal #userEditorTitle {margin:0 0 16px!important}
+}
+@media screen and (max-width:600px) {
+  body > #userEditorWrap.is-modal .user-editor-dialog {
+    width:min(100%,460px)!important;
+    max-height:calc(100dvh - 28px)!important;
+    padding:16px!important;
+  }
+}
+</style>
