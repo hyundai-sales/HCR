@@ -4214,7 +4214,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,"0")).join("");
       const sessionRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/${sessionId}`);
       const presenceName = String(profile.name || profile.nickname || firebaseUser.displayName || "").trim();
-      const lastActiveRef = ref(teamRerDatabase, `presenceLastActive/${firebaseUser.uid}`);
+      const lastActiveRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/_lastActive`);
       teamRerPresenceRef = sessionRef;
       teamRerPresenceUid = firebaseUser.uid;
       teamRerPresenceLastActiveRef = lastActiveRef;
@@ -4245,10 +4245,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           }, error => console.warn("TEAM RER presence listener:", error));
         }
         if (!teamRerLastActiveUnsubscribe) {
-          teamRerLastActiveUnsubscribe = onValue(ref(teamRerDatabase, "presenceLastActive"), snapshot => {
+          teamRerLastActiveUnsubscribe = onValue(ref(teamRerDatabase, "presence"), snapshot => {
             const latest = new Map();
             snapshot.forEach(userSnapshot => {
-              const record = userSnapshot.val() || {};
+              const record = userSnapshot.child("_lastActive").val() || {};
               const email = String(record.email || "").trim().toLowerCase();
               const timestamp = Number(record.last_active || 0);
               if (email && Number.isFinite(timestamp) && timestamp > 0) latest.set(email, timestamp);
