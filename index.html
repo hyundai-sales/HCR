@@ -23366,3 +23366,42 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   #appSection #userManagementPage .user-active-switch-knob {transition:none!important}
 }
 </style>
+
+
+<style id="teamrer-user-management-role-label-fit-final-v3">
+/* User Management only: size role controls to their complete labels instead of clipping them into narrow equal tracks. */
+@media screen {
+  #appSection #userManagementPage .user-role-switches {
+    display:flex!important;
+    grid-template-columns:none!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:clamp(8px,2.2vw,16px)!important;
+    width:100%!important;
+    min-width:0!important;
+    overflow:visible!important;
+  }
+  #appSection #userManagementPage .user-role-switches button.user-role-switch {
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    width:max-content!important;
+    min-width:max-content!important;
+    max-width:none!important;
+    padding:0 9px!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    white-space:nowrap!important;
+    font-size:10px!important;
+    letter-spacing:0!important;
+  }
+  #appSection #userManagementPage .user-role-switches button.user-role-switch.super {
+    min-width:82px!important;
+  }
+  #appSection #userManagementPage .user-role-switches button.user-role-switch.admin {
+    min-width:62px!important;
+  }
+  #appSection #userManagementPage .user-role-switches button.user-role-switch.user {
+    min-width:54px!important;
+  }
+}
+</style>
