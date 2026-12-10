@@ -23886,3 +23886,37 @@ html.teamrer-user-management-active body #appSection #userManagementPage .user-m
   if(app)new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+
+<style id="teamrer-promo-landing-runtime-scroll-lock-v1">
+/* Lock the document and app shell only while the Promos & Vehicle Info landing is active. */
+html.teamrer-promo-landing-active,
+html.teamrer-promo-landing-active body {
+  width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;touch-action:none!important;
+}
+html.teamrer-promo-landing-active body #appSection,
+html.teamrer-promo-landing-active body main.wrap {
+  height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overflow-y:hidden!important;
+  overscroll-behavior:none!important;touch-action:none!important;
+}
+html.teamrer-promo-landing-active body #appSection #promoPage {
+  box-sizing:border-box!important;height:calc(100dvh - 150px)!important;min-height:0!important;
+  max-height:calc(100dvh - 150px)!important;overflow:hidden!important;overflow-y:hidden!important;
+  overscroll-behavior:none!important;touch-action:none!important;
+}
+</style>
+<script id="teamrer-promo-landing-runtime-lock-v1">
+(function(){
+  const page=document.getElementById("promoPage");
+  const app=document.getElementById("appSection");
+  const root=document.documentElement;
+  if(!page||!app||!root)return;
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&page.classList.contains("promo-landing-active")&&!app.classList.contains("hidden");
+    root.classList.toggle("teamrer-promo-landing-active",active);
+  };
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
