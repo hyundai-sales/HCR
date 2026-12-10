@@ -3567,7 +3567,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 }
 #appSection #teamRerAnnouncement[hidden]{display:none!important}
 #appSection .teamrer-announcement-mascot{align-self:end;display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0}
-#appSection .teamrer-announcement-mascot svg{display:block;width:100%;height:100%;max-width:82px;object-fit:contain;overflow:visible}
+#appSection .teamrer-announcement-mascot img{display:block;width:100%;height:100%;max-width:82px;object-fit:contain;object-position:center bottom;overflow:visible}
 #appSection .teamrer-announcement-box{
   min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;
   height:100%;padding:8px 12px;border:1px solid rgba(255,255,255,.72);border-radius:14px;
@@ -3763,20 +3763,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           
           <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
   <div class="teamrer-announcement-mascot" aria-hidden="true">
-    <svg viewBox="0 0 112 112" role="presentation">
-      <ellipse cx="52" cy="103" rx="35" ry="5" fill="rgba(0,35,75,.12)"/>
-      <path d="M25 54c0-19 13-33 31-33s31 14 31 33v30c0 8-7 14-15 14H40c-8 0-15-6-15-14Z" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
-      <circle cx="31" cy="23" r="12" fill="#fff" stroke="#d8e9f5" stroke-width="2"/><circle cx="81" cy="23" r="12" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
-      <circle cx="31" cy="23" r="5" fill="#f1b8b8"/><circle cx="81" cy="23" r="5" fill="#f1b8b8"/>
-      <ellipse cx="56" cy="47" rx="29" ry="25" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
-      <ellipse cx="45" cy="44" rx="2.8" ry="3.8" fill="#173d5c"/><ellipse cx="67" cy="44" rx="2.8" ry="3.8" fill="#173d5c"/>
-      <ellipse cx="56" cy="54" rx="7" ry="5" fill="#263f52"/><path d="M52 60q4 5 8 0" fill="none" stroke="#263f52" stroke-width="2" stroke-linecap="round"/>
-      <path d="M32 76q24 12 48 0v15H32Z" fill="#07558e"/><path d="M47 78l9 7 9-7" fill="none" stroke="#fff" stroke-width="2"/>
-      <path d="M81 69q10-5 13-15" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
-      <path d="M88 50l7-8 14 9-7 17Z" fill="#0b70b5" stroke="#d7efff" stroke-width="2"/>
-      <path d="M92 49l9 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-      <path d="M101 43l6-7m-1 16 6-1m-10-14 1-7" stroke="#f6c75d" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
+    <img id="teamRerAnnouncementHeendy" alt="" />
   </div>
   <div class="teamrer-announcement-box">
     <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
@@ -12389,15 +12376,29 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       banner.style.height = Math.round(height) + "px";
       banner.hidden = false;
     }
+    function canManageTeamRerAnnouncements() {
+      const role = normalizedSessionRole();
+      return ["admin","super admin","superadmin","super r admin"].includes(role) ||
+        isAdminSession() || isSuperAdminSession();
+    }
     function initializeTeamRerAnnouncements() {
       const banner = $("teamRerAnnouncement");
       const addButton = $("teamRerAnnouncementAdd");
       const track = $("teamRerAnnouncementTrack");
       const textNode = $("teamRerAnnouncementText");
       if (!banner || !addButton || !track || !textNode) return;
-      const canManage = isAdminSession() || isSuperAdminSession();
+      const heendyTarget = $("teamRerAnnouncementHeendy");
+      const heendySource = $("creditHeendyBuddyImage");
+      if (heendyTarget && heendySource && heendySource.src) heendyTarget.src = heendySource.src;
+      const canManage = canManageTeamRerAnnouncements();
       addButton.classList.toggle("hidden", !canManage);
       addButton.setAttribute("aria-hidden", canManage ? "false" : "true");
+      if (heendyTarget && heendySource && !heendyTarget.dataset.sourceBound) {
+        heendyTarget.dataset.sourceBound = "1";
+        const syncHeendyImage = () => { if (heendySource.src) heendyTarget.src = heendySource.src; };
+        syncHeendyImage();
+        new MutationObserver(syncHeendyImage).observe(heendySource, {attributes:true,attributeFilter:["src"]});
+      }
       if (!banner.dataset.layoutBound) {
         banner.dataset.layoutBound = "1";
         const shell = $("appNav");
@@ -12457,7 +12458,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       requestAnimationFrame(positionTeamRerAnnouncement);
     }
     function openTeamRerAnnouncementEditor() {
-      if (!isAdminSession()) return;
+      if (!canManageTeamRerAnnouncements()) return;
       let modal = $("teamRerAnnouncementModal");
       if (!modal) {
         modal = document.createElement("div");
@@ -12479,7 +12480,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (status) status.textContent = "";
     }
     async function saveTeamRerAnnouncement() {
-      if (!isAdminSession()) return;
+      if (!canManageTeamRerAnnouncements()) return;
       const input = $("teamRerAnnouncementInput");
       const status = $("teamRerAnnouncementStatus");
       const save = $("teamRerAnnouncementSave");
@@ -12498,7 +12499,10 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const modal = $("teamRerAnnouncementModal");
         if (modal) modal.classList.add("hidden");
       } catch (error) {
-        if (status) status.textContent = "Unable to publish. Check Firebase database permissions and try again.";
+        const errorCode = String(error && (error.code || error.message) || "unknown");
+        if (status) status.textContent = errorCode.includes("PERMISSION_DENIED") || errorCode.includes("permission_denied")
+          ? "Firebase denied this write (PERMISSION_DENIED). The Realtime Database rules must allow authenticated Admin and Super Admin accounts to write to announcements/current."
+          : "Unable to publish: " + errorCode;
         console.error("TEAM RER announcement publish failed:", error);
       } finally {
         if (save) save.disabled = false;
