@@ -3617,6 +3617,35 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
  #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
 }
 </style>
+
+<style id="teamrer-announcement-layout-fix-v2">
+@media screen {
+  #appSection #appNav {
+    grid-template-rows: auto minmax(110px,0.8fr) 82px minmax(0,1.2fr) !important;
+    grid-template-areas: "welcome" "applications" "announcement" "modules" !important;
+  }
+  #appSection #appNav > #teamRerAnnouncement {
+    grid-area: announcement !important;
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    width: 100% !important;
+    height: 82px !important;
+    min-height: 76px !important;
+    margin: 0 !important;
+    align-self: stretch !important;
+    visibility: visible !important;
+  }
+  #appSection #teamRerAnnouncement[hidden] { display: grid !important; }
+}
+@media screen and (max-width:600px) {
+  #appSection #appNav {
+    grid-template-rows: auto minmax(110px,0.8fr) 76px minmax(0,1.2fr) !important;
+  }
+  #appSection #appNav > #teamRerAnnouncement { height:76px !important; min-height:76px !important; }
+}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -9245,7 +9274,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     }
 
     function loadAuditLogs() {
-      if (!isAdminSession()) return;
+      if (!(isAdminSession() || isSuperAdminSession())) return;
       auditPageNumber = 1;
       const filter = {
         search: $("auditSearch").value.trim(),
@@ -12366,26 +12395,10 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     function positionTeamRerAnnouncement() {
       const banner = $("teamRerAnnouncement");
       const shell = $("appNav");
-      const dashboard = $("applicationsDashboard");
-      const carousel = $("teamRerModuleCarousel");
-      if (!banner || !shell || !dashboard || !carousel || shell.classList.contains("hidden")) {
-        if (banner) banner.hidden = true;
-        return;
-      }
-      const shellRect = shell.getBoundingClientRect();
-      const dashRect = dashboard.getBoundingClientRect();
-      const carouselRect = carousel.getBoundingClientRect();
-      const gap = carouselRect.top - dashRect.bottom;
-      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 76 : 82;
-      if (!Number.isFinite(gap) || gap < 68 || shellRect.width < 280) {
-        banner.hidden = true;
-        return;
-      }
-      const height = Math.min(desiredHeight, gap - 12);
-      const top = dashRect.bottom - shellRect.top + Math.max(6, (gap - height) / 2);
-      banner.style.top = Math.round(top) + "px";
-      banner.style.height = Math.round(height) + "px";
+      if (!banner || !shell) return;
       banner.hidden = false;
+      banner.style.removeProperty("top");
+      banner.style.removeProperty("height");
     }
     function initializeTeamRerAnnouncements() {
       const banner = $("teamRerAnnouncement");
@@ -12477,7 +12490,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (status) status.textContent = "";
     }
     async function saveTeamRerAnnouncement() {
-      if (!(isAdminSession() || isSuperAdminSession())) return;
+      if (!isAdminSession()) return;
       const input = $("teamRerAnnouncementInput");
       const status = $("teamRerAnnouncementStatus");
       const save = $("teamRerAnnouncementSave");
