@@ -3617,35 +3617,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
  #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
 }
 </style>
-
-<style id="teamrer-announcement-layout-fix-v2">
-@media screen {
-  #appSection #appNav {
-    grid-template-rows: auto minmax(110px,0.8fr) 82px minmax(0,1.2fr) !important;
-    grid-template-areas: "welcome" "applications" "announcement" "modules" !important;
-  }
-  #appSection #appNav > #teamRerAnnouncement {
-    grid-area: announcement !important;
-    position: relative !important;
-    inset: auto !important;
-    display: grid !important;
-    width: 100% !important;
-    height: 82px !important;
-    min-height: 76px !important;
-    margin: 0 !important;
-    align-self: stretch !important;
-    visibility: visible !important;
-  }
-  #appSection #teamRerAnnouncement[hidden] { display: grid !important; }
-}
-@media screen and (max-width:600px) {
-  #appSection #appNav {
-    grid-template-rows: auto minmax(110px,0.8fr) 76px minmax(0,1.2fr) !important;
-  }
-  #appSection #appNav > #teamRerAnnouncement { height:76px !important; min-height:76px !important; }
-}
-</style>
-
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -12395,10 +12366,28 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     function positionTeamRerAnnouncement() {
       const banner = $("teamRerAnnouncement");
       const shell = $("appNav");
-      if (!banner || !shell) return;
+      const dashboard = $("applicationsDashboard");
+      const carousel = $("teamRerModuleCarousel");
+      if (!banner || !shell || !dashboard || !carousel || shell.classList.contains("hidden")) {
+        if (banner) banner.hidden = true;
+        return;
+      }
+      const shellRect = shell.getBoundingClientRect();
+      const dashRect = dashboard.getBoundingClientRect();
+      const carouselRect = carousel.getBoundingClientRect();
+      const gap = carouselRect.top - dashRect.bottom;
+      if (!Number.isFinite(gap) || shellRect.width < 280 || shellRect.width <= 0) {
+        banner.hidden = true;
+        return;
+      }
+      // Keep the announcement absolutely positioned: it must not become a grid
+      // item or change the existing mobile/desktop dashboard tracks.
+      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 68 : 82;
+      const height = Math.max(52, Math.min(desiredHeight, Math.max(52, gap - 8)));
+      const top = dashRect.bottom - shellRect.top + Math.max(4, (gap - height) / 2);
+      banner.style.top = Math.round(top) + "px";
+      banner.style.height = Math.round(height) + "px";
       banner.hidden = false;
-      banner.style.removeProperty("top");
-      banner.style.removeProperty("height");
     }
     function initializeTeamRerAnnouncements() {
       const banner = $("teamRerAnnouncement");
@@ -12468,7 +12457,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       requestAnimationFrame(positionTeamRerAnnouncement);
     }
     function openTeamRerAnnouncementEditor() {
-      if (!(isAdminSession() || isSuperAdminSession())) return;
+      if (!isAdminSession()) return;
       let modal = $("teamRerAnnouncementModal");
       if (!modal) {
         modal = document.createElement("div");
