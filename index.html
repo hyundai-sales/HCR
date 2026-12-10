@@ -4194,6 +4194,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     let teamRerPresenceUnsubscribe = null;
     let teamRerConnectionUnsubscribe = null;
     let teamRerOnlineEmails = new Set();
+    let teamRerPresenceLastActiveRef = null;
+    let teamRerPresenceLastActiveIdentity = null;
+    let teamRerLastActiveUnsubscribe = null;
+    let teamRerLastActiveByEmail = new Map();
 
     // Presence is published only after the existing server authorization succeeds.
     // Each browser/device gets its own session child so multiple sessions for one
@@ -4205,11 +4209,16 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const sessionId = (crypto.randomUUID && crypto.randomUUID()) ||
         Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,"0")).join("");
       const sessionRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/${sessionId}`);
+      const presenceEmail = String(firebaseUser.email || profile.email || "").trim();
+      const presenceName = String(profile.name || profile.nickname || firebaseUser.displayName || "").trim();
+      const lastActiveRef = ref(teamRerDatabase, `presenceLastActive/${firebaseUser.uid}`);
       teamRerPresenceRef = sessionRef;
       teamRerPresenceUid = firebaseUser.uid;
+      teamRerPresenceLastActiveRef = lastActiveRef;
+      teamRerPresenceLastActiveIdentity = { email: presenceEmail, name: presenceName };
       const presenceRecord = {
-        email: String(firebaseUser.email || profile.email || "").trim(),
-        name: String(profile.name || profile.nickname || firebaseUser.displayName || "").trim(),
+        email: presenceEmail,
+        name: presenceName,
         state: "online",
         last_changed: serverTimestamp()
       };
@@ -4232,11 +4241,34 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
             }
           }, error => console.warn("TEAM RER presence listener:", error));
         }
-        // Re-register onDisconnect after every network reconnection. Firebase
-        // executes each onDisconnect operation once, when that connection drops.
+        if (!teamRerLastActiveUnsubscribe) {
+          teamRerLastActiveUnsubscribe = onValue(ref(teamRerDatabase, "presenceLastActive"), snapshot => {
+            const latest = new Map();
+            snapshot.forEach(userSnapshot => {
+              const record = userSnapshot.val() || {};
+              const email = String(record.email || "").trim().toLowerCase();
+              const timestamp = Number(record.last_active || 0);
+              if (email && Number.isFinite(timestamp) && timestamp > 0) latest.set(email, timestamp);
+            });
+            const changed = latest.size !== teamRerLastActiveByEmail.size ||
+              [...latest].some(([email, timestamp]) => teamRerLastActiveByEmail.get(email) !== timestamp);
+            teamRerLastActiveByEmail = latest;
+            if (changed && !$("userManagementPage")?.classList.contains("hidden")) {
+              renderUserManagementTable();
+            }
+          }, error => console.warn("TEAM RER last-active listener:", error));
+        }
+        // Preserve a server timestamp when this connection drops, independently
+        // of the transient session record that is removed on disconnect.
         teamRerConnectionUnsubscribe = onValue(ref(teamRerDatabase, ".info/connected"), async snapshot => {
           if (snapshot.val() !== true || teamRerPresenceRef !== sessionRef) return;
           try {
+            await onDisconnect(lastActiveRef).set({
+              email: presenceEmail,
+              name: presenceName,
+              last_active: serverTimestamp()
+            });
+            if (teamRerPresenceRef !== sessionRef) return;
             await onDisconnect(sessionRef).remove();
             if (teamRerPresenceRef !== sessionRef) return;
             await set(sessionRef, presenceRecord);
@@ -4255,17 +4287,37 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 
     async function stopTeamRerPresenceSession() {
       const sessionRef = teamRerPresenceRef;
+      const lastActiveRef = teamRerPresenceLastActiveRef;
+      const lastActiveIdentity = teamRerPresenceLastActiveIdentity;
       teamRerPresenceRef = null;
       teamRerPresenceUid = "";
+      teamRerPresenceLastActiveRef = null;
+      teamRerPresenceLastActiveIdentity = null;
       if (teamRerPresenceUnsubscribe) {
         teamRerPresenceUnsubscribe();
         teamRerPresenceUnsubscribe = null;
+      }
+      if (teamRerLastActiveUnsubscribe) {
+        teamRerLastActiveUnsubscribe();
+        teamRerLastActiveUnsubscribe = null;
       }
       if (teamRerConnectionUnsubscribe) {
         teamRerConnectionUnsubscribe();
         teamRerConnectionUnsubscribe = null;
       }
       teamRerOnlineEmails = new Set();
+      if (lastActiveRef && lastActiveIdentity) {
+        try {
+          await onDisconnect(lastActiveRef).cancel();
+          await set(lastActiveRef, {
+            email: lastActiveIdentity.email,
+            name: lastActiveIdentity.name,
+            last_active: serverTimestamp()
+          });
+        } catch (error) {
+          console.warn("TEAM RER last-active cleanup:", error);
+        }
+      }
       if (sessionRef) {
         try { await remove(sessionRef); }
         catch (error) { console.warn("TEAM RER presence cleanup:", error); }
@@ -9230,6 +9282,26 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       }
       updateUserManagementOverview();
     }
+    function formatTeamRerLastActive(timestamp) {
+      const value = Number(timestamp);
+      if (!Number.isFinite(value) || value <= 0) return "";
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return "";
+      return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric",
+        hour: "numeric", minute: "2-digit", hour12: true
+      }).format(date);
+    }
+    function formatTeamRerLastActiveCompact(timestamp) {
+      const value = Number(timestamp);
+      if (!Number.isFinite(value) || value <= 0) return "Not recorded";
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return "Not recorded";
+      return new Intl.DateTimeFormat("en-PH", {
+        timeZone: "Asia/Manila", month: "short", day: "numeric",
+        hour: "numeric", minute: "2-digit", hour12: true
+      }).format(date);
+    }
     function renderUserManagementTable() {
       const host = $("userManagementTableHost");
       const pagination = $("userManagementPagination");
@@ -9266,7 +9338,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const name = document.createElement("strong"); name.className = "user-control-name";
         name.textContent = String(values[nameHeader] || "Unnamed User");
         const onlineIndicator = document.createElement("span");
-        const isOnline = teamRerOnlineEmails.has(String(email || "").trim().toLowerCase());
+        const normalizedEmail = String(email || "").trim().toLowerCase();
+        const isOnline = teamRerOnlineEmails.has(normalizedEmail);
+        const lastActiveTimestamp = teamRerLastActiveByEmail.get(normalizedEmail) || 0;
+        const lastActiveDisplay = !isOnline ? formatTeamRerLastActiveCompact(lastActiveTimestamp) : "••••••••••••";
         onlineIndicator.className = "user-online-indicator";
         onlineIndicator.hidden = !isOnline;
         onlineIndicator.title = isOnline ? "Currently signed in" : "";
@@ -9274,13 +9349,19 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         name.appendChild(onlineIndicator);
         const emailLine = document.createElement("div"); emailLine.className = "user-control-email";
         const emailText = document.createElement("span"); emailText.className = "user-email-value";
-        emailText.textContent = "••••••••••••"; emailText.dataset.email=email; emailText.dataset.revealed="false";
+        emailText.textContent = lastActiveDisplay;
+        emailText.dataset.email=email;
+        emailText.dataset.revealed="false";
+        emailText.dataset.idleDisplay=lastActiveDisplay;
+        emailText.title = !isOnline && lastActiveTimestamp
+          ? "Last active: " + formatTeamRerLastActive(lastActiveTimestamp) + " (Philippine Time)"
+          : (!isOnline ? "Last active time will appear after the next recorded session." : "Email address hidden");
         const eye=document.createElement("button"); eye.type="button"; eye.className="user-email-eye";
         eye.setAttribute("aria-label","Reveal email address"); eye.setAttribute("aria-pressed","false");
         eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
         eye.addEventListener("click",()=>{
           const reveal=emailText.dataset.revealed!=="true";
-          emailText.textContent=reveal?emailText.dataset.email:"••••••••••••";
+          emailText.textContent=reveal?emailText.dataset.email:emailText.dataset.idleDisplay;
           emailText.dataset.revealed=reveal?"true":"false";
           eye.setAttribute("aria-pressed",reveal?"true":"false");
           eye.setAttribute("aria-label",reveal?"Conceal email address":"Reveal email address");
@@ -15428,6 +15509,14 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 @media(prefers-reduced-motion:reduce) {
   #appSection #userManagementPage .user-active-switch-knob {transition:none!important}
 }
+</style>
+
+
+<style id="teamrer-user-management-last-active-v1">
+/* Last-active text reuses the existing identity line; no card-grid, skeleton,
+   navigation, or module-scroll behavior is changed. */
+#appSection #userManagementPage .user-email-value { font-variant-numeric:tabular-nums; }
+#appSection #userManagementPage .user-control-card .user-email-value[title^="Last active"] { color:#a9c4da; }
 </style>
 
 </body>
