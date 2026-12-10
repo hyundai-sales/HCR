@@ -24313,3 +24313,44 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
   new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+
+
+<style id="teamrer-user-management-last-active-final-layout-fix">
+/* Keep the presence/last-active indicator on the same visible name row.
+   Later compact-layout rules had changed this flex row back to block,
+   clipping the indicator inside the fixed-height identity grid. */
+#appSection #userManagementPage .user-control-name {
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-overflow:clip!important;
+}
+#appSection #userManagementPage .user-control-name-text {
+  display:block!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-last-active-indicator {
+  display:inline-flex!important;
+  align-items:center!important;
+  flex:0 1 auto!important;
+  min-width:max-content!important;
+  max-width:145px!important;
+  overflow:visible!important;
+  white-space:nowrap!important;
+}
+#appSection #userManagementPage .user-online-indicator {
+  display:inline-block!important;
+  flex:0 0 7px!important;
+  width:7px!important;
+  height:7px!important;
+}
+</style>
