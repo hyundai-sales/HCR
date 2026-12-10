@@ -3460,8 +3460,20 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
 @media(prefers-reduced-motion:reduce){#creditHistoryList .credit-history-skeleton-line,#creditHistoryList .credit-history-skeleton-button,#creditHistoryList .credit-history-card.history-content-enter,#creditHistoryList .credit-history-empty-enter{animation:none!important}}
 </style>
 
+<style id="credit-consultant-skeleton-to-content-v1">
+/* Credit Application consultant selector: match the field footprint while consultant data loads. */
+#creditConsultantSelectWrap.credit-consultant-loading .credit-consultant-skeleton{height:48px;width:100%;border:1px solid rgba(255,255,255,.9);border-radius:14px;background:linear-gradient(145deg,#f8fcff,#e5eff8);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(0,48,91,.06);display:flex;align-items:center;padding:0 14px;overflow:hidden}
+#creditConsultantSelectWrap .credit-consultant-skeleton span{display:block;width:46%;height:12px;border-radius:8px;background:linear-gradient(100deg,#dce7f0 20%,#f7fbff 38%,#dce7f0 56%);background-size:220% 100%;animation:creditConsultantSkeletonWave 1.25s ease-in-out infinite}
+#creditConsultantSelectWrap.credit-consultant-loading #creditConsultant{display:none!important}
+#creditConsultantSelectWrap:not(.credit-consultant-loading) .credit-consultant-skeleton{display:none}
+#creditConsultantSelectWrap #creditConsultant.credit-consultant-content-enter{animation:creditConsultantContentReveal .38s cubic-bezier(.2,.75,.25,1) both}
+@keyframes creditConsultantSkeletonWave{to{background-position-x:-220%}}
+@keyframes creditConsultantContentReveal{from{opacity:0;transform:translateY(7px);filter:blur(2px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){#creditConsultantSelectWrap .credit-consultant-skeleton span,#creditConsultantSelectWrap #creditConsultant.credit-consultant-content-enter{animation:none!important}}
+</style>
+
 </head>
-<body>
+<body
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
   </button>
@@ -3981,10 +3993,12 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           <div id="creditSelectionPanel">
           <div class="credit-section credit-consultant-section">
             <div class="credit-grid">
-              <div class="credit-field full" id="creditConsultantSelectWrap">
-                <label for="creditConsultant">Sales Consultant</label>
-                <select id="creditConsultant" required>
-                  <option value="">Loading Sales Consultants...</option>
+              <div class="credit-field full credit-consultant-loading" id="creditConsultantSelectWrap">
+                <div class="credit-consultant-skeleton" id="creditConsultantSkeleton" aria-hidden="true">
+                  <span></span>
+                </div>
+                <select id="creditConsultant" required aria-label="Sales Consultant">
+                  <option value="">Select Sales Consultant</option>
                 </select>
               </div>
               <div class="credit-field full hidden" id="creditConsultantUserWrap">
@@ -5543,6 +5557,14 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
           $("roleNote").textContent = "";
         }
         fillSelect($("creditConsultant"), data.consultants || [], "Select Sales Consultant");
+        const creditConsultantWrap = $("creditConsultantSelectWrap");
+        const creditConsultantSelect = $("creditConsultant");
+        if (creditConsultantWrap) creditConsultantWrap.classList.remove("credit-consultant-loading");
+        if (creditConsultantSelect) {
+          creditConsultantSelect.classList.remove("credit-consultant-content-enter");
+          void creditConsultantSelect.offsetWidth;
+          creditConsultantSelect.classList.add("credit-consultant-content-enter");
+        }
         syncCreditConsultantForRole();
         // Vehicle catalog is fetched only when Vehicle Quotation, Credit Application,
         // or Management Promo first needs it; it is no longer part of workspace startup.
