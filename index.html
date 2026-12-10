@@ -11410,6 +11410,12 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
         const leavingManagementPromo = activeModule === "promo" && key !== "promo";
+        // A direct Quick Menu switch can bypass the Credit Application leave
+        // confirmation when the form is empty. Stop field positioning here as
+        // well, before hiding the editor or activating the destination module.
+        if (activeModule === "credit" && typeof window.teamRerStopCreditAutoScroll === "function") {
+          window.teamRerStopCreditAutoScroll();
+        }
         closePanel();
 
         // Fully dismantle Management Promo's nested workspace before activating
