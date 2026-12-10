@@ -9316,9 +9316,38 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const editorWrap = $("userEditorWrap");
       editorWrap.classList.remove("is-modal");
       if (record) {
-        /* Portal to body so fixed positioning is not trapped by module ancestors. */
+        /* Portal the edit dialog to body and apply its viewport layer directly.
+           Inline important styles avoid dependence on late stylesheet selector matching. */
         document.body.appendChild(editorWrap);
         editorWrap.classList.add("is-modal");
+        editorWrap.style.setProperty("position","fixed","important");
+        editorWrap.style.setProperty("inset","0","important");
+        editorWrap.style.setProperty("z-index","2147483647","important");
+        editorWrap.style.setProperty("display","flex","important");
+        editorWrap.style.setProperty("align-items","center","important");
+        editorWrap.style.setProperty("justify-content","center","important");
+        editorWrap.style.setProperty("box-sizing","border-box","important");
+        editorWrap.style.setProperty("width","100vw","important");
+        editorWrap.style.setProperty("height","100dvh","important");
+        editorWrap.style.setProperty("margin","0","important");
+        editorWrap.style.setProperty("padding","max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))","important");
+        editorWrap.style.setProperty("overflow","hidden","important");
+        editorWrap.style.setProperty("background","rgba(3,17,31,.76)","important");
+        editorWrap.style.setProperty("backdrop-filter","blur(9px) saturate(125%)","important");
+        editorWrap.style.setProperty("-webkit-backdrop-filter","blur(9px) saturate(125%)","important");
+        const dialog = editorWrap.querySelector(".user-editor-dialog");
+        if (dialog) {
+          dialog.style.setProperty("position","relative","important");
+          dialog.style.setProperty("box-sizing","border-box","important");
+          dialog.style.setProperty("width","min(100%,460px)","important");
+          dialog.style.setProperty("max-height","calc(100dvh - 40px)","important");
+          dialog.style.setProperty("margin","auto","important");
+          dialog.style.setProperty("overflow-x","hidden","important");
+          dialog.style.setProperty("overflow-y","auto","important");
+          dialog.style.setProperty("overscroll-behavior","contain","important");
+          dialog.style.setProperty("-webkit-overflow-scrolling","touch","important");
+          dialog.style.setProperty("touch-action","pan-y","important");
+        }
       } else if (editorWrap.parentElement !== $("userManagementPage")) {
         $("userManagementPage").appendChild(editorWrap);
       }
@@ -9329,6 +9358,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const editorWrap = $("userEditorWrap");
       editorWrap.classList.add("hidden");
       editorWrap.classList.remove("is-modal");
+      ["position","inset","z-index","display","align-items","justify-content","box-sizing","width","height","margin","padding","overflow","background","backdrop-filter","-webkit-backdrop-filter"].forEach(name=>editorWrap.style.removeProperty(name));
+      const dialog = editorWrap.querySelector(".user-editor-dialog");
+      if (dialog) ["position","box-sizing","width","max-height","margin","overflow-x","overflow-y","overscroll-behavior","-webkit-overflow-scrolling","touch-action"].forEach(name=>dialog.style.removeProperty(name));
       if (editorWrap.parentElement !== $("userManagementPage")) {
         $("userManagementPage").appendChild(editorWrap);
       }
@@ -23759,3 +23791,41 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
 }
 </style>
+
+<style id="teamrer-user-management-runtime-scroll-lock-v1">
+/* Runtime class fallback: does not rely on :has() support in embedded Android WebViews. */
+html.teamrer-user-management-active,
+html.teamrer-user-management-active body {
+  width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;touch-action:none!important;
+}
+html.teamrer-user-management-active body #appSection,
+html.teamrer-user-management-active body main.wrap,
+html.teamrer-user-management-active body #appSection #userManagementPage {
+  height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overflow-y:hidden!important;
+  overscroll-behavior:none!important;touch-action:none!important;
+}
+html.teamrer-user-management-active body #appSection #userManagementPage {
+  box-sizing:border-box!important;height:calc(100dvh - 150px)!important;min-height:0!important;
+}
+html.teamrer-user-management-active body #appSection #userManagementPage .user-management-table-wrap,
+html.teamrer-user-management-active body #appSection #userManagementPage .user-control-list,
+html.teamrer-user-management-active body #appSection #userManagementPage .user-skeleton-list,
+html.teamrer-user-management-active body #appSection #userManagementPage .user-management-pagination {
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;touch-action:none!important;
+}
+</style>
+<script id="teamrer-user-management-runtime-lock-v1">
+(function(){
+  const page=document.getElementById("userManagementPage");
+  if(!page||!document.documentElement)return;
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&!document.getElementById("appSection")?.classList.contains("hidden");
+    document.documentElement.classList.toggle("teamrer-user-management-active",active);
+  };
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  const app=document.getElementById("appSection");
+  if(app)new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
