@@ -9997,7 +9997,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const scrollTargets = [window, document.scrollingElement, document.documentElement, document.body, $("appSection"), document.querySelector("main.wrap")].filter(Boolean);
       const savedScroll = scrollTargets.map(node => ({node,top:node === window ? window.scrollY : node.scrollTop,left:node === window ? window.scrollX : node.scrollLeft}));
       const restoreActivityLogsScroll = () => savedScroll.forEach(({node,top,left}) => {
-        if (node === window) window.scrollTo({top,left,behavior:"instant"});
+        if (node === window) window.scrollTo(left,top);
         else { node.scrollTop = top; node.scrollLeft = left; }
       });
       runPageTransition("Opening Activity Logs...", () => {
