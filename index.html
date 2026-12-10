@@ -3553,6 +3553,70 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
   opacity:1!important;
 }
 </style>
+<style id="teamrer-announcement-feature-v1">
+#appSection #appNav{position:relative!important}
+#appSection #teamRerAnnouncement{
+  position:absolute!important;z-index:8;left:10px;right:10px;top:0;
+  display:grid;grid-template-columns:clamp(58px,13vw,92px) minmax(0,1fr) 46px;
+  align-items:center;gap:8px;height:82px;min-height:0;padding:7px 9px;
+  border:1px solid rgba(255,255,255,.62);border-radius:19px;
+  background:linear-gradient(120deg,rgba(232,247,255,.32),rgba(255,255,255,.19) 55%,rgba(205,232,250,.26));
+  box-shadow:0 10px 25px rgba(0,39,78,.10),inset 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter:blur(18px) saturate(155%);backdrop-filter:blur(18px) saturate(155%);
+  box-sizing:border-box;overflow:hidden;
+}
+#appSection #teamRerAnnouncement[hidden]{display:none!important}
+#appSection .teamrer-announcement-mascot{align-self:end;display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0}
+#appSection .teamrer-announcement-mascot svg{display:block;width:100%;height:100%;max-width:82px;object-fit:contain;overflow:visible}
+#appSection .teamrer-announcement-box{
+  min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px;
+  height:100%;padding:8px 12px;border:1px solid rgba(255,255,255,.72);border-radius:14px;
+  background:linear-gradient(120deg,rgba(255,255,255,.78),rgba(232,245,255,.58));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(0,43,81,.07);overflow:hidden;
+}
+#appSection .teamrer-announcement-kicker{color:#315b79;font-size:9px;font-weight:800;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
+#appSection .teamrer-announcement-viewport{position:relative;width:100%;overflow:hidden;white-space:nowrap}
+#appSection .teamrer-announcement-track{display:inline-flex;width:max-content;min-width:100%;will-change:transform;animation:teamrerAnnouncementMarquee 18s linear infinite}
+#appSection .teamrer-announcement-track span{display:inline-block;padding-right:54px;color:#123d63;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap}
+#appSection .teamrer-announcement-viewport.is-empty .teamrer-announcement-track{animation:none}
+#appSection .teamrer-announcement-add{
+  display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;
+  margin:0;padding:0;border:1px solid rgba(255,255,255,.72);border-radius:14px;
+  color:#07558e;background:rgba(255,255,255,.24);font-size:28px;font-weight:400;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+}
+#appSection .teamrer-announcement-add.hidden{display:none!important}
+#appSection .teamrer-announcement-add:active{transform:scale(.96)}
+@keyframes teamrerAnnouncementMarquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#appSection .teamrer-announcement-track{animation:none!important;white-space:normal}#appSection .teamrer-announcement-track span{white-space:normal;padding-right:0}}
+body > #teamRerAnnouncementModal{
+  position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(3,18,34,.68);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)
+}
+body > #teamRerAnnouncementModal.hidden{display:none!important}
+#teamRerAnnouncementModal .teamrer-announcement-dialog{
+  width:min(100%,440px);padding:20px;border:1px solid rgba(255,255,255,.24);border-radius:20px;
+  background:linear-gradient(145deg,#123b5d,#092944);color:#f4f9ff;box-shadow:0 24px 70px rgba(0,0,0,.4)
+}
+#teamRerAnnouncementModal h3{margin:0 0 7px;color:#fff;font-size:18px}
+#teamRerAnnouncementModal p{margin:0 0 14px;color:#c7dced;font-size:12px;line-height:1.5}
+#teamRerAnnouncementModal textarea{
+  display:block;width:100%;min-height:112px;resize:vertical;padding:12px;border:1px solid #9bb9d1;
+  border-radius:12px;background:#f8fbff;color:#163a56;font-size:15px;line-height:1.45
+}
+#teamRerAnnouncementModal .teamrer-announcement-modal-actions{display:flex;gap:9px;margin-top:13px}
+#teamRerAnnouncementModal .teamrer-announcement-modal-actions button{flex:1;margin:0;min-height:42px}
+#teamRerAnnouncementModal #teamRerAnnouncementCancel{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24)}
+#teamRerAnnouncementModal #teamRerAnnouncementStatus{min-height:16px;margin-top:9px;color:#ffdc91;font-size:11px}
+@media(max-width:420px){
+ #appSection #teamRerAnnouncement{grid-template-columns:58px minmax(0,1fr) 40px;gap:5px;padding:6px;height:76px;border-radius:16px}
+ #appSection .teamrer-announcement-add{width:38px;height:38px;min-height:38px;border-radius:12px}
+ #appSection .teamrer-announcement-box{padding:7px 9px}
+ #appSection .teamrer-announcement-kicker{font-size:8px;letter-spacing:.8px}
+ #appSection .teamrer-announcement-track span{font-size:11px}
+ #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3697,6 +3761,29 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
             <p id="applicationsDashboardNote" class="applications-dashboard-note">Only applications with generated PDFs are included.</p>
           </section>
           
+          <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
+  <div class="teamrer-announcement-mascot" aria-hidden="true">
+    <svg viewBox="0 0 112 112" role="presentation">
+      <ellipse cx="52" cy="103" rx="35" ry="5" fill="rgba(0,35,75,.12)"/>
+      <path d="M25 54c0-19 13-33 31-33s31 14 31 33v30c0 8-7 14-15 14H40c-8 0-15-6-15-14Z" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
+      <circle cx="31" cy="23" r="12" fill="#fff" stroke="#d8e9f5" stroke-width="2"/><circle cx="81" cy="23" r="12" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
+      <circle cx="31" cy="23" r="5" fill="#f1b8b8"/><circle cx="81" cy="23" r="5" fill="#f1b8b8"/>
+      <ellipse cx="56" cy="47" rx="29" ry="25" fill="#fff" stroke="#d8e9f5" stroke-width="2"/>
+      <ellipse cx="45" cy="44" rx="2.8" ry="3.8" fill="#173d5c"/><ellipse cx="67" cy="44" rx="2.8" ry="3.8" fill="#173d5c"/>
+      <ellipse cx="56" cy="54" rx="7" ry="5" fill="#263f52"/><path d="M52 60q4 5 8 0" fill="none" stroke="#263f52" stroke-width="2" stroke-linecap="round"/>
+      <path d="M32 76q24 12 48 0v15H32Z" fill="#07558e"/><path d="M47 78l9 7 9-7" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M81 69q10-5 13-15" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+      <path d="M88 50l7-8 14 9-7 17Z" fill="#0b70b5" stroke="#d7efff" stroke-width="2"/>
+      <path d="M92 49l9 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M101 43l6-7m-1 16 6-1m-10-14 1-7" stroke="#f6c75d" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="teamrer-announcement-box">
+    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
+    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
+  </div>
+  <button id="teamRerAnnouncementAdd" class="teamrer-announcement-add hidden" type="button" aria-label="Add announcement" title="Add announcement"><span aria-hidden="true">＋</span></button>
+</div>
           <nav class="app-nav" aria-label="Sales tools">
             <button id="pdfTabBtn" type="button">
               <span class="nav-icon nav-icon-price" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.75h8l4 4v12.5H6a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8 12h8M8 15.5h8M8 8.5h2"/></svg></span>
@@ -5895,6 +5982,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           }
         }
         updateTeamRerProfile();
+        initializeTeamRerAnnouncements();
         const greetingName = String(authorizedUser.nickname || authorizedUser.name || "").trim();
         const firstName = greetingName || "there";
         const localHour = new Date().getHours();
@@ -12261,6 +12349,136 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (appSection) new MutationObserver(detectActiveModule).observe(appSection,{
         subtree:true,attributes:true,attributeFilter:["class"]
       });
+
+    // TEAM RER main-menu announcements. The banner is absolutely positioned
+    // inside the existing app shell and measured into the available gap so it
+    // never participates in layout or pushes the dashboard/carousel.
+    let teamRerAnnouncementUnsubscribe = null;
+    let teamRerAnnouncementLayoutObserver = null;
+    let teamRerAnnouncementResizeBound = false;
+    function positionTeamRerAnnouncement() {
+      const banner = $("teamRerAnnouncement");
+      const shell = $("appNav");
+      const dashboard = $("applicationsDashboard");
+      const carousel = $("teamRerModuleCarousel");
+      if (!banner || !shell || !dashboard || !carousel || shell.classList.contains("hidden")) {
+        if (banner) banner.hidden = true;
+        return;
+      }
+      const shellRect = shell.getBoundingClientRect();
+      const dashRect = dashboard.getBoundingClientRect();
+      const carouselRect = carousel.getBoundingClientRect();
+      const gap = carouselRect.top - dashRect.bottom;
+      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 76 : 82;
+      if (!Number.isFinite(gap) || gap < 68 || shellRect.width < 280) {
+        banner.hidden = true;
+        return;
+      }
+      const height = Math.min(desiredHeight, gap - 12);
+      const top = dashRect.bottom - shellRect.top + Math.max(6, (gap - height) / 2);
+      banner.style.top = Math.round(top) + "px";
+      banner.style.height = Math.round(height) + "px";
+      banner.hidden = false;
+    }
+    function initializeTeamRerAnnouncements() {
+      const banner = $("teamRerAnnouncement");
+      const addButton = $("teamRerAnnouncementAdd");
+      const track = $("teamRerAnnouncementTrack");
+      const textNode = $("teamRerAnnouncementText");
+      if (!banner || !addButton || !track || !textNode) return;
+      const canManage = isAdminSession();
+      addButton.classList.toggle("hidden", !canManage);
+      addButton.setAttribute("aria-hidden", canManage ? "false" : "true");
+      if (!banner.dataset.layoutBound) {
+        banner.dataset.layoutBound = "1";
+        const shell = $("appNav");
+        const dashboard = $("applicationsDashboard");
+        const carousel = $("teamRerModuleCarousel");
+        const scheduleLayout = () => requestAnimationFrame(positionTeamRerAnnouncement);
+        window.addEventListener("resize", scheduleLayout, {passive:true});
+        window.addEventListener("orientationchange", scheduleLayout, {passive:true});
+        if (typeof ResizeObserver === "function") {
+          teamRerAnnouncementLayoutObserver = new ResizeObserver(scheduleLayout);
+          [shell,dashboard,carousel].forEach(node=>{if(node)teamRerAnnouncementLayoutObserver.observe(node);});
+        }
+        if (shell) new MutationObserver(scheduleLayout).observe(shell,{attributes:true,attributeFilter:["class"]});
+        scheduleLayout();
+      }
+      if (!teamRerAnnouncementUnsubscribe) {
+        const announcementRef = ref(teamRerDatabase, "announcements/current");
+        teamRerAnnouncementUnsubscribe = onValue(announcementRef, snapshot => {
+          const record = snapshot.val();
+          const message = String(record && record.text || "").trim();
+          const displayText = message || "No announcements yet.";
+          textNode.textContent = displayText;
+          const duplicate = document.createElement("span");
+          duplicate.textContent = displayText;
+          duplicate.setAttribute("aria-hidden","true");
+          track.replaceChildren(textNode, duplicate);
+          const viewport = banner.querySelector(".teamrer-announcement-viewport");
+          if (viewport) viewport.classList.toggle("is-empty", !message);
+        }, error => {
+          textNode.textContent = "Announcements are temporarily unavailable.";
+          const viewport = banner.querySelector(".teamrer-announcement-viewport");
+          if (viewport) viewport.classList.add("is-empty");
+          console.warn("TEAM RER announcements could not be loaded:", error);
+        });
+      }
+      if (!addButton.dataset.bound) {
+        addButton.dataset.bound = "1";
+        addButton.addEventListener("click", openTeamRerAnnouncementEditor);
+      }
+      requestAnimationFrame(positionTeamRerAnnouncement);
+    }
+    function openTeamRerAnnouncementEditor() {
+      if (!isAdminSession()) return;
+      let modal = $("teamRerAnnouncementModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "teamRerAnnouncementModal";
+        modal.className = "hidden";
+        modal.setAttribute("role","dialog");
+        modal.setAttribute("aria-modal","true");
+        modal.setAttribute("aria-labelledby","teamRerAnnouncementModalTitle");
+        modal.innerHTML = '<div class="teamrer-announcement-dialog"><h3 id="teamRerAnnouncementModalTitle">New Announcement</h3><p>Publish a message for everyone using TEAM RER Hyundai Sales Tools.</p><textarea id="teamRerAnnouncementInput" maxlength="500" placeholder="Enter your announcement..." aria-label="Announcement text"></textarea><div class="teamrer-announcement-modal-actions"><button id="teamRerAnnouncementCancel" type="button">Cancel</button><button id="teamRerAnnouncementSave" type="button">Publish</button></div><div id="teamRerAnnouncementStatus" role="status" aria-live="polite"></div></div>';
+        document.body.appendChild(modal);
+        modal.addEventListener("click",event=>{if(event.target===modal)modal.classList.add("hidden");});
+        modal.querySelector("#teamRerAnnouncementCancel").addEventListener("click",()=>modal.classList.add("hidden"));
+        modal.querySelector("#teamRerAnnouncementSave").addEventListener("click",saveTeamRerAnnouncement);
+      }
+      modal.classList.remove("hidden");
+      const input = $("teamRerAnnouncementInput");
+      const status = $("teamRerAnnouncementStatus");
+      if (input) { input.value = ""; input.focus(); }
+      if (status) status.textContent = "";
+    }
+    async function saveTeamRerAnnouncement() {
+      if (!isAdminSession()) return;
+      const input = $("teamRerAnnouncementInput");
+      const status = $("teamRerAnnouncementStatus");
+      const save = $("teamRerAnnouncementSave");
+      const message = String(input && input.value || "").trim();
+      if (!message) { if(status)status.textContent="Please enter an announcement."; return; }
+      if (message.length > 500) { if(status)status.textContent="Keep the announcement within 500 characters."; return; }
+      if (save) save.disabled = true;
+      if (status) status.textContent = "Publishing...";
+      try {
+        const author = String(authorizedUser && (authorizedUser.name || authorizedUser.email) || "TEAM RER Admin");
+        await set(ref(teamRerDatabase, "announcements/current"), {
+          text: message,
+          author: author,
+          updatedAt: serverTimestamp()
+        });
+        const modal = $("teamRerAnnouncementModal");
+        if (modal) modal.classList.add("hidden");
+      } catch (error) {
+        if (status) status.textContent = "Unable to publish. Check Firebase database permissions and try again.";
+        console.error("TEAM RER announcement publish failed:", error);
+      } finally {
+        if (save) save.disabled = false;
+      }
+    }
+
       detectActiveModule();
     })();
   </script>
