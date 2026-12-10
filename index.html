@@ -22015,3 +22015,32 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   };
 })();
 </script>
+
+
+<!-- Final override: full-viewport Hyundai-blue global header; preserve existing fixed position and height. -->
+<style id="teamrer-global-header-fullwidth-hyundai-blue-final-v1">
+@media screen {
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand {
+    box-sizing:border-box!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    margin:0!important;
+    background:#003B70!important;
+    background-color:#003B70!important;
+    background-image:none!important;
+    color:#fff!important;
+    border-color:rgba(255,255,255,.20)!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand .teamrer-brand-copy h1,
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption {
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+  }
+  body:not(.printing-quote):not(.printing-financing-quote) > header.brand.teamrer-lux-brand .teamrer-brand-lockup .logo {
+    filter:brightness(0) invert(1)!important;
+  }
+}
+</style>
