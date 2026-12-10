@@ -9336,9 +9336,11 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         row.dataset.rowNumber = String(record.rowNumber);
         const identity = document.createElement("div"); identity.className = "user-control-identity";
         const name = document.createElement("strong"); name.className = "user-control-name";
+        name.style.cssText = "display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;";
         const nameText = document.createElement("span");
         nameText.className = "user-control-name-text";
         nameText.textContent = String(values[nameHeader] || "Unnamed User");
+        nameText.style.cssText = "display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
         name.appendChild(nameText);
         const onlineIndicator = document.createElement("span");
         const normalizedEmail = String(email || "").trim().toLowerCase();
@@ -9346,12 +9348,15 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const lastActiveTimestamp = teamRerLastActiveByEmail.get(normalizedEmail) || 0;
         if (isOnline) {
           onlineIndicator.className = "user-online-indicator";
+          onlineIndicator.style.cssText = "display:inline-block;flex:0 0 7px;width:7px;height:7px;margin:0;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);";
           onlineIndicator.title = "Currently signed in";
           onlineIndicator.setAttribute("aria-label","Online");
         } else {
           onlineIndicator.className = "user-last-active-indicator";
-          onlineIndicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>';
-          onlineIndicator.appendChild(document.createTextNode(formatTeamRerLastActiveCompact(lastActiveTimestamp)));
+          onlineIndicator.style.cssText = "display:inline-flex;align-items:center;flex:0 1 auto;gap:4px;min-width:0;max-width:170px;margin:0;overflow:hidden;color:#b9d0e4;font-size:10px;font-weight:500;line-height:1.25;white-space:nowrap;vertical-align:middle;";
+          onlineIndicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="display:block;width:11px;height:11px;flex:0 0 11px;stroke:currentColor;fill:none;stroke-width:1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>';
+          const lastActiveText = formatTeamRerLastActiveCompact(lastActiveTimestamp) || "Not recorded";
+          onlineIndicator.appendChild(document.createTextNode(lastActiveText));
           onlineIndicator.title = lastActiveTimestamp
             ? "Last active: " + formatTeamRerLastActive(lastActiveTimestamp) + " (Philippine Time)"
             : "Last active time will appear after the next recorded session.";
