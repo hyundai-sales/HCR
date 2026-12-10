@@ -8769,28 +8769,43 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const page = $("auditPage");
       if (!page) return;
       page.classList.add("audit-skeleton-active");
-      let skeleton = $("auditSkeleton");
-      if (!skeleton) {
-        skeleton = document.createElement("div");
-        skeleton.id = "auditSkeleton";
-        skeleton.className = "audit-skeleton";
-        skeleton.setAttribute("aria-hidden", "true");
-        skeleton.innerHTML = `
-          <div class="audit-skeleton-back"></div>
-          <div class="audit-skeleton-title"></div>
-          <div class="audit-skeleton-caption"></div>
-          <div class="audit-skeleton-filters">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i class="audit-skeleton-action"></i>
-          </div>
-          <div class="audit-skeleton-summary"></div>
-          <div class="audit-skeleton-table">
-            <div class="audit-skeleton-table-head"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            ${Array.from({length:7},()=>'<div class="audit-skeleton-table-row"><i></i><i></i><i></i><i></i><i></i><i></i></div>').join("")}
-          </div>
-          <div class="audit-skeleton-pagination"><i></i><i></i><i></i><i></i><i></i></div>`;
-        page.appendChild(skeleton);
-      }
+      page.querySelector(":scope > #auditSkeleton")?.remove();
+
+      // Mirror the live Activity Logs card instead of estimating its geometry.
+      const skeleton = page.cloneNode(true);
+      skeleton.id = "auditSkeleton";
+      skeleton.classList.remove("hidden","audit-skeleton-active");
+      skeleton.classList.add("audit-skeleton");
+      skeleton.setAttribute("aria-hidden","true");
       skeleton.setAttribute("aria-busy","true");
+      skeleton.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
+      skeleton.querySelectorAll("input,select,button").forEach(node => { node.disabled = true; node.tabIndex = -1; });
+      skeleton.querySelector(".message")?.remove();
+
+      const tableHost = skeleton.querySelector(".audit-table-wrap");
+      if (tableHost) {
+        tableHost.replaceChildren();
+        const table = document.createElement("table");
+        table.className = "audit-table";
+        const head = document.createElement("thead");
+        head.innerHTML = "<tr><th>Date & Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr>";
+        const body = document.createElement("tbody");
+        for (let row = 0; row < 8; row++) {
+          const tr = document.createElement("tr");
+          for (let col = 0; col < 6; col++) {
+            const td = document.createElement("td");
+            const bar = document.createElement("span");
+            bar.className = "audit-skeleton-bar" + (col === 4 ? " is-details" : "");
+            td.appendChild(bar);
+            tr.appendChild(td);
+          }
+          body.appendChild(tr);
+        }
+        table.append(head,body);
+        tableHost.appendChild(table);
+      }
+      skeleton.querySelector(".audit-pagination")?.classList.add("hidden");
+      page.appendChild(skeleton);
     }
 
     function hideAuditLogsSkeleton() {
@@ -9980,12 +9995,20 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 
     $("auditTabBtn").addEventListener("click", () => {
       if (!isAdminSession()) { showAccessDenied("Team RER Admin Access Only."); return; }
+      const scrollTargets = [window, document.scrollingElement, document.documentElement, document.body, $("appSection"), document.querySelector("main.wrap")].filter(Boolean);
+      const savedScroll = scrollTargets.map(node => ({node,top:node === window ? window.scrollY : node.scrollTop,left:node === window ? window.scrollX : node.scrollLeft}));
+      const restoreActivityLogsScroll = () => savedScroll.forEach(({node,top,left}) => {
+        if (node === window) window.scrollTo({top,left,behavior:"instant"});
+        else { node.scrollTop = top; node.scrollLeft = left; }
+      });
       runPageTransition("Opening Activity Logs...", () => {
         $("appNav").classList.add("hidden");
         ["pdfPage","quotePage","creditPage","promoPage"].forEach(id => $(id).classList.add("hidden"));
         $("auditPage").classList.remove("hidden");
         loadAuditLogs();
       });
+      requestAnimationFrame(() => requestAnimationFrame(restoreActivityLogsScroll));
+      setTimeout(restoreActivityLogsScroll, 540);
     });
     $("backToMenuFromAudit").addEventListener("click", () => runPageTransition("Returning to Main Menu...", () => {
       $("auditPage").classList.add("hidden");
@@ -12044,27 +12067,17 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 .audit-failed{color:#e35b5b!important;font-weight:700}
 #auditPage{position:relative}
 #auditPage.audit-skeleton-active>:not(#auditSkeleton){visibility:hidden!important}
-#auditPage .audit-skeleton{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden;padding:0;background:transparent;pointer-events:none}
-.audit-skeleton-back,.audit-skeleton-title,.audit-skeleton-caption,.audit-skeleton-summary,.audit-skeleton-filters i,.audit-skeleton-table i,.audit-skeleton-pagination i{display:block;border-radius:7px;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite}
-.audit-skeleton-back{height:38px;width:138px;flex:0 0 38px}
-.audit-skeleton-title{height:22px;width:190px;flex:0 0 22px;margin-top:3px}
-.audit-skeleton-caption{height:12px;width:min(78%,440px);flex:0 0 12px}
-.audit-skeleton-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:2px 0 0}
-.audit-skeleton-filters i{height:46px;min-width:0}
-.audit-skeleton-filters .audit-skeleton-action{height:42px;width:42px;justify-self:start}
-.audit-skeleton-summary{height:14px;width:54%;max-width:360px;flex:0 0 14px;margin-top:1px}
-.audit-skeleton-table{display:grid;gap:0;min-height:0;flex:1 1 auto;overflow:hidden;border:1px solid var(--panel-border,rgba(140,170,200,.25));border-radius:12px}
-.audit-skeleton-table-head,.audit-skeleton-table-row{display:grid;grid-template-columns:1.1fr .8fr .8fr .8fr 1.5fr .6fr;gap:10px;align-items:center;padding:10px 11px;border-bottom:1px solid rgba(130,160,190,.14)}
-.audit-skeleton-table-head{background:rgba(18,61,99,.28)}
-.audit-skeleton-table-head i{height:12px;background:rgba(155,181,204,.24)}
-.audit-skeleton-table-row{min-height:39px}
-.audit-skeleton-table-row i{height:10px}
-.audit-skeleton-table-row i:nth-child(5){width:84%}
-.audit-skeleton-pagination{display:flex;justify-content:center;gap:7px;padding:8px 4px}
-.audit-skeleton-pagination i{width:36px;height:34px}
+#auditPage>#auditSkeleton.audit-skeleton{position:absolute;inset:0;z-index:5;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;margin:0!important;overflow:hidden;padding:inherit;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+#auditPage>#auditSkeleton.audit-skeleton>*{visibility:visible!important}
+#auditPage>#auditSkeleton.audit-skeleton :is(h2,p,button,input,select,th,td){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+#auditPage>#auditSkeleton.audit-skeleton :is(button,input,select){background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-color:rgba(145,174,200,.2)!important}
+#auditPage>#auditSkeleton.audit-skeleton .app-caption,#auditPage>#auditSkeleton.audit-skeleton .promo-note{color:transparent!important;-webkit-text-fill-color:transparent!important;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-radius:6px}
+#auditPage>#auditSkeleton.audit-skeleton .audit-table-wrap{overflow:hidden}
+#auditPage>#auditSkeleton.audit-skeleton .audit-table th,#auditPage>#auditSkeleton.audit-skeleton .audit-table td{color:transparent!important;-webkit-text-fill-color:transparent!important}
+.audit-skeleton-bar{display:block;width:72%;height:10px;border-radius:6px;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite}
+.audit-skeleton-bar.is-details{width:88%}
 @keyframes auditSkeletonShimmer{to{background-position-x:-220%}}
-@media(max-width:560px){.audit-filters{grid-template-columns:1fr}.audit-table{min-width:680px}.audit-skeleton-filters{grid-template-columns:1fr}.audit-skeleton-filters i{height:42px}.audit-skeleton-table-head,.audit-skeleton-table-row{grid-template-columns:1.1fr .8fr .8fr .8fr 1.5fr .6fr;gap:7px;padding:9px 8px}}
-@media(prefers-reduced-motion:reduce){.audit-skeleton-back,.audit-skeleton-title,.audit-skeleton-caption,.audit-skeleton-summary,.audit-skeleton-filters i,.audit-skeleton-table i,.audit-skeleton-pagination i{animation:none}}
+@media(prefers-reduced-motion:reduce){#auditPage>#auditSkeleton.audit-skeleton :is(button,input,select,.app-caption,.promo-note),.audit-skeleton-bar{animation:none}}
 
     .batch-variant-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;max-height:310px;overflow:auto;padding:9px;border:1px solid #d6e3ed;border-radius:12px;background:rgba(255,255,255,.76)}
     .batch-variant-option{display:flex;align-items:flex-start;gap:9px;padding:9px;border:1px solid #dce7ef;border-radius:9px;background:#fff;cursor:pointer;color:#173b56!important}
