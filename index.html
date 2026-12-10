@@ -14997,7 +14997,7 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   #appSection #userManagementPage .user-role-switch {
     display:inline-flex!important;align-items:center!important;justify-content:center!important;
     box-sizing:border-box!important;flex:0 0 auto!important;
-    height:30px!important;min-height:30px!important;padding:0 5px!important;
+    height:auto!important;min-height:0!important;max-height:none!important;padding:.35em .45em!important;
     border-radius:8px!important;font-size:8px!important;line-height:1!important;
     white-space:nowrap!important;
   }
@@ -15618,7 +15618,7 @@ body:not(.printing-quote) .applications-dashboard label {
 @media(max-width:600px){
   body:not(.printing-quote) .card,body:not(.printing-quote) .applications-dashboard {font-size:16px!important;line-height:1.45!important}
   #appSection #appNav .app-nav button .nav-title {font-size:15px!important;line-height:1.35!important;font-weight:700!important}
-  .user-control-card .user-role-switch {font-size:12px!important;min-height:42px!important}
+  .user-control-card .user-role-switch {font-size:12px!important;min-height:0!important}
 }
 </style>
 
@@ -15684,7 +15684,7 @@ body:not(.printing-quote) .applications-dashboard label {
   box-shadow:0 0 0 3px rgba(253,224,71,.42),0 0 28px rgba(234,179,8,.8),inset 0 1px 0 rgba(255,255,255,.65)!important;
 }
 @media(max-width:600px){
- #appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch{min-height:44px!important;font-size:12px!important;padding:8px 4px!important}
+ #appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch{min-height:0!important;font-size:12px!important;padding:.35em .45em!important}
 }
 </style>
 
@@ -23404,10 +23404,10 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
     width:max-content!important;
     min-width:max-content!important;
     max-width:none!important;
-    height:16px!important;
-    min-height:16px!important;
-    max-height:16px!important;
-    padding:0 9px!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:.35em .55em!important;
     overflow:visible!important;
     text-overflow:clip!important;
     white-space:nowrap!important;
