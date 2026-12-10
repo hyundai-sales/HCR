@@ -10382,6 +10382,48 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 #orgChartTree[aria-busy="true"] .org-skeleton-card::after{border-radius:inherit}
 #orgChartTree[aria-busy="true"] .org-level-connector{height:18px!important;margin:8px auto 7px!important}
 </style>
+
+<style id="teamrer-user-management-role-button-fit-final">
+/* User Management only: give each role its own readable, proportional column. */
+@media screen {
+  #appSection #userManagementPage .user-control-card .user-role-switches {
+    display:grid!important;
+    grid-template-columns:minmax(88px,1.2fr) minmax(68px,.95fr) minmax(58px,.8fr)!important;
+    grid-auto-flow:column!important;
+    justify-content:stretch!important;
+    align-items:stretch!important;
+    gap:5px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    overflow:visible!important;
+  }
+  #appSection #userManagementPage .user-control-card .user-role-switches > .user-role-switch {
+    display:inline-flex!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    flex:none!important;
+    padding:0 3px!important;
+    font-size:clamp(9px,2.5vw,12px)!important;
+    line-height:1!important;
+    letter-spacing:0!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+  }
+}
+@media(max-width:380px) {
+  #appSection #userManagementPage .user-control-card .user-role-switches {
+    grid-template-columns:minmax(82px,1.2fr) minmax(64px,.95fr) minmax(54px,.8fr)!important;
+    gap:3px!important;
+  }
+  #appSection #userManagementPage .user-control-card .user-role-switches > .user-role-switch {
+    font-size:clamp(8.5px,2.45vw,10px)!important;
+  }
+}
+</style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* Correct top anchoring: title remains visible; preview floats beneath it. */
