@@ -8769,16 +8769,15 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       const page = $("auditPage");
       if (!page) return;
       page.classList.add("audit-skeleton-active");
-      page.querySelector(":scope > #auditSkeleton")?.remove();
+      page.querySelector(":scope > .audit-skeleton-overlay")?.remove();
 
       // Mirror the live Activity Logs card instead of estimating its geometry.
       const skeleton = page.cloneNode(true);
-      skeleton.id = "auditSkeleton";
+      skeleton.id = "auditPage";
       skeleton.classList.remove("hidden","audit-skeleton-active");
-      skeleton.classList.add("audit-skeleton");
+      skeleton.classList.add("audit-skeleton","audit-skeleton-overlay");
       skeleton.setAttribute("aria-hidden","true");
       skeleton.setAttribute("aria-busy","true");
-      skeleton.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
       skeleton.querySelectorAll("input,select,button").forEach(node => { node.disabled = true; node.tabIndex = -1; });
       skeleton.querySelector(".message")?.remove();
 
@@ -8810,7 +8809,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 
     function hideAuditLogsSkeleton() {
       const page = $("auditPage");
-      const skeleton = $("auditSkeleton");
+      const skeleton = page?.querySelector(":scope > .audit-skeleton-overlay");
       if (skeleton) skeleton.remove();
       if (page) page.classList.remove("audit-skeleton-active");
     }
@@ -12066,18 +12065,18 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 .audit-success{color:#20a56b!important;font-weight:700}
 .audit-failed{color:#e35b5b!important;font-weight:700}
 #auditPage{position:relative}
-#auditPage.audit-skeleton-active>:not(#auditSkeleton){visibility:hidden!important}
-#auditPage>#auditSkeleton.audit-skeleton{position:absolute;inset:0;z-index:5;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;margin:0!important;overflow:hidden;padding:inherit;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
-#auditPage>#auditSkeleton.audit-skeleton>*{visibility:visible!important}
-#auditPage>#auditSkeleton.audit-skeleton :is(h2,p,button,input,select,th,td){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
-#auditPage>#auditSkeleton.audit-skeleton :is(button,input,select){background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-color:rgba(145,174,200,.2)!important}
-#auditPage>#auditSkeleton.audit-skeleton .app-caption,#auditPage>#auditSkeleton.audit-skeleton .promo-note{color:transparent!important;-webkit-text-fill-color:transparent!important;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-radius:6px}
-#auditPage>#auditSkeleton.audit-skeleton .audit-table-wrap{overflow:hidden}
-#auditPage>#auditSkeleton.audit-skeleton .audit-table th,#auditPage>#auditSkeleton.audit-skeleton .audit-table td{color:transparent!important;-webkit-text-fill-color:transparent!important}
+ #auditPage.audit-skeleton-active>:not(.audit-skeleton-overlay){visibility:hidden!important}
+#auditPage.audit-skeleton-overlay{position:absolute;inset:0;z-index:5;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;margin:0!important;overflow:hidden;padding:inherit;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+#auditPage.audit-skeleton-overlay>*{visibility:visible!important}
+#auditPage.audit-skeleton-overlay :is(h2,p,button,input,select,th,td){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+#auditPage.audit-skeleton-overlay :is(button,input,select){background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-color:rgba(145,174,200,.2)!important}
+#auditPage.audit-skeleton-overlay .app-caption,#auditPage.audit-skeleton-overlay .promo-note{color:transparent!important;-webkit-text-fill-color:transparent!important;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-radius:6px}
+#auditPage.audit-skeleton-overlay .audit-table-wrap{overflow:hidden}
+#auditPage.audit-skeleton-overlay .audit-table th,#auditPage.audit-skeleton-overlay .audit-table td{color:transparent!important;-webkit-text-fill-color:transparent!important}
 .audit-skeleton-bar{display:block;width:72%;height:10px;border-radius:6px;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite}
 .audit-skeleton-bar.is-details{width:88%}
 @keyframes auditSkeletonShimmer{to{background-position-x:-220%}}
-@media(prefers-reduced-motion:reduce){#auditPage>#auditSkeleton.audit-skeleton :is(button,input,select,.app-caption,.promo-note),.audit-skeleton-bar{animation:none}}
+@media(prefers-reduced-motion:reduce){#auditPage.audit-skeleton-overlay :is(button,input,select,.app-caption,.promo-note),.audit-skeleton-bar{animation:none}}
 
     .batch-variant-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;max-height:310px;overflow:auto;padding:9px;border:1px solid #d6e3ed;border-radius:12px;background:rgba(255,255,255,.76)}
     .batch-variant-option{display:flex;align-items:flex-start;gap:9px;padding:9px;border:1px solid #dce7ef;border-radius:9px;background:#fff;cursor:pointer;color:#173b56!important}
