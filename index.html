@@ -16369,7 +16369,7 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  function refreshItems(){
   const selectedId=items[idx]?.button?.id||'';
   items=Array.from(nav.querySelectorAll(':scope > button'))
-   .filter(button=>button.id!=='creditHistoryTabBtn'&&!button.classList.contains('hidden')&&button.getAttribute('aria-hidden')!=='true')
+   .filter(button=>!button.classList.contains('hidden')&&button.getAttribute('aria-hidden')!=='true')
    .map(button=>({button,title:(button.querySelector('.nav-title')?.textContent||button.textContent||'Module').trim(),icon:button.querySelector('.nav-icon')?.cloneNode(true)}));
   const preserved=items.findIndex(item=>item.button.id===selectedId);
   idx=preserved>=0?preserved:Math.min(idx,Math.max(0,items.length-1));render();
