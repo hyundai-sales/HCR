@@ -10248,9 +10248,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const target=event.target;
         if(target?.closest("button,input,select,textarea,a,[contenteditable='true'],.user-editor-wrap")){reset();return;}
         const touch=event.touches[0];
-        // Anchor the start zone to the module's visible top, below the app header.
-        const pageTop=page.getBoundingClientRect().top;
-        if(touch.clientY>pageTop+170){reset();return;}
+        // The module is intentionally non-scrollable, so allow a deliberate
+        // downward refresh gesture to begin anywhere in its content area.
         startY=touch.clientY;startX=touch.clientX;tracking=true;
       },{passive:true});
       page.addEventListener("touchmove",event=>{
