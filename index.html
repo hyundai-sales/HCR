@@ -10212,7 +10212,13 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         showPromoVehicleLanding();
         $("promoModuleMessage").classList.add("hidden");
         if (cachedPromoInventory && !promoInventoryLoaded) {
-          renderPromoInventory(cachedPromoInventory,{fromCache:true});
+          // Let the landing page paint before building the cached workspace cards.
+          // If the live request finishes first, promoInventoryLoaded prevents stale cache from overwriting it.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!$("promoPage").classList.contains("hidden") && !promoInventoryLoaded) {
+              renderPromoInventory(cachedPromoInventory,{fromCache:true});
+            }
+          }));
         }
         // Never block module navigation behind the global loading overlay.
         // Fresh cache is shown immediately; stale/missing data refreshes silently.
@@ -15854,13 +15860,15 @@ body:not(.printing-quote) .applications-dashboard label {
 <style id="team-rer-module-launch-transition">
 body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-active){opacity:0!important;filter:blur(3px)!important}
 .rer-live-module-reveal{animation:rerLiveModuleReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:transform,opacity,filter}
+.rer-live-promo-reveal{animation:rerLivePromoReveal .18s ease-out both!important;will-change:opacity}
+@keyframes rerLivePromoReveal{0%{opacity:.45}100%{opacity:1}}
 @keyframes rerLiveModuleReveal{0%{opacity:.2;filter:blur(12px);transform:scale(.28) perspective(1000px) rotateX(10deg)}42%{opacity:.82;filter:blur(4px);transform:scale(.82) perspective(1000px) rotateX(3deg)}100%{opacity:1;filter:blur(0);transform:scale(1) perspective(1000px) rotateX(0)}}
 /* Keep the Credit Application page free of transform/filter effects during launch.
    Both transform and filter (including will-change hints) can establish a containing
    block for position:fixed descendants such as .credit-main-title. Animate opacity only. */
 .rer-live-credit-reveal{animation:rerLiveCreditReveal .46s cubic-bezier(.16,.76,.2,1) both!important;will-change:opacity}
 @keyframes rerLiveCreditReveal{0%{opacity:.2}42%{opacity:.82}100%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.rer-live-module-reveal{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.rer-live-module-reveal,.rer-live-promo-reveal{animation:none!important}}
 </style>
 
 <script id="team-rer-3d-glass-carousel">
@@ -15937,11 +15945,16 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   try{
    const pageMap={pdfTabBtn:'pdfPage',quoteTabBtn:'quotePage',creditTabBtn:'creditPage',creditHistoryTabBtn:'creditHistoryPage',promoTabBtn:'promoPage',auditTabBtn:'auditPage',userManagementTabBtn:'userManagementPage',orgChartTabBtn:'orgChartPage',cplTabBtn:'cplPage'};
    const target=document.getElementById(pageMap[originalButton.id]),rect=card.getBoundingClientRect();
+   const promoLaunch=originalButton.id==='promoTabBtn';
    const fixedTitleLaunch=originalButton.id==='creditTabBtn'||originalButton.id==='userManagementTabBtn';
    document.body.classList.add('rer-module-launching');window.__teamRerMacLaunchActive=true;originalButton.click();
    if(target){
-    target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal');
-    if(fixedTitleLaunch){
+    target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal','rer-live-promo-reveal');
+    if(promoLaunch){
+     // Promos opens with a short opacity-only reveal; avoid the slower blur/3D
+     // effect on this card-heavy module without changing other module launches.
+     void target.offsetWidth;target.classList.add('rer-live-promo-reveal');
+    }else if(fixedTitleLaunch){
      /* Keep fixed title pills viewport-anchored: transform/filter on the module
         would create a containing block and make the pill jump during launch. */
      void target.offsetWidth;target.classList.add('rer-live-credit-reveal');
@@ -15951,8 +15964,9 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
      void target.offsetWidth;target.classList.add('rer-live-module-reveal');
     }
    }
-   setTimeout(()=>{document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;},460);
-   setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal');target.style.transformOrigin='';}},520);
+   const launchDuration=promoLaunch?180:460;
+   setTimeout(()=>{document.body.classList.remove('rer-module-launching');window.__teamRerMacLaunchActive=false;},launchDuration);
+   setTimeout(()=>{if(target){target.classList.remove('rer-live-module-reveal','rer-live-credit-reveal','rer-live-promo-reveal');if(!promoLaunch)target.style.transformOrigin='';}},promoLaunch?220:520);
   }catch(error){window.__teamRerMacLaunchActive=false;document.body.classList.remove('rer-module-launching');originalButton.click();}
  }
  function move(delta){moveTo(idx+delta,true);}
