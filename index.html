@@ -11019,6 +11019,30 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 }
 </style>
 
+
+<style id="teamrer-user-role-inactive-grayscale-final-20261211">
+/* User Management: only the assigned role remains highlighted. CSS-only; preserve button geometry and role behavior. */
+#appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch:not(.is-on):not([aria-pressed="true"]),
+#appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch:not(.is-on)[aria-pressed="false"] {
+  background:#3f4852!important;
+  color:#aeb8c2!important;
+  -webkit-text-fill-color:#aeb8c2!important;
+  border:1px solid #65717d!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.24)!important;
+  filter:grayscale(1)!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch:not(.is-on):not([aria-pressed="true"]):hover,
+#appSection #userManagementPage .user-control-card .user-role-switches button.user-role-switch:not(.is-on)[aria-pressed="false"]:hover {
+  background:#3f4852!important;
+  color:#aeb8c2!important;
+  -webkit-text-fill-color:#aeb8c2!important;
+  filter:grayscale(1)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.24)!important;
+}
+</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
