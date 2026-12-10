@@ -10140,6 +10140,48 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       $("appNav").classList.remove("hidden");
     }));
 
+    // User Management pull-to-refresh: keep the module and document locked,
+    // but recognize a deliberate downward touch gesture from its top area.
+    (function installUserManagementPullRefresh(){
+      const page=$("userManagementPage");
+      if(!page || page.dataset.pullRefreshInstalled==="true") return;
+      page.dataset.pullRefreshInstalled="true";
+      let startY=0, startX=0, tracking=false, refreshPending=false;
+      const threshold=76;
+      const isActive=()=>!page.classList.contains("hidden")&&!$("appSection")?.classList.contains("hidden");
+      const reset=()=>{tracking=false;startY=0;startX=0;};
+      page.addEventListener("touchstart",event=>{
+        if(!isActive()||refreshPending||event.touches.length!==1||$("userEditorWrap")?.classList.contains("is-modal")){reset();return;}
+        const target=event.target;
+        if(target?.closest("button,input,select,textarea,a,[contenteditable='true'],.user-editor-wrap")){reset();return;}
+        const touch=event.touches[0];
+        // The gesture must begin near the top edge, not on an account control.
+        if(touch.clientY>150){reset();return;}
+        startY=touch.clientY;startX=touch.clientX;tracking=true;
+      },{passive:true});
+      page.addEventListener("touchmove",event=>{
+        if(!tracking||event.touches.length!==1)return;
+        const touch=event.touches[0];
+        const dy=touch.clientY-startY,dx=touch.clientX-startX;
+        if(Math.abs(dx)>Math.abs(dy)*1.15){reset();return;}
+        if(dy>8&&event.cancelable)event.preventDefault();
+      },{passive:false});
+      page.addEventListener("touchend",event=>{
+        if(!tracking)return;
+        const touch=event.changedTouches&&event.changedTouches[0];
+        const dy=touch?touch.clientY-startY:0;
+        reset();
+        if(dy<threshold||refreshPending||!isActive())return;
+        refreshPending=true;
+        showUserManagementSkeleton();
+        submitRequest("userManagementGet",{silent:true}).catch(error=>{
+          renderUserManagementTable();
+          setMessage($("userManagementMessage"),error?.message||"Unable to refresh user records.","error");
+        }).finally(()=>{refreshPending=false;});
+      },{passive:true});
+      page.addEventListener("touchcancel",reset,{passive:true});
+    })();
+
     $("auditTabBtn").addEventListener("click", () => {
       if (!isAdminSession()) { showAccessDenied("Team RER Admin Access Only."); return; }
       runPageTransition("Opening Activity Logs...", () => {
