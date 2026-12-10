@@ -21778,7 +21778,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // Enter gesture; deferring showPicker can lose Android's activation window.
     if(el.dataset.cell==='U9:W9'){
       const model=root.querySelector('[data-cell="E14:I14"]');
-      if(model&&!isUnavailable(model)){focusField({el:model});return;}
+      if(model&&!isUnavailable(model)){focusField({el:model},true);return;}
     }
     const section=el.closest('.credit-section');if(!section)return;
     // In a new application, Enter after Borrower Middle Name must explicitly
