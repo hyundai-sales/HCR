@@ -4175,6 +4175,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js";
+    import { getDatabase, ref, set, remove, onValue, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyACEuFMX0ly0p4RpkqJCIhL6TTfIrsrEiA",
@@ -4187,6 +4188,73 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
     };
 
     const app = initializeApp(firebaseConfig);
+    const teamRerDatabase = getDatabase(app, "https://team-rer-hyundai-default-rtdb.asia-southeast1.firebasedatabase.app");
+    let teamRerPresenceRef = null;
+    let teamRerPresenceUid = "";
+    let teamRerPresenceUnsubscribe = null;
+    let teamRerOnlineEmails = new Set();
+
+    // Presence is published only after the existing server authorization succeeds.
+    // Each browser/device gets its own session child so multiple sessions for one
+    // team member still resolve to a single online account in User Management.
+    async function startTeamRerPresenceSession(firebaseUser, profile) {
+      if (!firebaseUser?.uid || !firebaseUser.email || !profile) return;
+      if (teamRerPresenceUid === firebaseUser.uid && teamRerPresenceRef) return;
+      await stopTeamRerPresenceSession();
+      const sessionId = (crypto.randomUUID && crypto.randomUUID()) ||
+        Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,"0")).join("");
+      const sessionRef = ref(teamRerDatabase, `presence/${firebaseUser.uid}/${sessionId}`);
+      teamRerPresenceRef = sessionRef;
+      teamRerPresenceUid = firebaseUser.uid;
+      try {
+        await onDisconnect(sessionRef).remove();
+        await set(sessionRef, {
+          email: String(firebaseUser.email || profile.email || "").trim().toLowerCase(),
+          name: String(profile.name || profile.nickname || firebaseUser.displayName || "").trim(),
+          state: "online",
+          last_changed: serverTimestamp()
+        });
+        if (!teamRerPresenceUnsubscribe) {
+          teamRerPresenceUnsubscribe = onValue(ref(teamRerDatabase, "presence"), snapshot => {
+            const online = new Set();
+            snapshot.forEach(userSnapshot => {
+              userSnapshot.forEach(sessionSnapshot => {
+                const session = sessionSnapshot.val() || {};
+                const email = String(session.email || "").trim().toLowerCase();
+                if (session.state === "online" && email) online.add(email);
+              });
+            });
+            const changed = online.size !== teamRerOnlineEmails.size ||
+              [...online].some(email => !teamRerOnlineEmails.has(email));
+            teamRerOnlineEmails = online;
+            if (changed && !$("userManagementPage")?.classList.contains("hidden")) {
+              renderUserManagementTable();
+            }
+          }, error => console.warn("TEAM RER presence listener:", error));
+        }
+      } catch (error) {
+        console.warn("TEAM RER presence could not be started:", error);
+        if (teamRerPresenceRef === sessionRef) {
+          teamRerPresenceRef = null;
+          teamRerPresenceUid = "";
+        }
+      }
+    }
+
+    async function stopTeamRerPresenceSession() {
+      const sessionRef = teamRerPresenceRef;
+      teamRerPresenceRef = null;
+      teamRerPresenceUid = "";
+      if (teamRerPresenceUnsubscribe) {
+        teamRerPresenceUnsubscribe();
+        teamRerPresenceUnsubscribe = null;
+      }
+      teamRerOnlineEmails = new Set();
+      if (sessionRef) {
+        try { await remove(sessionRef); }
+        catch (error) { console.warn("TEAM RER presence cleanup:", error); }
+      }
+    }
 
     // TEAM RER push-notification opt-in (Admin and Super Admin only).
     // Obtain an FCM token and submit it to the Apps Script sender for secure
@@ -5081,6 +5149,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       currentUser = null;
       showLoading("Signed out after 1 hour of inactivity...");
       try {
+        await stopTeamRerPresenceSession();
         await signOut(auth);
       } catch (error) {
         console.error("Automatic sign-out failed:", error);
@@ -5581,6 +5650,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         hideLoading();
         authorizedUser = event.data.user;
         cacheAuthorizedUser(authorizedUser);
+        startTeamRerPresenceSession(currentUser, authorizedUser).catch(error => console.warn("TEAM RER presence startup:", error));
         // Expose any permitted saved module immediately after authorization.
         // Module data and module-specific initialization still run after appData
         // arrives; this early step only prevents the Main Menu from flashing.
@@ -9149,6 +9219,13 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const identity = document.createElement("div"); identity.className = "user-control-identity";
         const name = document.createElement("strong"); name.className = "user-control-name";
         name.textContent = String(values[nameHeader] || "Unnamed User");
+        const onlineIndicator = document.createElement("span");
+        const isOnline = teamRerOnlineEmails.has(String(email || "").trim().toLowerCase());
+        onlineIndicator.className = "user-online-indicator";
+        onlineIndicator.hidden = !isOnline;
+        onlineIndicator.title = isOnline ? "Currently signed in" : "";
+        onlineIndicator.setAttribute("aria-hidden","true");
+        name.appendChild(onlineIndicator);
         const emailLine = document.createElement("div"); emailLine.className = "user-control-email";
         const emailText = document.createElement("span"); emailText.className = "user-email-value";
         emailText.textContent = "••••••••••••"; emailText.dataset.email=email; emailText.dataset.revealed="false";
@@ -11500,7 +11577,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       showLoading("Signing out securely...");
       authorizedUser = null;
       currentUser = null;
-      try { await signOut(auth); }
+      try { await stopTeamRerPresenceSession(); await signOut(auth); }
       catch (error) {
         signingOut = false;
         hideLoading();
@@ -11553,6 +11630,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     onAuthStateChanged(auth, user => {
       currentUser = user;
       if (!user) {
+        stopTeamRerPresenceSession();
         clearAuthorizationWatchdog();
         clearIdleMonitor(true);
         authorizationInProgress = false;
@@ -12493,6 +12571,8 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     .user-control-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .user-control-identity { min-width:0; }
     .user-control-name { display:block; color:#f1f7ff; font-size:15px; line-height:1.35; overflow-wrap:anywhere; }
+    .user-online-indicator { display:inline-block; width:7px; height:7px; margin-left:7px; vertical-align:middle; border-radius:50%; background:#22c55e; box-shadow:0 0 7px rgba(34,197,94,.85); }
+    .user-online-indicator[hidden] { display:none; }
     .user-control-email { display:flex; align-items:center; gap:7px; margin-top:4px; color:#a9bfd3; font-size:12px; }
     .user-email-value { min-width:0; overflow-wrap:anywhere; letter-spacing:.3px; }
     .user-email-eye,.user-card-edit {
