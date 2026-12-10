@@ -12506,7 +12506,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (status) status.textContent = "Publishing...";
       try {
         await submitRequest("announcementSave", {
-          payload:JSON.stringify({text:message}),
+          payload:JSON.stringify({announcement:message}),
           silent:true
         });
         await submitRequest("announcementGet", {silent:true});
