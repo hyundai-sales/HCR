@@ -22622,6 +22622,11 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
   window.teamRerStopCreditAutoScroll=()=>{
+    // The confirmed-leave button and the destination handler can both call
+    // this during one navigation. Keep the first snapshot (while the form
+    // still owns focus and its original scroll offsets) instead of replacing
+    // it after blur has collapsed the Android keyboard and shifted the page.
+    if(window.teamRerCreditExitScrollState)return;
     // Snapshot the actual scrolling ancestors before hiding Credit Application.
     // In the Android app the page can scroll inside #appSection/main.wrap while
     // window.scrollY remains zero; saving only window.scrollY loses that offset.
