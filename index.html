@@ -6890,7 +6890,12 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       keep.type = "button";
       keep.className = "credit-toast-keep";
       keep.textContent = "Continue Editing";
-      keep.addEventListener("click", hideCreditToast);
+      keep.addEventListener("click", () => {
+        hideCreditToast();
+        if (typeof window.teamRerCancelCreditExitScroll === "function") {
+          window.teamRerCancelCreditExitScroll();
+        }
+      });
       const leave = document.createElement("button");
       leave.type = "button";
       leave.className = "credit-toast-leave";
@@ -11885,6 +11890,17 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         if (back) back.click();
         hideEdge();
       };
+      // Snapshot Credit Application's scroll before the Quick Menu button
+      // takes focus and Android collapses the keyboard. pointerdown runs before
+      // the ensuing blur/click sequence on touch devices.
+      toggle.addEventListener("pointerdown",() => {
+        if (activeModule !== "credit") return;
+        if (edge.classList.contains("is-open")) {
+          if (typeof window.teamRerCancelCreditExitScroll === "function") window.teamRerCancelCreditExitScroll();
+        } else if (typeof window.teamRerCaptureCreditExitScroll === "function") {
+          window.teamRerCaptureCreditExitScroll();
+        }
+      },{capture:true});
       toggle.addEventListener("click",() => edge.classList.contains("is-open") ? closePanel() : openPanel());
       panel.addEventListener("click",event => {
         const button = event.target.closest("[data-edge-target]");
@@ -22621,15 +22637,11 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     else stopFocusTracking();
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
-  window.teamRerStopCreditAutoScroll=()=>{
-    // The confirmed-leave button and the destination handler can both call
-    // this during one navigation. Keep the first snapshot (while the form
-    // still owns focus and its original scroll offsets) instead of replacing
-    // it after blur has collapsed the Android keyboard and shifted the page.
+  window.teamRerCaptureCreditExitScroll=()=>{
+    // Capture on Quick Menu pointerdown, before Android blurs the active field
+    // and collapses the keyboard. This function deliberately does not stop
+    // field tracking; the user may still choose Continue Editing.
     if(window.teamRerCreditExitScrollState)return;
-    // Snapshot the actual scrolling ancestors before hiding Credit Application.
-    // In the Android app the page can scroll inside #appSection/main.wrap while
-    // window.scrollY remains zero; saving only window.scrollY loses that offset.
     const scrollNodes=[];
     for(let node=page.parentElement;node;node=node.parentElement){
       if(node.scrollHeight>node.clientHeight+1 || node===document.body || node===document.documentElement){
@@ -22642,6 +22654,13 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
       windowY:window.scrollY||scrolling?.scrollTop||0,
       nodes:scrollNodes
     };
+  };
+  window.teamRerCancelCreditExitScroll=()=>{
+    delete window.teamRerCreditExitScrollState;
+  };
+  window.teamRerStopCreditAutoScroll=()=>{
+    // Keep the pre-blur snapshot captured when Quick Menu was first touched.
+    if(!window.teamRerCreditExitScrollState)window.teamRerCaptureCreditExitScroll();
     ++focusSequence;
     if(positionFrame)cancelAnimationFrame(positionFrame);
     positionFrame=0;
