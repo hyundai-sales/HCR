@@ -9341,21 +9341,28 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const normalizedEmail = String(email || "").trim().toLowerCase();
         const isOnline = teamRerOnlineEmails.has(normalizedEmail);
         const lastActiveTimestamp = teamRerLastActiveByEmail.get(normalizedEmail) || 0;
-        const lastActiveDisplay = !isOnline ? formatTeamRerLastActiveCompact(lastActiveTimestamp) : "••••••••••••";
-        onlineIndicator.className = "user-online-indicator";
-        onlineIndicator.hidden = !isOnline;
-        onlineIndicator.title = isOnline ? "Currently signed in" : "";
-        onlineIndicator.setAttribute("aria-hidden","true");
+        if (isOnline) {
+          onlineIndicator.className = "user-online-indicator";
+          onlineIndicator.title = "Currently signed in";
+          onlineIndicator.setAttribute("aria-label","Online");
+        } else {
+          onlineIndicator.className = "user-last-active-indicator";
+          onlineIndicator.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>';
+          onlineIndicator.appendChild(document.createTextNode(formatTeamRerLastActiveCompact(lastActiveTimestamp)));
+          onlineIndicator.title = lastActiveTimestamp
+            ? "Last active: " + formatTeamRerLastActive(lastActiveTimestamp) + " (Philippine Time)"
+            : "Last active time will appear after the next recorded session.";
+          onlineIndicator.setAttribute("aria-label", onlineIndicator.title);
+        }
+        onlineIndicator.setAttribute("aria-hidden","false");
         name.appendChild(onlineIndicator);
         const emailLine = document.createElement("div"); emailLine.className = "user-control-email";
         const emailText = document.createElement("span"); emailText.className = "user-email-value";
-        emailText.textContent = lastActiveDisplay;
+        emailText.textContent = "••••••••••••";
         emailText.dataset.email=email;
         emailText.dataset.revealed="false";
-        emailText.dataset.idleDisplay=lastActiveDisplay;
-        emailText.title = !isOnline && lastActiveTimestamp
-          ? "Last active: " + formatTeamRerLastActive(lastActiveTimestamp) + " (Philippine Time)"
-          : (!isOnline ? "Last active time will appear after the next recorded session." : "Email address hidden");
+        emailText.dataset.idleDisplay="••••••••••••";
+        emailText.title = "Email address hidden";
         const eye=document.createElement("button"); eye.type="button"; eye.className="user-email-eye";
         eye.setAttribute("aria-label","Reveal email address"); eye.setAttribute("aria-pressed","false");
         eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -12793,6 +12800,8 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     .user-control-name { display:block; color:#f1f7ff; font-size:15px; line-height:1.35; overflow-wrap:anywhere; }
     .user-online-indicator { display:inline-block; width:7px; height:7px; margin-left:7px; vertical-align:middle; border-radius:50%; background:#22c55e; box-shadow:0 0 7px rgba(34,197,94,.85); }
     .user-online-indicator[hidden] { display:none; }
+    .user-last-active-indicator { display:inline-flex; align-items:center; gap:4px; max-width:100%; margin-left:7px; vertical-align:middle; color:#9fb3c7; font-size:10px; font-weight:500; line-height:1.25; white-space:normal; }
+    .user-last-active-indicator svg { width:11px; height:11px; flex:0 0 11px; stroke:currentColor; fill:none; stroke-width:1.8; }
     .user-control-email { display:flex; align-items:center; gap:7px; margin-top:4px; color:#a9bfd3; font-size:12px; }
     .user-email-value { min-width:0; overflow-wrap:anywhere; letter-spacing:.3px; }
     .user-email-eye,.user-card-edit {
