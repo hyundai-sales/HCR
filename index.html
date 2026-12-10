@@ -9038,14 +9038,35 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       for (let index = 0; index < USER_MANAGEMENT_PAGE_SIZE; index++) {
         const row = document.createElement("article");
         row.className = "user-control-card user-skeleton-card";
-        const identity = document.createElement("div"); identity.className = "user-skeleton-identity";
-        const name = document.createElement("span"); name.className = "user-skeleton-line user-skeleton-name";
-        const email = document.createElement("span"); email.className = "user-skeleton-line user-skeleton-email";
-        identity.append(name,email);
-        const role = document.createElement("span"); role.className = "user-skeleton-line user-skeleton-role";
-        const status = document.createElement("span"); status.className = "user-skeleton-line user-skeleton-status";
-        const edit = document.createElement("span"); edit.className = "user-skeleton-line user-skeleton-edit";
-        row.append(identity,role,status,edit);
+
+        // Mirror the live account-card DOM and grid areas so the skeleton
+        // occupies the exact same identity, roles, status and edit positions.
+        const identity = document.createElement("div");
+        identity.className = "user-control-identity";
+        const name = document.createElement("strong");
+        name.className = "user-control-name user-skeleton-line user-skeleton-name";
+        const emailLine = document.createElement("div");
+        emailLine.className = "user-control-email";
+        const email = document.createElement("span");
+        email.className = "user-email-value user-skeleton-line user-skeleton-email";
+        const eye = document.createElement("span");
+        eye.className = "user-email-eye user-skeleton-line user-skeleton-email-eye";
+        emailLine.append(email, eye);
+        identity.append(name, emailLine);
+
+        const roles = document.createElement("div");
+        roles.className = "user-role-switches";
+        ["super", "admin", "user"].forEach(role => {
+          const placeholder = document.createElement("span");
+          placeholder.className = "user-role-switch " + role + " user-skeleton-line user-skeleton-role";
+          roles.appendChild(placeholder);
+        });
+
+        const status = document.createElement("span");
+        status.className = "user-active-switch user-skeleton-line user-skeleton-status";
+        const edit = document.createElement("span");
+        edit.className = "user-card-edit user-skeleton-line user-skeleton-edit";
+        row.append(identity, roles, status, edit);
         list.appendChild(row);
       }
       host.appendChild(list);
@@ -22967,7 +22988,7 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
   #appSection #userManagementPage .user-skeleton-card {
     grid-template-columns:minmax(0,1fr) 40px 30px!important;
-    grid-template-rows:minmax(0,1fr) 30px!important
+    grid-template-rows:minmax(0,1fr) 30px!important;
     grid-template-areas:"identity identity identity" "role status edit"!important;
   }
   #appSection #userManagementPage .user-skeleton-identity {
