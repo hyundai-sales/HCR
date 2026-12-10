@@ -3778,14 +3778,16 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
           <div id="userManagementPagination" class="user-management-pagination" aria-label="User account pages"></div>
           <div id="userManagementMessage" class="message hidden" aria-live="polite"></div>
           <div id="userEditorWrap" class="user-editor-wrap hidden">
-            <h3 id="userEditorTitle">Add User</h3>
-            <form id="userEditorForm">
-              <div id="userEditorFields" class="user-editor-fields"></div>
-              <div class="user-editor-actions">
-                <button id="saveUserBtn" type="submit">Save User</button>
-                <button id="cancelUserEditBtn" class="secondary" type="button">Cancel</button>
-              </div>
-            </form>
+            <div class="user-editor-dialog">
+              <h3 id="userEditorTitle">Add User</h3>
+              <form id="userEditorForm">
+                <div id="userEditorFields" class="user-editor-fields"></div>
+                <div class="user-editor-actions">
+                  <button id="saveUserBtn" type="submit">Save User</button>
+                  <button id="cancelUserEditBtn" class="secondary" type="button">Cancel</button>
+                </div>
+              </form>
+            </div>
           </div>
         </section>
 
@@ -5788,7 +5790,10 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         const result = event.data.userManagementSave || {};
         const wasQuickControlSave = userManagementQuickControlPending;
         userManagementQuickControlPending = false;
-        if (!wasQuickControlSave) $("userEditorWrap").classList.add("hidden");
+        if (!wasQuickControlSave) {
+          $("userEditorWrap").classList.add("hidden");
+          $("userEditorWrap").classList.remove("is-modal");
+        }
         setMessage($("userManagementMessage"), result.message || "User record saved.", "success");
         submitRequest("userManagementGet").catch(error => setMessage($("userManagementMessage"), error.message, "error"));
         return;
@@ -9269,12 +9274,16 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         wrap.append(label,input);
         fields.appendChild(wrap);
       });
-      $("userEditorWrap").classList.remove("hidden");
-      $("userEditorWrap").scrollIntoView({ behavior:"smooth", block:"start" });
+      const editorWrap = $("userEditorWrap");
+      editorWrap.classList.remove("is-modal");
+      if (record) editorWrap.classList.add("is-modal");
+      editorWrap.classList.remove("hidden");
+      if (!record) editorWrap.scrollIntoView({ behavior:"smooth", block:"start" });
     }
     $("addUserBtn").addEventListener("click", () => openUserEditor());
     $("cancelUserEditBtn").addEventListener("click", () => {
       $("userEditorWrap").classList.add("hidden");
+      $("userEditorWrap").classList.remove("is-modal");
       editingUserRowNumber = 0;
     });
     $("userEditorForm").addEventListener("submit", async event => {
@@ -10728,6 +10737,70 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
   filter:none!important;
   -webkit-filter:none!important;
   animation:none!important;
+}
+</style>
+
+
+<style id="teamrer-user-management-modal-and-no-scroll-v1">
+/* User Management: keep the module viewport fixed and present Edit User as a true modal. */
+@media screen {
+  body:has(#userManagementPage:not(.hidden)) {
+    height:100dvh!important;
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  #appSection #userManagementPage {
+    height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:pan-x pan-y!important;
+  }
+  #appSection #userManagementPage .user-editor-wrap.is-modal {
+    position:fixed!important;
+    inset:0!important;
+    z-index:20000!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:100vw!important;
+    height:100dvh!important;
+    max-width:none!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:20px!important;
+    overflow-y:auto!important;
+    border:0!important;
+    border-radius:0!important;
+    background:rgba(3,17,31,.66)!important;
+    -webkit-backdrop-filter:blur(8px) saturate(125%)!important;
+    backdrop-filter:blur(8px) saturate(125%)!important;
+  }
+  #appSection #userManagementPage .user-editor-wrap.is-modal .user-editor-dialog {
+    box-sizing:border-box!important;
+    width:min(100%,460px)!important;
+    max-height:calc(100dvh - 40px)!important;
+    margin:auto!important;
+    padding:18px!important;
+    overflow-y:auto!important;
+    border:1px solid rgba(255,255,255,.2)!important;
+    border-radius:18px!important;
+    background:#102a43!important;
+    box-shadow:0 24px 70px rgba(0,0,0,.38)!important;
+  }
+  #appSection #userManagementPage .user-editor-wrap.is-modal #userEditorTitle {
+    margin:0 0 16px!important;
+  }
+}
+@media(max-width:600px) {
+  #appSection #userManagementPage .user-editor-wrap.is-modal {
+    padding:14px!important;
+  }
+  #appSection #userManagementPage .user-editor-wrap.is-modal .user-editor-dialog {
+    max-height:calc(100dvh - 28px)!important;
+    padding:16px!important;
+  }
 }
 </style>
 
