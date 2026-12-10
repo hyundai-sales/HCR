@@ -5742,6 +5742,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       if (action === "creditHistoryGet") {
         applyCreditHistoryRecord(event.data.creditHistoryRecord || {}).catch(error => {
           console.error("Unable to open saved Credit Application:", error);
+          setCreditDraftScanSkeleton(false);
           setMessage($("creditMessage"), error && error.message ? error.message : "Unable to load vehicle options for this saved application.", "error");
         });
         return;
@@ -7455,7 +7456,24 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
         meta.textContent=[record.vehicleModel,record.vehicleVariant,"Sales Consultant: "+record.salesConsultant,"Created by: "+record.ownerName,"Updated: "+record.updatedAt,"Revisions: "+record.revisionCount].filter(Boolean).join(" | ");
         const actions=document.createElement("div"); actions.className="credit-history-actions";
         const review=document.createElement("button"); review.type="button"; review.textContent="Review / Edit";
-        review.addEventListener("click",()=>submitRequest("creditHistoryGet",{applicationId:record.applicationId}).catch(e=>setMessage($("creditHistoryMessage"),e.message,"error")));
+        review.addEventListener("click",()=>{
+          // Open the editor immediately and use its existing skeleton-to-content
+          // transition while the saved record is retrieved in the background.
+          $("creditHistoryPage").classList.add("hidden");
+          $("appNav").classList.add("hidden");
+          $("pdfPage").classList.add("hidden"); $("quotePage").classList.add("hidden");
+          $("promoPage").classList.add("hidden"); $("auditPage").classList.add("hidden");
+          $("creditPage").classList.remove("hidden");
+          if ($("creditApplicationMode")) { $("creditApplicationMode").value="edit"; syncCreditModeButtons(); }
+          $("creditPreviousApplicationWrap")?.classList.remove("hidden");
+          buildCreditForm();
+          setCreditEditorStage("save");
+          setCreditDraftScanSkeleton(true);
+          submitRequest("creditHistoryGet",{applicationId:record.applicationId,silent:true}).catch(e=>{
+            setCreditDraftScanSkeleton(false);
+            setMessage($("creditMessage"),e.message,"error");
+          });
+        });
         const pdf=document.createElement("button"); pdf.type="button"; pdf.className="secondary"; pdf.textContent="Download PDF";
         pdf.addEventListener("click",()=>{beginCplPdfGeneration("Retrieving saved Credit Application PDF…");submitRequest("creditHistoryPdf",{applicationId:record.applicationId}).catch(e=>{setCplPdfBusy(false);setMessage($("creditHistoryMessage"),e.message,"error");});});
         actions.append(review,pdf); card.append(title,meta,actions); host.appendChild(card);
@@ -7511,6 +7529,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > button#back
       });
       if(data.spouseNa===true && $("credit_spouse_na")) $("credit_spouse_na").checked=true;
       const revisionSummary=(record.revisions || []).map(r=>"v"+r.revision+" • "+r.savedAt+" • "+r.changeType).join(" | ");
+      setCreditDraftScanSkeleton(false);
       setMessage($("creditMessage"),"Saved application opened. Review or edit the details, then save or generate the PDF.","success");
       if (typeof showTeamRerDynamicIsland === "function") showTeamRerDynamicIsland("Application opened • Review / Edit");
       // Re-enter the same guided-section refresh used by New Application only
