@@ -21532,10 +21532,12 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
         }
         if(!pickerOpened){try{el.click();}catch(_){}}
       };
-      // Open the native picker while the originating Enter/change event still
-      // carries user activation. Deferring to requestAnimationFrame loses that
-      // activation in Chromium, so showPicker() is rejected and the dropdown stays closed.
-      openNextPicker();
+      // For the TIN → Vehicle Model transition, open in a microtask:
+      // this lets Android finish dispatching the IME Enter event while
+      // preserving the transient user activation needed by showPicker().
+      // Do not use requestAnimationFrame here; it can lose user activation.
+      if(deferPicker) queueMicrotask(openNextPicker);
+      else openNextPicker();
     }else if((el.tagName==='INPUT'&&!['radio','checkbox'].includes(el.type))||el.tagName==='TEXTAREA'){
       // Focusing a text control requests the appropriate mobile keyboard.
       // Radio and checkbox controls must never be clicked by auto-navigation,
@@ -21775,7 +21777,7 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     // Defer opening the native picker until the Enter event has completed.
     if(el.id==='credit_U9_W9'){
       const model=document.getElementById('credit_E14_I14');
-      if(model&&!isUnavailable(model)){focusField({el:model});return;}
+      if(model&&!isUnavailable(model)){focusField({el:model},true);return;}
     }
     const section=el.closest('.credit-section');if(!section)return;
     // In a new application, Enter after Borrower Middle Name must explicitly
