@@ -22739,3 +22739,132 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
  #appSection #userManagementPage .user-active-switch-knob{transition:none!important}
 }
 </style>
+
+
+<style id="teamrer-user-management-mobile-layout-correction-v1">
+/* Final scoped correction: six stable rows and a fixed-width control rail. */
+@media screen {
+  #appSection #userManagementPage #userManagementTableHost.user-management-table-wrap,
+  #appSection #userManagementPage .user-management-table-wrap {
+    box-sizing:border-box!important;
+    height:264px!important;min-height:264px!important;max-height:264px!important;
+    overflow:hidden!important;border:0!important;border-radius:0!important;
+  }
+  #appSection #userManagementPage .user-control-list,
+  #appSection #userManagementPage .user-skeleton-list {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:repeat(6,minmax(0,1fr))!important;
+    gap:4px!important;
+    box-sizing:border-box!important;
+    width:100%!important;height:264px!important;min-height:264px!important;max-height:264px!important;
+    margin:0!important;padding:0!important;
+  }
+  #appSection #userManagementPage .user-control-card,
+  #appSection #userManagementPage .user-skeleton-card {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 110px 38px 28px!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    align-items:center!important;justify-items:stretch!important;
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    height:100%!important;min-height:0!important;max-height:none!important;
+    gap:5px!important;padding:3px 7px!important;margin:0!important;
+    overflow:hidden!important;border-radius:9px!important;
+  }
+  #appSection #userManagementPage .user-control-identity {
+    display:flex!important;flex-direction:column!important;justify-content:center!important;
+    min-width:0!important;width:100%!important;overflow:hidden!important;
+  }
+  #appSection #userManagementPage .user-control-name {
+    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+    font-size:11px!important;line-height:1.15!important;
+  }
+  #appSection #userManagementPage .user-control-email {
+    display:flex!important;align-items:center!important;gap:3px!important;
+    min-width:0!important;margin:2px 0 0!important;line-height:1!important;
+  }
+  #appSection #userManagementPage .user-email-value {
+    display:block!important;min-width:0!important;max-width:65px!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:8px!important;
+  }
+  #appSection #userManagementPage .user-email-eye {
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 20px!important;width:20px!important;min-width:20px!important;max-width:20px!important;
+    height:20px!important;min-height:20px!important;max-height:20px!important;
+    padding:0!important;margin:0!important;border-radius:6px!important;
+  }
+  #appSection #userManagementPage .user-email-eye svg {width:12px!important;height:12px!important}
+  #appSection #userManagementPage .user-role-switches {
+    display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    align-items:center!important;justify-content:space-between!important;
+    width:110px!important;min-width:110px!important;max-width:110px!important;
+    gap:3px!important;overflow:visible!important;
+  }
+  #appSection #userManagementPage .user-role-switch {
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 auto!important;box-sizing:border-box!important;
+    height:25px!important;min-height:25px!important;max-height:25px!important;
+    padding:0!important;margin:0!important;border-radius:6px!important;
+    font-size:7.5px!important;line-height:1!important;white-space:nowrap!important;
+  }
+  #appSection #userManagementPage .user-role-switch.super {width:37px!important;min-width:37px!important;max-width:37px!important}
+  #appSection #userManagementPage .user-role-switch.admin {width:36px!important;min-width:36px!important;max-width:36px!important}
+  #appSection #userManagementPage .user-role-switch.user {width:31px!important;min-width:31px!important;max-width:31px!important}
+  #appSection #userManagementPage .user-active-switch {
+    display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+    flex:0 0 38px!important;box-sizing:border-box!important;
+    width:38px!important;min-width:38px!important;max-width:38px!important;
+    height:22px!important;min-height:22px!important;max-height:22px!important;
+    padding:2px!important;margin:0!important;border-radius:999px!important;
+    font-size:0!important;line-height:0!important;overflow:hidden!important;
+  }
+  #appSection #userManagementPage .user-active-switch[aria-pressed="true"] {justify-content:flex-end!important}
+  #appSection #userManagementPage .user-active-switch-knob {
+    display:block!important;flex:0 0 16px!important;width:16px!important;height:16px!important;
+    min-width:16px!important;min-height:16px!important;border-radius:50%!important;
+  }
+  #appSection #userManagementPage .user-card-edit {
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 28px!important;box-sizing:border-box!important;
+    width:28px!important;min-width:28px!important;max-width:28px!important;
+    height:28px!important;min-height:28px!important;max-height:28px!important;
+    padding:0!important;margin:0!important;border-radius:7px!important;
+  }
+  #appSection #userManagementPage .user-card-edit svg {
+    display:block!important;width:15px!important;height:15px!important;
+    fill:none!important;stroke:currentColor!important;stroke-width:2!important;
+    stroke-linecap:round!important;stroke-linejoin:round!important;
+  }
+  #appSection #userManagementPage .user-skeleton-card {grid-template-columns:minmax(0,1fr) 110px 38px 28px!important}
+  #appSection #userManagementPage .user-skeleton-role {width:110px!important;height:25px!important}
+  #appSection #userManagementPage .user-skeleton-status {width:38px!important;height:22px!important;border-radius:999px!important}
+  #appSection #userManagementPage .user-skeleton-edit {width:28px!important;height:28px!important}
+  #appSection #userManagementPage .user-management-pagination {
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    gap:5px!important;min-height:32px!important;margin:7px 0 0!important;padding:0!important;
+    overflow:hidden!important;
+  }
+  #appSection #userManagementPage .user-page-btn {
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 29px!important;width:29px!important;min-width:29px!important;max-width:29px!important;
+    height:29px!important;min-height:29px!important;max-height:29px!important;
+    padding:0!important;margin:0!important;border-radius:6px!important;
+  }
+}
+@media(max-width:380px) {
+  #appSection #userManagementPage .user-control-card,
+  #appSection #userManagementPage .user-skeleton-card {
+    grid-template-columns:minmax(0,1fr) 104px 34px 26px!important;gap:3px!important;padding:3px 5px!important;
+  }
+  #appSection #userManagementPage .user-role-switches {width:104px!important;min-width:104px!important;max-width:104px!important;gap:2px!important}
+  #appSection #userManagementPage .user-role-switch.super {width:35px!important;min-width:35px!important;max-width:35px!important}
+  #appSection #userManagementPage .user-role-switch.admin {width:34px!important;min-width:34px!important;max-width:34px!important}
+  #appSection #userManagementPage .user-role-switch.user {width:29px!important;min-width:29px!important;max-width:29px!important}
+  #appSection #userManagementPage .user-active-switch {flex-basis:34px!important;width:34px!important;min-width:34px!important;max-width:34px!important}
+  #appSection #userManagementPage .user-card-edit {flex-basis:26px!important;width:26px!important;min-width:26px!important;max-width:26px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  #appSection #userManagementPage .user-active-switch-knob {transition:none!important}
+}
+</style>
