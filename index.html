@@ -9479,33 +9479,44 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         roleTrigger.className="user-role-switch "+currentRoleOption.cls+" is-on";
         roleTrigger.textContent=currentRoleOption.label;
         roleTrigger.setAttribute("aria-pressed","true");
-        roleTrigger.setAttribute("aria-haspopup","true");
-        roleTrigger.setAttribute("aria-expanded","false");
+        roleTrigger.setAttribute("aria-haspopup","dialog");
         roleTrigger.setAttribute("aria-label",canEditRole?"Change role (currently "+currentRoleOption.value+")":"Role: "+currentRoleOption.value);
         roleTrigger.disabled=!canEditRole;
-        const roleMenu=document.createElement("div"); roleMenu.className="user-role-menu";
-        roleMenu.setAttribute("role","group");
-        roleMenu.setAttribute("aria-label","Select user role");
-        roleOptions.forEach(option=>{
-          const button=document.createElement("button"); button.type="button";
-          const selected=role.toLowerCase()===option.value.toLowerCase();
-          button.className="user-role-switch "+option.cls+(selected?" is-on":"");
-          button.textContent=option.label;
-          button.setAttribute("aria-pressed",selected?"true":"false");
-          button.setAttribute("aria-label","Set role "+option.value);
-          button.addEventListener("click",()=>{
-            roleChoices.classList.remove("is-open");
-            roleTrigger.setAttribute("aria-expanded","false");
-            if(!selected&&row.dataset.saving!=="true")saveUserQuickControl(record,{role:option.value},row);
-          });
-          roleMenu.appendChild(button);
-        });
         roleTrigger.addEventListener("click",()=>{
-          if(!canEditRole||row.dataset.saving==="true")return;
-          const open=roleChoices.classList.toggle("is-open");
-          roleTrigger.setAttribute("aria-expanded",open?"true":"false");
+          if(!canEditRole||row.dataset.saving==="true"||document.getElementById("userRoleModalOverlay"))return;
+          const overlay=document.createElement("div");
+          overlay.id="userRoleModalOverlay";
+          overlay.setAttribute("role","presentation");
+          overlay.style.cssText="position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100vw;height:100vh;height:100dvh;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(3,17,31,.76);backdrop-filter:blur(9px) saturate(125%);-webkit-backdrop-filter:blur(9px) saturate(125%);";
+          const dialog=document.createElement("section");
+          dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label","Select user role");
+          dialog.style.cssText="display:flex;flex-direction:column;gap:14px;box-sizing:border-box;width:min(100%,360px);max-height:calc(100dvh - 40px);overflow:auto;margin:auto;padding:20px;border:1px solid rgba(166,202,230,.34);border-radius:18px;background:linear-gradient(145deg,#19364f,#10263a);color:#f2f6fb;box-shadow:0 24px 70px rgba(0,0,0,.48);";
+          const heading=document.createElement("div");heading.textContent="SELECT USER ROLE";heading.style.cssText="color:#f2f6fb;font-size:15px;font-weight:800;letter-spacing:.5px;text-align:center;";
+          const choices=document.createElement("div");choices.style.cssText="display:grid;grid-template-columns:1fr;gap:9px;";
+          const close=document.createElement("button");close.type="button";close.textContent="CANCEL";close.style.cssText="width:100%;min-height:42px;margin:2px 0 0;padding:10px;border:1px solid rgba(166,202,230,.3);border-radius:9px;background:rgba(255,255,255,.08);color:#e5edf5;font-size:12px;font-weight:800;";
+          const closeModal=()=>{overlay.remove();document.removeEventListener("keydown",onKeyDown);roleTrigger.focus();};
+          const onKeyDown=event=>{if(event.key==="Escape"){event.preventDefault();closeModal();}};
+          roleOptions.forEach(option=>{
+            const button=document.createElement("button");button.type="button";
+            const selected=role.toLowerCase()===option.value.toLowerCase();
+            button.className="user-role-switch "+option.cls+(selected?" is-on":"");
+            button.textContent=option.label;
+            button.setAttribute("aria-pressed",selected?"true":"false");
+            button.setAttribute("aria-label","Set role "+option.value);
+            button.style.cssText="width:100%;min-height:46px;padding:11px 14px;border-radius:10px;font-size:12px;";
+            button.addEventListener("click",()=>{
+              closeModal();
+              if(!selected&&row.dataset.saving!=="true")saveUserQuickControl(record,{role:option.value},row);
+            });
+            choices.appendChild(button);
+          });
+          close.addEventListener("click",closeModal);
+          overlay.addEventListener("click",event=>{if(event.target===overlay)closeModal();});
+          dialog.append(heading,choices,close);overlay.appendChild(dialog);document.body.appendChild(overlay);
+          document.addEventListener("keydown",onKeyDown);
+          const selectedButton=choices.querySelector(".is-on");(selectedButton||choices.querySelector("button"))?.focus();
         });
-        roleChoices.append(roleTrigger,roleMenu);
+        roleChoices.append(roleTrigger);
         const status=document.createElement("button"); status.type="button";
         status.className="user-active-switch "+(active?"on is-on":"off is-on");
         status.innerHTML='<span class="user-active-switch-knob" aria-hidden="true"></span>';
