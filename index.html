@@ -22090,3 +22090,17 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   mix-blend-mode:normal!important;
 }
 </style>
+
+<!-- TEAM RER: guaranteed Main Menu Santa loop; CSS-driven to avoid competing legacy timers -->
+<style id="teamrer-santa-main-menu-animation-final-fix">
+@keyframes teamrerSantaMainMenuGuaranteedLoop {
+  0%, 78% { transform:translate3d(-112%,-50%,0) scale(.96); }
+  82%, 94% { transform:translate3d(0,-50%,0) scale(1); }
+  100% { transform:translate3d(-112%,-50%,0) scale(.96); }
+}
+#appSection:not(.hidden) #appNav:not(.hidden) #teamrerChristmasCountdown #teamRerSantaPeek {
+  opacity:1!important;
+  animation:teamrerSantaMainMenuGuaranteedLoop 10s cubic-bezier(.22,.78,.24,1) infinite!important;
+  will-change:transform;
+}
+</style>
