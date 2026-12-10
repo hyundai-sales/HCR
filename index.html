@@ -11932,7 +11932,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         // Credit Application and Saved Applications both return directly to
         // the dashboard. History must not route through the editor's Back step.
         if (activeModule === "credit" || activeModule === "history") {
-          if (typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
+          if (activeModule === "credit" && typeof creditFormHasEntries === "function" && creditFormHasEntries()) {
             showCreditLeaveConfirmation();
           } else {
             if (typeof window.teamRerStopCreditAutoScroll === "function") {
