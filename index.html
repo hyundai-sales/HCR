@@ -6705,6 +6705,9 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         $("auditPage").classList.add("hidden");
         $("appNav").classList.remove("hidden");
       });
+      if (typeof window.teamRerRestoreCreditExitScroll === "function") {
+        window.teamRerRestoreCreditExitScroll();
+      }
     }
 
     function showCreditLeaveConfirmation(nextAction) {
@@ -11410,6 +11413,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const target = document.getElementById(moduleButtons[key]);
         if (!target) return;
         const leavingManagementPromo = activeModule === "promo" && key !== "promo";
+        const leavingCredit = activeModule === "credit";
         // A direct Quick Menu switch can bypass the Credit Application leave
         // confirmation when the form is empty. Stop field positioning here as
         // well, before hiding the editor or activating the destination module.
@@ -11457,6 +11461,9 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
           if (header) void header.getBoundingClientRect().height;
           resolve();
         })));
+        if (leavingCredit && typeof window.teamRerRestoreCreditExitScroll === "function") {
+          window.teamRerRestoreCreditExitScroll();
+        }
       };
       const goHome = () => {
         closePanel();
@@ -11512,6 +11519,9 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
             if (appNav) appNav.classList.remove("hidden");
             if (typeof clearLastAppView === "function") clearLastAppView();
             resetQuickMenuViewportScroll();
+            if (typeof window.teamRerRestoreCreditExitScroll === "function") {
+              window.teamRerRestoreCreditExitScroll();
+            }
           }
           hideEdge();
           return;
@@ -22116,8 +22126,9 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   });
   activationObserver.observe(page,{attributes:true,attributeFilter:['class']});
   window.teamRerStopCreditAutoScroll=()=>{
-    // Leaving Credit Application must immediately detach viewport tracking.
-    // Invalidate queued positioning callbacks so none can scroll the Main Menu.
+    // Preserve the viewport before detaching Credit Application field tracking.
+    // The destination restores this position after its own layout has settled.
+    window.teamRerCreditExitScrollY = window.scrollY || document.scrollingElement?.scrollTop || 0;
     ++focusSequence;
     if(positionFrame)cancelAnimationFrame(positionFrame);
     positionFrame=0;
@@ -22126,6 +22137,20 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
     if(focused instanceof HTMLElement&&root.contains(focused)){
       try{focused.blur();}catch(_){}
     }
+  };
+  window.teamRerRestoreCreditExitScroll=()=>{
+    const saved=window.teamRerCreditExitScrollY;
+    if(!Number.isFinite(saved))return;
+    const restore=()=>{
+      const scrolling=document.scrollingElement||document.documentElement;
+      const max=Math.max(0,(scrolling?.scrollHeight||0)-(window.innerHeight||0));
+      const top=Math.min(Math.max(0,saved),max);
+      window.scrollTo({top,left:window.scrollX||0,behavior:"instant"});
+      if(scrolling)scrolling.scrollTop=top;
+      if(document.body)document.body.scrollTop=top;
+      delete window.teamRerCreditExitScrollY;
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(restore));
   };
   window.teamRerCreditGuidedRefresh=(options={})=>{
     // A saved-edit rebuild queues both the section-list and page-activation
