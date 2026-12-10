@@ -9471,6 +9471,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       });
       $("saveUserBtn").disabled = true;
       showUserManagementSkeleton();
+      $("userEditorWrap").classList.add("hidden");
       try {
         await submitRequest("userManagementSave", { payload: JSON.stringify({
           mode: editingUserRowNumber ? "edit" : "add",
@@ -9479,6 +9480,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         }) });
       } catch (error) {
         renderUserManagementTable();
+        $("userEditorWrap").classList.remove("hidden");
         setMessage($("userManagementMessage"), error.message, "error");
       } finally {
         $("saveUserBtn").disabled = false;
