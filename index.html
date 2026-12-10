@@ -10234,6 +10234,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         $("appNav").classList.add("hidden");
         ["pdfPage","quotePage","creditPage","promoPage","auditPage"].forEach(id => $(id).classList.add("hidden"));
         $("userManagementPage").classList.remove("hidden");
+        // Clear any navigation notice as User Management takes over the screen.
+        hideTeamRerDynamicIsland();
         $("userEditorWrap").classList.add("hidden");
         showUserManagementSkeleton();
         submitRequest("userManagementGet", {silent:true}).catch(error => {
