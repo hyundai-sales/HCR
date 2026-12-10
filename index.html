@@ -5000,9 +5000,51 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
       if (edgeToggle) edgeToggle.setAttribute("aria-expanded", "false");
     }
 
+    // Subtle double-beep feedback for an incorrect admin PIN.
+    // The AudioContext is created from the keypad/keyboard interaction so
+    // mobile browser autoplay policies permit the sound.
+    let adminPinErrorAudioContext = null;
+    function playAdminPinErrorSound() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!adminPinErrorAudioContext) adminPinErrorAudioContext = new AudioContextClass();
+        const context = adminPinErrorAudioContext;
+        const start = () => {
+          const now = context.currentTime;
+          [0, 0.19].forEach((offset, index) => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            const at = now + offset;
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(index === 0 ? 285 : 220, at);
+            gain.gain.setValueAtTime(0.0001, at);
+            gain.gain.exponentialRampToValueAtTime(0.12, at + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            oscillator.start(at);
+            oscillator.stop(at + 0.14);
+            oscillator.onended = () => {
+              oscillator.disconnect();
+              gain.disconnect();
+            };
+          });
+        };
+        if (context.state === "suspended") {
+          context.resume().then(start).catch(() => {});
+        } else {
+          start();
+        }
+      } catch (_) {
+        // Audio is optional; PIN validation must never depend on sound.
+      }
+    }
+
     function unlockAdminScreen() {
       if (!adminScreenLocked || !isAdminSession()) return;
       if (adminPinEntry !== ADMIN_UNLOCK_PIN) {
+        playAdminPinErrorSound();
         $("adminPinError").textContent = "Incorrect PIN. Please try again.";
         adminPinEntry = "";
         renderAdminPinDots();
