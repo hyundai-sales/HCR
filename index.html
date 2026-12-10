@@ -8767,58 +8767,58 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 
     function showAuditLogsSkeleton() {
       const page = $("auditPage");
-      if (!page) return;
+      const tableHost = $("auditTableHost");
+      if (!page || !tableHost) return;
+
+      // Skeletonize the real module in place. No cloned page, overlay, wrapper,
+      // positioning changes, or replacement of the title/refresh controls.
       page.classList.add("audit-skeleton-active");
-      page.querySelector(":scope > .audit-skeleton-overlay")?.remove();
+      page.setAttribute("aria-busy","true");
 
-      // Mirror the live Activity Logs card instead of estimating its geometry.
-      const skeleton = page.cloneNode(true);
-      skeleton.id = "auditSkeletonOverlay";
-      skeleton.classList.remove("hidden","audit-skeleton-active");
-      skeleton.classList.add("audit-skeleton","audit-skeleton-overlay");
-      skeleton.setAttribute("aria-hidden","true");
-      skeleton.setAttribute("aria-busy","true");
+      const liveTable = tableHost.querySelector(".audit-table");
+      const table = liveTable ? liveTable.cloneNode(true) : document.createElement("table");
+      table.className = "audit-table";
+      table.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
 
-      // Keep the real title pill and refresh control in place. Remove the cloned
-      // title; retain the cloned refresh grid cell as an invisible spacer so the
-      // filter controls keep their exact columns and positions.
-      skeleton.querySelector(".section-title")?.remove();
-      skeleton.querySelector("#refreshAuditBtn")?.classList.add("audit-refresh-slot");
-      skeleton.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
-      skeleton.querySelectorAll("input,select,button").forEach(node => { node.disabled = true; node.tabIndex = -1; });
-      skeleton.querySelector(".message")?.remove();
+      let head = table.querySelector("thead");
+      if (!head) {
+        head = document.createElement("thead");
+        head.innerHTML = "<tr><th>Date &amp; Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr>";
+        table.appendChild(head);
+      }
+      let body = table.querySelector("tbody");
+      if (!body) {
+        body = document.createElement("tbody");
+        table.appendChild(body);
+      }
 
-      const tableHost = skeleton.querySelector(".audit-table-wrap");
-      if (tableHost) {
-        tableHost.replaceChildren();
-        const table = document.createElement("table");
-        table.className = "audit-table";
-        const head = document.createElement("thead");
-        head.innerHTML = "<tr><th>Date & Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr>";
-        const body = document.createElement("tbody");
+      // Retain the existing row count and cell geometry on refresh. On first
+      // entry, create the same 20-row page size used by the live table.
+      const existingRows = Array.from(body.rows);
+      if (!existingRows.length) {
         for (let row = 0; row < AUDIT_PAGE_SIZE; row++) {
           const tr = document.createElement("tr");
-          for (let col = 0; col < 6; col++) {
-            const td = document.createElement("td");
-            const bar = document.createElement("span");
-            bar.className = "audit-skeleton-bar" + (col === 4 ? " is-details" : "");
-            td.appendChild(bar);
-            tr.appendChild(td);
-          }
+          for (let col = 0; col < 6; col++) tr.appendChild(document.createElement("td"));
           body.appendChild(tr);
         }
-        table.append(head,body);
-        tableHost.appendChild(table);
       }
-      skeleton.querySelector(".audit-pagination")?.classList.add("hidden");
-      page.appendChild(skeleton);
+      Array.from(body.rows).forEach(tr => {
+        Array.from(tr.cells).forEach((td,col) => {
+          td.replaceChildren();
+          const bar = document.createElement("span");
+          bar.className = "audit-skeleton-bar" + (col === 4 ? " is-details" : "");
+          td.appendChild(bar);
+        });
+      });
+
+      tableHost.replaceChildren(table);
     }
 
     function hideAuditLogsSkeleton() {
       const page = $("auditPage");
-      const skeleton = page?.querySelector(":scope > .audit-skeleton-overlay");
-      if (skeleton) skeleton.remove();
-      if (page) page.classList.remove("audit-skeleton-active");
+      if (!page) return;
+      page.classList.remove("audit-skeleton-active");
+      page.removeAttribute("aria-busy");
     }
 
     function loadAuditLogs() {
@@ -8832,7 +8832,6 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
         to: $("auditTo").value
       };
       showAuditLogsSkeleton();
-      $("auditPagination").classList.add("hidden");
       $("auditMessage").classList.add("hidden");
       submitRequest("auditLogsGet", { payload: JSON.stringify(filter), silent: true })
         .catch(error => {
@@ -10001,20 +10000,12 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 
     $("auditTabBtn").addEventListener("click", () => {
       if (!isAdminSession()) { showAccessDenied("Team RER Admin Access Only."); return; }
-      const scrollTargets = [window, document.scrollingElement, document.documentElement, document.body, $("appSection"), document.querySelector("main.wrap")].filter(Boolean);
-      const savedScroll = scrollTargets.map(node => ({node,top:node === window ? window.scrollY : node.scrollTop,left:node === window ? window.scrollX : node.scrollLeft}));
-      const restoreActivityLogsScroll = () => savedScroll.forEach(({node,top,left}) => {
-        if (node === window) window.scrollTo(left,top);
-        else { node.scrollTop = top; node.scrollLeft = left; }
-      });
       runPageTransition("Opening Activity Logs...", () => {
         $("appNav").classList.add("hidden");
         ["pdfPage","quotePage","creditPage","promoPage"].forEach(id => $(id).classList.add("hidden"));
         $("auditPage").classList.remove("hidden");
         loadAuditLogs();
       });
-      requestAnimationFrame(() => requestAnimationFrame(restoreActivityLogsScroll));
-      setTimeout(restoreActivityLogsScroll, 540);
     });
     $("backToMenuFromAudit").addEventListener("click", () => runPageTransition("Returning to Main Menu...", () => {
       $("auditPage").classList.add("hidden");
@@ -12072,23 +12063,32 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 .audit-success{color:#20a56b!important;font-weight:700}
 .audit-failed{color:#e35b5b!important;font-weight:700}
 #auditPage{position:relative}
-#auditPage.audit-skeleton-active>:not(.audit-skeleton-overlay):not(.audit-filters):not(.section-title){visibility:hidden!important}
-#auditPage.audit-skeleton-active>.section-title{visibility:visible!important;position:relative;z-index:6}
-#auditPage.audit-skeleton-active>.audit-filters{position:relative;z-index:6}
-#auditPage.audit-skeleton-active>.audit-filters>*{visibility:hidden!important}
-#auditPage.audit-skeleton-active>.audit-filters>#refreshAuditBtn{visibility:visible!important;position:relative;z-index:7}
-#auditSkeletonOverlay.audit-skeleton-overlay{position:absolute;inset:0;z-index:5;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;margin:0!important;overflow:hidden;padding:inherit;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
-#auditSkeletonOverlay.audit-skeleton-overlay>*{visibility:visible!important}
-#auditSkeletonOverlay.audit-skeleton-overlay .audit-refresh-slot{visibility:hidden!important}
-#auditSkeletonOverlay.audit-skeleton-overlay :is(h2,p,button,input,select,th,td){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
-#auditSkeletonOverlay.audit-skeleton-overlay :is(button,input,select){background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-color:rgba(145,174,200,.2)!important}
-#auditSkeletonOverlay.audit-skeleton-overlay .app-caption,#auditSkeletonOverlay.audit-skeleton-overlay .promo-note{color:transparent!important;-webkit-text-fill-color:transparent!important;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;border-radius:6px}
-#auditSkeletonOverlay.audit-skeleton-overlay .audit-table-wrap{overflow:hidden}
-#auditSkeletonOverlay.audit-skeleton-overlay .audit-table th,#auditSkeletonOverlay.audit-skeleton-overlay .audit-table td{color:transparent!important;-webkit-text-fill-color:transparent!important}
+#auditPage.audit-skeleton-active>.section-title{visibility:visible!important}
+#auditPage.audit-skeleton-active>#refreshAuditBtn,
+#auditPage.audit-skeleton-active>.audit-filters>#refreshAuditBtn{visibility:visible!important;opacity:1!important;filter:none!important}
+#auditPage.audit-skeleton-active>#backToMenuFromAudit,
+#auditPage.audit-skeleton-active>.app-caption,
+#auditPage.audit-skeleton-active>.audit-filters>*:not(#refreshAuditBtn),
+#auditPage.audit-skeleton-active>#auditSummary,
+#auditPage.audit-skeleton-active #auditPagination:not(.hidden) .audit-page-btn{
+  color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;
+  background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;
+  background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;
+  border-color:rgba(145,174,200,.2)!important;
+}
+#auditPage.audit-skeleton-active>.app-caption,
+#auditPage.audit-skeleton-active>#auditSummary{border-radius:6px}
+#auditPage.audit-skeleton-active .audit-table-wrap{overflow:hidden}
+#auditPage.audit-skeleton-active .audit-table th,
+#auditPage.audit-skeleton-active .audit-table td{
+  color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;
+  background-image:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%)!important;
+  background-size:220% 100%!important;animation:auditSkeletonShimmer 1.35s ease-in-out infinite;
+}
 .audit-skeleton-bar{display:block;width:72%;height:10px;border-radius:6px;background:linear-gradient(100deg,rgba(125,151,174,.12) 20%,rgba(169,190,208,.28) 38%,rgba(125,151,174,.12) 58%);background-size:220% 100%;animation:auditSkeletonShimmer 1.35s ease-in-out infinite}
 .audit-skeleton-bar.is-details{width:88%}
 @keyframes auditSkeletonShimmer{to{background-position-x:-220%}}
-@media(prefers-reduced-motion:reduce){#auditSkeletonOverlay.audit-skeleton-overlay :is(button,input,select,.app-caption,.promo-note),.audit-skeleton-bar{animation:none}}
+@media(prefers-reduced-motion:reduce){#auditPage.audit-skeleton-active :is(button,input,select,.app-caption,.promo-note,th,td),.audit-skeleton-bar{animation:none}}
 
     .batch-variant-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;max-height:310px;overflow:auto;padding:9px;border:1px solid #d6e3ed;border-radius:12px;background:rgba(255,255,255,.76)}
     .batch-variant-option{display:flex;align-items:flex-start;gap:9px;padding:9px;border:1px solid #dce7ef;border-radius:9px;background:#fff;cursor:pointer;color:#173b56!important}
