@@ -23458,3 +23458,109 @@ body:has(#loginSection:not(.hidden)) > header.brand.teamrer-lux-brand .teamrer-b
   }
 }
 </style>
+
+
+<style id="teamrer-user-management-skeleton-live-dom-alignment-final">
+/* Keep overview statistics fully live during the table skeleton transition. */
+#appSection #userManagementPage.user-management-skeleton-active .user-management-stat,
+#appSection #userManagementPage.user-management-skeleton-active .user-management-stat strong {
+  position:static!important;
+  color:inherit!important;
+  visibility:visible!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#appSection #userManagementPage.user-management-skeleton-active .user-management-stat:after {
+  content:none!important;display:none!important;animation:none!important;
+}
+/* Match the live card's final mobile row/column geometry exactly. */
+#appSection #userManagementPage .user-skeleton-card {
+  grid-template-columns:minmax(0,1fr) 42px 34px!important;
+  grid-template-rows:36px auto!important;
+  grid-template-areas:"identity identity identity" "roles status edit"!important;
+  align-content:center!important;
+  align-items:center!important;
+  row-gap:3px!important;
+  padding-top:4px!important;
+  padding-bottom:4px!important;
+}
+#appSection #userManagementPage .user-skeleton-card .user-control-identity {
+  grid-area:identity!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:16px 16px!important;
+  align-content:center!important;
+  align-items:center!important;
+  gap:1px!important;
+  height:33px!important;
+  min-height:33px!important;
+  max-height:33px!important;
+}
+#appSection #userManagementPage .user-skeleton-name {
+  width:min(210px,58vw)!important;
+  height:16px!important;
+  margin:0!important;
+}
+#appSection #userManagementPage .user-skeleton-email {
+  width:min(150px,42vw)!important;
+  height:10px!important;
+  margin:0!important;
+}
+#appSection #userManagementPage .user-skeleton-card .user-role-switches {
+  grid-area:roles!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  width:max-content!important;
+  min-width:0!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+#appSection #userManagementPage .user-skeleton-card .user-role-switches button.user-role-switch {
+  grid-area:auto!important;
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  width:max-content!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0 8px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:12px!important;
+  line-height:1.1!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  transform:none!important;
+}
+#appSection #userManagementPage .user-skeleton-status {
+  grid-area:status!important;
+  width:42px!important;
+  height:23px!important;
+  min-height:23px!important;
+  border-radius:999px!important;
+}
+#appSection #userManagementPage .user-skeleton-edit {
+  grid-area:edit!important;
+  width:34px!important;
+  height:30px!important;
+  min-height:30px!important;
+  border-radius:7px!important;
+}
+@media(max-width:380px) {
+  #appSection #userManagementPage .user-skeleton-card .user-role-switches {gap:4px!important}
+  #appSection #userManagementPage .user-skeleton-card .user-role-switches button.user-role-switch {
+    height:auto!important;min-height:0!important;max-height:none!important;
+    padding:0 6px!important;font-size:10px!important;line-height:1.1!important;
+  }
+}
+</style>
