@@ -12004,6 +12004,9 @@ body #orgChartEditor #orgCancelBtn {
       if (!stage) return;
       const paper = stage.querySelector(".pdf-print-paper");
       if (paper) {
+        paper.style.opacity = percent > 0 ? "1" : "0";
+        paper.style.transform = "translate(-50%," + (-165 + percent * 1.65) + "px)";
+        paper.style.transition = "transform 650ms cubic-bezier(.2,.72,.25,1), opacity 220ms ease";
         paper.style.clipPath = "inset(0 0 " + (100 - percent) + "% 0)";
         paper.style.webkitClipPath = "inset(0 0 " + (100 - percent) + "% 0)";
       }
