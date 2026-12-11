@@ -11840,25 +11840,10 @@ body #orgChartEditor #orgCancelBtn {
       const previewWrap = $("previewWrap");
       previewWrap.classList.remove("hidden");
 
-      // Bring the PDF Preview toolbar (title, Download PDF, Close) into view.
-      // Reset both the page and modal scroll positions for mobile and desktop.
-      const focusPdfPreviewToolbar = () => {
-        const previewHead = previewWrap.querySelector(".preview-head");
-        previewWrap.scrollTop = 0;
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-        if (previewHead) {
-          previewHead.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
-        }
-        requestAnimationFrame(() => {
-          previewWrap.scrollTop = 0;
-          document.documentElement.scrollTop = 0;
-          document.body.scrollTop = 0;
-          window.scrollTo(0, 0);
-        });
-      };
-      focusPdfPreviewToolbar();
+      // Reset only the preview's own scroll position. Never scroll the document
+      // or call scrollIntoView here: the global Hyundai header stays viewport-fixed.
+      previewWrap.scrollTop = 0;
+      $("pdfPages").scrollTop = 0;
       const worksheetParentCard = $("pdfPage");
       if (worksheetParentCard) {
         const parentCardTop = Math.round(worksheetParentCard.getBoundingClientRect().top);
