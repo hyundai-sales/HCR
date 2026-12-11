@@ -12025,16 +12025,71 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
-    function markPriceListPrinterReady() {
+    async function renderPriceListPrinterPaper() {
+      const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+      const paper = stage?.querySelector(".pdf-print-paper");
+      if (!stage || !paper || !pendingPriceListPdfBytes) return false;
+      const pdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
+        ? pendingPriceListPdfBytes
+        : pendingPriceListPdfBytes instanceof ArrayBuffer
+          ? new Uint8Array(pendingPriceListPdfBytes)
+          : null;
+      if (!pdfBytes || pdfBytes.byteLength < 8) throw new Error("The generated PDF is unavailable for the printer preview.");
+      if (!priceListPdfJsPromise) {
+        priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
+          lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+          return lib;
+        }).catch(error => {
+          priceListPdfJsPromise = null;
+          throw error;
+        });
+      }
+      const pdfjsLib = await priceListPdfJsPromise;
+      const pdf = await pdfjsLib.getDocument({data:pdfBytes.slice(),useSystemFonts:true,isEvalSupported:false}).promise;
+      try {
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({scale:0.58});
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = "100%";
+        canvas.style.maxWidth = "100%";
+        canvas.style.height = "auto";
+        const context = canvas.getContext("2d",{alpha:false});
+        if (!context) throw new Error("The browser could not render the generated PDF page.");
+        context.fillStyle = "#fff";
+        context.fillRect(0,0,canvas.width,canvas.height);
+        await page.render({canvasContext:context,viewport}).promise;
+        if (!stage.isConnected) return false;
+        paper.replaceChildren(canvas);
+        paper.dataset.documentRendered = "true";
+        return true;
+      } finally {
+        try { await pdf.destroy(); } catch (_) {}
+      }
+    }
+
+    async function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage || !pendingPriceListPdfBytes) return;
+      stage.dataset.pdfReady = "rendering";
+      const status = stage.querySelector(".pdf-printer-status");
+      if (status) status.textContent = "Preparing populated document…";
+      try {
+        await renderPriceListPrinterPaper();
+      } catch (error) {
+        console.error("[PRICE_LIST_PRINTER] Actual PDF page rendering failed:",error);
+        if (status) status.textContent = "PDF ready — press OPEN to view";
+      }
+      if (!stage.isConnected || !pendingPriceListPdfBytes) return;
       stage.dataset.pdfReady = "true";
       const activateButton = () => {
         if (!stage.isConnected || !pendingPriceListPdfBytes) return;
         const button = stage.querySelector(".pdf-printer-action");
-        const status = stage.querySelector(".pdf-printer-status");
+        const currentStatus = stage.querySelector(".pdf-printer-status");
         if (button) { button.disabled = false; button.textContent = "OPEN"; button.setAttribute("aria-label","Open generated PDF"); }
-        if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
+        if (currentStatus) { currentStatus.textContent = "Document ready — press OPEN"; currentStatus.classList.add("is-ready"); }
       };
       const paper = stage.querySelector(".pdf-print-paper");
       if (paper && !paper.classList.contains("is-complete")) {
@@ -12042,10 +12097,8 @@ body #orgChartEditor #orgCancelBtn {
         paper.addEventListener("transitionend", event => {
           if (event.propertyName === "transform") activateButton();
         }, {once:true});
-        window.setTimeout(activateButton, 1100);
-      } else {
-        activateButton();
-      }
+        window.setTimeout(activateButton,1100);
+      } else activateButton();
     }
 
     async function openPriceListPdfPreview(deferRender = false) {
@@ -12087,11 +12140,6 @@ body #orgChartEditor #orgCancelBtn {
         loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
         loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div><button class="pdf-printer-action" type="button" disabled aria-label="Open generated PDF">OPEN</button></div><div class="pdf-printer-status">Printing your document…</div></div>';
         const paper = loadingNotice.querySelector(".pdf-print-paper");
-        const templateCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas");
-        if (templateCanvas) {
-          const replica = document.createElement("img");
-          try { replica.src = templateCanvas.toDataURL("image/png"); paper.appendChild(replica); } catch (_) {}
-        }
         $("pdfPages").appendChild(loadingNotice);
         paper.style.setProperty("--feed-progress","0");
         paper.classList.add("is-feeding");
