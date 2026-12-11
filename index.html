@@ -24962,3 +24962,21 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
   }
 }
 </style>
+
+
+<style id="teamrer-desktop-greeting-card-width-fix-v1">
+/* Desktop main menu only: keep the greeting card inside its assigned grid track.
+   This corrects horizontal clipping without changing the header or sibling sections. */
+@media screen and (min-width: 900px) {
+  #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome {
+    grid-column: 1 / 2 !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
+</style>
