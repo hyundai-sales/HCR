@@ -16393,66 +16393,7 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 </script>
 
 
-<style id="teamrer-org-chart-final-layout-fit-v3">
-/* Keep the title outside the scaled chart wrapper so fixed positioning is
-   viewport-relative. Reserve the title's vertical space in the fit calculation. */
-#appSection #orgChartPage .org-head{
-  position:static!important;
-  top:auto!important;
-  height:0!important;
-  min-height:0!important;
-  margin:0!important;
-  padding:0!important;
-  overflow:visible!important;
-}
-#appSection #orgChartPage #orgTitleTrigger{
-  position:fixed!important;
-  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
-  left:50%!important;
-  right:auto!important;
-  margin:0!important;
-  transform:translateX(-50%)!important;
-  z-index:1401!important;
-}
-#appSection #orgChartPage #orgChartTree{
-  position:relative!important;
-  top:0!important;
-  width:100%!important;
-  max-width:100%!important;
-  box-sizing:border-box!important;
-}
-#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-level{
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  justify-content:stretch!important;
-  align-items:stretch!important;
-  column-gap:clamp(6px,1.5vw,16px)!important;
-  row-gap:clamp(6px,1.2vh,14px)!important;
-}
-#appSection #orgChartPage #orgChartTree .org-person{
-  width:100%!important;
-  min-width:0!important;
-  max-width:none!important;
-  padding-left:4px!important;
-  padding-right:4px!important;
-}
-#appSection #orgChartPage #orgChartTree .org-person > strong{
-  display:block!important;
-  width:100%!important;
-  min-width:0!important;
-  white-space:nowrap!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  font-size:clamp(7px,2.25vw,12px)!important;
-  letter-spacing:-.3px!important;
-  line-height:1.15!important;
-}
-@media screen and (min-width:601px){
-  #appSection #orgChartPage #orgChartTree .org-person > strong{
-    font-size:clamp(9px,.85vw,12px)!important;
-    letter-spacing:-.2px!important;
-  }
-}
-</style>
+
 
 </body>
 
@@ -25727,5 +25668,66 @@ body > #orgChartEditor #orgCancelBtn:active {
   width:100%!important;
   max-width:none!important;
   justify-self:stretch!important;
+}
+</style>
+
+<style id="teamrer-org-chart-final-layout-fit-v3">
+/* Keep the title outside the scaled chart wrapper so fixed positioning is
+   viewport-relative. Reserve the title's vertical space in the fit calculation. */
+#appSection #orgChartPage .org-head{
+  position:static!important;
+  top:auto!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+#appSection #orgChartPage #orgTitleTrigger{
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  margin:0!important;
+  transform:translateX(-50%)!important;
+  z-index:1401!important;
+}
+#appSection #orgChartPage #orgChartTree{
+  position:relative!important;
+  top:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-level{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  justify-content:stretch!important;
+  align-items:stretch!important;
+  column-gap:clamp(6px,1.5vw,16px)!important;
+  row-gap:clamp(6px,1.2vh,14px)!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  padding-left:4px!important;
+  padding-right:4px!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person > strong{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  font-size:clamp(7px,2.25vw,12px)!important;
+  letter-spacing:-.3px!important;
+  line-height:1.15!important;
+}
+@media screen and (min-width:601px){
+  #appSection #orgChartPage #orgChartTree .org-person > strong{
+    font-size:clamp(9px,.85vw,12px)!important;
+    letter-spacing:-.2px!important;
+  }
 }
 </style>
