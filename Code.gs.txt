@@ -317,9 +317,29 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     // This bypasses Drive file creation/sharing for Price List web generation only.
     // Manual spreadsheet printing and all other PDF workflows retain the Drive path.
     if (options && options.returnPdfBase64 === true) {
+      // Validate again at the web-response boundary so empty or altered bytes
+      // can never be reported to the frontend as a successful PDF.
+      const directPdfBytes = pdf.getBytes();
+      const directPdfLength = directPdfBytes ? directPdfBytes.length : 0;
+      const directPdfSignature = directPdfLength >= 5
+        ? String.fromCharCode(directPdfBytes[0], directPdfBytes[1], directPdfBytes[2], directPdfBytes[3], directPdfBytes[4])
+        : '';
+      if (directPdfLength < 8 || directPdfSignature !== '%PDF-') {
+        throw new Error(
+          'PDF export produced invalid data before delivery. ' +
+          'Bytes: ' + directPdfLength +
+          ', signature: ' + (directPdfSignature || 'unavailable') + '.'
+        );
+      }
+
       const encodeStart = Date.now();
-      const pdfBase64 = Utilities.base64Encode(pdf.getBytes());
+      const pdfBase64 = Utilities.base64Encode(directPdfBytes);
       if (perf) perf.base64EncodingMs = Date.now() - encodeStart;
+      const verifiedPdfBytes = Utilities.base64Decode(pdfBase64);
+      if (verifiedPdfBytes.length !== directPdfLength ||
+          String.fromCharCode(verifiedPdfBytes[0], verifiedPdfBytes[1], verifiedPdfBytes[2], verifiedPdfBytes[3], verifiedPdfBytes[4]) !== '%PDF-') {
+        throw new Error('PDF data failed validation after base64 encoding.');
+      }
       if (options.previewOnly) {
         return {
           success:true, message:'Blank template preview ready.', pdfBase64:pdfBase64,
@@ -614,23 +634,70 @@ function exportSheetPDF_(ss, sheet, config) {
     ss.getId() +
     '/export?' + query;
 
-  const response = UrlFetchApp.fetch(url, {
-    headers: {
-      Authorization:
-        'Bearer ' + ScriptApp.getOAuthToken()
-    },
-    muteHttpExceptions: true
-  });
+  // Google Sheets can occasionally return an empty or non-PDF response
+  // with HTTP 200. Validate the actual payload and retry transient export failures.
+  const fileName = selectedFileName_(sheet.getName());
+  const maxAttempts = 3;
+  let lastFailure = null;
 
-  if (response.getResponseCode() !== 200) {
-    throw new Error(
-      'PDF export failed. HTTP ' +
-      response.getResponseCode()
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const response = UrlFetchApp.fetch(url, {
+      headers: {
+        Authorization:
+          'Bearer ' + ScriptApp.getOAuthToken()
+      },
+      muteHttpExceptions: true
+    });
+
+    const status = response.getResponseCode();
+    const bytes = response.getContent();
+    const byteLength = bytes ? bytes.length : 0;
+    const signature = byteLength >= 5
+      ? String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4])
+      : '';
+    const headers = response.getHeaders() || {};
+    const contentTypeKey = Object.keys(headers).find(key =>
+      String(key).toLowerCase() === 'content-type'
     );
+    const contentType = contentTypeKey ? String(headers[contentTypeKey]) : 'unknown';
+
+    if (status === 200 && byteLength >= 8 && signature === '%PDF-') {
+      console.log('[PRICE_LIST_PDF_EXPORT] ' + JSON.stringify({
+        worksheet: sheet.getName(),
+        attempt: attempt,
+        httpStatus: status,
+        contentType: contentType,
+        byteLength: byteLength,
+        signature: signature
+      }));
+      return Utilities.newBlob(bytes, MimeType.PDF, fileName);
+    }
+
+    let bodyPreview = '';
+    if (byteLength > 0 && !/^application\\/(pdf|octet-stream)/i.test(contentType)) {
+      try {
+        bodyPreview = response.getContentText().slice(0, 180).replace(/[\\r\\n\\t]+/g, ' ');
+      } catch (_) {}
+    }
+
+    lastFailure = new Error(
+      'Google Sheets PDF export returned an invalid payload. ' +
+      'HTTP ' + status +
+      ', content type: ' + contentType +
+      ', bytes: ' + byteLength +
+      ', signature: ' + (signature || 'unavailable') +
+      (bodyPreview ? ', response preview: ' + bodyPreview : '') +
+      '. Attempt ' + attempt + ' of ' + maxAttempts + '.'
+    );
+
+    console.warn('[PRICE_LIST_PDF_EXPORT] ' + lastFailure.message);
+
+    if (attempt < maxAttempts) Utilities.sleep(attempt * 500);
   }
 
-  return response.getBlob().setName(
-    selectedFileName_(sheet.getName())
+  throw new Error(
+    'PDF export failed after ' + maxAttempts + ' attempts. ' +
+    (lastFailure ? lastFailure.message : 'No response was received.')
   );
 }
 // GOOGLE DRIVE DESTINATION
