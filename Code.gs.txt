@@ -363,6 +363,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         success: true,
         message: 'PDF generated successfully.',
         pdfBase64: pdfBase64,
+        pdfByteLength: directPdfLength,
         fileName: directFileName,
         worksheet: selectedName
       };
@@ -3715,6 +3716,13 @@ function generatePdfForWeb_(user, params) {
   console.log('[PRICE_LIST_PERF] ' + JSON.stringify(perf));
   if (generatedPdf && generatedPdf.pdfBase64) {
     generatedPdf.performanceMs = perf;
+    generatedPdf.pdfTransportDiagnostics = {
+      build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
+      pdfByteLength: Number(generatedPdf.pdfByteLength || 0),
+      base64Length: String(generatedPdf.pdfBase64).length,
+      base64NonWhitespaceLength: String(generatedPdf.pdfBase64).replace(/\\s+/g, '').length,
+      base64Prefix: String(generatedPdf.pdfBase64).slice(0, 12)
+    };
     return generatedPdf;
   }
   if (!/^SUCCESS:/i.test(status)) throw new Error(status.replace(/^(ERROR|WARNING):\\s*/i, '') || 'PDF generation failed.');
