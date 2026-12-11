@@ -11477,6 +11477,19 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 }
 </style>
 
+
+<!-- MANAGEMENT_PROMO_TITLE_BACKDROP_RULE_V1 -->
+<style id="management-promo-title-backdrop-rule-v1">
+/* Restore only the thin horizontal highlight behind the pinned Management Promo title.
+   The page and inner panels remain transparent; all other borders stay unchanged. */
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage {
+    border-top:1px solid rgba(255,255,255,.55)!important;
+  }
+}
+</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
