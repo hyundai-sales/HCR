@@ -6312,6 +6312,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
       if (action === "generate") {
         const result = event.data;
+        const responseWorksheet = String(result.worksheet || $("worksheet").value || "Price List").trim();
+        const responseConsultant = String(result.consultant || $("consultant").value || "").trim();
+        const responseKey = responseWorksheet + "|" + responseConsultant;
+        if (responseKey !== priceListPdfGenerationKey || responseWorksheet !== String($("worksheet").value || "").trim()) return;
         priceListRequestPerfRoundTripMs = priceListRequestPerfStartedAt
           ? Math.round(performance.now() - priceListRequestPerfStartedAt) : null;
         priceListBackendPerf = result.performanceMs || null;
@@ -12089,7 +12093,6 @@ body #orgChartEditor #orgCancelBtn {
       }
       if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
       pendingPriceListPdfUrl = null;
-      pendingPriceListPdfPdfBytes = null;
       pendingPriceListPdfBytes = null;
       priceListPdfGenerationKey = details.key;
       priceListPdfGenerationError = null;
