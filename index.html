@@ -26131,3 +26131,31 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
   }
 }
 </style>
+
+<!-- CPL_TITLE_MATCH_USER_MANAGEMENT_V1 -->
+<style id="teamrer-cpl-title-user-management-match-v1">
+/* CPL title: reuse the User Management title typography and measured 8px header offset. */
+@media screen {
+  #appSection #cplPage > .section-title {
+    font-family:inherit!important;
+    font-size:clamp(16px,2.7vw,20px)!important;
+    font-weight:750!important;
+    letter-spacing:.015em!important;
+    line-height:1.3!important;
+  }
+  body:has(#appSection #cplPage:not(.hidden)) #appSection #cplPage > .section-title {
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    z-index:1401!important;
+    margin:0!important;
+  }
+}
+@media screen and (max-width:560px) {
+  #appSection #cplPage > .section-title {
+    font-size:17px!important;
+  }
+}
+</style>
