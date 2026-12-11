@@ -26072,10 +26072,20 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
 
 <style id="teamrer-credit-history-content-gap-15px-v1">
 /* Credit Application History content only: clear the fixed title pill and leave a 10px gap above the consultant filter. */
+/* Hide the filter caption without collapsing its reserved space, so the select stays put. */
+#appSection #creditHistoryConsultantFilterWrap > label {
+  visibility:hidden!important;
+}
+
 @media screen and (max-width:600px) {
   #appSection #creditHistoryPage > .credit-section {
     margin-top:-73px!important;
   }
+  /* Shift Refresh Applications and the history cards below it down by exactly 8px. */
+  #appSection #creditHistoryPage #refreshCreditHistoryBtn {
+    margin-top:8px!important;
+  }
+
   #appSection #creditHistoryPage .credit-history-list {
     margin-top:24px!important;
   }
