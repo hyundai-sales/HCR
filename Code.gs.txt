@@ -186,8 +186,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         : control.getRange(PRINT_CONFIG.consultantCell).getDisplayValue()
     ).trim();
 
-    if (!consultant) {
-      if (options && options.previewOnly) throw new Error('Please select a sales consultant.');
+    if (!consultant && !(options && options.previewOnly)) {
       control.getRange('E11')
         .setValue(
           'WARNING: Select a sales consultant in F4 before generating PDF.'
@@ -198,9 +197,9 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       return;
     }
 
-    // Temporarily populate the consultant selector so footer formulas
-    // on the Price List can resolve the consultant name and contact number.
-    // Restore the user's original selector value in the finally block.
+    // Preview-only exports deliberately clear the consultant cell so the
+    // blank template never inherits a previously selected consultant.
+    // Restore the original selector value in the finally block.
     const perf = options && options.performanceTrace;
     const setupStart = Date.now();
     const consultantCell = control.getRange(PRINT_CONFIG.consultantCell);
@@ -3581,9 +3580,9 @@ function getCreditApplicationSpreadsheet_() {
 function generatePriceListTemplatePreviewForWeb_(user, params) {
   const worksheet = String(params.worksheet || '').trim();
   if (!PRINT_CONFIG.sheets[worksheet]) throw new Error('Please select a valid worksheet.');
-  const isAdmin = isTeamRerAdminRole_(user.role);
-  const consultant = isAdmin ? String(params.consultant || '').trim() : String(user.name || '').trim();
-  if (!consultant) throw new Error('Please select a sales consultant.');
+  // A template preview is intentionally independent of the signed-in user
+  // and Sales Consultant selector; it must show the unassigned blank layout.
+  const consultant = '';
   const preview = generateSelectedSheetPDF_({
     consultant: consultant, webWorksheet: worksheet, webDownpayment: 20,
     returnPdfBase64: true, blankNumericValues: true, previewOnly: true
