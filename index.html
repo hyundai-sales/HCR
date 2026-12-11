@@ -115,18 +115,30 @@
     /* Price List PDF: realistic printer loading scene; confined to the existing preview content area. */
     #pdfPages .pdf-printing-stage {
       position:relative; display:flex; align-items:center; justify-content:center;
-      width:100%; min-height:100%; overflow:hidden; padding:22px 12px 28px;
-      background:linear-gradient(155deg,#edf1f5 0%,#dfe5eb 100%);
+      width:100%; min-height:100%; overflow:hidden; padding:24px 12px 38px;
+      background:radial-gradient(ellipse at 50% 28%,#f8fafc 0%,#e8edf2 58%,#d9e1e9 100%);
     }
-    #pdfPages .pdf-print-scene { position:relative; width:min(100%,390px); height:430px; display:flex; align-items:flex-end; justify-content:center; }
+    #pdfPages .pdf-print-scene { position:relative; width:min(100%,390px); height:440px; display:flex; align-items:flex-start; justify-content:center; }
     #pdfPages .pdf-print-paper {
-      position:absolute; z-index:1; left:50%; bottom:151px; width:min(66%,245px);
-      transform:translate(-50%,-155px); opacity:0; padding:7px 7px 5px;
+      position:absolute; z-index:1; left:50%; top:128px; width:min(64%,235px); min-height:300px;
+      transform:translate(-50%,-165px); opacity:0; padding:7px 7px 5px;
       background:linear-gradient(100deg,#e9edf1,#fff 12%,#fff 88%,#e8edf1);
-      box-shadow:0 5px 16px rgba(13,32,50,.2); overflow:hidden;
+      box-shadow:0 7px 18px rgba(13,32,50,.22); overflow:hidden;
     }
-    #pdfPages .pdf-print-paper.is-feeding { animation:pdfPaperFeed 1.65s cubic-bezier(.2,.72,.25,1) forwards; }
-    #pdfPages .pdf-print-paper canvas { display:block!important; width:100%!important; height:auto!important; max-width:none!important; margin:0!important; box-shadow:none!important; }
+    #pdfPages .pdf-print-paper.is-feeding { animation:pdfPaperFeed 2.8s cubic-bezier(.2,.72,.25,1) forwards; }
+    #pdfPages .pdf-print-paper img { display:block; width:100%; height:auto; }
+    #pdfPages .pdf-printer { margin-top:12px; }
+    #pdfPages .pdf-printer-action {
+      position:absolute; z-index:4; left:17px; bottom:13px; width:42px; min-height:27px; height:27px;
+      padding:0; border:1px solid #748494; border-radius:7px;
+      background:linear-gradient(180deg,#f9fbfd,#b9c4ce); color:#18334b;
+      box-shadow:inset 0 1px 2px #fff,0 2px 4px rgba(20,38,55,.25);
+      font-size:9px; font-weight:800; letter-spacing:.3px; cursor:pointer;
+    }
+    #pdfPages .pdf-printer-action:disabled { opacity:.48; filter:grayscale(1); cursor:wait; }
+    #pdfPages .pdf-printer-action:not(:disabled) { background:linear-gradient(180deg,#b8f4d2,#35a875); border-color:#21845a; color:#073d29; box-shadow:0 0 0 3px rgba(42,174,113,.14),inset 0 1px 2px #fff,0 2px 5px rgba(20,38,55,.25); }
+    #pdfPages .pdf-printer-status.is-ready { color:#14734c; font-weight:700; }
+    #pdfPages .pdf-printer-status.is-ready:before { background:#20a56a; box-shadow:0 0 8px rgba(32,165,106,.6); animation:none; }
     #pdfPages .pdf-printer {
       position:relative; z-index:2; width:min(100%,320px); height:178px; flex:0 0 auto;
       border-radius:18px 18px 13px 13px;
@@ -173,7 +185,7 @@
       animation:pdfPrinterPulse 1.1s ease-in-out infinite;
     }
     @keyframes pdfPaperFeed {
-      0% { transform:translate(-50%,-155px); opacity:0; }
+      0% { transform:translate(-50%,-165px); opacity:0; }
       12% { opacity:1; }
       100% { transform:translate(-50%,0); opacity:1; }
     }
@@ -6457,7 +6469,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         setCplPdfBusy(false);
         hideTeamRerDynamicIsland();
         if (shouldOpenPreview || !$("previewWrap").classList.contains("hidden")) {
-          openPriceListPdfPreview();
+          markPriceListPrinterReady();
         }
       }
     });
@@ -11950,6 +11962,15 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
+    function markPriceListPrinterReady() {
+      const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+      if (!stage || !pendingPriceListPdfBytes) return;
+      const button = stage.querySelector(".pdf-printer-action");
+      const status = stage.querySelector(".pdf-printer-status");
+      if (button) { button.disabled = false; button.textContent = "OPEN"; button.setAttribute("aria-label","Open generated PDF"); }
+      if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
+    }
+
     async function openPriceListPdfPreview(deferRender = false) {
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
@@ -11987,8 +12008,20 @@ body #orgChartEditor #orgCancelBtn {
         loadingNotice.className = "pdf-printing-stage";
         loadingNotice.setAttribute("role","status");
         loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
-        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div></div><div class="pdf-printer-status">Preparing your document</div></div>';
+        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div><button class="pdf-printer-action" type="button" disabled aria-label="Open generated PDF">OPEN</button></div><div class="pdf-printer-status">Printing your document…</div></div>';
+        const paper = loadingNotice.querySelector(".pdf-print-paper");
+        const templateCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas");
+        if (templateCanvas) {
+          const replica = document.createElement("img");
+          try { replica.src = templateCanvas.toDataURL("image/png"); paper.appendChild(replica); } catch (_) {}
+        }
         $("pdfPages").appendChild(loadingNotice);
+        paper.classList.add("is-feeding");
+        loadingNotice.querySelector(".pdf-printer-action").addEventListener("click", () => {
+          if (!pendingPriceListPdfBytes || loadingNotice.querySelector(".pdf-printer-action").disabled) return;
+          loadingNotice.remove();
+          openPriceListPdfPreview();
+        });
         return;
       }
       let pdfFailureStage = "PDF data validation";
