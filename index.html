@@ -5018,7 +5018,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       if (view.page === "cplPage" && !canAccessCplSession()) return false;
       if (view.page === "userManagementPage" && !isSuperAdminSession()) return false;
       if (view.page === "auditPage" && !isAdminSession()) return false;
-      if (view.page === "orgChartPage" && !isSuperAdminSession()) return false;
+      if (view.page === "orgChartPage" && !canAccessOrgChartSession()) return false;
 
       $("appNav").classList.add("hidden");
       APP_VIEW_PAGES.forEach(id => $(id).classList.toggle("hidden",id !== view.page));
@@ -5202,6 +5202,11 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     }
     function isSuperAdminSession() {
       return ["super admin","superadmin","super r admin"].includes(normalizedSessionRole());
+    }
+    // Organizational Chart is available to ADMIN and SUPER ADMIN accounts.
+    // Keep its refresh restoration permission aligned with its normal access.
+    function canAccessOrgChartSession() {
+      return isAdminSession() || normalizedSessionRole() === "super r admin";
     }
     function syncUserManagementVisibility() {
       const allowed = isSuperAdminSession();
@@ -5903,7 +5908,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           !(savedStartupPage === "cplPage" && !canAccessCplSession()) &&
           !(savedStartupPage === "userManagementPage" && !isSuperAdminSession()) &&
           !(savedStartupPage === "auditPage" && !isAdminSession()) &&
-          !(savedStartupPage === "orgChartPage" && !isSuperAdminSession());
+          !(savedStartupPage === "orgChartPage" && !canAccessOrgChartSession());
         const startupPageToShow = savedStartupPageAllowed ? savedStartupPage : "";
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
         // Defer vehicle catalog retrieval until a module that needs it is opened.
