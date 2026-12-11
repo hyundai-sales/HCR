@@ -120,16 +120,13 @@
     }
     #pdfPages .pdf-print-scene { position:relative; width:min(100%,390px); height:440px; display:flex; align-items:flex-start; justify-content:center; }
     #pdfPages .pdf-print-paper {
-      position:absolute; z-index:1; left:50%; top:128px; width:min(64%,235px); min-height:300px;
-      transform:translate(-50%,-165px); opacity:0; padding:7px 7px 5px;
+      position:absolute; z-index:1; left:50%; top:128px; width:min(64%,235px); height:calc(300px * var(--feed-progress, 0)); min-height:0;
+      transform:translate(-50%,calc(-165px + 165px * var(--feed-progress, 0))); opacity:1; padding:7px 7px 5px;
       background:linear-gradient(100deg,#e9edf1,#fff 12%,#fff 88%,#e8edf1);
       box-shadow:0 7px 18px rgba(13,32,50,.22); overflow:hidden;
     }
-    #pdfPages .pdf-print-paper.is-feeding {
-      transform:translate(-50%,-165px); opacity:0;
-      transition:transform 900ms cubic-bezier(.2,.72,.25,1),opacity 220ms ease;
-    }
-    #pdfPages .pdf-print-paper.is-feeding.is-complete { transform:translate(-50%,0); opacity:1; }
+    #pdfPages .pdf-print-paper.is-feeding { transition:height 500ms cubic-bezier(.2,.72,.25,1),transform 500ms cubic-bezier(.2,.72,.25,1); }
+    #pdfPages .pdf-print-paper.is-feeding.is-complete { height:300px; transform:translate(-50%,0); opacity:1; }
     #pdfPages .pdf-print-paper img { display:block; width:100%; height:auto; filter:blur(1.35px); transform:scale(1.015); }
     #pdfPages .pdf-printer { margin-top:12px; }
     #pdfPages .pdf-printer-action {
@@ -4322,6 +4319,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     <input type="hidden" name="applicationId" id="applicationIdField">
     <input type="hidden" name="vehicle" id="vehicleField">
     <input type="hidden" name="payload" id="payloadField">
+    <input type="hidden" name="progressRequestId" id="progressRequestIdField">
   </form>
 
   <script type="module">
@@ -4954,6 +4952,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let priceListPdfJsPromise = null;
     let priceListPdfGenerationKey = "";
     let priceListPdfGenerationPromise = null;
+    let priceListPdfProgressRequestId = "";
+    let priceListPdfProgressPollPromise = null;
     let priceListPdfOpenWhenReady = false;
     let priceListPdfGenerationError = null;
     let promoInventoryLoaded = false;
@@ -5729,6 +5729,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       $("applicationIdField").value = extra.applicationId || "";
       $("vehicleField").value = extra.vehicle || "";
       $("payloadField").value = extra.payload || "";
+      $("progressRequestIdField").value = extra.progressRequestId || "";
       if (showRequestLoading) {
         setLoadingProgress(58, "Sending request securely");
         $("loadingMessage").textContent = action === "promoInventorySave"
@@ -11966,6 +11967,64 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
+    function makePriceListProgressRequestId() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value => value.toString(16).padStart(2,"0")).join("");
+    }
+
+    function setPriceListPrinterProgress(progress) {
+      const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+      if (!stage) return;
+      const percent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
+      const paper = stage.querySelector(".pdf-print-paper");
+      if (paper) {
+        paper.style.setProperty("--feed-progress", String(percent / 100));
+        paper.classList.add("is-feeding");
+      }
+      const status = stage.querySelector(".pdf-printer-status");
+      if (status && !stage.dataset.pdfReady) status.textContent = (progress?.stage || "Preparing document") + " · " + Math.round(percent) + "%";
+      stage.setAttribute("aria-label", "PDF generation " + Math.round(percent) + " percent");
+    }
+
+    async function requestPriceListPdfProgress(requestId) {
+      if (!currentUser) throw new Error("Please sign in again.");
+      const token = await currentUser.getIdToken();
+      const nonce = makeNonce();
+      return new Promise((resolve, reject) => {
+        const frame = document.createElement("iframe");
+        const form = document.createElement("form");
+        const target = "priceListProgress_" + nonce;
+        frame.name = target; frame.className = "hidden"; frame.title = "PDF generation progress request";
+        form.method = "POST"; form.target = target; form.action = $("bridgeForm").action;
+        {action:"priceListPdfProgressGet",idToken:token,nonce,progressRequestId:requestId} && Object.entries({action:"priceListPdfProgressGet",idToken:token,nonce,progressRequestId:requestId}).forEach(([name,value]) => {
+          const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.appendChild(input);
+        });
+        let settled = false;
+        const cleanup = () => { window.removeEventListener("message",onMessage); window.clearTimeout(timeout); form.remove(); frame.remove(); };
+        const finish = (fn,value) => { if (settled) return; settled = true; cleanup(); fn(value); };
+        const onMessage = event => {
+          const trusted = /^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com$/i.test(event.origin) || /^https:\/\/script\.google\.com$/i.test(event.origin);
+          if (!trusted || !event.data || event.data.nonce !== nonce) return;
+          if (!event.data.success) finish(reject,new Error(event.data.error || "Unable to read PDF generation progress."));
+          else finish(resolve,event.data.priceListPdfProgress || null);
+        };
+        const timeout = window.setTimeout(() => finish(reject,new Error("PDF progress check timed out.")),12000);
+        window.addEventListener("message",onMessage); document.body.append(frame,form); form.submit();
+      });
+    }
+
+    async function pollPriceListPdfProgress(requestId,generationKey) {
+      while (requestId && priceListPdfGenerationKey === generationKey) {
+        try {
+          const progress = await requestPriceListPdfProgress(requestId);
+          if (priceListPdfGenerationKey !== generationKey) return;
+          if (progress) setPriceListPrinterProgress(progress);
+          if (progress && (progress.status === "complete" || progress.status === "error")) return;
+        } catch (error) { console.warn("[PRICE_LIST_PDF_PROGRESS] Poll failed; retrying:",error); }
+        await new Promise(resolve => window.setTimeout(resolve,650));
+      }
+    }
+
     function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage || !pendingPriceListPdfBytes) return;
@@ -12034,6 +12093,7 @@ body #orgChartEditor #orgCancelBtn {
           try { replica.src = templateCanvas.toDataURL("image/png"); paper.appendChild(replica); } catch (_) {}
         }
         $("pdfPages").appendChild(loadingNotice);
+        paper.style.setProperty("--feed-progress","0");
         paper.classList.add("is-feeding");
         loadingNotice.querySelector(".pdf-printer-action").addEventListener("click", () => {
           if (!pendingPriceListPdfBytes || loadingNotice.querySelector(".pdf-printer-action").disabled) return;
@@ -12380,8 +12440,12 @@ body #orgChartEditor #orgCancelBtn {
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
+      const progressRequestId = openWhenReady && details.worksheet === "Price List" ? makePriceListProgressRequestId() : "";
+      priceListPdfProgressRequestId = progressRequestId;
+      if (progressRequestId) priceListPdfProgressPollPromise = pollPriceListPdfProgress(progressRequestId,details.key);
       const request = submitRequest("generate", {
-        worksheet:details.worksheet, downpayment:"20", bank:"BDO", consultant:details.consultant, silent:!openWhenReady
+        worksheet:details.worksheet, downpayment:"20", bank:"BDO", consultant:details.consultant,
+        progressRequestId, silent:!openWhenReady
       }).catch(error => {
         if (priceListPdfGenerationKey !== details.key) return null;
         priceListPdfGenerationError = error;
@@ -12399,8 +12463,10 @@ body #orgChartEditor #orgCancelBtn {
         }
         return null;
       });
-      priceListPdfGenerationPromise = request;
-      return request;
+      priceListPdfGenerationPromise = request.finally(() => {
+        if (priceListPdfProgressRequestId === progressRequestId) priceListPdfProgressRequestId = "";
+      });
+      return priceListPdfGenerationPromise;
     }
 
     function requestPriceListPdf() {
