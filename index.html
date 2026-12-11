@@ -2819,6 +2819,22 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   #pdfPage .pricelist-template-preview-pages:empty { display:none; }
   #pdfPage .pricelist-template-preview-pages .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 10px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
   @media(max-width:600px) { #pdfPage .pricelist-template-preview { margin:10px 0 12px; padding:9px; } #pdfPage .pricelist-template-preview-pages { padding:6px; } }
+  #pdfPage #priceListTemplatePreviewPages .pdf-preview-skeleton {
+    position:relative;
+    overflow:hidden;
+    border-radius:2px;
+    background:linear-gradient(100deg,#e7edf3 20%,#f8fbfd 38%,#e7edf3 56%);
+    background-size:200% 100%;
+    animation:priceListPdfSkeletonShimmer 1.25s ease-in-out infinite;
+    box-shadow:0 2px 12px rgba(0,0,0,.10);
+  }
+  #pdfPage #priceListTemplatePreviewPages .pdf-preview-content {
+    transition:opacity .18s ease;
+  }
+  @keyframes priceListPdfSkeletonShimmer {
+    from { background-position:100% 0; }
+    to { background-position:-100% 0; }
+  }
 </style>
 <style id="pricelist-view-gating-and-worksheet-dimming">
   #pdfPage #viewBtn.hidden { display:none !important; }
@@ -11974,20 +11990,29 @@ body #orgChartEditor #orgCancelBtn {
         const baseViewport = page.getViewport({ scale:1 });
         const scale = Math.min(2, hostWidth / baseViewport.width);
         const viewport = page.getViewport({ scale:scale * Math.max(1, window.devicePixelRatio || 1) });
+        const skeleton = document.createElement("div");
+        skeleton.className = "pdf-page-canvas pdf-preview-skeleton";
+        skeleton.style.width = Math.ceil(baseViewport.width * scale) + "px";
+        skeleton.style.maxWidth = "100%";
+        skeleton.style.aspectRatio = baseViewport.width + " / " + baseViewport.height;
+        pagesHost.appendChild(skeleton);
+
         const canvas = document.createElement("canvas");
-        canvas.className = "pdf-page-canvas";
+        canvas.className = "pdf-page-canvas pdf-preview-content";
         canvas.width = Math.ceil(viewport.width);
         canvas.height = Math.ceil(viewport.height);
         canvas.style.width = Math.ceil(baseViewport.width * scale) + "px";
         canvas.style.maxWidth = "100%";
         canvas.style.height = "auto";
-        pagesHost.appendChild(canvas);
+        canvas.style.opacity = "0";
         const context = canvas.getContext("2d", { alpha:false });
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
         priceListPdfRenderTask = page.render({ canvasContext:context, viewport });
         await priceListPdfRenderTask.promise;
         priceListPdfRenderTask = null;
+        skeleton.replaceWith(canvas);
+        requestAnimationFrame(() => { canvas.style.opacity = "1"; });
       }
      }
 
