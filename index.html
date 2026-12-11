@@ -25541,14 +25541,6 @@ body > #orgChartEditor #orgCancelBtn:active {
   overflow:visible!important;
   will-change:transform;
 }
-#appSection #orgChartPage > #orgTitleTrigger{
-  position:fixed!important;
-  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
-  left:50%!important;
-  right:auto!important;
-  transform:translateX(-50%)!important;
-  z-index:1401!important;
-}
 </style>
 <script id="teamrer-org-desktop-adaptive-fit-v1">
 (function(){
@@ -25565,9 +25557,6 @@ body > #orgChartEditor #orgCancelBtn:active {
     page.insertBefore(content,movable[0]);
     movable.forEach(node=>content.appendChild(node));
   }
-  const title=page.querySelector("#orgTitleTrigger");
-  if(title&&content.contains(title))page.insertBefore(title,content);
-
   let frame=0;
   function fit(){
     cancelAnimationFrame(frame);
@@ -25656,4 +25645,24 @@ body > #orgChartEditor #orgCancelBtn:active {
     outline:2px solid #286b9c!important;
     outline-offset:1px!important;
   }
+</style>
+
+<style id="teamrer-org-chart-even-card-distribution-v1">
+/* Keep each reporting level evenly distributed across the full chart width.
+   Center a final unpaired card without changing the leadership single-card tiers. */
+#appSection #orgChartPage #orgChartTree .org-level{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;
+  justify-content:stretch!important;
+  align-items:stretch!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person{
+  width:100%!important;
+  max-width:none!important;
+  justify-self:stretch!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:not(:nth-child(-n+3)) .org-level>.org-person:last-child:nth-child(odd){
+  grid-column:1/-1!important;
+  justify-self:center!important;
+  width:min(100%,170px)!important;
+}
 </style>
