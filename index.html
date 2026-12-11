@@ -11478,14 +11478,28 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 </style>
 
 
-<!-- MANAGEMENT_PROMO_TITLE_BACKDROP_RULE_V1 -->
-<style id="management-promo-title-backdrop-rule-v1">
-/* Restore only the thin horizontal highlight behind the pinned Management Promo title.
-   The page and inner panels remain transparent; all other borders stay unchanged. */
+<!-- MANAGEMENT_PROMO_TITLE_BACKDROP_RULE_V2 -->
+<style id="management-promo-title-backdrop-rule-v2">
+/* Restore the horizontal line behind the fixed Management Promo title.
+   Earlier Management Promo rules explicitly disabled #promoPage pseudo-elements. */
 @media screen {
   body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
-  #appSection #promoPage {
-    border-top:1px solid rgba(255,255,255,.55)!important;
+  #appSection #promoPage::before {
+    content:""!important;
+    display:block!important;
+    position:fixed!important;
+    top:98px!important;
+    left:50%!important;
+    width:100vw!important;
+    height:1px!important;
+    margin:0!important;
+    padding:0!important;
+    transform:translateX(-50%)!important;
+    background:rgba(255,255,255,.72)!important;
+    border:0!important;
+    box-shadow:0 0 5px rgba(255,255,255,.18)!important;
+    pointer-events:none!important;
+    z-index:1389!important;
   }
 }
 </style>
