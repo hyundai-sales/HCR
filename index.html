@@ -5068,9 +5068,13 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
           updateQuotePreview();
         } else if (view.page === "pdfPage") {
-          const defaultWorksheet = "Price List";
-          if (Array.from($("worksheet").options).some(option => option.value === defaultWorksheet)) {
-            $("worksheet").value = defaultWorksheet;
+          const savedWorksheet = String(view.worksheet || view.subview || "").trim();
+          const availableWorksheets = Array.from($("worksheet").options).map(option => option.value);
+          const worksheetToRestore = availableWorksheets.includes(savedWorksheet)
+            ? savedWorksheet
+            : "Price List";
+          if (availableWorksheets.includes(worksheetToRestore)) {
+            $("worksheet").value = worksheetToRestore;
           }
           if ($("worksheet").value) $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
         }
