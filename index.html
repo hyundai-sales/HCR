@@ -11169,8 +11169,8 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
   #appSection #appNav {
     display:grid !important;
     grid-template-columns:minmax(0,1fr) !important;
-    grid-template-rows:auto minmax(110px,0.8fr) minmax(0,1.2fr) !important;
-    grid-template-areas:"welcome" "applications" "modules" !important;
+    grid-template-rows:auto minmax(80px,100px) minmax(88px,0.45fr) minmax(0,1.55fr) !important;
+    grid-template-areas:"welcome" "announcement" "applications" "modules" !important;
     align-items:stretch !important;
     gap:8px !important;
     width:100% !important; max-width:1100px !important;
@@ -11183,6 +11183,12 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
     min-height:58px !important; height:auto !important;
     margin:0 !important; padding:7px 240px 7px 14px !important;
     overflow:hidden !important;
+  }
+  #appSection #appNav > #teamRerAnnouncement {
+    grid-area:announcement !important;
+    align-self:stretch !important; width:100% !important;
+    min-width:0 !important; min-height:0 !important; height:100% !important;
+    margin:0 !important; overflow:hidden !important;
   }
   #appSection #appNav > #applicationsDashboard {
     grid-area:applications !important;
@@ -11226,7 +11232,11 @@ html body #appSection #promoPage #promoStockList article.promo-card .promo-card-
   #appSection #teamRerChristmasCountdown { right:10px !important; width:215px !important; max-width:215px !important; }
 }
 @media (min-width:900px) and (max-height:700px) {
-  #appSection #appNav { gap:5px !important; grid-template-rows:auto minmax(95px,0.8fr) minmax(0,1.2fr) !important; }
+  #appSection #appNav {
+    gap:5px !important;
+    grid-template-rows:auto minmax(76px,92px) minmax(82px,0.4fr) minmax(0,1.6fr) !important;
+    grid-template-areas:"welcome" "announcement" "applications" "modules" !important;
+  }
   #appSection #appNav > .dashboard-welcome { min-height:48px !important; padding-top:5px !important; padding-bottom:5px !important; }
   #appSection #appNav > #applicationsDashboard { padding:6px 12px !important; }
 }
