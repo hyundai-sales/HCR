@@ -16594,6 +16594,148 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 }
 </style>
 
+
+<style id="teamrer-org-chart-reference-card-design-v1">
+/* Organizational Chart cards: match the supplied white profile-card reference. */
+#appSection #orgChartPage #orgChartTree .org-person{
+  position:relative!important;
+  isolation:isolate!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  min-height:190px!important;
+  padding:20px 14px 15px!important;
+  overflow:hidden!important;
+  border:1px solid #dce5ed!important;
+  border-radius:15px!important;
+  background:#fff!important;
+  color:#172f49!important;
+  box-shadow:0 5px 15px rgba(19,48,73,.13),0 1px 3px rgba(19,48,73,.06)!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-person::before{
+  content:""!important;
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  height:6px!important;
+  border-radius:15px 15px 0 0!important;
+  background:#082c4c!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person .org-avatar{
+  flex:0 0 66px!important;
+  width:66px!important;
+  height:66px!important;
+  margin:2px auto 1px!important;
+  border:2px solid #d5e0e9!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person .org-avatar-empty{
+  display:grid!important;
+  place-items:center!important;
+  background:#edf4fa!important;
+  color:#243e59!important;
+  font-size:25px!important;
+  font-weight:700!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person > strong{
+  width:100%!important;
+  margin:0!important;
+  color:#142d47!important;
+  font-size:15px!important;
+  font-weight:750!important;
+  line-height:1.25!important;
+  text-align:center!important;
+  overflow-wrap:anywhere!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person > span{
+  width:100%!important;
+  margin:0!important;
+  color:#66717c!important;
+  font-size:13px!important;
+  font-weight:400!important;
+  line-height:1.3!important;
+  text-align:center!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person .org-reporting-label{
+  color:#718092!important;
+  font-size:10px!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-level{
+  grid-template-columns:minmax(145px,280px)!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),280px))!important;
+  gap:18px 16px!important;
+}
+#appSection #orgChartPage #orgChartTree .org-person{
+  max-width:280px!important;
+}
+@media screen and (max-width:600px){
+  #appSection #orgChartPage #orgChartTree .org-person{
+    min-height:165px!important;
+    padding:15px 9px 12px!important;
+    gap:6px!important;
+    border-radius:13px!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-level{
+    grid-template-columns:minmax(145px,200px)!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-level{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),170px))!important;
+    gap:14px 8px!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-person{
+    max-width:170px!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-person .org-avatar{
+    flex-basis:56px!important;
+    width:56px!important;
+    height:56px!important;
+    margin:1px auto!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-person > strong{
+    font-size:13px!important;
+  }
+  #appSection #orgChartPage #orgChartTree .org-person > span{
+    font-size:11px!important;
+  }
+}
+#orgChartTree[aria-busy="true"] .org-skeleton-card{
+  position:relative!important;
+  overflow:hidden!important;
+  border:1px solid #dce5ed!important;
+  border-radius:15px!important;
+  background:#fff!important;
+  box-shadow:0 5px 15px rgba(19,48,73,.10)!important;
+}
+#orgChartTree[aria-busy="true"] .org-level-wrap:nth-of-type(-n+3) .org-skeleton-card::before{
+  content:""!important;
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  height:6px!important;
+  background:#082c4c!important;
+}
+#orgChartTree[aria-busy="true"] .org-skeleton-avatar{
+  width:66px!important;
+  height:66px!important;
+  min-width:66px!important;
+  min-height:66px!important;
+  border:2px solid #d5e0e9!important;
+  background:#edf4fa!important;
+}
+@media screen and (max-width:600px){
+  #orgChartTree[aria-busy="true"] .org-skeleton-avatar{
+    width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
+  }
+}
+</style>
+
 </html>
 
 <style id="team-rer-activity-logs-role-visibility-guard">
