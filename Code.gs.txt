@@ -3720,7 +3720,7 @@ function generatePdfForWeb_(user, params) {
       build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
       pdfByteLength: Number(generatedPdf.pdfByteLength || 0),
       base64Length: String(generatedPdf.pdfBase64).length,
-      base64NonWhitespaceLength: String(generatedPdf.pdfBase64).replace(/\\s+/g, '').length,
+      base64NonWhitespaceLength: String(generatedPdf.pdfBase64).replace(/\s+/g, '').length,
       base64Prefix: String(generatedPdf.pdfBase64).slice(0, 12)
     };
     return generatedPdf;
