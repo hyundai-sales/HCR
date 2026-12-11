@@ -5679,7 +5679,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (action === "cplBlankPdf") { const blankBtn = $("cplPrintBlank"); if (blankBtn) blankBtn.disabled = false; }
         if (action === "cplMonthlyPdf") { const monthlyBtn=$("cplPrintSave"); if(monthlyBtn) monthlyBtn.disabled=false; }
         if (action === "generate") { const generateBtn=$("generateBtn"); if(generateBtn) generateBtn.disabled=false; }
-        const longPdfRequest = action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate";
+        const silentPriceListPreGeneration = action === "generate" &&
+          !!(priceListGenerationContext && priceListGenerationContext.preGenerate) && !priceListViewerOpen;
         const longVisionRequest = action === "managementPromoVisionExtract";
         const message = longVisionRequest
           ? "Promo extraction is taking longer than expected. Please try again."
@@ -5688,9 +5689,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           authorizationInProgress = false;
           clearCachedAuthorizedUser();
           showLoginError(message);
-        } else {
+        } else if (!silentPriceListPreGeneration) {
           // Suppress the Group 1 workspace-initialization timeout banner only.
-          // All module-specific request timeout banners remain unchanged.
+          // Silent Price List pre-generation also stays out of the user-facing UI.
           if (action !== "appData") showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
