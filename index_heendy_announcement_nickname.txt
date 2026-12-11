@@ -3572,10 +3572,11 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 }
 #appSection .teamrer-announcement-kicker{color:#315b79;font-size:9px;font-weight:800;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
 #appSection .teamrer-announcement-viewport{position:relative;width:100%;overflow:hidden;white-space:nowrap}
-#appSection .teamrer-announcement-author{color:#71869a;font-size:9px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#appSection .teamrer-announcement-author[hidden]{display:none!important}
-#appSection .teamrer-announcement-track{display:inline-flex;width:max-content;min-width:0;will-change:transform;animation:teamrerAnnouncementMarquee 9s linear infinite}
-#appSection .teamrer-announcement-track span{display:inline-block;padding-right:0;color:#123d63;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap}
+#appSection .teamrer-announcement-track{display:inline-flex;align-items:baseline;gap:5px;width:max-content;min-width:0;will-change:transform;animation:teamrerAnnouncementMarquee 9s linear infinite}
+#appSection .teamrer-announcement-track span,#appSection .teamrer-announcement-track strong{display:inline-block;padding-right:0;color:#eaf3fb;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap}
+#appSection .teamrer-announcement-track .teamrer-announcement-role{color:#eaf3fb;font-weight:800}
+#appSection .teamrer-announcement-track .teamrer-announcement-author-inline{color:#c99a4a;font-weight:800}
+#appSection .teamrer-announcement-track .teamrer-announcement-separator{color:#c99a4a;font-weight:700}
 #appSection .teamrer-announcement-viewport.is-empty .teamrer-announcement-track{animation:none}
 #appSection .teamrer-announcement-add{
   display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;
@@ -3763,8 +3764,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
   </div>
   <div class="teamrer-announcement-box">
     <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
-    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
-    <div id="teamRerAnnouncementAuthor" class="teamrer-announcement-author" hidden></div>
+    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
   </div>
 </div>
           <nav class="app-nav" aria-label="Sales tools">
@@ -11384,6 +11384,21 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
 }
 </style>
 
+
+<style id="teamrer-announcement-inline-author-and-history-controls">
+#appSection .teamrer-announcement-track .teamrer-announcement-author-inline{color:#c99a4a!important;font-weight:800!important}
+#appSection .teamrer-announcement-track .teamrer-announcement-role{color:#eaf3fb!important;font-weight:800!important}
+#teamRerAnnouncementRemove[hidden]{display:none!important}
+body>#teamRerAnnouncementConfirm{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,18,34,.72);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+body>#teamRerAnnouncementConfirm.hidden{display:none!important}
+#teamRerAnnouncementConfirm .teamrer-announcement-dialog{width:min(100%,420px);padding:20px;border:1px solid rgba(255,255,255,.24);border-radius:20px;background:linear-gradient(145deg,#123b5b,#08233c);color:#eef6fc;box-shadow:0 24px 70px rgba(0,0,0,.42)}
+#teamRerAnnouncementConfirm h3{margin:0 0 9px;color:#fff;font-size:18px}
+#teamRerAnnouncementConfirm p{margin:0 0 16px;color:#c5d7e7;font-size:13px;line-height:1.5}
+#teamRerAnnouncementConfirm .teamrer-announcement-modal-actions{display:flex;gap:8px}
+#teamRerAnnouncementConfirm .teamrer-announcement-modal-actions button{flex:1;min-height:42px}
+#teamRerAnnouncementConfirm .teamrer-announcement-remove{background:#8e3030;color:#fff}
+#teamRerAnnouncementRemove{background:rgba(142,48,48,.2)!important;border:1px solid rgba(225,110,110,.55)!important;color:#ffd6d6!important}
+</style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
@@ -12389,7 +12404,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (heendyControl) {
         heendyControl.style.cursor = canManage ? "pointer" : "default";
         heendyControl.setAttribute("role", canManage ? "button" : "img");
-        heendyControl.setAttribute("aria-label", canManage ? "Add announcement" : "Heendy");
+        heendyControl.setAttribute("aria-label", canManage ? "Manage announcements" : "Heendy");
         heendyControl.tabIndex = canManage ? 0 : -1;
         if (!heendyControl.dataset.announcementBound) {
           heendyControl.dataset.announcementBound = "1";
@@ -12446,99 +12461,68 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       }
       requestAnimationFrame(positionTeamRerAnnouncement);
     }
-    function teamRerAnnouncementNickname() {
-      const user = typeof authorizedUser !== "undefined" && authorizedUser ? authorizedUser : {};
-      return String(user.nickname || user.name || "").trim();
-    }
-    function renderTeamRerAnnouncementAuthor(value) {
-      const author = $("teamRerAnnouncementAuthor");
-      if (!author) return;
-      const nickname = String(value || "").trim();
-      author.textContent = nickname ? "Posted by " + nickname : "";
-      author.hidden = !nickname;
+    function renderTeamRerAnnouncement(record) {
+      const roleNode=$("teamRerAnnouncementRole"),authorNode=$("teamRerAnnouncementAuthor"),separatorNode=$("teamRerAnnouncementSeparator"),textNode=$("teamRerAnnouncementText"),track=$("teamRerAnnouncementTrack");
+      const viewport=document.querySelector("#teamRerAnnouncement .teamrer-announcement-viewport");
+      if(!track||!textNode)return;
+      const message=String(record&&record.announcement||"").trim(),author=String(record&&record.updatedBy||"").trim(),role=String(record&&record.updatedRole||"").trim();
+      if(roleNode)roleNode.textContent=message?(role||"Admin")+":":"";
+      if(authorNode)authorNode.textContent=message&&author?author:"";
+      if(separatorNode)separatorNode.textContent=message&&author?"—":"";
+      textNode.textContent=message||"No announcements yet.";
+      track.replaceChildren(...[roleNode,textNode,separatorNode,authorNode].filter(Boolean));
+      if(viewport)viewport.classList.toggle("is-empty",!message);
+      track.style.animation="none";void track.offsetWidth;track.style.animation="";
     }
     async function loadTeamRerAnnouncement() {
-      const banner = $("teamRerAnnouncement");
-      const track = $("teamRerAnnouncementTrack");
-      const textNode = $("teamRerAnnouncementText");
-      if (!banner || !track || !textNode) return;
-      const viewport = banner.querySelector(".teamrer-announcement-viewport");
-      try {
-        const response = await submitRequest("announcementGet", { silent: true });
-        const record = response && response.announcement;
-        const message = String(record && record.announcement || "").trim();
-        renderTeamRerAnnouncementAuthor(record && (record.authorNickname || record.addedByNickname || record.nickname));
-        textNode.textContent = message || "No announcements yet.";
-        track.replaceChildren(textNode);
-        if (viewport) viewport.classList.toggle("is-empty", !message);
-      } catch (error) {
-        renderTeamRerAnnouncementAuthor("");
-        textNode.textContent = "Announcements are temporarily unavailable.";
-        track.replaceChildren(textNode);
-        if (viewport) viewport.classList.add("is-empty");
-        console.warn("TEAM RER announcements could not be loaded:", error);
-      }
+      const banner=$("teamRerAnnouncement");if(!banner||!$("teamRerAnnouncementTrack"))return;
+      const viewport=banner.querySelector(".teamrer-announcement-viewport");
+      try{const response=await submitRequest("announcementGet",{silent:true});renderTeamRerAnnouncement(response&&response.announcement||{});}
+      catch(error){renderTeamRerAnnouncement({announcement:"Announcements are temporarily unavailable."});if(viewport)viewport.classList.add("is-empty");console.warn("TEAM RER announcements could not be loaded:",error);}
     }
     function openTeamRerAnnouncementEditor() {
-      if (!canManageTeamRerAnnouncements()) return;
-      let modal = $("teamRerAnnouncementModal");
-      if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "teamRerAnnouncementModal";
-        modal.className = "hidden";
-        modal.setAttribute("role","dialog");
-        modal.setAttribute("aria-modal","true");
-        modal.setAttribute("aria-labelledby","teamRerAnnouncementModalTitle");
-        modal.innerHTML = '<div class="teamrer-announcement-dialog"><h3 id="teamRerAnnouncementModalTitle">New Announcement</h3><p>Publish a message for everyone using TEAM RER Hyundai Sales Tools.</p><textarea id="teamRerAnnouncementInput" maxlength="500" placeholder="Enter your announcement..." aria-label="Announcement text"></textarea><div class="teamrer-announcement-modal-actions"><button id="teamRerAnnouncementCancel" type="button">Cancel</button><button id="teamRerAnnouncementSave" type="button">Publish</button></div><div id="teamRerAnnouncementStatus" role="status" aria-live="polite"></div></div>';
-        document.body.appendChild(modal);
-        modal.addEventListener("click",event=>{if(event.target===modal)modal.classList.add("hidden");});
+      if(!canManageTeamRerAnnouncements())return;
+      let modal=$("teamRerAnnouncementModal");
+      if(!modal){
+        modal=document.createElement("div");modal.id="teamRerAnnouncementModal";modal.className="hidden";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-labelledby","teamRerAnnouncementModalTitle");
+        modal.innerHTML='<div class="teamrer-announcement-dialog"><h3 id="teamRerAnnouncementModalTitle">Manage Announcement</h3><p>Publish or update the message visible to everyone using TEAM RER Hyundai Sales Tools.</p><textarea id="teamRerAnnouncementInput" maxlength="500" placeholder="Enter your announcement..." aria-label="Announcement text"></textarea><div class="teamrer-announcement-modal-actions"><button id="teamRerAnnouncementCancel" type="button">Cancel</button><button id="teamRerAnnouncementRemove" type="button" class="teamrer-announcement-remove">Remove</button><button id="teamRerAnnouncementSave" type="button">Publish</button></div><div id="teamRerAnnouncementStatus" role="status" aria-live="polite"></div></div>';
+        document.body.appendChild(modal);modal.addEventListener("click",event=>{if(event.target===modal)modal.classList.add("hidden");});
         modal.querySelector("#teamRerAnnouncementCancel").addEventListener("click",()=>modal.classList.add("hidden"));
         modal.querySelector("#teamRerAnnouncementSave").addEventListener("click",saveTeamRerAnnouncement);
+        modal.querySelector("#teamRerAnnouncementRemove").addEventListener("click",confirmRemoveTeamRerAnnouncement);
       }
-      modal.classList.remove("hidden");
-      const input = $("teamRerAnnouncementInput");
-      const status = $("teamRerAnnouncementStatus");
-      if (input) { input.value = ""; input.focus(); }
-      if (status) status.textContent = "";
+      const current=$("teamRerAnnouncementText"),message=String(current&&current.textContent||"").trim(),hasMessage=!!message&&message!=="No announcements yet."&&message!=="Announcements are temporarily unavailable.";
+      const input=$("teamRerAnnouncementInput"),save=$("teamRerAnnouncementSave"),remove=$("teamRerAnnouncementRemove");
+      $("teamRerAnnouncementModalTitle").textContent=hasMessage?"Edit Announcement":"New Announcement";
+      if(input){input.value=hasMessage?message:"";input.focus();}if(save)save.textContent=hasMessage?"Save Changes":"Publish";if(remove)remove.hidden=!hasMessage;
+      const status=$("teamRerAnnouncementStatus");if(status)status.textContent="";modal.classList.remove("hidden");
     }
     async function saveTeamRerAnnouncement() {
-      if (!canManageTeamRerAnnouncements()) return;
-      const input = $("teamRerAnnouncementInput");
-      const status = $("teamRerAnnouncementStatus");
-      const save = $("teamRerAnnouncementSave");
-      const message = String(input && input.value || "").trim();
-      if (!message) { if(status)status.textContent="Please enter an announcement."; return; }
-      if (message.length > 500) { if(status)status.textContent="Keep the announcement within 500 characters."; return; }
-      if (save) save.disabled = true;
-      if (status) status.textContent = "Publishing...";
-      try {
-        const response = await submitRequest("announcementSave", {
-          payload: JSON.stringify({ announcement: message, authorNickname: teamRerAnnouncementNickname() }),
-          silent: true
-        });
-        const saved = response && response.announcementSave;
-        if (!saved || saved.success !== true) {
-          throw new Error("The announcement could not be confirmed as saved.");
-        }
-        const modal = $("teamRerAnnouncementModal");
-        if (modal) modal.classList.add("hidden");
-        const banner = $("teamRerAnnouncement");
-        const textNode = $("teamRerAnnouncementText");
-        if (banner && textNode) {
-          textNode.textContent = saved.announcement || "No announcements yet.";
-          renderTeamRerAnnouncementAuthor(saved.authorNickname || saved.addedByNickname || teamRerAnnouncementNickname());
-          const track = $("teamRerAnnouncementTrack");
-          if (track) track.replaceChildren(textNode);
-          const viewport = banner.querySelector(".teamrer-announcement-viewport");
-          if (viewport) viewport.classList.toggle("is-empty", !saved.announcement);
-        }
-      } catch (error) {
-        const errorMessage = String(error && error.message || "Request failed.");
-        if (status) status.textContent = "Unable to publish: " + errorMessage;
-        console.error("TEAM RER announcement publish failed:", error);
-      } finally {
-        if (save) save.disabled = false;
-      }
+      if(!canManageTeamRerAnnouncements())return;
+      const input=$("teamRerAnnouncementInput"),status=$("teamRerAnnouncementStatus"),save=$("teamRerAnnouncementSave"),message=String(input&&input.value||"").trim();
+      if(!message){if(status)status.textContent="Please enter an announcement.";return;}if(message.length>500){if(status)status.textContent="Keep the announcement within 500 characters.";return;}
+      if(save)save.disabled=true;if(status)status.textContent="Saving...";
+      try{const response=await submitRequest("announcementSave",{payload:JSON.stringify({announcement:message}),silent:true}),saved=response&&response.announcementSave;
+        if(!saved||saved.success!==true)throw new Error("The announcement could not be confirmed as saved.");
+        $("teamRerAnnouncementModal").classList.add("hidden");renderTeamRerAnnouncement(saved);
+      }catch(error){if(status)status.textContent="Unable to save: "+String(error&&error.message||"Request failed.");console.error("TEAM RER announcement save failed:",error);}
+      finally{if(save)save.disabled=false;}
+    }
+    function confirmRemoveTeamRerAnnouncement() {
+      if(!canManageTeamRerAnnouncements())return;let modal=$("teamRerAnnouncementConfirm");
+      if(!modal){modal=document.createElement("div");modal.id="teamRerAnnouncementConfirm";modal.className="hidden";modal.setAttribute("role","alertdialog");modal.setAttribute("aria-modal","true");
+        modal.innerHTML='<div class="teamrer-announcement-dialog"><h3>Remove Announcement?</h3><p>This announcement will disappear for everyone. The previous version will remain in announcement history.</p><div class="teamrer-announcement-modal-actions"><button id="teamRerAnnouncementKeep" type="button">Keep</button><button id="teamRerAnnouncementConfirmRemove" type="button" class="teamrer-announcement-remove">Remove</button></div><div id="teamRerAnnouncementConfirmStatus" role="status" aria-live="polite"></div></div>';
+        document.body.appendChild(modal);modal.addEventListener("click",event=>{if(event.target===modal)modal.classList.add("hidden");});
+        modal.querySelector("#teamRerAnnouncementKeep").addEventListener("click",()=>modal.classList.add("hidden"));modal.querySelector("#teamRerAnnouncementConfirmRemove").addEventListener("click",removeTeamRerAnnouncement);
+      }modal.classList.remove("hidden");
+    }
+    async function removeTeamRerAnnouncement() {
+      if(!canManageTeamRerAnnouncements())return;const button=$("teamRerAnnouncementConfirmRemove"),status=$("teamRerAnnouncementConfirmStatus");
+      if(button)button.disabled=true;if(status)status.textContent="Removing...";
+      try{const response=await submitRequest("announcementRemove",{silent:true}),removed=response&&response.announcementRemove;if(!removed||removed.success!==true)throw new Error("The removal could not be confirmed.");
+        $("teamRerAnnouncementConfirm").classList.add("hidden");$("teamRerAnnouncementModal").classList.add("hidden");renderTeamRerAnnouncement({});
+      }catch(error){if(status)status.textContent="Unable to remove: "+String(error&&error.message||"Request failed.");}
+      finally{if(button)button.disabled=false;}
     }
 
 
