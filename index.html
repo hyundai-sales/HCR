@@ -6462,7 +6462,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         $("viewBtn").classList.add("hidden");
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
-        $("previewWrap").classList.add("hidden");
+        if (!priceListPdfOpenWhenReady) $("previewWrap").classList.add("hidden");
         if (!priceListPdfOpenWhenReady) $("pdfPages").replaceChildren();
         previewLoadPending = false;
         $("generateBtn").disabled = false;
