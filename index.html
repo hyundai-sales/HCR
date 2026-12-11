@@ -25593,18 +25593,16 @@ body > #orgChartEditor #orgCancelBtn:active {
 })();
 </script>
 
-<!-- TEAM_RER_ORG_MOBILE_HEADER_GAP_8PX_V1 -->
-<style id="teamrer-org-mobile-title-header-gap-8px-v1">
-/* Mobile only: anchor the Organizational Chart title pill 8px below the global header. */
-@media screen and (max-width:600px){
-  #appSection #orgChartPage #orgTitleTrigger{
-    position:fixed!important;
-    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
-    left:50%!important;
-    right:auto!important;
-    transform:translateX(-50%)!important;
-    z-index:1401!important;
-  }
+<!-- TEAM_RER_ORG_HEADER_GAP_8PX_V2 -->
+<style id="teamrer-org-title-header-gap-8px-v2">
+/* All viewports: keep the Organizational Chart title pill exactly 8px below the global header. */
+#appSection #orgChartPage #orgTitleTrigger{
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  z-index:1401!important;
 }
 </style>
 
@@ -25647,22 +25645,23 @@ body > #orgChartEditor #orgCancelBtn:active {
   }
 </style>
 
-<style id="teamrer-org-chart-even-card-distribution-v1">
-/* Keep each reporting level evenly distributed across the full chart width.
-   Center a final unpaired card without changing the leadership single-card tiers. */
-#appSection #orgChartPage #orgChartTree .org-level{
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;
+<style id="teamrer-org-chart-even-card-distribution-v2">
+/* Keep the three leadership tiers centered; distribute sales consultants in
+   exactly three equal columns with consistent horizontal and vertical gaps. */
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-level{
+  grid-template-columns:minmax(145px,280px)!important;
+  justify-content:center!important;
+}
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-level{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   justify-content:stretch!important;
   align-items:stretch!important;
+  column-gap:clamp(8px,1.5vw,16px)!important;
+  row-gap:14px!important;
 }
 #appSection #orgChartPage #orgChartTree .org-person{
   width:100%!important;
   max-width:none!important;
   justify-self:stretch!important;
-}
-#appSection #orgChartPage #orgChartTree .org-level-wrap:not(:nth-child(-n+3)) .org-level>.org-person:last-child:nth-child(odd){
-  grid-column:1/-1!important;
-  justify-self:center!important;
-  width:min(100%,170px)!important;
 }
 </style>
