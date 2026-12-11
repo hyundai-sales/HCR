@@ -5994,8 +5994,17 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       if (action === "appData") {
         const data = event.data.appData;
         syncUserManagementVisibility();
-        fillSelect($("worksheet"), data.worksheets || [], "Choose worksheet");
-        renderPriceListWorksheetButtons(data.worksheets || []);
+        // Preserve the user's active worksheet when background appData refreshes.
+        // Price List remains the fallback only when no valid worksheet is selected.
+        const activeWorksheet = String($("worksheet")?.value || "").trim();
+        const availableWorksheets = data.worksheets || [];
+        fillSelect($("worksheet"), availableWorksheets, "Choose worksheet");
+        const worksheetToKeep = availableWorksheets.includes(activeWorksheet)
+          ? activeWorksheet
+          : (availableWorksheets.includes("Price List") ? "Price List" : "");
+        $("worksheet").value = worksheetToKeep;
+        renderPriceListWorksheetButtons(availableWorksheets);
+        updatePriceListActionAvailability();
         // Re-apply role-based visibility after app data loads.
         syncActivityLogsVisibility();
         $("promoSrpTab").classList.toggle("hidden", !data.isAdmin);
@@ -26336,11 +26345,18 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
 
 
 <style id="teamrer-pricelist-inner-card-edge-spacing-v1">
-/* Keep the worksheet and admin-access cards evenly inset within the Price List parent card. */
-#appSection #pdfPage .pricelist-sheet-picker-field,
+/* Keep the standard worksheet controls vertically aligned with the compact portrait layout. */
+#appSection #pdfPage .pricelist-sheet-picker-field {
+  margin-top:10px!important;
+  margin-bottom:4px!important;
+}
+#appSection #pdfPage #consultantField,
 #appSection #pdfPage #roleNote {
-  margin-top:8px!important;
-  margin-bottom:8px!important;
+  margin-top:4px!important;
+  margin-bottom:4px!important;
+}
+#appSection #pdfPage #priceListTemplatePreview {
+  margin:4px 0!important;
 }
 </style>
 
