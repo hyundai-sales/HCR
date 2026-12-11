@@ -26010,7 +26010,8 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
 /* Keep Vehicle Quotation title typography identical to User Management without changing pill geometry or position. */
 @media screen {
   #appSection #userManagementPage > .section-title,
-  #appSection #quotePage > .section-title {
+  #appSection #quotePage > .section-title,
+  body > #teamrerCreditHistoryTitlePortal {
     font-family:inherit!important;
     font-size:clamp(16px,2.7vw,20px)!important;
     font-weight:750!important;
@@ -26020,7 +26021,8 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
 }
 @media screen and (max-width:560px) {
   #appSection #userManagementPage > .section-title,
-  #appSection #quotePage > .section-title {
+  #appSection #quotePage > .section-title,
+  body > #teamrerCreditHistoryTitlePortal {
     font-size:17px!important;
   }
 }
@@ -26043,3 +26045,48 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
 }
 </style>
 
+
+<!-- TEAM_RER_CREDIT_HISTORY_TITLE_USER_MANAGEMENT_MATCH_V1 -->
+<style id="teamrer-credit-history-title-user-management-match-v1">
+/* Credit Application History title: reuse the shared User Management pill
+   treatment and align its top edge exactly 8px below the measured header. */
+body > #teamrerCreditHistoryTitlePortal {
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  z-index:1401!important;
+  display:block!important;
+  width:max-content!important;
+  max-width:calc(100vw - 48px)!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  transform:translateX(-50%)!important;
+}
+body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
+</style>
+<script id="teamrer-credit-history-title-user-management-match-v1">
+(()=>{
+  const page=document.getElementById("creditHistoryPage");
+  const app=document.getElementById("appSection");
+  const title=page?.querySelector(":scope > h2.section-title");
+  if(!page||!app||!title||title.dataset.headerGapPortal==="true")return;
+  const marker=document.createComment(" Credit Application History title original position ");
+  title.parentNode.insertBefore(marker,title);
+  title.id="teamrerCreditHistoryTitlePortal";
+  title.dataset.headerGapPortal="true";
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+    if(active){
+      if(title.parentNode!==document.body)document.body.appendChild(title);
+      title.hidden=false;
+    }else{
+      if(marker.parentNode&&title.parentNode!==marker.parentNode)marker.parentNode.insertBefore(title,marker);
+      title.hidden=true;
+    }
+  };
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
