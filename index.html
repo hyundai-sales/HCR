@@ -26069,3 +26069,12 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
   new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+
+<style id="teamrer-credit-history-content-gap-15px-v1">
+/* Credit Application History content only: place Sales Consultant 15px below the fixed title pill. */
+@media screen and (max-width:600px) {
+  #appSection #creditHistoryPage > .credit-section {
+    margin-top:-109px!important;
+  }
+}
+</style>
