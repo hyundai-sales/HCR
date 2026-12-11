@@ -11863,6 +11863,11 @@ body #orgChartEditor #orgCancelBtn {
         });
       };
       focusPdfPreviewToolbar();
+      const worksheetCards = $("worksheetButtons");
+      if (worksheetCards) {
+        const cardsTop = Math.round(worksheetCards.getBoundingClientRect().top);
+        previewWrap.style.setProperty("--pricelist-preview-top", Math.max(0, cardsTop) + "px");
+      }
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
       $("pdfPages").replaceChildren();
@@ -17158,21 +17163,20 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 #cplPage #cplAddWorkspace,#cplPage #cplGenerateWorkspace{box-sizing:border-box!important;width:100%!important;max-width:100%!important}
 </style>
 <style id="pricelist-preview-mobile-title-clearance">
-/* Preview floats above the module without obscuring its heading/title area. */
+/* Anchor the generated viewer to the worksheet-card top edge measured when it opens. */
 #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){
-  position:fixed!important;inset:0!important;z-index:10000!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
-  box-sizing:border-box!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;
-  margin:0!important;padding:clamp(190px,22vh,280px) 12px 12px!important;
-  overflow:hidden!important;border:0!important;border-radius:0!important;
+  position:fixed!important;top:var(--pricelist-preview-top,190px)!important;right:0!important;bottom:env(safe-area-inset-bottom,0px)!important;left:0!important;
+  z-index:10000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+  box-sizing:border-box!important;width:100vw!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:0 12px!important;overflow:hidden!important;border:0!important;border-radius:0!important;
   background:rgba(5,16,29,.48)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;
 }
 #appSection #pdfPage:not(.hidden) #previewWrap .preview-dialog{
   position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
-  display:flex!important;flex-direction:column!important;flex:0 1 auto!important;
-  width:min(100%,1040px)!important;height:min(64dvh,760px)!important;max-height:100%!important;min-height:0!important;
+  display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+  width:min(100%,1040px)!important;height:100%!important;max-height:100%!important;min-height:0!important;
   margin:0!important;transform:none!important;overflow:hidden!important;
-  border:1px solid rgba(140,200,245,.38)!important;border-radius:18px!important;
+  border:1px solid rgba(140,200,245,.38)!important;border-radius:18px 18px 0 0!important;
   background:rgba(20,39,59,.96)!important;box-shadow:0 10px 30px rgba(0,0,0,.20)!important;
 }
 #appSection #pdfPage:not(.hidden) #previewWrap #pdfPages{
@@ -17183,8 +17187,8 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   box-shadow:none!important;border:0!important;border-radius:0!important;margin:0 auto 10px!important;
 }
 @media(max-width:600px){
- #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){padding:clamp(190px,22vh,280px) 10px 10px!important;}
- #appSection #pdfPage:not(.hidden) #previewWrap .preview-dialog{width:100%!important;height:min(64dvh,760px)!important;border-radius:16px!important;}
+ #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){padding:0!important;}
+ #appSection #pdfPage:not(.hidden) #previewWrap .preview-dialog{width:100%!important;height:100%!important;border-radius:16px 16px 0 0!important;}
 }
 </style>
 
