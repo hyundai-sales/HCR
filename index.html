@@ -3740,7 +3740,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     <img id="teamRerAnnouncementHeendy" alt="" />
   </div>
   <div class="teamrer-announcement-box">
-    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
     <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
   </div>
 </div>
@@ -12425,10 +12424,10 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
       const roleNode=$("teamRerAnnouncementRole"),authorNode=$("teamRerAnnouncementAuthor"),separatorNode=$("teamRerAnnouncementSeparator"),textNode=$("teamRerAnnouncementText"),track=$("teamRerAnnouncementTrack");
       const viewport=document.querySelector("#teamRerAnnouncement .teamrer-announcement-viewport");
       if(!track||!textNode)return;
-      const message=String(record&&record.announcement||"").trim(),author=String(record&&record.updatedBy||"").trim(),role=String(record&&record.updatedRole||"").trim();
-      if(roleNode)roleNode.textContent=message?(role||"Admin")+":":"";
+      const message=String(record&&record.announcement||"").trim(),author=String(record&&record.updatedBy||"").trim();
+      if(roleNode)roleNode.textContent=message?"ANNOUNCEMENT:":"";
       if(authorNode)authorNode.textContent=message&&author?author:"";
-      if(separatorNode)separatorNode.textContent=message&&author?"—":"";
+      if(separatorNode)separatorNode.textContent=message&&author?"-":"";
       textNode.textContent=message||"No announcements yet.";
       track.replaceChildren(...[roleNode,textNode,separatorNode,authorNode].filter(Boolean));
       if(viewport)viewport.classList.toggle("is-empty",!message);
@@ -25015,5 +25014,21 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
   html.teamrer-desktop-main-menu-active body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
     top: -48px !important;
   }
+}
+</style>
+
+
+<style id="teamrer-announcement-requested-typography-v1">
+/* Shared announcement typography for desktop and mobile. */
+#appSection .teamrer-announcement-kicker{display:none!important}
+#appSection .teamrer-announcement-track .teamrer-announcement-role{
+  color:#003082!important;-webkit-text-fill-color:#003082!important;font-weight:700!important;font-style:normal!important;
+}
+#appSection .teamrer-announcement-track #teamRerAnnouncementText{
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:400!important;font-style:italic!important;
+}
+#appSection .teamrer-announcement-track .teamrer-announcement-author-inline,
+#appSection .teamrer-announcement-track .teamrer-announcement-separator{
+  color:#aaaaaa!important;-webkit-text-fill-color:#aaaaaa!important;font-weight:400!important;font-style:normal!important;
 }
 </style>
