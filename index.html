@@ -4014,9 +4014,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <div id="worksheetButtons" class="pricelist-sheet-buttons" role="group" aria-label="Select price list worksheet"></div>
               <select id="worksheet" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Loading worksheets...</option></select>
             </div>
-            <div class="field hidden" id="consultantField">
-              <label for="consultant">Sales consultant</label>
-              <select id="consultant"><option value="">Select consultant</option></select>
+            <div class="field" id="consultantField">
+              <select id="consultant" aria-label="Sales Consultant"><option value="">Select consultant</option></select>
             </div>
             <div id="priceListTemplatePreview" class="pricelist-template-preview" aria-label="Blank PDF preview">
               <div id="priceListTemplatePreviewPages" class="pricelist-template-preview-pages"></div>
@@ -5069,11 +5068,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           if (!quotationVehiclesLoaded) initializeVehicleQuotationVehicles().catch(error => console.warn("Unable to restore quotation vehicles:",error));
           updateQuotePreview();
         } else if (view.page === "pdfPage") {
-          const savedWorksheet = String(view.worksheet || view.subview || "");
-          if (savedWorksheet && Array.from($("worksheet").options).some(option => option.value === savedWorksheet)) {
-            $("worksheet").value = savedWorksheet;
-          } else if ($("worksheet").options.length > 1) {
-            $("worksheet").value = $("worksheet").options[1].value;
+          const defaultWorksheet = "Price List";
+          if (Array.from($("worksheet").options).some(option => option.value === defaultWorksheet)) {
+            $("worksheet").value = defaultWorksheet;
           }
           if ($("worksheet").value) $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
         }
@@ -6006,12 +6003,17 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
         $("cplTabBtn").classList.toggle("hidden", !canAccessCplSession());
         $("edgeCplBtn").classList.toggle("hidden", !canAccessCplSession());
+        $("consultantField").classList.remove("hidden");
+        fillSelect($("consultant"), data.consultants || [], "Select consultant");
         if (data.isAdmin) {
-          $("consultantField").classList.remove("hidden");
-          fillSelect($("consultant"), data.consultants || [], "Select consultant");
+          $("consultant").disabled = false;
           $("roleNote").textContent = "Admin access: select the sales consultant.";
         } else {
-          $("consultantField").classList.add("hidden");
+          const ownConsultant = String(authorizedUser?.name || "").trim();
+          if (ownConsultant && Array.from($("consultant").options).some(option => option.value === ownConsultant)) {
+            $("consultant").value = ownConsultant;
+          }
+          $("consultant").disabled = true;
           $("roleNote").textContent = "";
         }
         fillSelect($("creditConsultant"), data.consultants || [], "Select Sales Consultant");
@@ -10735,8 +10737,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         refreshPriceListBankOptions();
       }
       const worksheet = $("worksheet");
-      if (worksheet && !worksheet.value && worksheet.options.length > 1) {
-        worksheet.value = worksheet.options[1].value;
+      if (worksheet && Array.from(worksheet.options).some(option => option.value === "Price List")) {
+        worksheet.value = "Price List";
         worksheet.dispatchEvent(new Event("change", { bubbles:true }));
       } else {
         requestPriceListTemplatePreview();
@@ -16517,6 +16519,48 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 
 
 
+
+<style id="teamrer-pricelist-consultant-preview-layout-v1">
+/* Keep the consultant control visible above the blank template, without a caption. */
+#appSection #pdfPage #consultantField{display:block!important;margin:8px 0!important}
+#appSection #pdfPage #consultantField>label{display:none!important}
+#appSection #pdfPage #consultantField select{margin:0!important}
+#appSection #pdfPage #priceListTemplatePreview{width:100%!important;max-width:100%!important;margin:8px 0 14px!important;padding:0!important}
+#appSection #pdfPage #priceListTemplatePreviewPages{width:100%!important;max-width:100%!important;padding:0!important}
+#appSection #pdfPage #priceListTemplatePreviewPages .pdf-page-canvas{width:100%!important;max-width:100%!important;height:auto!important}
+</style>
+<script id="teamrer-pricelist-pull-to-refresh-v1">
+(()=> {
+  const page=document.getElementById("pdfPage");
+  const app=document.getElementById("appSection");
+  if(!page||!app||page.dataset.pullRefreshInstalled==="true")return;
+  page.dataset.pullRefreshInstalled="true";
+  let startY=0,startX=0,tracking=false,pending=false;
+  const threshold=76;
+  const isActive=()=>!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+  const reset=()=>{tracking=false;startY=0;startX=0;};
+  page.addEventListener("touchstart",event=>{
+    if(!isActive()||pending||event.touches.length!==1||document.getElementById("previewWrap")?.classList.contains("is-open")){reset();return;}
+    if(event.target?.closest("button,input,select,textarea,a,[contenteditable='true']")){reset();return;}
+    const touch=event.touches[0];startY=touch.clientY;startX=touch.clientX;tracking=true;
+  },{passive:true});
+  page.addEventListener("touchmove",event=>{
+    if(!tracking||event.touches.length!==1)return;
+    const touch=event.touches[0],dy=touch.clientY-startY,dx=touch.clientX-startX;
+    if(Math.abs(dx)>Math.abs(dy)*1.15){reset();return;}
+    if(dy>8&&event.cancelable)event.preventDefault();
+  },{passive:false});
+  page.addEventListener("touchend",event=>{
+    if(!tracking)return;
+    const touch=event.changedTouches&&event.changedTouches[0];
+    const distance=touch?touch.clientY-startY:0;reset();
+    if(distance<threshold||pending||!isActive())return;
+    pending=true;
+    window.location.reload();
+  },{passive:true});
+  page.addEventListener("touchcancel",reset,{passive:true});
+})();
+</script>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
