@@ -26830,3 +26830,13 @@ body > #previewWrap:not(.hidden) #pdfPages {
   body > #previewWrap:not(.hidden) > .preview-dialog {width:100%!important}
 }
 </style>
+
+
+<style id="pricelist-preview-dialog-edge-removal-final">
+/* Remove only the PDF preview dialog's visible outline; preserve its box geometry. */
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-dialog {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+</style>
