@@ -26191,3 +26191,13 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
 
 
 
+
+
+<style id="teamrer-pricelist-scroll-lock-v1">
+/* Lock the document scroll only while the Price List module is active. */
+html:has(#appSection #pdfPage:not(.hidden)),
+html:has(#appSection #pdfPage:not(.hidden)) body {
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+</style>
