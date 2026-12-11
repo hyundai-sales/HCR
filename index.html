@@ -6324,7 +6324,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const worksheetName = String($("worksheet").value || "Price List").trim();
         const worksheetFileName = worksheetName.replace(/[^a-z0-9 _-]/gi, "").replace(/\s+/g, "-") + ".pdf";
         const rawPdfBase64 = typeof result.pdfBase64 === "string" ? result.pdfBase64 : "";
-        const compactPdfBase64 = rawPdfBase64.replace(/\\s+/g, "");
+        const compactPdfBase64 = rawPdfBase64.replace(/\s+/g, "");
         const transportDiagnostics = result.pdfTransportDiagnostics || null;
         console.info("[PRICE_LIST_PDF_TRANSPORT] Backend response:", {
           backendBuild:transportDiagnostics?.build || "missing (deployed Apps Script may be stale)",
