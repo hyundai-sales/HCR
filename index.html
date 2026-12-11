@@ -11996,7 +11996,7 @@ body #orgChartEditor #orgCancelBtn {
         const target = "priceListProgress_" + nonce;
         frame.name = target; frame.className = "hidden"; frame.title = "PDF generation progress request";
         form.method = "POST"; form.target = target; form.action = $("bridgeForm").action;
-        {action:"priceListPdfProgressGet",idToken:token,nonce,progressRequestId:requestId} && Object.entries({action:"priceListPdfProgressGet",idToken:token,nonce,progressRequestId:requestId}).forEach(([name,value]) => {
+        Object.entries({action:"priceListPdfProgressGet",idToken:token,nonce,progressRequestId:requestId}).forEach(([name,value]) => {
           const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.appendChild(input);
         });
         let settled = false;
