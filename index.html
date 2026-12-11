@@ -10192,7 +10192,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
       $("orgChartPage").classList.remove("hidden");
-      $("orgAddBtn").classList.toggle("hidden",!isAdminSession());
       orgChartLoading=true;
       showOrgChartSkeleton();
       // Fetch chart and user-photo mapping concurrently; neither request gates
@@ -11432,115 +11431,7 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 #teamRerAnnouncementRemove{background:rgba(142,48,48,.2)!important;border:1px solid rgba(225,110,110,.55)!important;color:#ffd6d6!important}
 </style>
 
-<style id="teamrer-org-chart-title-modal-and-scroll-lock-v1">
-/* Organizational Chart: clickable title pill and centered Add/Edit Position modal. */
-#orgChartPage .org-head{padding:0!important;min-height:58px!important;justify-content:center!important}
-#orgChartPage .org-head-title{width:100%!important}
-#orgChartPage .org-title-trigger{cursor:pointer!important;user-select:none!important}
-#orgChartPage .org-title-trigger:focus-visible{outline:2px solid #80bce8!important;outline-offset:4px!important}
-#orgChartPage #orgAddBtn{display:none!important}
-body > #orgChartEditor.is-modal{
-  position:fixed!important;inset:0!important;z-index:2147483647!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  box-sizing:border-box!important;width:100vw!important;height:100dvh!important;
-  max-width:none!important;max-height:none!important;margin:0!important;
-  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
-  overflow:hidden!important;border:0!important;border-radius:0!important;
-  background:rgba(3,17,31,.76)!important;
-  -webkit-backdrop-filter:blur(9px) saturate(125%)!important;
-  backdrop-filter:blur(9px) saturate(125%)!important;
-}
-body > #orgChartEditor.is-modal .org-editor-dialog{
-  box-sizing:border-box!important;width:min(100%,460px)!important;
-  max-height:calc(100dvh - 40px)!important;min-height:0!important;margin:auto!important;
-  padding:18px!important;overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
-  border:1px solid #c8d8e6!important;border-radius:18px!important;
-  background:#f8fbfd!important;color:#173f60!important;
-  box-shadow:0 24px 70px rgba(0,0,0,.48)!important;
-}
-body > #orgChartEditor.is-modal .org-editor-dialog h3{margin:0 0 12px!important}
-@media(max-width:600px){
-  #orgChartPage .org-head{min-height:54px!important}
-  body > #orgChartEditor.is-modal .org-editor-dialog{
-    width:min(100%,460px)!important;max-height:calc(100dvh - 28px)!important;padding:16px!important;
-  }
-}
 
-/* Lock all chart/document vertical movement while retaining the module's
-   explicit downward refresh gesture handled by the scoped touch listener. */
-html.teamrer-org-chart-active,
-html.teamrer-org-chart-active body{
-  width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
-  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
-}
-html.teamrer-org-chart-active body #appSection,
-html.teamrer-org-chart-active body main.wrap,
-html.teamrer-org-chart-active body #orgChartPage{
-  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
-  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
-}
-html.teamrer-org-chart-active body #orgChartPage{
-  box-sizing:border-box!important;height:calc(100dvh - 150px)!important;
-}
-html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
-  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
-}
-</style>
-<script id="teamrer-org-chart-scroll-lock-and-pull-refresh-v1">
-(function(){
-  const root=document.documentElement;
-  const page=document.getElementById("orgChartPage");
-  const app=document.getElementById("appSection");
-  if(!root||!page||!app)return;
-  const sync=()=>{
-    const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
-    root.classList.toggle("teamrer-org-chart-active",active);
-  };
-  sync();
-  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
-  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
-
-  if(page.dataset.pullRefreshInstalled==="true")return;
-  page.dataset.pullRefreshInstalled="true";
-  let startY=0,startX=0,tracking=false,pending=false;
-  const threshold=76;
-  const reset=()=>{tracking=false;startY=0;startX=0;};
-  const isActive=()=>!page.classList.contains("hidden")&&!app.classList.contains("hidden");
-  page.addEventListener("touchstart",event=>{
-    if(!isActive()||pending||event.touches.length!==1||
-       document.getElementById("orgChartEditor")?.classList.contains("is-modal")){reset();return;}
-    const target=event.target;
-    if(target?.closest("button,input,select,textarea,a,[contenteditable='true']")){reset();return;}
-    const t=event.touches[0];startY=t.clientY;startX=t.clientX;tracking=true;
-  },{passive:true});
-  page.addEventListener("touchmove",event=>{
-    if(!tracking||event.touches.length!==1)return;
-    const t=event.touches[0],dy=t.clientY-startY,dx=t.clientX-startX;
-    if(Math.abs(dx)>Math.abs(dy)*1.15){reset();return;}
-    if(dy>8&&event.cancelable)event.preventDefault();
-  },{passive:false});
-  page.addEventListener("touchend",event=>{
-    if(!tracking)return;
-    const t=event.changedTouches&&event.changedTouches[0];
-    const dy=t?t.clientY-startY:0;reset();
-    if(dy<threshold||pending||!isActive())return;
-    pending=true;
-    orgChartLoading=true;
-    showOrgChartSkeleton();
-    Promise.all([
-      submitRequest("orgChartGet",{silent:true}),
-      submitRequest("userManagementGet",{silent:true}).catch(error=>console.warn("Unable to refresh profile-photo mapping:",error))
-    ]).catch(error=>{
-      orgChartLoading=false;
-      renderOrgChart();
-      const message=document.getElementById("orgChartMessage");
-      if(message){message.textContent=error?.message||"Unable to refresh the organizational chart.";message.classList.remove("hidden");message.classList.add("error");}
-    }).finally(()=>{pending=false;});
-  },{passive:true});
-  page.addEventListener("touchcancel",reset,{passive:true});
-})();
-</script>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
@@ -12657,6 +12548,116 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     }, true);
 
   </script>
+
+<style id="teamrer-org-chart-title-modal-and-scroll-lock-v1">
+/* Organizational Chart: clickable title pill and centered Add/Edit Position modal. */
+#orgChartPage .org-head{padding:0!important;min-height:58px!important;justify-content:center!important}
+#orgChartPage .org-head-title{width:100%!important}
+#orgChartPage .org-title-trigger{cursor:pointer!important;user-select:none!important}
+#orgChartPage .org-title-trigger:focus-visible{outline:2px solid #80bce8!important;outline-offset:4px!important}
+#orgChartPage #orgAddBtn{display:none!important}
+body > #orgChartEditor.is-modal{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:100vw!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;margin:0!important;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:rgba(3,17,31,.76)!important;
+  -webkit-backdrop-filter:blur(9px) saturate(125%)!important;
+  backdrop-filter:blur(9px) saturate(125%)!important;
+}
+body > #orgChartEditor.is-modal .org-editor-dialog{
+  box-sizing:border-box!important;width:min(100%,460px)!important;
+  max-height:calc(100dvh - 40px)!important;min-height:0!important;margin:auto!important;
+  padding:18px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  border:1px solid #c8d8e6!important;border-radius:18px!important;
+  background:#f8fbfd!important;color:#173f60!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.48)!important;
+}
+body > #orgChartEditor.is-modal .org-editor-dialog h3{margin:0 0 12px!important}
+@media(max-width:600px){
+  #orgChartPage .org-head{min-height:54px!important}
+  body > #orgChartEditor.is-modal .org-editor-dialog{
+    width:min(100%,460px)!important;max-height:calc(100dvh - 28px)!important;padding:16px!important;
+  }
+}
+
+/* Lock all chart/document vertical movement while retaining the module's
+   explicit downward refresh gesture handled by the scoped touch listener. */
+html.teamrer-org-chart-active,
+html.teamrer-org-chart-active body{
+  width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
+}
+html.teamrer-org-chart-active body #appSection,
+html.teamrer-org-chart-active body main.wrap,
+html.teamrer-org-chart-active body #orgChartPage{
+  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
+}
+html.teamrer-org-chart-active body #orgChartPage{
+  box-sizing:border-box!important;height:calc(100dvh - 150px)!important;
+}
+html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
+  overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
+}
+</style>
+<script id="teamrer-org-chart-scroll-lock-and-pull-refresh-v1">
+(function(){
+  const root=document.documentElement;
+  const page=document.getElementById("orgChartPage");
+  const app=document.getElementById("appSection");
+  if(!root||!page||!app)return;
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+    root.classList.toggle("teamrer-org-chart-active",active);
+  };
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+
+  if(page.dataset.pullRefreshInstalled==="true")return;
+  page.dataset.pullRefreshInstalled="true";
+  let startY=0,startX=0,tracking=false,pending=false;
+  const threshold=76;
+  const reset=()=>{tracking=false;startY=0;startX=0;};
+  const isActive=()=>!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+  page.addEventListener("touchstart",event=>{
+    if(!isActive()||pending||event.touches.length!==1||
+       document.getElementById("orgChartEditor")?.classList.contains("is-modal")){reset();return;}
+    const target=event.target;
+    if(target?.closest("button,input,select,textarea,a,[contenteditable='true']")){reset();return;}
+    const t=event.touches[0];startY=t.clientY;startX=t.clientX;tracking=true;
+  },{passive:true});
+  page.addEventListener("touchmove",event=>{
+    if(!tracking||event.touches.length!==1)return;
+    const t=event.touches[0],dy=t.clientY-startY,dx=t.clientX-startX;
+    if(Math.abs(dx)>Math.abs(dy)*1.15){reset();return;}
+    if(dy>8&&event.cancelable)event.preventDefault();
+  },{passive:false});
+  page.addEventListener("touchend",event=>{
+    if(!tracking)return;
+    const t=event.changedTouches&&event.changedTouches[0];
+    const dy=t?t.clientY-startY:0;reset();
+    if(dy<threshold||pending||!isActive())return;
+    pending=true;
+    orgChartLoading=true;
+    showOrgChartSkeleton();
+    Promise.all([
+      submitRequest("orgChartGet",{silent:true}),
+      submitRequest("userManagementGet",{silent:true}).catch(error=>console.warn("Unable to refresh profile-photo mapping:",error))
+    ]).catch(error=>{
+      orgChartLoading=false;
+      renderOrgChart();
+      const message=document.getElementById("orgChartMessage");
+      if(message){message.textContent=error?.message||"Unable to refresh the organizational chart.";message.classList.remove("hidden");message.classList.add("error");}
+    }).finally(()=>{pending=false;});
+  },{passive:true});
+  page.addEventListener("touchcancel",reset,{passive:true});
+})();
+</script>
   <script>
     // TEAM RER app updates: a waiting release is applied only after the user
     // selects the single available action, Update Now.
