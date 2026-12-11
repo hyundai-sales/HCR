@@ -11916,6 +11916,10 @@ body #orgChartEditor #orgCancelBtn {
         $("viewBtn").textContent = "View PDF";
         return;
       }
+      if (priceListPdfRenderTask) {
+        try { priceListPdfRenderTask.cancel(); } catch (_) {}
+        priceListPdfRenderTask = null;
+      }
       try {
         const pdfjsLib = await loadPriceListPdfJs();
         if (!priceListViewerOpen || getPriceListPdfContext()?.key !== previewContext?.key) return;
