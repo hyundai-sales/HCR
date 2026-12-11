@@ -4060,7 +4060,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           <h2 class="section-title">Vehicle Quotation</h2>
           <div id="quoteControls" class="quote-panel">
             <div class="field">
-              <label>Quotation type</label>
               <div class="quote-type-switches" role="group" aria-label="Quotation type">
                 <button class="quote-type-switch active" type="button" data-quote-type="cash" aria-pressed="true">CASH</button>
                 <button class="quote-type-switch" type="button" data-quote-type="bankpo" aria-pressed="false">BANK PO</button>
@@ -4069,7 +4068,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <select id="quoteType" class="hidden" aria-hidden="true" tabindex="-1"><option value="cash">CASH</option><option value="bankpo">BANK PO</option><option value="financing">BANK FINANCING</option></select>
             </div>
             <div class="field hidden" id="quoteConsultantField"><label for="quoteConsultantSelect">Sales Consultant</label><select id="quoteConsultantSelect"><option value="">Select Sales Consultant</option></select></div>
-            <div class="field"><label for="quoteSalutation">Client salutation</label><select id="quoteSalutation"><option>Mr.</option><option>Ms.</option><option>Mrs.</option><option>Sir/Ma'am</option></select></div>
+            <div class="field"><label>Client salutation</label><div class="quote-salutation-options" role="radiogroup" aria-label="Client salutation"><label><input type="radio" name="quoteSalutationChoice" value="Mr.">Mr.</label><label><input type="radio" name="quoteSalutationChoice" value="Ms.">Ms.</label><label><input type="radio" name="quoteSalutationChoice" value="Mrs.">Mrs.</label><label><input type="radio" name="quoteSalutationChoice" value="Sir/Ma'am">Sir/Ma'am</label></div><input id="quoteSalutation" type="hidden" value=""></div>
             <div class="field"><label for="quoteClientName">Client name</label><input id="quoteClientName" type="text" placeholder="Enter client name"></div>
             <div class="field"><label for="quoteYearModel">Year model</label><input id="quoteYearModel" type="text" inputmode="numeric" placeholder="e.g. 2026"></div>
             <div class="field">
@@ -10812,6 +10811,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       $("appNav").classList.remove("hidden");
     }));
     ["quoteConsultantSelect","quoteVariant","quoteType","quoteSalutation","quoteClientName","quoteYearModel","quoteDownpayment","quotePartnerBank","quoteFreebies","quoteValidity","quoteTpl","quoteInsurance","quoteInsuranceAmount","quoteLto"].forEach(id => $(id).addEventListener("change", updateQuotePreview));
+    document.querySelectorAll('input[name="quoteSalutationChoice"]').forEach(radio => radio.addEventListener("change", () => {
+      $("quoteSalutation").value = radio.value;
+      $("quoteSalutation").dispatchEvent(new Event("change", {bubbles:true}));
+    }));
     const quoteInsuranceAmountInput = $("quoteInsuranceAmount");
     quoteInsuranceAmountInput.addEventListener("input", function(){
       const raw=this.value.replace(/[^0-9.]/g,"");
@@ -11737,6 +11740,7 @@ body #orgChartEditor #orgCancelBtn {
     }
 
     $("printQuoteBtn").addEventListener("click", async () => {
+      if (!$("quoteSalutation").value) { showTeamRerAlert("Please select a client salutation first.", "Salutation required"); return; }
       if($("quoteType").value === "financing") {
         const financingVehicle=quotationVehicles.find(v=>v.model===$("quoteModel").value&&v.variant===$("quoteVariant").value);
         if(!financingVehicle){showTeamRerAlert("Please select a vehicle model and variant first.","Vehicle details required");return;}
@@ -16592,6 +16596,33 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 #appSection #pdfPage #priceListTemplatePreviewPages .pdf-page-canvas{width:100%!important;max-width:100%!important;height:auto!important}
 </style>
 
+
+<style id="teamrer-vehicle-quotation-salutation-radio-v1">
+/* Vehicle Quotation salutation: compact horizontal native radio choices. */
+#appSection #quotePage .quote-salutation-options {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 18px;
+}
+#appSection #quotePage .quote-salutation-options label {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin:0;
+  font-size:14px;
+  font-weight:500;
+  white-space:nowrap;
+}
+#appSection #quotePage .quote-salutation-options input[type="radio"] {
+  width:16px;
+  min-height:0;
+  height:16px;
+  margin:0;
+  padding:0;
+  accent-color:#0875bd;
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
