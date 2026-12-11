@@ -24951,14 +24951,15 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
 
 
 <style id="teamrer-desktop-home-content-offset-8px">
-/* Desktop home only: keep the existing 8px content shift and move the carousel
-   an additional 8px upward. The global header and all mobile layouts stay untouched. */
+/* Desktop home only: restore the greetings card, announcement, and dashboard
+   to their baseline vertical position. The global header, carousel, and mobile
+   layouts stay untouched. */
 @media screen and (min-width: 601px) {
   #appSection #appNav > .dashboard-welcome,
   #appSection #appNav > #teamRerAnnouncement,
   #appSection #appNav > #applicationsDashboard {
     position: relative !important;
-    top: -8px !important;
+    top: 0 !important;
   }
   #appSection #appNav #teamRerModuleCarousel {
     position: relative !important;
