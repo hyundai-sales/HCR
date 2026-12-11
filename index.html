@@ -2813,6 +2813,15 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   body { min-height:100dvh !important; min-height:100svh !important; }
 }
 </style>
+<style id="pricelist-template-preview">
+  #pdfPage .pricelist-template-preview { margin:12px 0 14px; padding:12px; border:1px solid rgba(178,205,229,.34); border-radius:16px; background:rgba(255,255,255,.055); }
+  #pdfPage .pricelist-template-preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; color:#eaf3fc; font-size:11px; letter-spacing:.07em; }
+  #pdfPage #priceListTemplatePreviewStatus { color:#b9cde0; font-size:11px; font-weight:500; letter-spacing:0; text-align:right; }
+  #pdfPage .pricelist-template-preview-pages { max-height:min(58vh,620px); overflow:auto; padding:10px; border-radius:10px; background:#e5e7eb; -webkit-overflow-scrolling:touch; }
+  #pdfPage .pricelist-template-preview-pages:empty { display:none; }
+  #pdfPage .pricelist-template-preview-pages .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 10px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
+  @media(max-width:600px) { #pdfPage .pricelist-template-preview { margin:10px 0 12px; padding:9px; } #pdfPage .pricelist-template-preview-pages { padding:6px; } }
+</style>
 <style id="pricelist-view-gating-and-worksheet-dimming">
   #pdfPage #viewBtn.hidden { display:none !important; }
   #pdfPage .pricelist-sheet-buttons .pricelist-sheet-button.dimmed {
@@ -4011,6 +4020,13 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <label for="consultant">Sales consultant</label>
               <select id="consultant"><option value="">Select consultant</option></select>
             </div>
+            <div id="priceListTemplatePreview" class="pricelist-template-preview hidden" aria-live="polite">
+              <div class="pricelist-template-preview-head">
+                <strong>PDF TEMPLATE PREVIEW</strong>
+                <span id="priceListTemplatePreviewStatus">Preparing blank template...</span>
+              </div>
+              <div id="priceListTemplatePreviewPages" class="pricelist-template-preview-pages"></div>
+            </div>
             <div class="message" id="roleNote"></div>
             <button id="generateBtn" type="button" style="display:none!important" aria-hidden="true" tabindex="-1">Generate PDF</button>
           </div>
@@ -4833,6 +4849,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let pendingCreditPdfUrl = null;
     let pendingPriceListPdfUrl = null;
     let pendingPriceListPdfBytes = null;
+    let priceListTemplatePreviewKey = "";
     let openPriceListPreviewWhenReady = false;
     // Temporary baseline timing values; these do not affect PDF generation.
     let priceListRequestPerfStartedAt = 0;
@@ -5648,7 +5665,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           if (action !== "appData") showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
-      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : 45000));
+      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "priceListTemplatePreview" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : 45000));
       return new Promise((resolve, reject) => { pendingBridgeResolve = resolve; pendingBridgeReject = reject; $("bridgeForm").submit(); });
     }
 
@@ -5774,6 +5791,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
       if (!event.data.success) {
         const error = event.data.error || "Request failed.";
+        if (action === "priceListTemplatePreview") return;
         if (["banigGet","banigSave","banigDelete"].includes(action)) return;
         if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
         if (action === "authorize") {
@@ -6248,6 +6266,19 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         setMessage($("creditMessage"), "Application PDF generated successfully. Your entered details are still here if you need to review or edit them.", "success");
         showCplPdfNotification(pendingCreditPdfUrl, result.fileName||"Hyundai-Credit-Application.pdf","Credit Application PDF Ready!","Your credit application PDF is ready to print or save.",true,true);
         $("generateCreditBtn").disabled = false;
+        return;
+      }
+
+      if (action === "priceListTemplatePreview") {
+        const result = event.data;
+        const worksheet = String(result.worksheet || "").trim();
+        const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
+        const consultant = isAdmin ? String($("consultant")?.value || "").trim() : String((authorizedUser && authorizedUser.name) || "").trim();
+        const resultConsultant = String(result.consultant || "").trim();
+        if (priceListTemplatePreviewKey !== worksheet + "|" + resultConsultant || String($("worksheet").value || "").trim() !== worksheet || consultant !== resultConsultant) return;
+        renderPriceListTemplatePreview(result.pdfBase64, worksheet).catch(error => {
+          if (priceListTemplatePreviewKey === worksheet + "|" + resultConsultant) $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to display the blank template.";
+        });
         return;
       }
 
@@ -11898,6 +11929,71 @@ body #orgChartEditor #orgCancelBtn {
       });
     }
 
+
+    function clearPriceListTemplatePreview() {
+      if (priceListPdfRenderTask) { try { priceListPdfRenderTask.cancel(); } catch (_) {} priceListPdfRenderTask = null; }
+      const card = $("priceListTemplatePreview");
+      const pages = $("priceListTemplatePreviewPages");
+      if (pages) pages.replaceChildren();
+      if (card) card.classList.add("hidden");
+      priceListTemplatePreviewKey = "";
+    }
+
+    async function renderPriceListTemplatePreview(pdfBase64, worksheet) {
+      if (priceListPdfRenderTask) { try { priceListPdfRenderTask.cancel(); } catch (_) {} priceListPdfRenderTask = null; }
+      const pagesHost = $("priceListTemplatePreviewPages");
+      pagesHost.replaceChildren();
+      if (!priceListPdfJsPromise) {
+        priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
+          lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+          return lib;
+        });
+      }
+      const pdfjsLib = await priceListPdfJsPromise;
+      const bytes = Uint8Array.from(atob(pdfBase64), c => c.charCodeAt(0));
+      const pdf = await pdfjsLib.getDocument({ data:bytes, useSystemFonts:true, isEvalSupported:false }).promise;
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const hostWidth = Math.max(260, pagesHost.clientWidth - 20);
+        const baseViewport = page.getViewport({ scale:1 });
+        const scale = Math.min(2, hostWidth / baseViewport.width);
+        const viewport = page.getViewport({ scale:scale * Math.max(1, window.devicePixelRatio || 1) });
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = Math.ceil(baseViewport.width * scale) + "px";
+        canvas.style.maxWidth = "100%";
+        canvas.style.height = "auto";
+        pagesHost.appendChild(canvas);
+        const context = canvas.getContext("2d", { alpha:false });
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        priceListPdfRenderTask = page.render({ canvasContext:context, viewport });
+        await priceListPdfRenderTask.promise;
+        priceListPdfRenderTask = null;
+      }
+      $("priceListTemplatePreviewStatus").textContent = worksheet + " · blank values";
+    }
+
+    async function requestPriceListTemplatePreview() {
+      const worksheet = String($("worksheet")?.value || "").trim();
+      const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
+      const consultant = isAdmin ? String($("consultant")?.value || "").trim() : String((authorizedUser && authorizedUser.name) || "").trim();
+      if (!worksheet || !consultant) { clearPriceListTemplatePreview(); return; }
+      const requestKey = worksheet + "|" + consultant;
+      priceListTemplatePreviewKey = requestKey;
+      $("priceListTemplatePreview").classList.remove("hidden");
+      $("priceListTemplatePreviewStatus").textContent = "Preparing blank template...";
+      $("priceListTemplatePreviewPages").replaceChildren();
+      try {
+        await submitRequest("priceListTemplatePreview", { worksheet, consultant, silent:true });
+      } catch (error) {
+        if (priceListTemplatePreviewKey !== requestKey) return;
+        $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to prepare the blank template.";
+      }
+    }
+
     async function requestPriceListPdf() {
       const worksheet = $("worksheet").value;
       if (!worksheet) {
@@ -11987,9 +12083,13 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = false;
       $("viewBtn").textContent = "View PDF";
       updatePriceListActionAvailability();
+      requestPriceListTemplatePreview();
     });
 
-    $("consultant").addEventListener("change", updatePriceListActionAvailability);
+    $("consultant").addEventListener("change", () => {
+      updatePriceListActionAvailability();
+      requestPriceListTemplatePreview();
+    });
     updatePriceListActionAvailability();
 
     $("closePreviewBtn").addEventListener("click", closePdfPreview);
