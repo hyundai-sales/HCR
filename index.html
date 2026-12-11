@@ -4865,6 +4865,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let priceListBackendPerf = null;
     let priceListPdfRenderTask = null;
     let priceListPdfJsPromise = null;
+    let priceListPdfGenerationKey = "";
+    let priceListPdfGenerationPromise = null;
+    let priceListPdfOpenWhenReady = false;
+    let priceListPdfGenerationError = null;
     let promoInventoryLoaded = false;
     // Keep the last successful shared promo/inventory response on this device.
     // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
@@ -6339,30 +6343,15 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         $("pdfPages").replaceChildren();
         previewLoadPending = false;
         $("generateBtn").disabled = false;
-        const shouldOpenPreviewAfterHeendy = openPriceListPreviewWhenReady;
-        openPriceListPreviewWhenReady = false;
-        showCplPdfNotification(
-          pendingPriceListPdfUrl,
-          result.fileName || worksheetFileName,
-          worksheetName + " PDF Ready!",
-          worksheetName + " has been generated successfully. Tap OK to open the PDF preview."
-        );
-        const heendyOverlay = document.querySelector("#cplPdfBusyOverlay");
-        const heendyDownload = heendyOverlay?.querySelector(".cpl-heendy-download");
-        const heendyClose = heendyOverlay?.querySelector(".cpl-heendy-close");
-        // Price List has only one user-facing action: View PDF.
-        // The Heendy success notice therefore uses a single OK button.
-        if (heendyDownload) heendyDownload.hidden = true;
-        if (heendyClose) {
-          heendyClose.textContent = "OK";
-          heendyClose.onclick = () => {
-            setCplPdfBusy(false);
-            hideTeamRerDynamicIsland();
-            if (shouldOpenPreviewAfterHeendy) {
-              openPriceListPdfPreview();
-              hideTeamRerDynamicIsland();
-            }
-          };
+        const shouldOpenPreview = priceListPdfOpenWhenReady;
+        priceListPdfOpenWhenReady = false;
+        priceListPdfGenerationError = null;
+        priceListPdfGenerationPromise = null;
+        priceListPdfGenerationKey = worksheetName + "|" + String($("consultant").value || "");
+        setCplPdfBusy(false);
+        hideTeamRerDynamicIsland();
+        if (shouldOpenPreview || !$("previewWrap").classList.contains("hidden")) {
+          openPriceListPdfPreview();
         }
       }
     });
@@ -11842,7 +11831,6 @@ body #orgChartEditor #orgCancelBtn {
     }
 
     async function openPriceListPdfPreview() {
-      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) return;
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
       const previewWrap = $("previewWrap");
@@ -11875,6 +11863,18 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
       $("pdfPages").replaceChildren();
+      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) {
+        const skeleton = document.createElement("div");
+        skeleton.className = "pdf-page-canvas pdf-preview-skeleton";
+        skeleton.style.width = "100%";
+        skeleton.style.maxWidth = "100%";
+        skeleton.style.aspectRatio = $("worksheet").value === "Price List" ? "297 / 210" : "210 / 297";
+        skeleton.setAttribute("aria-label", "Generating PDF preview");
+        $("pdfPages").appendChild(skeleton);
+        $("viewBtn").disabled = false;
+        $("viewBtn").textContent = "Generating PDF...";
+        return;
+      }
       try {
         if (!priceListPdfJsPromise) {
           priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
@@ -12058,40 +12058,84 @@ body #orgChartEditor #orgCancelBtn {
         if (priceListTemplatePreviewKey !== requestKey) return;
         console.warn("Unable to display the blank Price List template:", error);
       }
+      prefetchPriceListPdf();
     }
 
-    async function requestPriceListPdf() {
-      const worksheet = $("worksheet").value;
-      if (!worksheet) {
-        setMessage($("resultMessage"), "Please select a worksheet.", "error");
-        return;
-      }
+    function getPriceListPdfRequestDetails() {
+      const worksheet = String($("worksheet").value || "").trim();
+      if (!worksheet) return { error:"Please select a worksheet." };
       const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
-      const consultant = isAdmin ? $("consultant").value : "";
-      if (isAdmin && !consultant) {
-        setMessage($("resultMessage"), "Please select a sales consultant.", "error");
-        return;
+      const consultant = isAdmin ? String($("consultant").value || "").trim() : "";
+      if (isAdmin && !consultant) return { error:"Please select a sales consultant." };
+      return { worksheet, consultant, key:worksheet + "|" + consultant };
+    }
+
+    function startPriceListPdfGeneration(openWhenReady) {
+      const details = getPriceListPdfRequestDetails();
+      if (details.error) {
+        if (openWhenReady) setMessage($("resultMessage"), details.error, "error");
+        return Promise.resolve(null);
+      }
+      if (pendingPriceListPdfBytes && priceListPdfGenerationKey === details.key) {
+        if (openWhenReady) openPriceListPdfPreview();
+        return Promise.resolve(pendingPriceListPdfBytes);
+      }
+      if (priceListPdfGenerationPromise && priceListPdfGenerationKey === details.key) {
+        if (openWhenReady) {
+          priceListPdfOpenWhenReady = true;
+          openPriceListPdfPreview();
+        }
+        return priceListPdfGenerationPromise;
       }
       if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
       pendingPriceListPdfUrl = null;
+      pendingPriceListPdfPdfBytes = null;
       pendingPriceListPdfBytes = null;
-      $("downloadLink").classList.add("hidden");
-      $("viewBtn").disabled = true;
-      $("viewBtn").textContent = "Generating PDF...";
-      beginCplPdfGeneration("Preparing " + worksheet + " PDF");
-      setMessage($("resultMessage"), "Generating " + worksheet + " PDF. Please wait...");
-      openPriceListPreviewWhenReady = true;
+      priceListPdfGenerationKey = details.key;
+      priceListPdfGenerationError = null;
+      priceListPdfOpenWhenReady = !!openWhenReady;
+      if (openWhenReady) {
+        $("downloadLink").classList.add("hidden");
+        $("viewBtn").disabled = true;
+        $("viewBtn").textContent = "Generating PDF...";
+        beginCplPdfGeneration("Preparing " + details.worksheet + " PDF");
+        setMessage($("resultMessage"), "Generating " + details.worksheet + " PDF...");
+        openPriceListPdfPreview();
+      }
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
-      try {
-        await submitRequest("generate", { worksheet, downpayment:"20", bank:"BDO", consultant });
-      } catch (error) {
-        openPriceListPreviewWhenReady = false;
+      const request = submitRequest("generate", {
+        worksheet:details.worksheet, downpayment:"20", bank:"BDO", consultant:details.consultant, silent:!openWhenReady
+      }).catch(error => {
+        if (priceListPdfGenerationKey !== details.key) return null;
+        priceListPdfGenerationError = error;
+        priceListPdfGenerationPromise = null;
+        priceListPdfOpenWhenReady = false;
+        setCplPdfBusy(false);
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
-        setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
-      }
+        if (openWhenReady || !$("previewWrap").classList.contains("hidden")) {
+          $("pdfPages").replaceChildren();
+          setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
+        }
+        return null;
+      });
+      priceListPdfGenerationPromise = request;
+      return request;
+    }
+
+    function requestPriceListPdf() {
+      return startPriceListPdfGeneration(true);
+    }
+
+    function prefetchPriceListPdf() {
+      if (getVisibleAppPage() !== "pdfPage") return;
+      const details = getPriceListPdfRequestDetails();
+      if (details.error) return;
+      if (pendingPriceListPdfBytes && priceListPdfGenerationKey === details.key) return;
+      if (priceListPdfGenerationPromise && priceListPdfGenerationKey === details.key) return;
+      startPriceListPdfGeneration(false);
     }
 
     $("viewBtn").classList.add("hidden");
@@ -12155,6 +12199,10 @@ body #orgChartEditor #orgCancelBtn {
       if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
       pendingPriceListPdfUrl = null;
       pendingPriceListPdfBytes = null;
+      priceListPdfGenerationKey = "";
+      priceListPdfGenerationPromise = null;
+      priceListPdfOpenWhenReady = false;
+      priceListPdfGenerationError = null;
       openPriceListPreviewWhenReady = false;
       $("downloadLink").classList.add("hidden");
       $("resultMessage").classList.add("hidden");
