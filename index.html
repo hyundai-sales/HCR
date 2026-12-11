@@ -26025,3 +26025,21 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
   }
 }
 </style>
+
+<!-- TEAM_RER_VEHICLE_QUOTATION_TITLE_MATCH_USER_MANAGEMENT_V1 -->
+<style id="teamrer-vq-title-user-management-match-v1">
+/* Vehicle Quotation title: retain the shared User Management pill styling;
+   only align its viewport position to the measured global-header bottom. */
+@media screen {
+  body:has(#appSection #quotePage:not(.hidden)) #appSection #quotePage > .section-title {
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    z-index:1401!important;
+    margin:0!important;
+  }
+}
+</style>
+
