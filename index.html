@@ -4798,6 +4798,12 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         hideTeamRerDynamicIsland();
         $("userEditorWrap").classList.add("hidden");
         showUserManagementSkeleton();
+      } else if (savedStartupView && savedStartupView.page === "orgChartPage" && canAccessOrgChartSession()) {
+        // Restore the Organizational Chart shell and paint its skeleton from the
+        // cached session immediately; live chart records still require authorization.
+        $("appNav").classList.add("hidden");
+        $("orgChartPage").classList.remove("hidden");
+        showOrgChartSkeleton();
       }
       syncActivityLogsVisibility();
       syncCplClearSelectionNewVisibility();
@@ -5061,7 +5067,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         showUserManagementSkeleton();
         submitRequest("userManagementGet",{silent:true}).catch(error => setMessage($("userManagementMessage"),error.message,"error"));
       } else if (view.page === "orgChartPage") {
-        loadOrgChart();
+        // The skeleton was painted before appData completed. Reuse it and only
+        // start the authorized chart request now; do not delay or repaint it.
+        loadOrgChart(true);
       } else if (view.page === "creditHistoryPage") {
         loadCreditHistory();
       } else if (view.page === "creditPage") {
@@ -5954,6 +5962,13 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (startupPageToShow === "userManagementPage") {
           $("userEditorWrap").classList.add("hidden");
           showUserManagementSkeleton();
+        }
+        if (startupPageToShow === "orgChartPage") {
+          const orgHost = $("orgChartTree");
+          // Keep the cached-session skeleton if it is already on screen.
+          if (!orgHost || orgHost.getAttribute("aria-busy") !== "true" || !orgHost.querySelector(".org-skeleton-card")) {
+            showOrgChartSkeleton();
+          }
         }
         $("appSection").classList.remove("hidden");
         // Paint the dashboard period and role-based Sales Consultant visibility
@@ -10033,11 +10048,15 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         });
       }
     }
-    function loadOrgChart() {
+    function loadOrgChart(preserveExistingSkeleton = false) {
       const __orgDiag = window.__TEAM_RER_ORG_DIAG;
       if (__orgDiag) __orgDiag.mark("loadOrgChart-enter");
       orgChartLoading = true;
-      showOrgChartSkeleton();
+      const orgHost = $("orgChartTree");
+      const hasVisibleSkeleton = orgHost &&
+        orgHost.getAttribute("aria-busy") === "true" &&
+        !!orgHost.querySelector(".org-skeleton-card");
+      if (!preserveExistingSkeleton || !hasVisibleSkeleton) showOrgChartSkeleton();
       return submitRequest("orgChartGet", {silent:true}).catch(error => {
         orgChartLoading = false;
         const host = $("orgChartTree");
