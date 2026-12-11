@@ -11540,6 +11540,25 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 }
 </style>
 
+
+
+<style id="teamrer-org-chart-cancel-hyundai-blue-final">
+/* The Org Chart editor is portaled directly under body when opened.
+   Keep this selector independent of its former #appSection/#orgChartPage ancestors.
+   The prior rule accidentally assigned the same Hyundai Blue to both text and fill. */
+body > #orgChartEditor #orgCancelBtn,
+body #orgChartEditor #orgCancelBtn {
+  background:linear-gradient(145deg,#f4f8fc,#e5edf5)!important;
+  background-color:#e5edf5!important;
+  border:1px solid #9db4c8!important;
+  color:#003082!important;
+  -webkit-text-fill-color:#003082!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+</style>
 </html>`);
       printWin.document.close();
       printWin.onload=()=>{printWin.focus();setTimeout(()=>{printWin.print();},350);};
