@@ -25381,6 +25381,15 @@ body > #orgChartEditor #orgCancelBtn:active {
 }
 </style>
 
+<style id="teamrer-org-mobile-title-pill-position-fix-v1">
+/* Mobile only: keep the title pill inside the top edge of the Organizational Chart
+   page. The chart tree retains its existing upward offset. */
+@media screen and (max-width:600px){
+  #appSection #orgChartPage .org-head{top:-20px!important}
+  #appSection #orgChartPage #orgTitleTrigger{top:-12px!important}
+}
+</style>
+
 
 <!-- TEAM_RER_ORG_DESKTOP_ADAPTIVE_FIT_V1 -->
 <style id="teamrer-org-desktop-adaptive-fit-v1">
