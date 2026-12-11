@@ -6272,10 +6272,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       if (action === "priceListTemplatePreview") {
         const result = event.data;
         const worksheet = String(result.worksheet || "").trim();
-        const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
-        const consultant = isAdmin ? String($("consultant")?.value || "").trim() : String((authorizedUser && authorizedUser.name) || "").trim();
         const resultConsultant = String(result.consultant || "").trim();
-        if (priceListTemplatePreviewKey !== worksheet + "|" + resultConsultant || String($("worksheet").value || "").trim() !== worksheet || consultant !== resultConsultant) return;
+        if (priceListTemplatePreviewKey !== worksheet + "|" + resultConsultant || String($("worksheet").value || "").trim() !== worksheet) return;
         renderPriceListTemplatePreview(result.pdfBase64, worksheet).catch(error => {
           if (priceListTemplatePreviewKey === worksheet + "|" + resultConsultant) $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to display the blank template.";
         });
@@ -10740,6 +10738,13 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       } else {
         refreshPriceListBankOptions();
       }
+      const worksheet = $("worksheet");
+      if (worksheet && !worksheet.value && worksheet.options.length > 1) {
+        worksheet.value = worksheet.options[1].value;
+        worksheet.dispatchEvent(new Event("change", { bubbles:true }));
+      } else {
+        requestPriceListTemplatePreview();
+      }
     }));
     // Vehicle Quotation opens immediately; its required data hydrates in the background.
     $("quoteTabBtn").addEventListener("click", () => {
@@ -11978,10 +11983,9 @@ body #orgChartEditor #orgCancelBtn {
 
     async function requestPriceListTemplatePreview() {
       const worksheet = String($("worksheet")?.value || "").trim();
-      const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
-      const consultant = isAdmin ? String($("consultant")?.value || "").trim() : String((authorizedUser && authorizedUser.name) || "").trim();
-      if (!worksheet || !consultant) { clearPriceListTemplatePreview(); return; }
-      const requestKey = worksheet + "|" + consultant;
+      if (!worksheet) { clearPriceListTemplatePreview(); return; }
+      const consultant = "";
+      const requestKey = worksheet + "|";
       priceListTemplatePreviewKey = requestKey;
       $("priceListTemplatePreview").classList.remove("hidden");
       $("priceListTemplatePreviewStatus").textContent = "Preparing blank template...";
