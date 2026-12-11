@@ -26199,3 +26199,17 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
   }
 }
 </style>
+
+
+<style id="teamrer-management-promo-title-backdrop-rule-v3">
+/* Management Promo: restore the frame's top edge behind the fixed title pill.
+   Higher-specificity selector wins over the earlier border:0!important reset. */
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage {
+    border-top:1px solid rgba(255,255,255,.72)!important;
+    border-top-style:solid!important;
+    border-top-width:1px!important;
+  }
+}
+</style>
