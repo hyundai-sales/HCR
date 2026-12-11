@@ -11867,10 +11867,10 @@ body #orgChartEditor #orgCancelBtn {
         });
       };
       focusPdfPreviewToolbar();
-      const worksheetCards = $("worksheetButtons");
-      if (worksheetCards) {
-        const cardsTop = Math.round(worksheetCards.getBoundingClientRect().top);
-        previewWrap.style.setProperty("--pricelist-preview-top", Math.max(0, cardsTop) + "px");
+      const worksheetParentCard = $("pdfPage");
+      if (worksheetParentCard) {
+        const parentCardTop = Math.round(worksheetParentCard.getBoundingClientRect().top);
+        previewWrap.style.setProperty("--pricelist-preview-top", Math.max(0, parentCardTop) + "px");
       }
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
