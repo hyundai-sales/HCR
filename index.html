@@ -25731,3 +25731,20 @@ body > #orgChartEditor #orgCancelBtn:active {
   }
 }
 </style>
+
+
+<style id="teamrer-org-consultant-rounded-square-v1">
+/* Sales Consultant cards only: make each card square using its existing column width. */
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-person{
+  aspect-ratio:1 / 1!important;
+  height:auto!important;
+  min-height:0!important;
+  border-radius:18px!important;
+  box-sizing:border-box!important;
+}
+@media screen and (max-width:600px){
+  #appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-person{
+    border-radius:16px!important;
+  }
+}
+</style>
