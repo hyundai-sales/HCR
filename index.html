@@ -25784,18 +25784,45 @@ body > #orgChartEditor #orgCancelBtn:active {
 }
 </style>
 
-<style id="teamrer-pricelist-title-header-gap-8px-v2">
-/* Price List only: keep the title pill 8px below the measured global header.
-   Target the visible page directly; worksheet and consultant content are untouched. */
-@media screen {
-  #appSection #pdfPage:not(.hidden) > h2.section-title {
-    position:fixed!important;
-    top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
-    left:50%!important;
-    right:auto!important;
-    margin:0!important;
-    transform:translateX(-50%)!important;
-    z-index:1401!important;
-  }
+<style id="teamrer-pricelist-title-header-gap-8px-v3">
+/* The title is portaled to body so transformed/clipped app ancestors cannot offset it. */
+body > #teamrerPriceListTitlePortal {
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  z-index:1401!important;
+  margin:0!important;
+  transform:translateX(-50%)!important;
 }
+body > #teamrerPriceListTitlePortal[hidden] { display:none!important; }
 </style>
+<script id="teamrer-pricelist-title-header-gap-8px-v3">
+(()=>{
+  const page=document.getElementById("pdfPage");
+  const app=document.getElementById("appSection");
+  const title=page?.querySelector(":scope > h2.section-title");
+  if(!page||!app||!title||title.dataset.headerGapPortal==="true")return;
+
+  const marker=document.createComment(" Price List title original position ");
+  title.parentNode.insertBefore(marker,title);
+  title.id="teamrerPriceListTitlePortal";
+  title.dataset.headerGapPortal="true";
+
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+    if(active){
+      if(title.parentNode!==document.body)document.body.appendChild(title);
+      title.hidden=false;
+    }else{
+      if(marker.parentNode&&title.parentNode!==marker.parentNode)marker.parentNode.insertBefore(title,marker);
+      title.hidden=true;
+    }
+  };
+
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
+
