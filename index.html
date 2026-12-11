@@ -26048,13 +26048,14 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
 
 <!-- TEAM_RER_CREDIT_HISTORY_TITLE_USER_MANAGEMENT_MATCH_V1 -->
 <style id="teamrer-credit-history-title-user-management-match-v1">
-/* Credit Application History title: match User Management's live glass pill.
-   Position from the measured header bottom so the gap is exactly 8px. */
+/* Credit Application History title: mirror User Management's rendered glass pill.
+   Keep the measured global-header offset at exactly 8px on every viewport. */
 body > #teamrerCreditHistoryTitlePortal {
   position:fixed!important;
   top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
   left:50%!important;
   right:auto!important;
+  transform:translateX(-50%)!important;
   z-index:1401!important;
   display:block!important;
   width:max-content!important;
@@ -26065,17 +26066,25 @@ body > #teamrerCreditHistoryTitlePortal {
   border:1px solid rgba(125,190,242,.62)!important;
   border-radius:999px!important;
   background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
-  color:#edf8ff!important;
-  -webkit-text-fill-color:#edf8ff!important;
+  color:#f4f9ff!important;
+  -webkit-text-fill-color:#f4f9ff!important;
+  font-family:inherit!important;
+  font-size:clamp(16px,2.7vw,20px)!important;
+  font-weight:750!important;
+  letter-spacing:.015em!important;
+  line-height:1.35!important;
   text-align:center!important;
-  text-shadow:0 1px 8px rgba(0,0,0,.25)!important;
+  text-shadow:0 1px 3px rgba(0,12,28,.24)!important;
   box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
   backdrop-filter:blur(18px) saturate(160%)!important;
   -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
 }
 body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
 @media screen and (max-width:560px) {
-  body > #teamrerCreditHistoryTitlePortal {padding:9px 18px!important}
+  body > #teamrerCreditHistoryTitlePortal {
+    padding:9px 18px!important;
+    font-size:17px!important;
+  }
 }
 </style>
 <script id="teamrer-credit-history-title-user-management-match-v1">
