@@ -21809,17 +21809,26 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
    Keep the home sections in one vertical column, restore readable dashboard
    typography, and size carousel cards so their icon and label stay inside. */
 @media screen and (min-width: 900px) {
+  /* Keep the single-screen desktop dashboard as one four-row grid.
+     Do not switch this container back to flex: that collapses the carousel row
+     and lets the fixed-height stage extend beneath the clipped app shell. */
   html body #appSection:has(#appNav:not(.hidden)) #appNav {
-    display:flex!important;
-    flex-direction:column!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto minmax(190px,1fr)!important;
+    grid-template-areas:"welcome" "announcement" "applications" "carousel"!important;
+    align-content:stretch!important;
     align-items:stretch!important;
-    justify-content:flex-start!important;
-    gap:12px!important;
+    justify-content:stretch!important;
+    gap:clamp(5px,.8vh,10px)!important;
     width:100%!important;
-    max-width:1180px!important;
+    max-width:1480px!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
     margin:0 auto!important;
-    padding:0 18px 18px!important;
-    overflow:visible!important;
+    padding:0!important;
+    overflow:hidden!important;
     box-sizing:border-box!important;
   }
 
@@ -21975,40 +21984,54 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 
   /* Module carousel: constrain the card itself, not the carousel transforms. */
+  /* Carousel occupies the fourth grid track and sizes its stage to that
+     track instead of imposing a fixed 220px stage outside the available space. */
   html body #appSection:has(#appNav:not(.hidden)) #appNav nav.app-nav {
-    display:block!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    grid-area:carousel!important;
     min-height:0!important;
-    height:auto!important;
+    height:100%!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:0!important;
     overflow:visible!important;
+    box-sizing:border-box!important;
   }
   html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
-    display:block!important;
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    justify-content:center!important;
     width:100%!important;
     max-width:760px!important;
     min-width:0!important;
     min-height:0!important;
-    height:auto!important;
-    margin:4px auto 8px!important;
-    padding:0 8px 12px!important;
+    height:100%!important;
+    max-height:100%!important;
+    margin:0 auto!important;
+    padding:0 8px!important;
     overflow:visible!important;
     box-sizing:border-box!important;
   }
   html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
     position:relative!important;
     width:100%!important;
-    height:220px!important;
-    min-height:220px!important;
-    max-height:220px!important;
+    height:calc(100% - 30px)!important;
+    min-height:0!important;
+    max-height:100%!important;
     overflow:visible!important;
     perspective:1600px!important;
   }
   html body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
-    width:clamp(178px,15vw,210px)!important;
-    min-width:178px!important;
+    width:clamp(170px,15vw,210px)!important;
+    min-width:170px!important;
     max-width:210px!important;
-    height:164px!important;
-    min-height:164px!important;
-    max-height:164px!important;
+    height:clamp(125px,19vh,164px)!important;
+    min-height:0!important;
+    max-height:100%!important;
     padding:12px 10px!important;
     gap:8px!important;
     display:flex!important;
