@@ -22772,14 +22772,17 @@ html body #appSection #promoPage.promo-landing-active #backToMenuFromPromo::afte
   }
 }
 </style>
-<script id="teamrer-global-header-height-sync-v1">
+<script id="teamrer-global-header-height-sync-v2">
 (()=>{
   const start=()=>{
     const header=document.querySelector('body > header.brand.teamrer-lux-brand');
     if(!header)return;
     const sync=()=>{
-      const height=Math.ceil(header.getBoundingClientRect().height);
+      const rect=header.getBoundingClientRect();
+      const height=Math.ceil(rect.height);
+      const bottom=Math.ceil(rect.bottom);
       if(height>0)document.documentElement.style.setProperty('--teamrer-global-header-height',height+'px');
+      document.documentElement.style.setProperty('--teamrer-global-header-bottom',bottom+'px');
     };
     sync();
     window.addEventListener('resize',sync,{passive:true});
@@ -25603,7 +25606,7 @@ body > #orgChartEditor #orgCancelBtn:active {
 /* All viewports: keep the Organizational Chart title pill exactly 8px below the global header. */
 #appSection #orgChartPage #orgTitleTrigger{
   position:fixed!important;
-  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
   left:50%!important;
   right:auto!important;
   transform:translateX(-50%)!important;
@@ -25685,7 +25688,7 @@ body > #orgChartEditor #orgCancelBtn:active {
 }
 #appSection #orgChartPage #orgTitleTrigger{
   position:fixed!important;
-  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
   left:50%!important;
   right:auto!important;
   margin:0!important;
