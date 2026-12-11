@@ -25919,3 +25919,70 @@ body > #teamrerActivityLogsTitlePortal[hidden]{display:none!important}
   new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+
+
+<!-- VEHICLE_QUOTATION_TITLE_USER_MANAGEMENT_MATCH_V1 -->
+<style id="teamrer-vehicle-quotation-title-user-management-match-v1">
+/* Vehicle Quotation title only: match the live User Management title-pill cascade. */
+body > #teamrerVehicleQuotationTitlePortal {
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  z-index:1401!important;
+  display:block!important;
+  width:max-content!important;
+  max-width:calc(100vw - 48px)!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:10px 22px!important;
+  border:1px solid rgba(125,190,242,.62)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
+  color:#edf8ff!important;
+  -webkit-text-fill-color:#edf8ff!important;
+  font-family:inherit!important;
+  font-size:clamp(16px,2.7vw,20px)!important;
+  font-weight:750!important;
+  letter-spacing:.015em!important;
+  line-height:1.25!important;
+  text-align:center!important;
+  text-shadow:0 1px 8px rgba(0,0,0,.25)!important;
+  box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  backdrop-filter:blur(18px) saturate(160%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+  transform:translateX(-50%)!important;
+}
+body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
+@media screen and (max-width:560px){
+  body > #teamrerVehicleQuotationTitlePortal{
+    padding:9px 18px!important;
+    font-size:17px!important;
+  }
+}
+</style>
+<script id="teamrer-vehicle-quotation-title-user-management-match-v1">
+(()=>{
+  const page=document.getElementById("quotePage");
+  const app=document.getElementById("appSection");
+  const title=page?.querySelector(":scope > h2.section-title");
+  if(!page||!app||!title||title.dataset.headerGapPortal==="true")return;
+  const marker=document.createComment(" Vehicle Quotation title original position ");
+  title.parentNode.insertBefore(marker,title);
+  title.id="teamrerVehicleQuotationTitlePortal";
+  title.dataset.headerGapPortal="true";
+  const sync=()=>{
+    const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
+    if(active){
+      if(title.parentNode!==document.body)document.body.appendChild(title);
+      title.hidden=false;
+    }else{
+      if(marker.parentNode&&title.parentNode!==marker.parentNode)marker.parentNode.insertBefore(title,marker);
+      title.hidden=true;
+    }
+  };
+  sync();
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
