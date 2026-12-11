@@ -25986,3 +25986,23 @@ body > #teamrerVehicleQuotationTitlePortal[hidden]{display:none!important}
   new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
+
+<style id="teamrer-vehicle-quotation-title-typography-match-v1">
+/* Keep Vehicle Quotation title typography identical to User Management without changing pill geometry or position. */
+@media screen {
+  #appSection #userManagementPage > .section-title,
+  #appSection #quotePage > .section-title {
+    font-family:inherit!important;
+    font-size:clamp(16px,2.7vw,20px)!important;
+    font-weight:750!important;
+    letter-spacing:.015em!important;
+    line-height:1.3!important;
+  }
+}
+@media screen and (max-width:560px) {
+  #appSection #userManagementPage > .section-title,
+  #appSection #quotePage > .section-title {
+    font-size:17px!important;
+  }
+}
+</style>
