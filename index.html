@@ -3556,7 +3556,7 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 <style id="teamrer-announcement-feature-v1">
 #appSection #appNav{position:relative!important}
 #appSection #teamRerAnnouncement{
-  position:absolute!important;z-index:8;left:10px;right:10px;top:0;
+  position:relative!important;z-index:8;left:auto;right:auto;top:auto;width:100%;
   display:grid;grid-template-columns:clamp(58px,13vw,92px) minmax(0,1fr) 46px;
   align-items:center;gap:8px;height:100px;min-height:0;padding:7px 9px;
   border:0;border-radius:0;background:transparent;box-shadow:none;
@@ -3735,6 +3735,18 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               </div>
             </div>
           </div>
+          <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
+  <div class="teamrer-announcement-mascot" aria-hidden="true">
+    <img id="teamRerAnnouncementHeendy" alt="" />
+  </div>
+  <div class="teamrer-announcement-box">
+    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
+    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
+  </div>
+</div>
+
+          
+
           <section id="applicationsDashboard" class="applications-dashboard" aria-label="Credit applications dashboard">
             <div class="applications-dashboard-head">
               <div><h2>Credit Applications</h2></div>
@@ -3757,18 +3769,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
             <p id="applicationsDashboardDateRange" class="applications-dashboard-date-range">Date range: loading...</p>
             <p id="applicationsDashboardNote" class="applications-dashboard-note">Only applications with generated PDFs are included.</p>
           </section>
-          <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
-  <div class="teamrer-announcement-mascot" aria-hidden="true">
-    <img id="teamRerAnnouncementHeendy" alt="" />
-  </div>
-  <div class="teamrer-announcement-box">
-    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
-    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
-  </div>
-</div>
-
-          
-
           <nav class="app-nav" aria-label="Sales tools">
             <button id="pdfTabBtn" type="button">
               <span class="nav-icon nav-icon-price" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.75h8l4 4v12.5H6a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8 12h8M8 15.5h8M8 8.5h2"/></svg></span>
@@ -12363,30 +12363,10 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
     let teamRerAnnouncementDomObserver = null;
     let teamRerAnnouncementObservedCarousel = null;
     function positionTeamRerAnnouncement() {
+      // The announcement is a normal-flow sibling between the greeting and
+      // Credit Applications dashboard. No gap measurement or absolute placement.
       const banner = $("teamRerAnnouncement");
-      const shell = $("appNav");
-      const dashboard = $("applicationsDashboard");
-      const carousel = $("teamRerModuleCarousel");
-      if (!banner || !shell || !dashboard || !carousel || shell.classList.contains("hidden")) {
-        if (banner) banner.hidden = true;
-        return;
-      }
-      const shellRect = shell.getBoundingClientRect();
-      const dashRect = dashboard.getBoundingClientRect();
-      const carouselRect = carousel.getBoundingClientRect();
-      const gap = carouselRect.top - dashRect.bottom;
-      if (!Number.isFinite(gap) || shellRect.width < 280 || shellRect.width <= 0) {
-        banner.hidden = true;
-        return;
-      }
-      // Keep the announcement absolutely positioned: it must not become a grid
-      // item or change the existing mobile/desktop dashboard tracks.
-      const desiredHeight = window.matchMedia("(max-width:600px)").matches ? 94 : 100;
-      const height = Math.max(52, Math.min(desiredHeight, Math.max(52, gap - 8)));
-      const top = dashRect.bottom - shellRect.top + Math.max(4, (gap - height) / 2);
-      banner.style.top = Math.round(top) + "px";
-      banner.style.height = Math.round(height) + "px";
-      banner.hidden = false;
+      if (banner) banner.hidden = false;
     }
     function canManageTeamRerAnnouncements() {
       const role = normalizedSessionRole();
@@ -12424,38 +12404,6 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
         const syncHeendyImage = () => { if (heendySource.src) heendyTarget.src = heendySource.src; };
         syncHeendyImage();
         new MutationObserver(syncHeendyImage).observe(heendySource, {attributes:true,attributeFilter:["src"]});
-      }
-      if (!banner.dataset.layoutBound) {
-        banner.dataset.layoutBound = "1";
-        const shell = $("appNav");
-        const dashboard = $("applicationsDashboard");
-        const scheduleLayout = () => requestAnimationFrame(() => {
-          // The module carousel is created dynamically after the authorized
-          // dashboard is shown. Observe it when it actually enters the shell,
-          // then measure the announcement gap without changing either layout.
-          const carousel = $("teamRerModuleCarousel");
-          if (carousel && teamRerAnnouncementLayoutObserver &&
-              carousel !== teamRerAnnouncementObservedCarousel) {
-            teamRerAnnouncementLayoutObserver.observe(carousel);
-            teamRerAnnouncementObservedCarousel = carousel;
-          }
-          positionTeamRerAnnouncement();
-        });
-        window.addEventListener("resize", scheduleLayout, {passive:true});
-        window.addEventListener("orientationchange", scheduleLayout, {passive:true});
-        if (typeof ResizeObserver === "function") {
-          teamRerAnnouncementLayoutObserver = new ResizeObserver(scheduleLayout);
-          [shell,dashboard].forEach(node=>{if(node)teamRerAnnouncementLayoutObserver.observe(node);});
-        }
-        // Catch the carousel being inserted or rebuilt after sign-in. The old
-        // one-time lookup could run too early and leave the banner hidden.
-        if (shell) {
-          teamRerAnnouncementDomObserver = new MutationObserver(scheduleLayout);
-          teamRerAnnouncementDomObserver.observe(shell,{
-            childList:true,subtree:true,attributes:true,attributeFilter:["class"]
-          });
-        }
-        scheduleLayout();
       }
       if (!banner.dataset.announcementLoadStarted) {
         banner.dataset.announcementLoadStarted = "1";
