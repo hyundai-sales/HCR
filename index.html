@@ -5675,7 +5675,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         $("tokenField").value = "";
         $("nonceField").value = "";
         if (showRequestLoading || action === "cplBlankPdf" || action === "cplMonthlyPdf") hideLoading();
-        if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
+        if (action === "cplBlankPdf" || action === "cplMonthlyPdf") setCplPdfBusy(false);
         if (action === "cplBlankPdf") { const blankBtn = $("cplPrintBlank"); if (blankBtn) blankBtn.disabled = false; }
         if (action === "cplMonthlyPdf") { const monthlyBtn=$("cplPrintSave"); if(monthlyBtn) monthlyBtn.disabled=false; }
         if (action === "generate") { const generateBtn=$("generateBtn"); if(generateBtn) generateBtn.disabled=false; }
@@ -5822,7 +5822,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const error = event.data.error || "Request failed.";
         if (action === "priceListTemplatePreview") return;
         if (["banigGet","banigSave","banigDelete"].includes(action)) return;
-        if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
+        if (action === "cplBlankPdf" || action === "cplMonthlyPdf") setCplPdfBusy(false);
         if (action === "authorize") {
           authorizationInProgress = false;
           clearCachedAuthorizedUser();
