@@ -26522,3 +26522,91 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
   }
 }
 </style>
+
+
+<style id="pricelist-pdf-viewer-horizontal-alignment-fix">
+/* Keep the viewer shell, toolbar, and rendered page inside the mobile viewport. */
+#appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden) {
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  padding:0 10px!important;
+  overflow:hidden!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-dialog {
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:1040px!important;
+  min-width:0!important;
+  margin:0 auto!important;
+  overflow:hidden!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-head {
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px 10px!important;
+  padding-left:12px!important;
+  padding-right:12px!important;
+  overflow:visible!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-head > span {
+  flex:1 1 100px!important;
+  min-width:0!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-actions {
+  display:flex!important;
+  flex:0 1 auto!important;
+  flex-wrap:wrap!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-actions .link,
+#appSection #pdfPage:not(.hidden) #previewWrap .preview-close {
+  box-sizing:border-box!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  white-space:nowrap!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap #pdfPages {
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:10px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  overflow-x:hidden!important;
+}
+#appSection #pdfPage:not(.hidden) #previewWrap #pdfPages .pdf-page-canvas {
+  box-sizing:border-box!important;
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:100%!important;
+  height:auto!important;
+  margin:0 auto 10px!important;
+}
+@media(max-width:600px) {
+  #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden) {
+    padding-left:8px!important;
+    padding-right:8px!important;
+  }
+  #appSection #pdfPage:not(.hidden) #previewWrap .preview-head {
+    gap:7px!important;
+    padding-left:10px!important;
+    padding-right:10px!important;
+  }
+  #appSection #pdfPage:not(.hidden) #previewWrap .preview-actions {
+    gap:5px!important;
+  }
+}
+</style>
