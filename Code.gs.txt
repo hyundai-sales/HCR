@@ -142,6 +142,10 @@ function printSelectedSheet() {
 function generateSelectedSheetPDF_(options) {
 
   let restorePriceList = null;
+  let restoreNumericPrintCells = null;
+  let originalPreviewWorksheetValue;
+  let originalPreviewDownpaymentValue;
+  let previewSelectorsTemporarilySet = false;
   const spreadsheetId = PropertiesService
   .getScriptProperties()
   .getProperty('SPREADSHEET_ID');
@@ -163,6 +167,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
   const lock = LockService.getScriptLock();
 
   if (!lock.tryLock(10000)) {
+    if (options && options.previewOnly) throw new Error('Another PDF is currently generating. Please try again.');
     control.getRange('E11')
       .setValue('WARNING: Another PDF is currently generating.');
 
@@ -182,6 +187,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     ).trim();
 
     if (!consultant) {
+      if (options && options.previewOnly) throw new Error('Please select a sales consultant.');
       control.getRange('E11')
         .setValue(
           'WARNING: Select a sales consultant in F4 before generating PDF.'
@@ -206,6 +212,11 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     // This keeps concurrent users from overwriting one another's selections
     // and lets all dependent values recalculate in one required flush.
     if (options && options.webWorksheet) {
+      if (options.previewOnly) {
+        originalPreviewWorksheetValue = control.getRange(PRINT_CONFIG.selectorCell).getValue();
+        originalPreviewDownpaymentValue = control.getRange(PRINT_CONFIG.downpaymentCell).getValue();
+        previewSelectorsTemporarilySet = true;
+      }
       control.getRange(PRINT_CONFIG.selectorCell).setValue(options.webWorksheet);
       control.getRange(PRINT_CONFIG.downpaymentCell).setValue(Number(options.webDownpayment));
     }
@@ -228,10 +239,10 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       throw new Error('Selected worksheet not found.');
     }
 
-    control.getRange('E11')
-      .setValue('Generating PDF. Please wait...');
-
-    ss.toast('Generating PDF...');
+    if (!(options && options.previewOnly)) {
+      control.getRange('E11').setValue('Generating PDF. Please wait...');
+      ss.toast('Generating PDF...');
+    }
 
     // Apply promotional figures only for the web Price List request. This is
     // inside the same script lock as export so concurrent users cannot mix
@@ -248,9 +259,31 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     }
     if (perf) perf.promoCellPreparationMs = Date.now() - promoPrepStart;
 
-    // Ensure dropdown-dependent formulas and temporary values are updated.
+    // Resolve consultant-dependent content before blanking numeric output cells.
     const formulaFlushStart = Date.now();
     SpreadsheetApp.flush();
+    if (options && options.blankNumericValues) {
+      const printRange = target.getRange(config.range);
+      const values = printRange.getValues();
+      const formulas = printRange.getFormulas();
+      const numericCells = [];
+      for (let r = 0; r < values.length; r++) {
+        for (let c = 0; c < values[r].length; c++) {
+          if (typeof values[r][c] === 'number' && Number.isFinite(values[r][c])) {
+            numericCells.push({ row:r + 1, col:c + 1, value:values[r][c], formula:formulas[r][c] });
+            printRange.getCell(r + 1, c + 1).clearContent();
+          }
+        }
+      }
+      restoreNumericPrintCells = function() {
+        numericCells.forEach(cell => {
+          const targetCell = printRange.getCell(cell.row, cell.col);
+          if (cell.formula) targetCell.setFormula(cell.formula);
+          else targetCell.setValue(cell.value);
+        });
+      };
+      SpreadsheetApp.flush();
+    }
     if (perf) perf.formulaFlushMs = Date.now() - formulaFlushStart;
 
     // GENERATE PDF
@@ -264,6 +297,11 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
 
     // Restore the original formulas and values immediately after export,
     // while still holding the script lock.
+    if (restoreNumericPrintCells) {
+      restoreNumericPrintCells();
+      restoreNumericPrintCells = null;
+      SpreadsheetApp.flush();
+    }
     if (restorePriceList) {
       const restoreStart = Date.now();
       restorePriceList();
@@ -276,6 +314,16 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     // This bypasses Drive file creation/sharing for Price List web generation only.
     // Manual spreadsheet printing and all other PDF workflows retain the Drive path.
     if (options && options.returnPdfBase64 === true) {
+      const encodeStart = Date.now();
+      const pdfBase64 = Utilities.base64Encode(pdf.getBytes());
+      if (perf) perf.base64EncodingMs = Date.now() - encodeStart;
+      if (options.previewOnly) {
+        return {
+          success:true, message:'Blank template preview ready.', pdfBase64:pdfBase64,
+          fileName:selectedFileName_(selectedName).replace(/\.pdf$/i, '-Template-Preview.pdf'),
+          worksheet:selectedName
+        };
+      }
       if (config.resetRanges) {
         resetCellsWithoutDeletingFormulas_(target, config.resetRanges);
       }
@@ -288,9 +336,6 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         'SUCCESS: PDF generated for ' + consultant + '. Download and View options are ready.'
       );
       SpreadsheetApp.flush();
-      const encodeStart = Date.now();
-      const pdfBase64 = Utilities.base64Encode(pdf.getBytes());
-      if (perf) perf.base64EncodingMs = Date.now() - encodeStart;
       return {
         success: true,
         message: 'PDF generated successfully.',
@@ -408,12 +453,24 @@ const sharingEnabled = true;
 
   } catch (error) {
 
+    if (options && options.previewOnly) throw error;
     control.getRange('E11')
       .setValue('ERROR: ' + error.message);
 
     ss.toast('PDF ERROR: ' + error.message);
 
   } finally {
+
+    // Restore any temporarily blanked numeric template cells, even if export failed.
+    if (restoreNumericPrintCells) {
+      try {
+        restoreNumericPrintCells();
+        SpreadsheetApp.flush();
+      } catch (restoreError) {
+        if (!(options && options.previewOnly)) control.getRange('E11').setValue('ERROR: Numeric preview cells could not be restored: ' + restoreError.message);
+        console.error('Numeric preview cell restoration failed: ' + restoreError);
+      }
+    }
 
     // Restore original Price List cells even if export failed.
     if (restorePriceList) {
@@ -439,9 +496,19 @@ const sharingEnabled = true;
       }
     }
 
-    // Always reset checkbox
-    control.getRange(PRINT_CONFIG.checkboxCell)
-      .setValue(false);
+    // Restore temporary selector inputs for previews; retain existing print behavior otherwise.
+    if (previewSelectorsTemporarilySet) {
+      try {
+        control.getRange(PRINT_CONFIG.selectorCell).setValue(originalPreviewWorksheetValue);
+        control.getRange(PRINT_CONFIG.downpaymentCell).setValue(originalPreviewDownpaymentValue);
+        SpreadsheetApp.flush();
+      } catch (selectorRestoreError) {
+        console.error('Preview selector restoration failed: ' + selectorRestoreError);
+      }
+    }
+
+    // Always reset checkbox for print requests, not read-only previews.
+    if (!(options && options.previewOnly)) control.getRange(PRINT_CONFIG.checkboxCell).setValue(false);
 
     lock.releaseLock();
   }
@@ -2298,6 +2365,8 @@ function doPost(e) {
       // Authorization only.
     } else if (params.action === 'appData') {
       result.appData = getTeamRerAppData_(user);
+    } else if (params.action === 'priceListTemplatePreview') {
+      result = Object.assign(result, generatePriceListTemplatePreviewForWeb_(user, params));
     } else if (params.action === 'generate') {
       result = Object.assign(result, generatePdfForWeb_(user, params));
     } else if (params.action === 'vehicleQuotationPdf') {
@@ -2396,7 +2465,7 @@ function doPost(e) {
     const isPriceListPdf = params.action === 'generate' && String(params.worksheet || '').trim() === 'Price List';
     const isDedicatedPdfAction = params.action === 'vehicleQuotationPdf' || params.action === 'creditApplication';
     const pushStartedAt = Date.now();
-    if (isPriceListPdf || isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action)) {
+    if (params.action !== 'priceListTemplatePreview' && (isPriceListPdf || isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const notificationAction = isPriceListPdf ? 'priceListPdf' : params.action;
         const pushResult = sendTeamRerPushEvent_(notificationAction, params, auditUser);
@@ -2416,7 +2485,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -3499,6 +3568,25 @@ function getTeamRerSpreadsheet_() {
 // Credit Application template is stored in a separate spreadsheet from TEAM RER.
 function getCreditApplicationSpreadsheet_() {
   return SpreadsheetApp.openById('1NXf7v4tkePM8Ds4U_fA9K6aCzLhp7XRKYqVyrueXkKs');
+}
+
+
+function generatePriceListTemplatePreviewForWeb_(user, params) {
+  const worksheet = String(params.worksheet || '').trim();
+  if (!PRINT_CONFIG.sheets[worksheet]) throw new Error('Please select a valid worksheet.');
+  const isAdmin = isTeamRerAdminRole_(user.role);
+  const consultant = isAdmin ? String(params.consultant || '').trim() : String(user.name || '').trim();
+  if (!consultant) throw new Error('Please select a sales consultant.');
+  const preview = generateSelectedSheetPDF_({
+    consultant: consultant, webWorksheet: worksheet, webDownpayment: 20,
+    returnPdfBase64: true, blankNumericValues: true, previewOnly: true
+  });
+  if (!preview || !preview.pdfBase64) throw new Error('The blank template preview could not be generated.');
+  preview.message = 'Blank template preview ready.';
+  preview.worksheet = worksheet;
+  preview.consultant = consultant;
+  preview.fileName = selectedFileName_(worksheet).replace(/\.pdf$/i, '-Template-Preview.pdf');
+  return preview;
 }
 
 function generatePdfForWeb_(user, params) {
