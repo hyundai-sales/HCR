@@ -11872,7 +11872,7 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").textContent = "View PDF";
     }
 
-    async function openPriceListPdfPreview() {
+    async function openPriceListPdfPreview(deferRender = false) {
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
       const previewWrap = $("previewWrap");
@@ -11900,8 +11900,15 @@ body #orgChartEditor #orgCancelBtn {
         previewWrap.style.setProperty("--pricelist-preview-radius", parentCardStyle.borderTopLeftRadius || "27px");
       }
       $("viewBtn").disabled = true;
-      $("viewBtn").textContent = "Preparing preview...";
+      $("viewBtn").textContent = deferRender ? "Generating PDF..." : "Preparing preview...";
       $("pdfPages").replaceChildren();
+      if (deferRender) {
+        const loadingNotice = document.createElement("p");
+        loadingNotice.textContent = "Generating PDF...";
+        loadingNotice.style.cssText = "padding:18px;color:#526170;background:#fff;text-align:center";
+        $("pdfPages").appendChild(loadingNotice);
+        return;
+      }
       let pdfFailureStage = "PDF data validation";
       try {
         const pdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
@@ -12207,7 +12214,7 @@ body #orgChartEditor #orgCancelBtn {
         $("viewBtn").textContent = "Generating PDF...";
         beginCplPdfGeneration("Preparing " + details.worksheet + " PDF");
         setMessage($("resultMessage"), "Generating " + details.worksheet + " PDF...");
-        openPriceListPdfPreview();
+        openPriceListPdfPreview(true);
       }
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
@@ -12223,7 +12230,10 @@ body #orgChartEditor #orgCancelBtn {
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
         if (openWhenReady || !$("previewWrap").classList.contains("hidden")) {
-          $("pdfPages").replaceChildren();
+          const errorNotice = document.createElement("p");
+          errorNotice.style.cssText = "padding:18px;color:#991b1b;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere";
+          errorNotice.textContent = "PDF generation failed.\\n" + (error.message || "Unable to generate the PDF.");
+          $("pdfPages").replaceChildren(errorNotice);
           setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
         }
         return null;
