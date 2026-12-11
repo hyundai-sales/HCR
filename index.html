@@ -10740,6 +10740,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       if (worksheet && Array.from(worksheet.options).some(option => option.value === "Price List")) {
         worksheet.value = "Price List";
         worksheet.dispatchEvent(new Event("change", { bubbles:true }));
+        if (authorizedUser?.email) saveLastAppView({page:"pdfPage",subview:"Price List",worksheet:"Price List"});
       } else {
         requestPriceListTemplatePreview();
       }
@@ -16556,6 +16557,11 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
     const distance=touch?touch.clientY-startY:0;reset();
     if(distance<threshold||pending||!isActive())return;
     pending=true;
+    const worksheet=document.getElementById("worksheet");
+    if(worksheet&&worksheet.value!=="Price List"){
+      worksheet.value="Price List";
+      worksheet.dispatchEvent(new Event("change",{bubbles:true}));
+    }
     window.location.reload();
   },{passive:true});
   page.addEventListener("touchcancel",reset,{passive:true});
