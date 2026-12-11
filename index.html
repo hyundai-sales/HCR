@@ -25006,3 +25006,14 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
   }
 }
 </style>
+
+
+<style id="teamrer-desktop-carousel-offset-additional-8px">
+/* Desktop Main Menu only: move the carousel another 8px upward.
+   Keep the existing tablet/mobile positioning and all other elements unchanged. */
+@media screen and (min-width: 900px) {
+  html.teamrer-desktop-main-menu-active body #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+    top: -48px !important;
+  }
+}
+</style>
