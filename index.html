@@ -12198,7 +12198,7 @@ body #orgChartEditor #orgCancelBtn {
       if (priceListPdfGenerationPromise && priceListPdfGenerationKey === details.key) {
         if (openWhenReady) {
           priceListPdfOpenWhenReady = true;
-          openPriceListPdfPreview();
+          openPriceListPdfPreview(true);
         }
         return priceListPdfGenerationPromise;
       }
