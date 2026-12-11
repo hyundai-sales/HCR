@@ -11458,6 +11458,41 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 </style>
 
 
+
+<style id="teamrer-org-chart-mobile-pull-refresh-title-offset-v1">
+/* Organizational Chart on mobile: retain document-level native pull-to-refresh.
+   The browser gesture must reach the document rather than a locked inner shell. */
+@media screen and (max-width:600px) {
+  html:has(body #appSection #orgChartPage:not(.hidden)) {
+    height:auto!important;
+    min-height:100%!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  body:has(#appSection #orgChartPage:not(.hidden)) {
+    position:relative!important;
+    height:auto!important;
+    min-height:calc(100dvh + 2px)!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+    touch-action:pan-y!important;
+  }
+  body:has(#appSection #orgChartPage:not(.hidden)) #appSection,
+  body:has(#appSection #orgChartPage:not(.hidden)) #orgChartPage {
+    overflow:visible!important;
+    overflow-y:visible!important;
+    overscroll-behavior-y:auto!important;
+    touch-action:pan-y!important;
+  }
+  /* Existing title placement is top:-21px; move it down exactly 8px on mobile. */
+  #appSection #orgChartPage #orgTitleTrigger {
+    top:-13px!important;
+  }
+}
+</style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
