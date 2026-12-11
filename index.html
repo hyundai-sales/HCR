@@ -11526,20 +11526,14 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     const dy=t?t.clientY-startY:0;reset();
     if(dy<threshold||pending||!isActive())return;
     pending=true;
-    window.orgChartLoading=true;
-    if(typeof window.showOrgChartSkeleton==="function")window.showOrgChartSkeleton();
-    else {
-      const tree=document.getElementById("orgChartTree");
-      if(tree)tree.setAttribute("aria-busy","true");
-    }
-    const request=window.submitRequest;
-    if(typeof request!=="function"){pending=false;return;}
+    orgChartLoading=true;
+    showOrgChartSkeleton();
     Promise.all([
-      request("orgChartGet",{silent:true}),
-      request("userManagementGet",{silent:true}).catch(error=>console.warn("Unable to refresh profile-photo mapping:",error))
+      submitRequest("orgChartGet",{silent:true}),
+      submitRequest("userManagementGet",{silent:true}).catch(error=>console.warn("Unable to refresh profile-photo mapping:",error))
     ]).catch(error=>{
-      window.orgChartLoading=false;
-      if(typeof window.renderOrgChart==="function")window.renderOrgChart();
+      orgChartLoading=false;
+      renderOrgChart();
       const message=document.getElementById("orgChartMessage");
       if(message){message.textContent=error?.message||"Unable to refresh the organizational chart.";message.classList.remove("hidden");message.classList.add("error");}
     }).finally(()=>{pending=false;});
