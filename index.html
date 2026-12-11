@@ -11048,15 +11048,8 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
-/* Correct top anchoring: title remains visible; preview floats beneath it. */
-#appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){
-  padding:clamp(76px,10vh,118px) 10px 10px!important;
-}
-@media(max-width:600px){
- #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){
-  padding:clamp(76px,10vh,118px) 10px 10px!important;
- }
-}
+/* The generated viewer is aligned to the worksheet card's measured viewport box. */
+#appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){padding:0!important}
 </style>
 
 
@@ -11822,8 +11815,22 @@ body #orgChartEditor #orgCancelBtn {
       }
     });
 
+    let priceListPreviewOrigin = null;
+    let priceListPreviewMarker = null;
+
+    function restorePriceListPreviewToWorksheet() {
+      const previewWrap = $("previewWrap");
+      if (priceListPreviewOrigin && priceListPreviewMarker && priceListPreviewMarker.parentNode) {
+        priceListPreviewMarker.parentNode.insertBefore(previewWrap, priceListPreviewMarker);
+        priceListPreviewMarker.remove();
+      }
+      priceListPreviewOrigin = null;
+      priceListPreviewMarker = null;
+    }
+
     function closePdfPreview() {
       $("previewWrap").classList.add("hidden");
+      restorePriceListPreviewToWorksheet();
       previewLoadPending = false;
       if (priceListPdfRenderTask) {
         try { priceListPdfRenderTask.cancel(); } catch (_) {}
@@ -11838,13 +11845,21 @@ body #orgChartEditor #orgCancelBtn {
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
       const previewWrap = $("previewWrap");
+      const worksheetParentCard = $("pdfPage");
+
+      // Move the fixed viewer out of transformed module ancestors. This keeps
+      // its coordinates in the viewport and leaves the global header untouched.
+      if (previewWrap.parentNode !== document.body) {
+        priceListPreviewOrigin = previewWrap.parentNode;
+        priceListPreviewMarker = document.createComment(" Price List PDF preview return point ");
+        priceListPreviewOrigin.insertBefore(priceListPreviewMarker, previewWrap);
+        document.body.appendChild(previewWrap);
+      }
       previewWrap.classList.remove("hidden");
 
-      // Reset only the preview's own scroll position. Never scroll the document
-      // or call scrollIntoView here: the global Hyundai header stays viewport-fixed.
+      // Reset only the preview's own scroll position; never scroll the document.
       previewWrap.scrollTop = 0;
       $("pdfPages").scrollTop = 0;
-      const worksheetParentCard = $("pdfPage");
       if (worksheetParentCard) {
         const parentCardRect = worksheetParentCard.getBoundingClientRect();
         const parentCardStyle = getComputedStyle(worksheetParentCard);
@@ -11876,13 +11891,22 @@ body #orgChartEditor #orgCancelBtn {
           });
         }
         const pdfjsLib = await priceListPdfJsPromise;
-        const pdf = await pdfjsLib.getDocument({ data: pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
+        let pdf;
+        try {
+          pdf = await pdfjsLib.getDocument({ data:pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
+        } catch (primaryWorkerError) {
+          // Android WebView can fail to fetch the module worker from cdnjs.
+          // Retry the same PDF bytes with the equivalent version-pinned jsDelivr worker.
+          console.warn("Price List PDF worker retry:", primaryWorkerError);
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
+          pdf = await pdfjsLib.getDocument({ data:pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
+        }
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
           const hostWidth = Math.max(280, $("pdfPages").clientWidth - 28);
           const baseViewport = page.getViewport({ scale: 1 });
           const scale = Math.min(2, hostWidth / baseViewport.width);
-          const viewport = page.getViewport({ scale: scale * Math.max(1, window.devicePixelRatio || 1) });
+          const viewport = page.getViewport({ scale: scale * Math.min(2, Math.max(1, window.devicePixelRatio || 1)) });
           const canvas = document.createElement("canvas");
           canvas.className = "pdf-page-canvas";
           canvas.width = Math.ceil(viewport.width);
@@ -12001,7 +12025,7 @@ body #orgChartEditor #orgCancelBtn {
         const hostWidth = Math.max(260, pagesHost.clientWidth - 20);
         const baseViewport = page.getViewport({ scale:1 });
         const scale = Math.min(2, hostWidth / baseViewport.width);
-        const viewport = page.getViewport({ scale:scale * Math.max(1, window.devicePixelRatio || 1) });
+        const viewport = page.getViewport({ scale:scale * Math.min(2, Math.max(1, window.devicePixelRatio || 1)) });
         const skeleton = document.createElement("div");
         skeleton.className = "pdf-page-canvas pdf-preview-skeleton";
         skeleton.style.width = Math.ceil(baseViewport.width * scale) + "px";
@@ -26654,5 +26678,45 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
   #appSection #pdfPage:not(.hidden) #previewWrap .preview-actions {
     gap:5px!important;
   }
+}
+</style>
+
+<style id="pricelist-preview-viewport-portal-fix-v2">
+/* The preview is portalled to body while open, avoiding transformed ancestors. */
+body > #previewWrap:not(.hidden) {
+  position:fixed!important;
+  top:var(--pricelist-preview-top,0px)!important;
+  right:auto!important;
+  bottom:env(safe-area-inset-bottom,0px)!important;
+  left:var(--pricelist-preview-left,0px)!important;
+  width:var(--pricelist-preview-width,100vw)!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+}
+body > #previewWrap:not(.hidden) > .preview-dialog {
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  border-radius:var(--pricelist-preview-radius,27px) var(--pricelist-preview-radius,27px) 0 0!important;
+  overflow:hidden!important;
+}
+body > #previewWrap:not(.hidden) #pdfPages {
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow:auto!important;
+}
+@media(max-width:600px) {
+  body > #previewWrap:not(.hidden) {padding:0!important}
+  body > #previewWrap:not(.hidden) > .preview-dialog {width:100%!important}
 }
 </style>
