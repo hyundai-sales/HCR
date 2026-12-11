@@ -25748,3 +25748,13 @@ body > #orgChartEditor #orgCancelBtn:active {
   }
 }
 </style>
+
+<style id="teamrer-org-leadership-card-height-fit-v1">
+/* Leadership cards only: let content determine height and keep an 8px
+   bottom inset after the position text. All consultant cards stay untouched. */
+#appSection #orgChartPage #orgChartTree .org-level-wrap:nth-of-type(-n+3) .org-person{
+  height:auto!important;
+  min-height:0!important;
+  padding-bottom:8px!important;
+}
+</style>
