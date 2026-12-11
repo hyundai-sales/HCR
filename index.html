@@ -25780,3 +25780,18 @@ body > #orgChartEditor #orgCancelBtn:active {
   -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
 }
 </style>
+
+<style id="teamrer-pricelist-title-header-gap-8px-v1">
+/* Price List only: anchor its title pill 8px below the measured global header. */
+@media screen {
+  body:has(#appSection #pdfPage:not(.hidden)) #appSection #pdfPage > .section-title {
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    margin:0!important;
+    transform:translateX(-50%)!important;
+    z-index:1401!important;
+  }
+}
+</style>
