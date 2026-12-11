@@ -26172,3 +26172,16 @@ body > #teamrerCreditHistoryTitlePortal[hidden] {display:none!important}
   }
 }
 </style>
+
+
+<style id="teamrer-management-promo-title-backdrop-rule-v2">
+/* Restore only the thin top highlight behind the pinned Management Promo title.
+   The page and all inner panels remain transparent; no other edges are restored. */
+@media screen {
+  body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamrerManagementPromoTest)
+  #appSection #promoPage {
+    border-top:1px solid rgba(255,255,255,.58)!important;
+    border-top-color:rgba(255,255,255,.58)!important;
+  }
+}
+</style>
