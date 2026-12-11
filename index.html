@@ -11872,8 +11872,11 @@ body #orgChartEditor #orgCancelBtn {
     async function openPriceListPdfPreview() {
       priceListViewerOpen = true;
       const previewPerfStart = performance.now();
+      const previewContext = getPriceListPdfContext();
+      const previewHasCurrentPdf = hasFreshPriceListPdf(previewContext);
+      const previewBytes = previewHasCurrentPdf ? pendingPriceListPdfBytes.slice() : null;
       const previewWrap = $("previewWrap");
-      if (pendingPriceListPdfBytes && pendingPriceListPdfBytes.length) {
+      if (previewHasCurrentPdf) {
         $("downloadLink").classList.remove("hidden");
       } else {
         $("downloadLink").classList.add("hidden");
@@ -11907,7 +11910,7 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
       $("pdfPages").replaceChildren();
-      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) {
+      if (!previewBytes || !previewBytes.length) {
         showPriceListPdfSkeleton();
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
@@ -11915,7 +11918,8 @@ body #orgChartEditor #orgCancelBtn {
       }
       try {
         const pdfjsLib = await loadPriceListPdfJs();
-        const pdf = await pdfjsLib.getDocument({ data: pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
+        if (!priceListViewerOpen || getPriceListPdfContext()?.key !== previewContext?.key) return;
+        const pdf = await pdfjsLib.getDocument({ data: previewBytes, useSystemFonts:true, isEvalSupported:false }).promise;
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
           const hostWidth = Math.max(280, $("pdfPages").clientWidth - 28);
@@ -12149,7 +12153,6 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Generating PDF...";
       if (!options.preGenerate && !priceListViewerOpen) openPriceListPdfPreview();
-      if (!options.preGenerate) setMessage($("resultMessage"), "Preparing " + context.worksheet + " PDF...", "");
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
