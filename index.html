@@ -11872,6 +11872,13 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").textContent = "View PDF";
     }
 
+    function focusPdfPreviewToolbar() {
+      const closeButton = $("closePreviewBtn");
+      if (closeButton && !closeButton.disabled) {
+        closeButton.focus({ preventScroll:true });
+      }
+    }
+
     async function openPriceListPdfPreview(deferRender = false) {
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
