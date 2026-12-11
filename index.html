@@ -4882,6 +4882,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let priceListGenerationContext = null;
     let priceListPreGenerateTimer = null;
     let priceListViewerOpen = false;
+    let priceListPreviewRenderVersion = 0;
     let promoInventoryLoaded = false;
     // Keep the last successful shared promo/inventory response on this device.
     // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
@@ -11840,6 +11841,7 @@ body #orgChartEditor #orgCancelBtn {
 
     function closePdfPreview() {
       priceListViewerOpen = false;
+      priceListPreviewRenderVersion++;
       $("previewWrap").classList.add("hidden");
       previewLoadPending = false;
       if (priceListPdfRenderTask) {
@@ -11871,7 +11873,13 @@ body #orgChartEditor #orgCancelBtn {
     }
 
     async function openPriceListPdfPreview() {
+      const wasViewerOpen = priceListViewerOpen;
       priceListViewerOpen = true;
+      const renderVersion = ++priceListPreviewRenderVersion;
+      if (wasViewerOpen && priceListPdfRenderTask) {
+        try { priceListPdfRenderTask.cancel(); } catch (_) {}
+        priceListPdfRenderTask = null;
+      }
       const previewPerfStart = performance.now();
       const previewContext = getPriceListPdfContext();
       const previewHasCurrentPdf = hasFreshPriceListPdf(previewContext);
@@ -11923,10 +11931,11 @@ body #orgChartEditor #orgCancelBtn {
       }
       try {
         const pdfjsLib = await loadPriceListPdfJs();
-        if (!priceListViewerOpen || getPriceListPdfContext()?.key !== previewContext?.key) return;
+        if (!priceListViewerOpen || renderVersion !== priceListPreviewRenderVersion || getPriceListPdfContext()?.key !== previewContext?.key) return;
         const pdf = await pdfjsLib.getDocument({ data: previewBytes, useSystemFonts:true, isEvalSupported:false }).promise;
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
+          if (!priceListViewerOpen || renderVersion !== priceListPreviewRenderVersion) return;
           const hostWidth = Math.max(280, $("pdfPages").clientWidth - 28);
           const baseViewport = page.getViewport({ scale: 1 });
           const scale = Math.min(2, hostWidth / baseViewport.width);
@@ -11951,6 +11960,7 @@ body #orgChartEditor #orgCancelBtn {
           priceListPdfRenderTask = page.render({ canvasContext: context, viewport });
           await priceListPdfRenderTask.promise;
           priceListPdfRenderTask = null;
+          if (!priceListViewerOpen || renderVersion !== priceListPreviewRenderVersion) return;
           skeleton.replaceWith(canvas);
         }
         $("viewBtn").disabled = false;
@@ -11990,6 +12000,7 @@ body #orgChartEditor #orgCancelBtn {
         // Rendering can change the modal's dimensions; re-focus its toolbar afterward.
         focusPdfPreviewToolbar();
       } catch (error) {
+        if (!priceListViewerOpen || renderVersion !== priceListPreviewRenderVersion) return;
         console.error("Price List PDF preview failed:", error);
         $("pdfPages").innerHTML = '<p style="padding:18px;color:#991b1b;background:#fff">Unable to display this PDF preview. Use Download PDF to open the file, or retry View PDF.</p>';
         $("viewBtn").disabled = false;
