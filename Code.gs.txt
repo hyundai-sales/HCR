@@ -674,9 +674,9 @@ function exportSheetPDF_(ss, sheet, config) {
     }
 
     let bodyPreview = '';
-    if (byteLength > 0 && !/^application\\/(pdf|octet-stream)/i.test(contentType)) {
+    if (byteLength > 0 && !/^application\/(pdf|octet-stream)/i.test(contentType)) {
       try {
-        bodyPreview = response.getContentText().slice(0, 180).replace(/[\\r\\n\\t]+/g, ' ');
+        bodyPreview = response.getContentText().slice(0, 180).replace(/[\r\n\t]+/g, ' ');
       } catch (_) {}
     }
 
