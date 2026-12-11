@@ -12671,10 +12671,8 @@ html.teamrer-org-chart-active body{
   width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
   overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
 }
-html.teamrer-org-chart-active body #appSection,
-html.teamrer-org-chart-active body main.wrap,
-html.teamrer-org-chart-active body #orgChartPage{
-  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+html.teamrer-org-chart-active body{
+  height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;
   overflow:hidden!important;overflow-y:hidden!important;overscroll-behavior:none!important;
 }
 html.teamrer-org-chart-active body #orgChartPage{
@@ -25359,10 +25357,6 @@ body > #orgChartEditor #orgCancelBtn:active {
 <style id="teamrer-org-chart-title-pill-clipping-fix-v3">
 /* Organizational Chart only: remove clipping from the complete ancestor chain
    on both desktop and mobile while this page is active. Preserve placement. */
-html:has(#appSection #orgChartPage:not(.hidden)),
-body:has(#appSection #orgChartPage:not(.hidden)),
-body:has(#appSection #orgChartPage:not(.hidden)) main.wrap,
-body:has(#appSection #orgChartPage:not(.hidden)) #appSection,
 #appSection #orgChartPage,
 #appSection #orgChartPage .org-head,
 #appSection #orgChartPage .org-head-title {
