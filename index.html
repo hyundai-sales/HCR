@@ -10191,6 +10191,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     $("orgChartTabBtn").addEventListener("click",()=>runPageTransition("Opening Organizational Chart...",()=>{
       $("appNav").classList.add("hidden");["pdfPage","quotePage","creditPage","creditHistoryPage","promoPage","auditPage","userManagementPage"].forEach(id=>$(id).classList.add("hidden"));
       $("orgChartPage").classList.remove("hidden");
+      // Persist this module immediately so a refresh during or after its
+      // opening transition restores Organizational Chart rather than Main Menu.
+      saveLastAppView({page:"orgChartPage",tab:"",subview:""});
       orgChartLoading=true;
       showOrgChartSkeleton();
       // Fetch chart and user-photo mapping concurrently; neither request gates
