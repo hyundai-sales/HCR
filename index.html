@@ -26376,11 +26376,14 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
   #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #consultantField {
     margin:4px 0!important;
   }
-  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #consultantField select,
-  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #consultantField select {
-    min-height:38px!important;
-    padding:7px 10px!important;
-    font-size:13px!important;
+  /* Keep the Sales Consultant dropdown at its shared worksheet dimensions. */
+  /* Keep View PDF identical in size to the standard worksheet action. */
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #viewBtn,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #viewBtn {
+    min-height:56px!important;
+    height:auto!important;
+    padding:14px 18px!important;
+    font-size:17px!important;
   }
   #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #priceListTemplatePreview,
   #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #priceListTemplatePreview {
