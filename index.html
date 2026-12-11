@@ -11965,10 +11965,18 @@ body #orgChartEditor #orgCancelBtn {
     function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage || !pendingPriceListPdfBytes) return;
-      const button = stage.querySelector(".pdf-printer-action");
-      const status = stage.querySelector(".pdf-printer-status");
-      if (button) { button.disabled = false; button.textContent = "OPEN"; button.setAttribute("aria-label","Open generated PDF"); }
-      if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
+      stage.dataset.pdfReady = "true";
+      const activateButton = () => {
+        if (!stage.isConnected || !pendingPriceListPdfBytes) return;
+        const button = stage.querySelector(".pdf-printer-action");
+        const status = stage.querySelector(".pdf-printer-status");
+        if (button) { button.disabled = false; button.textContent = "OPEN"; button.setAttribute("aria-label","Open generated PDF"); }
+        if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
+      };
+      const paper = stage.querySelector(".pdf-print-paper");
+      const feedAnimation = paper?.getAnimations().find(animation => animation.playState === "running");
+      if (feedAnimation) feedAnimation.finished.then(activateButton).catch(activateButton);
+      else activateButton();
     }
 
     async function openPriceListPdfPreview(deferRender = false) {
