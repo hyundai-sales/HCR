@@ -555,6 +555,7 @@ function priceListPdfProgressKey_(requestId) {
   return 'PRICE_LIST_PDF_PROGRESS_'+id;
 }
 function updatePriceListPdfProgress_(requestId,user,percent,stage,status) {
+  if (!String(requestId || '').trim()) return null;
   const p={requestId:String(requestId),owner:String(user&&user.email||'').trim().toLowerCase(),percent:Math.max(0,Math.min(100,Number(percent)||0)),stage:String(stage||''),status:String(status||'processing'),updatedAt:Date.now()};
   CacheService.getScriptCache().put(priceListPdfProgressKey_(requestId),JSON.stringify(p),600);
   return p;
@@ -3699,7 +3700,6 @@ function generatePdfForWeb_(user, params) {
   const perf = { worksheet: String(params.worksheet || '').trim(), startedAt: Date.now() };
   const worksheet = String(params.worksheet || '').trim();
   const progressRequestId = String(params.progressRequestId || '').trim();
-  if (worksheet === 'Price List' && !progressRequestId) throw new Error('Missing PDF progress request ID.');
   if (worksheet === 'Price List') updatePriceListPdfProgress_(progressRequestId,user,5,'Preparing PDF request','processing');
   // Price List PDF is intentionally fixed to 20% DP and BDO promotion matching.
   // These values are enforced server-side; client-submitted bank/DP values are ignored.
