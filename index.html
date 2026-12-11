@@ -25466,3 +25466,18 @@ body > #orgChartEditor #orgCancelBtn:active {
   fit();
 })();
 </script>
+
+<!-- TEAM_RER_ORG_MOBILE_HEADER_GAP_8PX_V1 -->
+<style id="teamrer-org-mobile-title-header-gap-8px-v1">
+/* Mobile only: anchor the Organizational Chart title pill 8px below the global header. */
+@media screen and (max-width:600px){
+  #appSection #orgChartPage #orgTitleTrigger{
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    z-index:1401!important;
+  }
+}
+</style>
