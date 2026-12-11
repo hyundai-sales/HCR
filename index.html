@@ -125,8 +125,12 @@
       background:linear-gradient(100deg,#e9edf1,#fff 12%,#fff 88%,#e8edf1);
       box-shadow:0 7px 18px rgba(13,32,50,.22); overflow:hidden;
     }
-    #pdfPages .pdf-print-paper.is-feeding { animation:pdfPaperFeed 2.8s cubic-bezier(.2,.72,.25,1) forwards; }
-    #pdfPages .pdf-print-paper img { display:block; width:100%; height:auto; }
+    #pdfPages .pdf-print-paper.is-feeding {
+      transform:translate(-50%,-165px); opacity:0;
+      transition:transform 900ms cubic-bezier(.2,.72,.25,1),opacity 220ms ease;
+    }
+    #pdfPages .pdf-print-paper.is-feeding.is-complete { transform:translate(-50%,0); opacity:1; }
+    #pdfPages .pdf-print-paper img { display:block; width:100%; height:auto; filter:blur(1.35px); transform:scale(1.015); }
     #pdfPages .pdf-printer { margin-top:12px; }
     #pdfPages .pdf-printer-action {
       position:absolute; z-index:4; left:17px; bottom:13px; width:42px; min-height:27px; height:27px;
@@ -191,7 +195,7 @@
     }
     @keyframes pdfPrinterPulse { 50% { opacity:.35; } }
     @media(prefers-reduced-motion:reduce) {
-      #pdfPages .pdf-print-paper.is-feeding { animation-duration:.01ms; }
+      #pdfPages .pdf-print-paper.is-feeding { transition-duration:.01ms; }
       #pdfPages .pdf-printer-status:before { animation:none; }
     }
     @media print {
@@ -11974,9 +11978,15 @@ body #orgChartEditor #orgCancelBtn {
         if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
       };
       const paper = stage.querySelector(".pdf-print-paper");
-      const feedAnimation = paper?.getAnimations().find(animation => animation.playState === "running");
-      if (feedAnimation) feedAnimation.finished.then(activateButton).catch(activateButton);
-      else activateButton();
+      if (paper && !paper.classList.contains("is-complete")) {
+        paper.classList.add("is-complete");
+        paper.addEventListener("transitionend", event => {
+          if (event.propertyName === "transform") activateButton();
+        }, {once:true});
+        window.setTimeout(activateButton, 1100);
+      } else {
+        activateButton();
+      }
     }
 
     async function openPriceListPdfPreview(deferRender = false) {
