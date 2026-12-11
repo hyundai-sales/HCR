@@ -6323,11 +6323,42 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         console.info("[PRICE_LIST_PERF] Browser request round-trip ms:", priceListRequestPerfRoundTripMs);
         const worksheetName = String($("worksheet").value || "Price List").trim();
         const worksheetFileName = worksheetName.replace(/[^a-z0-9 _-]/gi, "").replace(/\s+/g, "-") + ".pdf";
-        if (!result.pdfBase64) {
-          throw new Error("The PDF was generated, but the download data was not received. Please try again.");
+        const rawPdfBase64 = typeof result.pdfBase64 === "string" ? result.pdfBase64 : "";
+        const compactPdfBase64 = rawPdfBase64.replace(/\\s+/g, "");
+        const transportDiagnostics = result.pdfTransportDiagnostics || null;
+        console.info("[PRICE_LIST_PDF_TRANSPORT] Backend response:", {
+          backendBuild:transportDiagnostics?.build || "missing (deployed Apps Script may be stale)",
+          pdfByteLength:transportDiagnostics?.pdfByteLength ?? null,
+          base64Length:rawPdfBase64.length,
+          base64NonWhitespaceLength:compactPdfBase64.length,
+          base64Prefix:compactPdfBase64.slice(0, 12),
+          responseKeys:Object.keys(result || {})
+        });
+        if (!compactPdfBase64) {
+          throw new Error(
+            "Apps Script returned an empty PDF payload. " +
+            "Backend build: " + (transportDiagnostics?.build || "not reported") +
+            "; raw base64 characters: " + rawPdfBase64.length +
+            "; reported PDF bytes: " + (transportDiagnostics?.pdfByteLength ?? "not reported") + "."
+          );
+        }
+        if (compactPdfBase64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(compactPdfBase64)) {
+          throw new Error(
+            "Apps Script returned malformed PDF base64. " +
+            "Characters: " + compactPdfBase64.length +
+            "; backend build: " + (transportDiagnostics?.build || "not reported") + "."
+          );
         }
         if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
-        const pdfBytes = Uint8Array.from(atob(result.pdfBase64), c => c.charCodeAt(0));
+        const pdfBytes = Uint8Array.from(atob(compactPdfBase64), c => c.charCodeAt(0));
+        if (pdfBytes.byteLength < 8 || String.fromCharCode(...pdfBytes.subarray(0, 5)) !== "%PDF-") {
+          throw new Error(
+            "Apps Script PDF payload failed browser validation. " +
+            "Decoded bytes: " + pdfBytes.byteLength +
+            "; backend-reported bytes: " + (transportDiagnostics?.pdfByteLength ?? "not reported") +
+            "; backend build: " + (transportDiagnostics?.build || "not reported") + "."
+          );
+        }
         pendingPriceListPdfBytes = pdfBytes;
         const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
         pendingPriceListPdfUrl = URL.createObjectURL(pdfBlob);
