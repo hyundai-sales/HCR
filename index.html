@@ -11944,7 +11944,7 @@ body #orgChartEditor #orgCancelBtn {
       priceListTemplatePreviewKey = "";
     }
 
-    async function renderPriceListTemplatePreview(pdfBase64, worksheet) {
+    async function renderPriceListTemplatePreview(pdfUrl, worksheet) {
       if (priceListPdfRenderTask) { try { priceListPdfRenderTask.cancel(); } catch (_) {} priceListPdfRenderTask = null; }
       const pagesHost = $("priceListTemplatePreviewPages");
       pagesHost.replaceChildren();
@@ -11955,8 +11955,7 @@ body #orgChartEditor #orgCancelBtn {
         });
       }
       const pdfjsLib = await priceListPdfJsPromise;
-      const bytes = Uint8Array.from(atob(pdfBase64), c => c.charCodeAt(0));
-      const pdf = await pdfjsLib.getDocument({ data:bytes, useSystemFonts:true, isEvalSupported:false }).promise;
+      const pdf = await pdfjsLib.getDocument({ url:pdfUrl, useSystemFonts:true, isEvalSupported:false }).promise;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber);
         const hostWidth = Math.max(260, pagesHost.clientWidth - 20);
@@ -11984,17 +11983,27 @@ body #orgChartEditor #orgCancelBtn {
     async function requestPriceListTemplatePreview() {
       const worksheet = String($("worksheet")?.value || "").trim();
       if (!worksheet) { clearPriceListTemplatePreview(); return; }
-      const consultant = "";
-      const requestKey = worksheet + "|";
+      const previewFiles = {
+        "Price List": "PriceListPDF.pdf",
+        "Price List (Portrait)": "PriceList(portrait).pdf",
+        "Amortization (Portrait)": "AmortizationPDF(Portrait).pdf"
+      };
+      const fileName = previewFiles[worksheet];
+      const requestKey = worksheet + "|static";
       priceListTemplatePreviewKey = requestKey;
       $("priceListTemplatePreview").classList.remove("hidden");
-      $("priceListTemplatePreviewStatus").textContent = "Preparing blank template...";
+      $("priceListTemplatePreviewStatus").textContent = "Loading blank template...";
       $("priceListTemplatePreviewPages").replaceChildren();
+      if (!fileName) {
+        $("priceListTemplatePreviewStatus").textContent = "No blank preview is configured for this worksheet.";
+        return;
+      }
+      const previewUrl = "assets/pdf-previews/" + encodeURIComponent(fileName).replace(/%2F/gi, "/");
       try {
-        await submitRequest("priceListTemplatePreview", { worksheet, consultant, silent:true });
+        await renderPriceListTemplatePreview(previewUrl, worksheet);
       } catch (error) {
         if (priceListTemplatePreviewKey !== requestKey) return;
-        $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to prepare the blank template.";
+        $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to display the blank template.";
       }
     }
 
