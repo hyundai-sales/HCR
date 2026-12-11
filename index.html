@@ -12470,7 +12470,7 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
       if(authorNode)authorNode.textContent=message&&author?author:"";
       if(separatorNode)separatorNode.textContent=message&&author?"—":"";
       textNode.textContent=message||"No announcements yet.";
-      track.replaceChildren(...[roleNode,authorNode,separatorNode,textNode].filter(Boolean));
+      track.replaceChildren(...[roleNode,textNode,separatorNode,authorNode].filter(Boolean));
       if(viewport)viewport.classList.toggle("is-empty",!message);
       track.style.animation="none";void track.offsetWidth;track.style.animation="";
     }
