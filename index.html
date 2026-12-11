@@ -25531,17 +25531,23 @@ body > #orgChartEditor #orgCancelBtn:active {
 
 <!-- TEAM_RER_ORG_DESKTOP_ADAPTIVE_FIT_V1 -->
 <style id="teamrer-org-desktop-adaptive-fit-v1">
-@media screen and (min-width:601px){
-  #orgChartPage .org-fit-viewport{
-    position:relative!important;
-    left:50%!important;
-    width:100%!important;
-    max-width:none!important;
-    box-sizing:border-box!important;
-    transform-origin:top center!important;
-    overflow:visible!important;
-    will-change:transform;
-  }
+#orgChartPage .org-fit-viewport{
+  position:relative!important;
+  left:50%!important;
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  transform-origin:top center!important;
+  overflow:visible!important;
+  will-change:transform;
+}
+#appSection #orgChartPage > #orgTitleTrigger{
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  z-index:1401!important;
 }
 </style>
 <script id="teamrer-org-desktop-adaptive-fit-v1">
@@ -25559,19 +25565,13 @@ body > #orgChartEditor #orgCancelBtn:active {
     page.insertBefore(content,movable[0]);
     movable.forEach(node=>content.appendChild(node));
   }
+  const title=page.querySelector("#orgTitleTrigger");
+  if(title&&content.contains(title))page.insertBefore(title,content);
 
-  const desktop=window.matchMedia("(min-width:601px)");
   let frame=0;
   function fit(){
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
-      if(!desktop.matches){
-        content.style.removeProperty("transform");
-        content.style.removeProperty("height");
-        content.style.removeProperty("left");
-        content.style.removeProperty("width");
-        return;
-      }
       const active=!page.classList.contains("hidden")&&!app.classList.contains("hidden");
       if(!active){
         content.style.removeProperty("transform");
@@ -25580,10 +25580,9 @@ body > #orgChartEditor #orgCancelBtn:active {
       }
       content.style.transform="translateX(-50%)";
       content.style.height="auto";
-      const pageStyle=getComputedStyle(page);
-      const availableHeight=Math.max(1,page.clientHeight-
-        (parseFloat(pageStyle.paddingTop)||0)-
-        (parseFloat(pageStyle.paddingBottom)||0));
+      const header=document.querySelector("#globalHeader,.global-header,.app-header,header");
+      const headerBottom=header?header.getBoundingClientRect().bottom:0;
+      const availableHeight=Math.max(1,window.innerHeight-headerBottom-12);
       const naturalHeight=Math.max(content.scrollHeight,content.getBoundingClientRect().height);
       if(!naturalHeight)return;
       const scale=Math.min(1,availableHeight/naturalHeight);
@@ -25595,9 +25594,9 @@ body > #orgChartEditor #orgCancelBtn:active {
   const resizeObserver=new ResizeObserver(fit);
   resizeObserver.observe(page);
   const contentObserver=new MutationObserver(fit);
-  contentObserver.observe(content,{childList:true,subtree:true});
+  contentObserver.observe(content,{childList:true,subtree:true,attributes:true});
   window.addEventListener("resize",fit,{passive:true});
-  if(desktop.addEventListener)desktop.addEventListener("change",fit);
+  window.addEventListener("orientationchange",fit,{passive:true});
   new MutationObserver(fit).observe(page,{attributes:true,attributeFilter:["class"]});
   new MutationObserver(fit).observe(app,{attributes:true,attributeFilter:["class"]});
   content.addEventListener("load",fit,true);
