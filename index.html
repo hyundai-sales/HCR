@@ -25356,24 +25356,22 @@ body > #orgChartEditor #orgCancelBtn:active {
 </style>
 
 
-<style id="teamrer-org-chart-title-pill-clipping-fix-v2">
-/* Organizational Chart only: remove clipping from the complete mobile ancestor
-   chain while this page is active. Preserve the existing upward placement. */
-@media screen and (max-width:600px) {
-  html:has(#appSection #orgChartPage:not(.hidden)),
-  body:has(#appSection #orgChartPage:not(.hidden)),
-  body:has(#appSection #orgChartPage:not(.hidden)) main.wrap,
-  body:has(#appSection #orgChartPage:not(.hidden)) #appSection,
-  #appSection #orgChartPage,
-  #appSection #orgChartPage .org-head,
-  #appSection #orgChartPage .org-head-title {
-    overflow:visible!important;
-    overflow-x:visible!important;
-    overflow-y:visible!important;
-    clip-path:none!important;
-    contain:none!important;
-    mask:none!important;
-  }
+<style id="teamrer-org-chart-title-pill-clipping-fix-v3">
+/* Organizational Chart only: remove clipping from the complete ancestor chain
+   on both desktop and mobile while this page is active. Preserve placement. */
+html:has(#appSection #orgChartPage:not(.hidden)),
+body:has(#appSection #orgChartPage:not(.hidden)),
+body:has(#appSection #orgChartPage:not(.hidden)) main.wrap,
+body:has(#appSection #orgChartPage:not(.hidden)) #appSection,
+#appSection #orgChartPage,
+#appSection #orgChartPage .org-head,
+#appSection #orgChartPage .org-head-title {
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  clip-path:none!important;
+  contain:none!important;
+  mask:none!important;
 }
 #appSection #orgChartPage .org-head {
   z-index:5!important;
