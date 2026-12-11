@@ -4329,6 +4329,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     <input type="hidden" name="applicationData" id="applicationDataField">
     <input type="hidden" name="applicationId" id="applicationIdField">
     <input type="hidden" name="vehicle" id="vehicleField">
+    <input type="hidden" name="progressRequestId" id="progressRequestIdField">
     <input type="hidden" name="payload" id="payloadField">
   </form>
 
@@ -5741,6 +5742,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       $("applicationDataField").value = extra.applicationData ? JSON.stringify(extra.applicationData) : "";
       $("applicationIdField").value = extra.applicationId || "";
       $("vehicleField").value = extra.vehicle || "";
+      $("progressRequestIdField").value = extra.progressRequestId || "";
       $("payloadField").value = extra.payload || "";
       if (showRequestLoading) {
         setLoadingProgress(58, "Sending request securely");
