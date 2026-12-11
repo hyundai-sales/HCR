@@ -3572,6 +3572,8 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
 }
 #appSection .teamrer-announcement-kicker{color:#315b79;font-size:9px;font-weight:800;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
 #appSection .teamrer-announcement-viewport{position:relative;width:100%;overflow:hidden;white-space:nowrap}
+#appSection .teamrer-announcement-author{color:#71869a;font-size:9px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appSection .teamrer-announcement-author[hidden]{display:none!important}
 #appSection .teamrer-announcement-track{display:inline-flex;width:max-content;min-width:0;will-change:transform;animation:teamrerAnnouncementMarquee 9s linear infinite}
 #appSection .teamrer-announcement-track span{display:inline-block;padding-right:0;color:#123d63;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap}
 #appSection .teamrer-announcement-viewport.is-empty .teamrer-announcement-track{animation:none}
@@ -3581,8 +3583,6 @@ header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
   color:#07558e;background:transparent;font-size:30px;font-weight:400;
   box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
-#appSection .teamrer-announcement-add.hidden{display:none!important}
-#appSection .teamrer-announcement-add:active{transform:scale(.96)}
 @keyframes teamrerAnnouncementMarquee{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){#appSection .teamrer-announcement-track{animation:none!important;white-space:normal}#appSection .teamrer-announcement-track span{white-space:normal;padding-right:0}}
 body > #teamRerAnnouncementModal{
@@ -3764,8 +3764,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
   <div class="teamrer-announcement-box">
     <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
     <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
+    <div id="teamRerAnnouncementAuthor" class="teamrer-announcement-author" hidden></div>
   </div>
-  <button id="teamRerAnnouncementAdd" class="teamrer-announcement-add hidden" type="button" aria-label="Add announcement" title="Add announcement"><span aria-hidden="true">＋</span></button>
 </div>
           <nav class="app-nav" aria-label="Sales tools">
             <button id="pdfTabBtn" type="button">
@@ -12378,16 +12378,30 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
     }
     function initializeTeamRerAnnouncements() {
       const banner = $("teamRerAnnouncement");
-      const addButton = $("teamRerAnnouncementAdd");
       const track = $("teamRerAnnouncementTrack");
       const textNode = $("teamRerAnnouncementText");
-      if (!banner || !addButton || !track || !textNode) return;
+      if (!banner || !track || !textNode) return;
       const heendyTarget = $("teamRerAnnouncementHeendy");
       const heendySource = $("creditHeendyBuddyImage");
       if (heendyTarget && heendySource && heendySource.src) heendyTarget.src = heendySource.src;
       const canManage = canManageTeamRerAnnouncements();
-      addButton.classList.toggle("hidden", !canManage);
-      addButton.setAttribute("aria-hidden", canManage ? "false" : "true");
+      const heendyControl = heendyTarget && heendyTarget.closest(".teamrer-announcement-mascot");
+      if (heendyControl) {
+        heendyControl.style.cursor = canManage ? "pointer" : "default";
+        heendyControl.setAttribute("role", canManage ? "button" : "img");
+        heendyControl.setAttribute("aria-label", canManage ? "Add announcement" : "Heendy");
+        heendyControl.tabIndex = canManage ? 0 : -1;
+        if (!heendyControl.dataset.announcementBound) {
+          heendyControl.dataset.announcementBound = "1";
+          heendyControl.addEventListener("click", openTeamRerAnnouncementEditor);
+          heendyControl.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openTeamRerAnnouncementEditor();
+            }
+          });
+        }
+      }
       if (heendyTarget && heendySource && !heendyTarget.dataset.sourceBound) {
         heendyTarget.dataset.sourceBound = "1";
         const syncHeendyImage = () => { if (heendySource.src) heendyTarget.src = heendySource.src; };
@@ -12430,11 +12444,18 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         banner.dataset.announcementLoadStarted = "1";
         loadTeamRerAnnouncement();
       }
-      if (!addButton.dataset.bound) {
-        addButton.dataset.bound = "1";
-        addButton.addEventListener("click", openTeamRerAnnouncementEditor);
-      }
       requestAnimationFrame(positionTeamRerAnnouncement);
+    }
+    function teamRerAnnouncementNickname() {
+      const user = typeof authorizedUser !== "undefined" && authorizedUser ? authorizedUser : {};
+      return String(user.nickname || user.name || "").trim();
+    }
+    function renderTeamRerAnnouncementAuthor(value) {
+      const author = $("teamRerAnnouncementAuthor");
+      if (!author) return;
+      const nickname = String(value || "").trim();
+      author.textContent = nickname ? "Posted by " + nickname : "";
+      author.hidden = !nickname;
     }
     async function loadTeamRerAnnouncement() {
       const banner = $("teamRerAnnouncement");
@@ -12446,10 +12467,12 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const response = await submitRequest("announcementGet", { silent: true });
         const record = response && response.announcement;
         const message = String(record && record.announcement || "").trim();
+        renderTeamRerAnnouncementAuthor(record && (record.authorNickname || record.addedByNickname || record.nickname));
         textNode.textContent = message || "No announcements yet.";
         track.replaceChildren(textNode);
         if (viewport) viewport.classList.toggle("is-empty", !message);
       } catch (error) {
+        renderTeamRerAnnouncementAuthor("");
         textNode.textContent = "Announcements are temporarily unavailable.";
         track.replaceChildren(textNode);
         if (viewport) viewport.classList.add("is-empty");
@@ -12490,7 +12513,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (status) status.textContent = "Publishing...";
       try {
         const response = await submitRequest("announcementSave", {
-          payload: JSON.stringify({ announcement: message }),
+          payload: JSON.stringify({ announcement: message, authorNickname: teamRerAnnouncementNickname() }),
           silent: true
         });
         const saved = response && response.announcementSave;
@@ -12503,6 +12526,7 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         const textNode = $("teamRerAnnouncementText");
         if (banner && textNode) {
           textNode.textContent = saved.announcement || "No announcements yet.";
+          renderTeamRerAnnouncementAuthor(saved.authorNickname || saved.addedByNickname || teamRerAnnouncementNickname());
           const track = $("teamRerAnnouncementTrack");
           if (track) track.replaceChildren(textNode);
           const viewport = banner.querySelector(".teamrer-announcement-viewport");
