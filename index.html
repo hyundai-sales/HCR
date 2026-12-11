@@ -25448,7 +25448,7 @@ body > #orgChartEditor #orgCancelBtn:active {
   const resizeObserver=new ResizeObserver(fit);
   resizeObserver.observe(page);
   const contentObserver=new MutationObserver(fit);
-  contentObserver.observe(content,{childList:true,subtree:true,attributes:true,characterData:true});
+  contentObserver.observe(content,{childList:true,subtree:true});
   window.addEventListener("resize",fit,{passive:true});
   if(desktop.addEventListener)desktop.addEventListener("change",fit);
   new MutationObserver(fit).observe(page,{attributes:true,attributeFilter:["class"]});
