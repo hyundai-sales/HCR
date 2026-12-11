@@ -6333,7 +6333,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         $("downloadLink").download = result.fileName || worksheetFileName;
         $("downloadLink").classList.add("hidden");
         $("viewBtn").dataset.viewUrl = "ready";
-        $("viewBtn").classList.remove("hidden");
+        $("viewBtn").classList.add("hidden");
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
         $("previewWrap").classList.add("hidden");
@@ -11949,9 +11949,19 @@ body #orgChartEditor #orgCancelBtn {
       const ready = !!worksheet && !!consultant;
       const viewButton = $("viewBtn");
       if (viewButton) {
-        viewButton.classList.toggle("hidden", !ready);
+        viewButton.classList.add("hidden");
         viewButton.disabled = !ready;
         if (!ready) viewButton.textContent = "View PDF";
+      }
+      const preview = $("priceListTemplatePreview");
+      if (preview) {
+        preview.style.cursor = ready ? "pointer" : "default";
+        preview.setAttribute("role", ready ? "button" : "img");
+        preview.setAttribute("tabindex", ready ? "0" : "-1");
+        preview.setAttribute("aria-disabled", ready ? "false" : "true");
+        preview.setAttribute("aria-label", ready
+          ? "Generate and open the selected worksheet PDF"
+          : "Select a sales consultant to enable PDF generation");
       }
       const host = $("worksheetButtons");
       if (host) host.querySelectorAll(".pricelist-sheet-button").forEach(button => {
@@ -12076,13 +12086,21 @@ body #orgChartEditor #orgCancelBtn {
     }
 
     $("viewBtn").classList.add("hidden");
-    $("viewBtn").addEventListener("click", () => {
+    const priceListPreviewTrigger = $("priceListTemplatePreview");
+    const activatePriceListPreview = () => {
       updatePriceListActionAvailability();
-      if ($("viewBtn").classList.contains("hidden") || $("viewBtn").disabled) return;
+      if (priceListPreviewTrigger?.getAttribute("aria-disabled") !== "false" || openPriceListPreviewWhenReady) return;
       if (pendingPriceListPdfBytes && pendingPriceListPdfBytes.length) {
         openPriceListPdfPreview();
       } else {
         requestPriceListPdf();
+      }
+    };
+    priceListPreviewTrigger?.addEventListener("click", activatePriceListPreview);
+    priceListPreviewTrigger?.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        activatePriceListPreview();
       }
     });
 
