@@ -111,6 +111,15 @@
     .preview-close { background:#e2e8f0; color:#173a5e; }
     #pdfPages { flex:1 1 auto; min-height:0; overflow:auto; padding:14px; background:#e5e7eb; -webkit-overflow-scrolling:touch; }
     .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 14px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
+    .pdf-preview-loading-page {
+      position:relative; display:flex; align-items:center; justify-content:center;
+      width:100%; max-width:900px; margin:0 auto 14px; overflow:hidden;
+      border:1px solid #d5dee8; background:linear-gradient(110deg,#f8fafc 8%,#e8eef5 18%,#f8fafc 33%);
+      background-size:200% 100%; animation:priceListPdfSkeleton 1.25s linear infinite;
+      box-shadow:0 2px 12px rgba(0,0,0,.10); color:#718096; font-size:13px;
+    }
+    @keyframes priceListPdfSkeleton { to { background-position-x:-200%; } }
+    @media(prefers-reduced-motion:reduce) { .pdf-preview-loading-page { animation:none; } }
     @media print {
       html, body { background:#fff !important; background-image:none !important; }
       body:not(.printing-quote) #previewWrap { display:none !important; }
@@ -4865,6 +4874,14 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let priceListBackendPerf = null;
     let priceListPdfRenderTask = null;
     let priceListPdfJsPromise = null;
+    const PRICE_LIST_PDF_CACHE_TTL_MS = 20000;
+    let pendingPriceListPdfKey = "";
+    let pendingPriceListPdfGeneratedAt = 0;
+    let priceListGenerationPromise = null;
+    let priceListGenerationKey = "";
+    let priceListGenerationContext = null;
+    let priceListPreGenerateTimer = null;
+    let priceListViewerOpen = false;
     let promoInventoryLoaded = false;
     // Keep the last successful shared promo/inventory response on this device.
     // Render it immediately on repeat visits while live Google Sheets data refreshes silently.
@@ -5887,10 +5904,18 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               toast.append(head, copy, actions);
             }
           } else {
-            if (action === "generate") setCplPdfBusy(false);
-            setMessage($("resultMessage"), error, "error");
+            if (action === "generate") {
+              const context = priceListGenerationContext;
+              const current = getPriceListPdfContext();
+              if (context && current && context.key === current.key && (!context.preGenerate || priceListViewerOpen)) {
+                setMessage($("resultMessage"), error, "error");
+                if (priceListViewerOpen) $("pdfPages").textContent = error;
+              }
+              $("generateBtn").disabled = false;
+            } else {
+              setMessage($("resultMessage"), error, "error");
+            }
             $("pdfFormFields").classList.remove("hidden");
-            $("generateBtn").disabled = false;
           }
         }
         return;
@@ -6308,12 +6333,21 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
       if (action === "generate") {
         const result = event.data;
+        const requestContext = priceListGenerationContext;
+        const currentContext = getPriceListPdfContext();
         priceListRequestPerfRoundTripMs = priceListRequestPerfStartedAt
           ? Math.round(performance.now() - priceListRequestPerfStartedAt) : null;
         priceListBackendPerf = result.performanceMs || null;
         console.info("[PRICE_LIST_PERF] Server stages:", priceListBackendPerf);
         console.info("[PRICE_LIST_PERF] Browser request round-trip ms:", priceListRequestPerfRoundTripMs);
-        const worksheetName = String($("worksheet").value || "Price List").trim();
+        if (!requestContext || !currentContext || requestContext.key !== currentContext.key) {
+          $("generateBtn").disabled = false;
+          $("viewBtn").disabled = false;
+          $("viewBtn").textContent = "View PDF";
+          console.info("[PRICE_LIST_PERF] Discarded stale PDF response:", requestContext && requestContext.key);
+          return;
+        }
+        const worksheetName = requestContext.worksheet;
         const worksheetFileName = worksheetName.replace(/[^a-z0-9 _-]/gi, "").replace(/\s+/g, "-") + ".pdf";
         if (!result.pdfBase64) {
           throw new Error("The PDF was generated, but the download data was not received. Please try again.");
@@ -6321,13 +6355,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
         const pdfBytes = Uint8Array.from(atob(result.pdfBase64), c => c.charCodeAt(0));
         pendingPriceListPdfBytes = pdfBytes;
+        pendingPriceListPdfKey = requestContext.key;
+        pendingPriceListPdfGeneratedAt = Date.now();
         const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
         pendingPriceListPdfUrl = URL.createObjectURL(pdfBlob);
-        setMessage(
-          $("resultMessage"),
-          worksheetName + " PDF generated successfully. Select View PDF to preview or download it. No Google Drive file access is required.",
-          "success"
-        );
         $("downloadLink").href = pendingPriceListPdfUrl;
         $("downloadLink").download = result.fileName || worksheetFileName;
         $("downloadLink").classList.add("hidden");
@@ -6335,35 +6366,11 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         $("viewBtn").classList.add("hidden");
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
-        $("previewWrap").classList.add("hidden");
-        $("pdfPages").replaceChildren();
+        $("resultMessage").classList.add("hidden");
+        $("resultMessage").classList.remove("success","error");
         previewLoadPending = false;
         $("generateBtn").disabled = false;
-        const shouldOpenPreviewAfterHeendy = openPriceListPreviewWhenReady;
-        openPriceListPreviewWhenReady = false;
-        showCplPdfNotification(
-          pendingPriceListPdfUrl,
-          result.fileName || worksheetFileName,
-          worksheetName + " PDF Ready!",
-          worksheetName + " has been generated successfully. Tap OK to open the PDF preview."
-        );
-        const heendyOverlay = document.querySelector("#cplPdfBusyOverlay");
-        const heendyDownload = heendyOverlay?.querySelector(".cpl-heendy-download");
-        const heendyClose = heendyOverlay?.querySelector(".cpl-heendy-close");
-        // Price List has only one user-facing action: View PDF.
-        // The Heendy success notice therefore uses a single OK button.
-        if (heendyDownload) heendyDownload.hidden = true;
-        if (heendyClose) {
-          heendyClose.textContent = "OK";
-          heendyClose.onclick = () => {
-            setCplPdfBusy(false);
-            hideTeamRerDynamicIsland();
-            if (shouldOpenPreviewAfterHeendy) {
-              openPriceListPdfPreview();
-              hideTeamRerDynamicIsland();
-            }
-          };
-        }
+        if (priceListViewerOpen) openPriceListPdfPreview();
       }
     });
 
@@ -10764,6 +10771,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       } else {
         refreshPriceListBankOptions();
       }
+      loadPriceListPdfJs().catch(error => console.warn("Unable to preload PDF.js:",error));
       const worksheet = $("worksheet");
       if (worksheet && Array.from(worksheet.options).some(option => option.value === "Price List")) {
         worksheet.value = "Price List";
@@ -11830,6 +11838,7 @@ body #orgChartEditor #orgCancelBtn {
     });
 
     function closePdfPreview() {
+      priceListViewerOpen = false;
       $("previewWrap").classList.add("hidden");
       previewLoadPending = false;
       if (priceListPdfRenderTask) {
@@ -11841,11 +11850,34 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").textContent = "View PDF";
     }
 
+    function loadPriceListPdfJs() {
+      if (!priceListPdfJsPromise) {
+        priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
+          lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+          return lib;
+        });
+      }
+      return priceListPdfJsPromise;
+    }
+
+    function showPriceListPdfSkeleton() {
+      const worksheet = String($("worksheet")?.value || "Price List").trim();
+      const skeleton = document.createElement("div");
+      skeleton.className = "pdf-preview-loading-page";
+      skeleton.style.aspectRatio = worksheet === "Price List" ? "297 / 210" : "210 / 297";
+      skeleton.textContent = "Preparing PDF preview...";
+      $("pdfPages").replaceChildren(skeleton);
+    }
+
     async function openPriceListPdfPreview() {
-      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) return;
+      priceListViewerOpen = true;
       const previewPerfStart = performance.now();
-      $("downloadLink").classList.remove("hidden");
       const previewWrap = $("previewWrap");
+      if (pendingPriceListPdfBytes && pendingPriceListPdfBytes.length) {
+        $("downloadLink").classList.remove("hidden");
+      } else {
+        $("downloadLink").classList.add("hidden");
+      }
       previewWrap.classList.remove("hidden");
 
       // Bring the PDF Preview toolbar (title, Download PDF, Close) into view.
@@ -11875,14 +11907,14 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
       $("pdfPages").replaceChildren();
+      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) {
+        showPriceListPdfSkeleton();
+        $("viewBtn").disabled = false;
+        $("viewBtn").textContent = "View PDF";
+        return;
+      }
       try {
-        if (!priceListPdfJsPromise) {
-          priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
-            lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
-            return lib;
-          });
-        }
-        const pdfjsLib = await priceListPdfJsPromise;
+        const pdfjsLib = await loadPriceListPdfJs();
         const pdf = await pdfjsLib.getDocument({ data: pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
@@ -11890,6 +11922,13 @@ body #orgChartEditor #orgCancelBtn {
           const baseViewport = page.getViewport({ scale: 1 });
           const scale = Math.min(2, hostWidth / baseViewport.width);
           const viewport = page.getViewport({ scale: scale * Math.max(1, window.devicePixelRatio || 1) });
+          const skeleton = document.createElement("div");
+          skeleton.className = "pdf-preview-loading-page";
+          skeleton.style.width = Math.ceil(baseViewport.width * scale) + "px";
+          skeleton.style.maxWidth = "100%";
+          skeleton.style.aspectRatio = baseViewport.width + " / " + baseViewport.height;
+          skeleton.textContent = "Rendering PDF page...";
+          $("pdfPages").appendChild(skeleton);
           const canvas = document.createElement("canvas");
           canvas.className = "pdf-page-canvas";
           canvas.width = Math.ceil(viewport.width);
@@ -11897,13 +11936,13 @@ body #orgChartEditor #orgCancelBtn {
           canvas.style.width = Math.ceil(baseViewport.width * scale) + "px";
           canvas.style.maxWidth = "100%";
           canvas.style.height = "auto";
-          $("pdfPages").appendChild(canvas);
           const context = canvas.getContext("2d", { alpha:false });
           context.fillStyle = "#ffffff";
           context.fillRect(0, 0, canvas.width, canvas.height);
           priceListPdfRenderTask = page.render({ canvasContext: context, viewport });
           await priceListPdfRenderTask.promise;
           priceListPdfRenderTask = null;
+          skeleton.replaceWith(canvas);
         }
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
@@ -11995,13 +12034,7 @@ body #orgChartEditor #orgCancelBtn {
       if (priceListPdfRenderTask) { try { priceListPdfRenderTask.cancel(); } catch (_) {} priceListPdfRenderTask = null; }
       const pagesHost = $("priceListTemplatePreviewPages");
       pagesHost.replaceChildren();
-      if (!priceListPdfJsPromise) {
-        priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
-          lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
-          return lib;
-        });
-      }
-      const pdfjsLib = await priceListPdfJsPromise;
+      const pdfjsLib = await loadPriceListPdfJs();
       const pdf = await pdfjsLib.getDocument({ url:pdfUrl, useSystemFonts:true, isEvalSupported:false }).promise;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber);
@@ -12060,50 +12093,102 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
-    async function requestPriceListPdf() {
-      const worksheet = $("worksheet").value;
-      if (!worksheet) {
-        setMessage($("resultMessage"), "Please select a worksheet.", "error");
-        return;
-      }
+    function getPriceListPdfContext() {
+      const worksheet = String($("worksheet")?.value || "").trim();
       const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
-      const consultant = isAdmin ? $("consultant").value : "";
-      if (isAdmin && !consultant) {
-        setMessage($("resultMessage"), "Please select a sales consultant.", "error");
-        return;
+      const consultant = isAdmin
+        ? String($("consultant")?.value || "").trim()
+        : String((authorizedUser && authorizedUser.name) || "").trim();
+      if (!worksheet || !consultant) return null;
+      return {worksheet,consultant,requestConsultant:isAdmin ? consultant : "",key:worksheet + "|" + consultant};
+    }
+
+    function hasFreshPriceListPdf(context) {
+      return !!(context && pendingPriceListPdfBytes && pendingPriceListPdfBytes.length &&
+        pendingPriceListPdfKey === context.key &&
+        Date.now() - pendingPriceListPdfGeneratedAt <= PRICE_LIST_PDF_CACHE_TTL_MS);
+    }
+
+    function schedulePriceListPdfPreGeneration(delay = 650) {
+      if (priceListPreGenerateTimer) window.clearTimeout(priceListPreGenerateTimer);
+      const context = getPriceListPdfContext();
+      if (!context || getVisibleAppPage() !== "pdfPage" || hasFreshPriceListPdf(context)) return;
+      priceListPreGenerateTimer = window.setTimeout(() => {
+        priceListPreGenerateTimer = null;
+        const latest = getPriceListPdfContext();
+        if (!latest || latest.key !== context.key || getVisibleAppPage() !== "pdfPage") return;
+        if (priceListGenerationPromise) return;
+        requestPriceListPdf({context:latest,preGenerate:true});
+      }, delay);
+    }
+
+    function requestPriceListPdf(options = {}) {
+      const context = options.context || getPriceListPdfContext();
+      if (!context) {
+        if (!options.preGenerate) setMessage($("resultMessage"), "Please select a sales consultant.", "error");
+        return Promise.resolve();
       }
+      if (hasFreshPriceListPdf(context)) {
+        if (options.openImmediately) openPriceListPdfPreview();
+        return Promise.resolve();
+      }
+      if (priceListGenerationPromise) {
+        if (priceListGenerationKey === context.key) return priceListGenerationPromise;
+        return priceListGenerationPromise.then(() => {
+          const latest = getPriceListPdfContext();
+          if (latest && latest.key === context.key) return requestPriceListPdf({...options,context:latest});
+        });
+      }
+
       if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
       pendingPriceListPdfUrl = null;
       pendingPriceListPdfBytes = null;
+      pendingPriceListPdfKey = "";
+      pendingPriceListPdfGeneratedAt = 0;
       $("downloadLink").classList.add("hidden");
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Generating PDF...";
-      beginCplPdfGeneration("Preparing " + worksheet + " PDF");
-      setMessage($("resultMessage"), "Generating " + worksheet + " PDF. Please wait...");
-      openPriceListPreviewWhenReady = true;
+      if (!options.preGenerate && !priceListViewerOpen) openPriceListPdfPreview();
+      if (!options.preGenerate) setMessage($("resultMessage"), "Preparing " + context.worksheet + " PDF...", "");
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
-      try {
-        await submitRequest("generate", { worksheet, downpayment:"20", bank:"BDO", consultant });
-      } catch (error) {
-        openPriceListPreviewWhenReady = false;
-        $("viewBtn").disabled = false;
-        $("viewBtn").textContent = "View PDF";
-        setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
-      }
+      priceListGenerationKey = context.key;
+      priceListGenerationContext = {...context,preGenerate:options.preGenerate === true};
+
+      const request = submitRequest("generate", {
+        worksheet:context.worksheet,downpayment:"20",bank:"BDO",
+        consultant:context.requestConsultant,silent:true
+      });
+      priceListGenerationPromise = request.catch(error => {
+        const latest = getPriceListPdfContext();
+        if (latest && latest.key === context.key && (priceListViewerOpen || !options.preGenerate)) {
+          $("viewBtn").disabled = false;
+          $("viewBtn").textContent = "View PDF";
+          setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
+          if (priceListViewerOpen) $("pdfPages").textContent = error.message || "Unable to generate the PDF. Please try again.";
+        } else {
+          console.warn("Price List background PDF preparation failed:", error);
+        }
+      }).finally(() => {
+        const completedKey = priceListGenerationKey;
+        priceListGenerationPromise = null;
+        priceListGenerationKey = "";
+        priceListGenerationContext = null;
+        if (completedKey !== getPriceListPdfContext()?.key) schedulePriceListPdfPreGeneration(250);
+      });
+      return priceListGenerationPromise;
     }
 
     $("viewBtn").classList.add("hidden");
     const priceListPreviewTrigger = $("priceListTemplatePreview");
     const activatePriceListPreview = () => {
       updatePriceListActionAvailability();
-      if (priceListPreviewTrigger?.getAttribute("aria-disabled") !== "false" || openPriceListPreviewWhenReady) return;
-      if (pendingPriceListPdfBytes && pendingPriceListPdfBytes.length) {
-        openPriceListPdfPreview();
-      } else {
-        requestPriceListPdf();
-      }
+      if (priceListPreviewTrigger?.getAttribute("aria-disabled") !== "false") return;
+      const context = getPriceListPdfContext();
+      if (!context) return;
+      openPriceListPdfPreview();
+      if (!hasFreshPriceListPdf(context)) requestPriceListPdf({context,preGenerate:false});
     };
     priceListPreviewTrigger?.addEventListener("click", activatePriceListPreview);
     priceListPreviewTrigger?.addEventListener("keydown", event => {
@@ -12115,7 +12200,13 @@ body #orgChartEditor #orgCancelBtn {
 
     // Retain the legacy button node for existing response handling, but keep it
     // unavailable in the Price List UI: View PDF is now the single action.
-    $("generateBtn").addEventListener("click", requestPriceListPdf);
+    $("generateBtn").addEventListener("click", () => {
+      const context = getPriceListPdfContext();
+      if (context) {
+        openPriceListPdfPreview();
+        requestPriceListPdf({context,preGenerate:false});
+      }
+    });
 
     function renderPriceListWorksheetButtons(worksheets) {
       const host = $("worksheetButtons");
@@ -12161,13 +12252,23 @@ body #orgChartEditor #orgCancelBtn {
       $("pdfPages").replaceChildren();
       $("viewBtn").disabled = false;
       $("viewBtn").textContent = "View PDF";
+      pendingPriceListPdfKey = "";
+      pendingPriceListPdfGeneratedAt = 0;
       updatePriceListActionAvailability();
       requestPriceListTemplatePreview();
+      schedulePriceListPdfPreGeneration();
     });
 
     $("consultant").addEventListener("change", () => {
+      if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
+      pendingPriceListPdfUrl = null;
+      pendingPriceListPdfBytes = null;
+      pendingPriceListPdfKey = "";
+      pendingPriceListPdfGeneratedAt = 0;
+      $("downloadLink").classList.add("hidden");
       updatePriceListActionAvailability();
       requestPriceListTemplatePreview();
+      schedulePriceListPdfPreGeneration();
     });
     updatePriceListActionAvailability();
 
