@@ -12428,16 +12428,17 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
         scheduleLayout();
       }
       if (!teamRerAnnouncementUnsubscribe) {
-        const announcementRef = ref(teamRerDatabase, "announcements/current");
-        teamRerAnnouncementUnsubscribe = onValue(announcementRef, snapshot => {
-          const record = snapshot.val();
-          const message = String(record && record.text || "").trim();
+        teamRerAnnouncementUnsubscribe = true;
+        submitRequest("announcementGet", {silent:true}).then(response => {
+          const record = response && (response.announcement || response.data && response.data.announcement || response.data || response);
+          const message = String(record && (record.text || record.announcementText) || "").trim();
           const displayText = message || "No announcements yet.";
           textNode.textContent = displayText;
           track.replaceChildren(textNode);
           const viewport = banner.querySelector(".teamrer-announcement-viewport");
           if (viewport) viewport.classList.toggle("is-empty", !message);
-        }, error => {
+        }).catch(error => {
+          teamRerAnnouncementUnsubscribe = null;
           textNode.textContent = "Announcements are temporarily unavailable.";
           const viewport = banner.querySelector(".teamrer-announcement-viewport");
           if (viewport) viewport.classList.add("is-empty");
@@ -12483,19 +12484,15 @@ body #appSection main.wrap > header.brand.teamrer-lux-brand .teamrer-brand-copy 
       if (save) save.disabled = true;
       if (status) status.textContent = "Publishing...";
       try {
-        const author = String(authorizedUser && (authorizedUser.name || authorizedUser.email) || "TEAM RER Admin");
-        await set(ref(teamRerDatabase, "announcements/current"), {
-          text: message,
-          author: author,
-          updatedAt: serverTimestamp()
+        await submitRequest("announcementSave", {
+          silent:true,
+          payload:JSON.stringify({text:message})
         });
         const modal = $("teamRerAnnouncementModal");
         if (modal) modal.classList.add("hidden");
       } catch (error) {
-        const errorCode = String(error && (error.code || error.message) || "unknown");
-        if (status) status.textContent = errorCode.includes("PERMISSION_DENIED") || errorCode.includes("permission_denied")
-          ? "Firebase denied this write (PERMISSION_DENIED). The Realtime Database rules must allow authenticated Admin and Super Admin accounts to write to announcements/current."
-          : "Unable to publish: " + errorCode;
+        const errorCode = String(error && (error.message || error.code) || "unknown");
+        if (status) status.textContent = "Unable to publish: " + errorCode;
         console.error("TEAM RER announcement publish failed:", error);
       } finally {
         if (save) save.disabled = false;
