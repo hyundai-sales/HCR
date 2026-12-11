@@ -2820,7 +2820,6 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
   #pdfPage .pricelist-template-preview-pages { max-height:min(58vh,620px); overflow:auto; padding:10px; border-radius:10px; background:#e5e7eb; -webkit-overflow-scrolling:touch; }
   #pdfPage .pricelist-template-preview-pages:empty { display:none; }
   #pdfPage .pricelist-template-preview-pages .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 10px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
-  #pdfPage .pricelist-template-preview-pages iframe { display:block; width:100%; height:min(68vh,760px); min-height:420px; border:0; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
   @media(max-width:600px) { #pdfPage .pricelist-template-preview { margin:10px 0 12px; padding:9px; } #pdfPage .pricelist-template-preview-pages { padding:6px; } }
 </style>
 <style id="pricelist-view-gating-and-worksheet-dimming">
@@ -6040,8 +6039,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           workspaceReadyMessage.classList.remove("success", "error");
         }
         const restoredLastView = restoreLastAppView();
-        // Static blank PDF previews are local assets; never request them from Apps Script.
-        requestPriceListTemplatePreview();
         // The dashboard is part of the main menu, not a restored module page.
         // Defer its first data request until loadAppData has completed the remaining
         // startup hydration request, so requests cannot race on the Apps Script bridge.
@@ -11984,40 +11981,21 @@ body #orgChartEditor #orgCancelBtn {
       $("priceListTemplatePreviewStatus").textContent = worksheet + " · blank values";
     }
 
-    function requestPriceListTemplatePreview() {
-      const worksheetSelect = $("worksheet");
-      const buttons = $("worksheetButtons");
-      let worksheet = String(worksheetSelect?.value || "").trim();
-      if (!worksheet && worksheetSelect?.options?.length > 1) {
-        worksheet = String(worksheetSelect.options[1].value || "").trim();
-        if (worksheet) worksheetSelect.value = worksheet;
-      }
-      const normalized = worksheet.toLowerCase();
-      const file = /amort/.test(normalized)
-        ? "amortization-portrait.pdf"
-        : /portrait/.test(normalized)
-          ? "pricelist-portrait.pdf"
-          : "pricelist-landscape.pdf";
-      const label = worksheet || "Price List (Landscape)";
-      const requestKey = worksheet + "|" + file;
-      if (priceListTemplatePreviewKey === requestKey) return;
+    async function requestPriceListTemplatePreview() {
+      const worksheet = String($("worksheet")?.value || "").trim();
+      if (!worksheet) { clearPriceListTemplatePreview(); return; }
+      const consultant = "";
+      const requestKey = worksheet + "|";
       priceListTemplatePreviewKey = requestKey;
-      const card = $("priceListTemplatePreview");
-      const pages = $("priceListTemplatePreviewPages");
-      if (!card || !pages) return;
-      card.classList.remove("hidden");
-      $("priceListTemplatePreviewStatus").textContent = label + " · blank template";
-      const frame = document.createElement("iframe");
-      frame.title = label + " blank PDF preview";
-      frame.src = "./assets/" + file;
-      frame.loading = "eager";
-      frame.setAttribute("aria-label", label + " blank PDF preview");
-      pages.replaceChildren(frame);
-      if (buttons) buttons.querySelectorAll(".pricelist-sheet-button").forEach(button => {
-        const selected = button.dataset.sheet === worksheet;
-        button.classList.toggle("active", selected);
-        button.setAttribute("aria-pressed", selected ? "true" : "false");
-      });
+      $("priceListTemplatePreview").classList.remove("hidden");
+      $("priceListTemplatePreviewStatus").textContent = "Preparing blank template...";
+      $("priceListTemplatePreviewPages").replaceChildren();
+      try {
+        await submitRequest("priceListTemplatePreview", { worksheet, consultant, silent:true });
+      } catch (error) {
+        if (priceListTemplatePreviewKey !== requestKey) return;
+        $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to prepare the blank template.";
+      }
     }
 
     async function requestPriceListPdf() {
