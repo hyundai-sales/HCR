@@ -11871,42 +11871,77 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = "Preparing preview...";
       $("pdfPages").replaceChildren();
-      if (!pendingPriceListPdfBytes || !pendingPriceListPdfBytes.length) {
-        const skeleton = document.createElement("div");
-        skeleton.className = "pdf-page-canvas pdf-preview-skeleton";
-        skeleton.style.width = "100%";
-        skeleton.style.maxWidth = "100%";
-        skeleton.style.aspectRatio = $("worksheet").value === "Price List" ? "297 / 210" : "210 / 297";
-        skeleton.setAttribute("aria-label", "Generating PDF preview");
-        $("pdfPages").appendChild(skeleton);
-        $("viewBtn").disabled = false;
-        $("viewBtn").textContent = "Generating PDF...";
-        return;
-      }
+      let pdfFailureStage = "PDF data validation";
       try {
+        const pdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
+          ? pendingPriceListPdfBytes
+          : pendingPriceListPdfBytes instanceof ArrayBuffer
+            ? new Uint8Array(pendingPriceListPdfBytes)
+            : null;
+        if (!pdfBytes || pdfBytes.byteLength < 8) {
+          throw new Error("PDF response is empty or too short (" + (pdfBytes?.byteLength ?? 0) + " bytes).");
+        }
+        const pdfSignature = String.fromCharCode(...pdfBytes.subarray(0, 5));
+        console.info("[PRICE_LIST_PDF_DIAGNOSTIC] Response validation:", {
+          byteLength:pdfBytes.byteLength,
+          signature:pdfSignature,
+          firstBytes:Array.from(pdfBytes.subarray(0, 12)).map(byte => byte.toString(16).padStart(2, "0")).join(" ")
+        });
+        if (pdfSignature !== "%PDF-") {
+          throw new Error("PDF signature mismatch. Expected %PDF-, received " + JSON.stringify(pdfSignature) + ".");
+        }
+
+        pdfFailureStage = "PDF.js library loading";
         if (!priceListPdfJsPromise) {
           priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
             lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
             return lib;
+          }).catch(error => {
+            priceListPdfJsPromise = null;
+            throw error;
           });
         }
         const pdfjsLib = await priceListPdfJsPromise;
         let pdf;
+        const loadPdfDocument = () => pdfjsLib.getDocument({
+          data:pdfBytes.slice(),
+          useSystemFonts:true,
+          isEvalSupported:false
+        }).promise;
+
+        pdfFailureStage = "PDF document parsing";
         try {
-          pdf = await pdfjsLib.getDocument({ data:pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
-        } catch (primaryWorkerError) {
-          // Android WebView can fail to fetch the module worker from cdnjs.
-          // Retry the same PDF bytes with the equivalent version-pinned jsDelivr worker.
-          console.warn("Price List PDF worker retry:", primaryWorkerError);
+          pdf = await loadPdfDocument();
+        } catch (primaryError) {
+          const workerFailure = /worker|fake worker|setting up.*worker|failed to fetch dynamically imported module|workerSrc/i
+            .test(String(primaryError?.message || primaryError));
+          console.error("[PRICE_LIST_PDF_DIAGNOSTIC] Initial PDF.js document load failed:", {
+            stage:pdfFailureStage,
+            name:primaryError?.name || "Error",
+            message:primaryError?.message || String(primaryError),
+            stack:primaryError?.stack || null,
+            workerFailure
+          });
+          if (!workerFailure) throw primaryError;
+
+          pdfFailureStage = "PDF.js alternate worker loading";
           pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
-          pdf = await pdfjsLib.getDocument({ data:pendingPriceListPdfBytes.slice(), useSystemFonts:true, isEvalSupported:false }).promise;
+          try {
+            pdf = await loadPdfDocument();
+          } catch (fallbackError) {
+            console.error("[PRICE_LIST_PDF_DIAGNOSTIC] Alternate worker retry failed:", fallbackError);
+            throw fallbackError;
+          }
         }
+
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+          pdfFailureStage = "PDF page " + pageNumber + " loading";
           const page = await pdf.getPage(pageNumber);
           const hostWidth = Math.max(280, $("pdfPages").clientWidth - 28);
           const baseViewport = page.getViewport({ scale: 1 });
           const scale = Math.min(2, hostWidth / baseViewport.width);
           const viewport = page.getViewport({ scale: scale * Math.min(2, Math.max(1, window.devicePixelRatio || 1)) });
+          pdfFailureStage = "PDF page " + pageNumber + " canvas creation";
           const canvas = document.createElement("canvas");
           canvas.className = "pdf-page-canvas";
           canvas.width = Math.ceil(viewport.width);
@@ -11916,9 +11951,11 @@ body #orgChartEditor #orgCancelBtn {
           canvas.style.height = "auto";
           $("pdfPages").appendChild(canvas);
           const context = canvas.getContext("2d", { alpha:false });
+          if (!context) throw new Error("The browser could not create a 2D canvas context.");
           context.fillStyle = "#ffffff";
           context.fillRect(0, 0, canvas.width, canvas.height);
-          priceListPdfRenderTask = page.render({ canvasContext: context, viewport });
+          pdfFailureStage = "PDF page " + pageNumber + " canvas rendering";
+          priceListPdfRenderTask = page.render({ canvasContext:context, viewport });
           await priceListPdfRenderTask.promise;
           priceListPdfRenderTask = null;
         }
@@ -11959,8 +11996,31 @@ body #orgChartEditor #orgCancelBtn {
         // Rendering can change the modal's dimensions; re-focus its toolbar afterward.
         focusPdfPreviewToolbar();
       } catch (error) {
-        console.error("Price List PDF preview failed:", error);
-        $("pdfPages").innerHTML = '<p style="padding:18px;color:#991b1b;background:#fff">Unable to display this PDF preview. Use Download PDF to open the file, or retry View PDF.</p>';
+        const errorName = error?.name || "Error";
+        const errorMessage = error?.message || String(error);
+        const failureCategory = pdfFailureStage.includes("worker")
+          ? "PDF.js worker loading"
+          : pdfFailureStage.includes("PDF data validation")
+            ? "Invalid PDF response"
+            : pdfFailureStage.includes("document parsing") || /InvalidPDFException|MissingPDFException|FormatError/i.test(errorName)
+              ? "PDF document parsing"
+              : pdfFailureStage.includes("canvas")
+                ? "Canvas rendering"
+                : pdfFailureStage.includes("page")
+                  ? "PDF page loading"
+                  : "PDF.js initialization";
+        console.error("[PRICE_LIST_PDF_DIAGNOSTIC] Preview failed:", {
+          category:failureCategory,
+          stage:pdfFailureStage,
+          name:errorName,
+          message:errorMessage,
+          stack:error?.stack || null,
+          byteLength:pendingPriceListPdfBytes?.byteLength ?? null
+        });
+        const errorNotice = document.createElement("p");
+        errorNotice.style.cssText = "padding:18px;color:#991b1b;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere";
+        errorNotice.textContent = failureCategory + " failed.\n" + errorName + ": " + errorMessage + "\nOpen the browser console for full PDF.js diagnostics. You can still use Download PDF to check the generated file.";
+        $("pdfPages").replaceChildren(errorNotice);
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
       }
