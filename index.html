@@ -111,6 +111,77 @@
     .preview-close { background:#e2e8f0; color:#173a5e; }
     #pdfPages { flex:1 1 auto; min-height:0; overflow:auto; padding:14px; background:#e5e7eb; -webkit-overflow-scrolling:touch; }
     .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 14px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
+
+    /* Price List PDF: realistic printer loading scene; confined to the existing preview content area. */
+    #pdfPages .pdf-printing-stage {
+      position:relative; display:flex; align-items:center; justify-content:center;
+      width:100%; min-height:100%; overflow:hidden; padding:22px 12px 28px;
+      background:linear-gradient(155deg,#edf1f5 0%,#dfe5eb 100%);
+    }
+    #pdfPages .pdf-print-scene { position:relative; width:min(100%,390px); height:430px; display:flex; align-items:flex-end; justify-content:center; }
+    #pdfPages .pdf-print-paper {
+      position:absolute; z-index:1; left:50%; bottom:151px; width:min(66%,245px);
+      transform:translate(-50%,-155px); opacity:0; padding:7px 7px 5px;
+      background:linear-gradient(100deg,#e9edf1,#fff 12%,#fff 88%,#e8edf1);
+      box-shadow:0 5px 16px rgba(13,32,50,.2); overflow:hidden;
+    }
+    #pdfPages .pdf-print-paper.is-feeding { animation:pdfPaperFeed 1.65s cubic-bezier(.2,.72,.25,1) forwards; }
+    #pdfPages .pdf-print-paper canvas { display:block!important; width:100%!important; height:auto!important; max-width:none!important; margin:0!important; box-shadow:none!important; }
+    #pdfPages .pdf-printer {
+      position:relative; z-index:2; width:min(100%,320px); height:178px; flex:0 0 auto;
+      border-radius:18px 18px 13px 13px;
+      background:linear-gradient(155deg,#fff 0%,#e9edf1 24%,#cbd3dc 70%,#aeb9c5 100%);
+      border:1px solid #aab6c2;
+      box-shadow:0 20px 28px rgba(22,42,61,.2),inset 0 2px 3px rgba(255,255,255,.95),inset 0 -5px 10px rgba(69,88,107,.12);
+    }
+    #pdfPages .pdf-printer-top {
+      position:absolute; left:8%; right:8%; top:-12px; height:32px; border-radius:11px 11px 5px 5px;
+      background:linear-gradient(180deg,#fdfefe,#d8dfe6 75%,#b9c4ce);
+      border:1px solid #aeb9c4; box-shadow:0 3px 5px rgba(29,47,65,.12);
+    }
+    #pdfPages .pdf-printer-slot {
+      position:absolute; top:18px; left:18%; right:18%; height:9px; border-radius:8px;
+      background:linear-gradient(180deg,#586575,#263545 55%,#8b98a5);
+      box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.8);
+    }
+    #pdfPages .pdf-printer-front {
+      position:absolute; left:7%; right:7%; top:42px; bottom:30px; border-radius:8px;
+      background:linear-gradient(165deg,#f8fafc,#dce3e9 55%,#c5ced7);
+      border:1px solid rgba(128,145,160,.5); box-shadow:inset 0 2px 4px rgba(255,255,255,.9),inset 0 -3px 5px rgba(80,99,117,.12);
+    }
+    #pdfPages .pdf-printer-display {
+      position:absolute; top:13px; right:14px; width:42px; height:19px; border-radius:4px;
+      background:linear-gradient(145deg,#18344e,#071827); border:1px solid #63788b;
+      box-shadow:inset 0 1px 4px rgba(0,0,0,.7);
+    }
+    #pdfPages .pdf-printer-display:after {
+      content:""; position:absolute; right:6px; top:7px; width:5px; height:5px; border-radius:50%;
+      background:#54c4ef; box-shadow:0 0 7px #54c4ef;
+    }
+    #pdfPages .pdf-printer-tray {
+      position:absolute; left:15%; right:15%; bottom:16px; height:19px; border-radius:0 0 8px 8px;
+      background:linear-gradient(180deg,#9ba8b5,#e5eaf0 35%,#c2cbd4);
+      border:1px solid #aab5c0; box-shadow:0 3px 5px rgba(25,43,60,.16);
+    }
+    #pdfPages .pdf-printer-status {
+      position:absolute; bottom:-35px; left:0; right:0; text-align:center;
+      color:#526579; font-size:13px; letter-spacing:.2px;
+    }
+    #pdfPages .pdf-printer-status:before {
+      content:""; display:inline-block; width:6px; height:6px; margin:0 8px 1px 0;
+      border-radius:50%; background:#1685c4; box-shadow:0 0 8px rgba(22,133,196,.55);
+      animation:pdfPrinterPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes pdfPaperFeed {
+      0% { transform:translate(-50%,-155px); opacity:0; }
+      12% { opacity:1; }
+      100% { transform:translate(-50%,0); opacity:1; }
+    }
+    @keyframes pdfPrinterPulse { 50% { opacity:.35; } }
+    @media(prefers-reduced-motion:reduce) {
+      #pdfPages .pdf-print-paper.is-feeding { animation-duration:.01ms; }
+      #pdfPages .pdf-printer-status:before { animation:none; }
+    }
     @media print {
       html, body { background:#fff !important; background-image:none !important; }
       body:not(.printing-quote) #previewWrap { display:none !important; }
@@ -11909,10 +11980,13 @@ body #orgChartEditor #orgCancelBtn {
       $("viewBtn").disabled = true;
       $("viewBtn").textContent = deferRender ? "Generating PDF..." : "Preparing preview...";
       $("pdfPages").replaceChildren();
+      let loadingNotice = null;
       if (deferRender) {
-        const loadingNotice = document.createElement("p");
-        loadingNotice.textContent = "Generating PDF...";
-        loadingNotice.style.cssText = "padding:18px;color:#526170;background:#fff;text-align:center";
+        loadingNotice = document.createElement("div");
+        loadingNotice.className = "pdf-printing-stage";
+        loadingNotice.setAttribute("role","status");
+        loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
+        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div></div><div class="pdf-printer-status">Preparing your document</div></div>';
         $("pdfPages").appendChild(loadingNotice);
         return;
       }
@@ -11994,7 +12068,16 @@ body #orgChartEditor #orgCancelBtn {
           canvas.style.width = Math.ceil(baseViewport.width * scale) + "px";
           canvas.style.maxWidth = "100%";
           canvas.style.height = "auto";
-          $("pdfPages").appendChild(canvas);
+          const firstPagePrint = pageNumber === 1 && $("pdfPages").querySelector(".pdf-printing-stage");
+          let printPaper = null;
+          if (firstPagePrint) {
+            printPaper = document.createElement("div");
+            printPaper.className = "pdf-print-paper";
+            firstPagePrint.querySelector(".pdf-print-scene").insertBefore(printPaper, firstPagePrint.querySelector(".pdf-printer"));
+            printPaper.appendChild(canvas);
+          } else {
+            $("pdfPages").appendChild(canvas);
+          }
           const context = canvas.getContext("2d", { alpha:false });
           if (!context) throw new Error("The browser could not create a 2D canvas context.");
           context.fillStyle = "#ffffff";
@@ -12003,6 +12086,25 @@ body #orgChartEditor #orgCancelBtn {
           priceListPdfRenderTask = page.render({ canvasContext:context, viewport });
           await priceListPdfRenderTask.promise;
           priceListPdfRenderTask = null;
+          if (firstPagePrint && printPaper) {
+            const stage = firstPagePrint;
+            printPaper.classList.add("is-feeding");
+            try {
+              await printPaper.getAnimations()[0]?.finished;
+            } catch (_) {}
+            const originalStyle = {
+              width:canvas.style.width,
+              maxWidth:canvas.style.maxWidth,
+              height:canvas.style.height,
+              margin:canvas.style.margin
+            };
+            stage.remove();
+            $("pdfPages").appendChild(canvas);
+            canvas.style.width = originalStyle.width;
+            canvas.style.maxWidth = originalStyle.maxWidth;
+            canvas.style.height = originalStyle.height;
+            canvas.style.margin = originalStyle.margin;
+          }
         }
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
