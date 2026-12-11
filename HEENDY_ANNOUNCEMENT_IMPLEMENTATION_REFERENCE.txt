@@ -1,0 +1,31 @@
+TEAM RER — HEENDY ANNOUNCEMENT IMPLEMENTATION REFERENCE
+Updated: 2026-12-11
+Branch: main
+
+FRONTEND FILES
+- index.html: live application source.
+- index_heendy_announcement_nickname.txt: plain-text reference copy of the complete index.html.
+
+DISPLAY FORMAT
+Admin: [announcement text] — [publisher nickname]
+
+The role prefix is sourced from updatedRole (fallback: Admin).
+The publisher nickname is sourced from updatedBy.
+The nickname is styled bold in bronze (#c99a4a).
+The existing marquee, Heendy placement, and dashboard layout are preserved.
+
+ADMIN CONTROLS
+- Only Admin and Super Admin sessions can open the announcement manager by activating Heendy.
+- The manager supports publish/update and remove.
+- Remove opens a confirmation dialog before submitting the removal request.
+- The frontend calls submitRequest("announcementRemove", {silent:true}).
+- On confirmed success, the announcement marquee is cleared.
+
+GOOGLE APPS SCRIPT CONTRACT TO VERIFY
+The deployed Code.gs must route:
+- announcementGet: return { announcement: { announcement, updatedBy, updatedRole } }
+- announcementSave: validate Admin/Super Admin, write the announcement and publisher nickname/role to Google Sheets, and return { announcementSave: { success:true, announcement, updatedBy, updatedRole } }
+- announcementRemove: validate Admin/Super Admin, remove the active announcement from the Google Sheets store and return { announcementRemove: { success:true } }. Preserve history if that is the established sheet design.
+
+IMPORTANT
+This reference documents the required Apps Script contract; it is not a substitute for the deployed Code.gs source. Confirm that deployed Code.gs implements all three actions and uses Google Sheets for announcement data. Firebase must remain limited to authentication and must not be used as the announcement database.
