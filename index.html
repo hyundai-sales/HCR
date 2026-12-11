@@ -4309,6 +4309,14 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
   </main>
 
   <iframe id="bridgeFrame" name="bridgeFrame" class="hidden" title="TEAM RER secure request"></iframe>
+  <iframe id="pdfProgressFrame" name="pdfProgressFrame" class="hidden" title="Price List PDF progress"></iframe>
+  <form id="pdfProgressForm" method="POST" target="pdfProgressFrame"
+    action="https://script.google.com/macros/s/AKfycbyoEk3ZaWlq0veoamAAns3pKuyXoQ39IfeY9BY-8SWNeAHn382-ZwwsAuKiEzIQph8/exec">
+    <input type="hidden" name="action" value="priceListPdfProgressGet">
+    <input type="hidden" name="idToken" id="pdfProgressTokenField">
+    <input type="hidden" name="nonce" id="pdfProgressNonceField">
+    <input type="hidden" name="progressRequestId" id="pdfProgressRequestField">
+  </form>
   <form id="bridgeForm" method="POST" target="bridgeFrame"
     action="https://script.google.com/macros/s/AKfycbyoEk3ZaWlq0veoamAAns3pKuyXoQ39IfeY9BY-8SWNeAHn382-ZwwsAuKiEzIQph8/exec">
     <input type="hidden" name="action" id="actionField">
@@ -4819,6 +4827,11 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     }
 
     let pendingNonce = null;
+    let pdfProgressPendingNonce = null;
+    let pdfProgressRequestId = "";
+    let pdfProgressPollTimer = null;
+    let pdfProgressPollInFlight = false;
+    let pdfProgressLastPercent = 0;
     let currentUser = null;
     let authorizedUser = null;
     // A short local UI cache lets the menu render immediately on refresh.
@@ -5862,7 +5875,24 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         /^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com$/i.test(event.origin) ||
         /^https:\/\/script\.google\.com$/i.test(event.origin);
       if (!trustedGoogleResponseOrigin) return;
-      if (!event.data || typeof event.data !== "object" || event.data.nonce !== pendingNonce) return;
+      if (!event.data || typeof event.data !== "object") return;
+      if (event.data.nonce === pdfProgressPendingNonce) {
+        pdfProgressPendingNonce = null;
+        pdfProgressPollInFlight = false;
+        if (event.data.success && event.data.priceListPdfProgress) {
+          const progress = event.data.priceListPdfProgress;
+          updatePriceListPrinterProgress(progress);
+          if (progress.status !== "complete" && progress.status !== "error" && pdfProgressRequestId) {
+            pdfProgressPollTimer = window.setTimeout(pollPriceListPdfProgress, 850);
+          } else {
+            stopPriceListPdfProgressPolling();
+          }
+        } else if (pdfProgressRequestId) {
+          pdfProgressPollTimer = window.setTimeout(pollPriceListPdfProgress, 1400);
+        }
+        return;
+      }
+      if (event.data.nonce !== pendingNonce) return;
 
       clearPendingRequestTimeout();
       const action = pendingAction;
@@ -11966,6 +11996,60 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
+    function updatePriceListPrinterProgress(progress) {
+      if (!progress || !pdfProgressRequestId || progress.requestId !== pdfProgressRequestId) return;
+      const percent = Math.max(pdfProgressLastPercent, Math.min(100, Number(progress.percent) || 0));
+      pdfProgressLastPercent = percent;
+      const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+      if (!stage) return;
+      const paper = stage.querySelector(".pdf-print-paper");
+      if (paper) {
+        paper.style.clipPath = "inset(0 0 " + (100 - percent) + "% 0)";
+        paper.style.webkitClipPath = "inset(0 0 " + (100 - percent) + "% 0)";
+      }
+      const status = stage.querySelector(".pdf-printer-status");
+      if (status && progress.status !== "complete") {
+        status.classList.remove("is-ready");
+        status.textContent = (progress.stage || "Printing your document…") + " · " + Math.round(percent) + "%";
+      }
+    }
+
+    function stopPriceListPdfProgressPolling() {
+      if (pdfProgressPollTimer !== null) {
+        window.clearTimeout(pdfProgressPollTimer);
+        pdfProgressPollTimer = null;
+      }
+      pdfProgressRequestId = "";
+      pdfProgressPendingNonce = null;
+      pdfProgressPollInFlight = false;
+    }
+
+    async function pollPriceListPdfProgress() {
+      if (!pdfProgressRequestId || pdfProgressPollInFlight || !currentUser) return;
+      pdfProgressPollInFlight = true;
+      const requestId = pdfProgressRequestId;
+      try {
+        const token = await currentUser.getIdToken();
+        if (requestId !== pdfProgressRequestId) { pdfProgressPollInFlight = false; return; }
+        const nonce = makeNonce();
+        pdfProgressPendingNonce = nonce;
+        $("pdfProgressTokenField").value = token;
+        $("pdfProgressNonceField").value = nonce;
+        $("pdfProgressRequestField").value = requestId;
+        $("pdfProgressForm").submit();
+        window.setTimeout(() => {
+          if (pdfProgressPendingNonce === nonce) {
+            pdfProgressPendingNonce = null;
+            pdfProgressPollInFlight = false;
+            if (pdfProgressRequestId === requestId) pdfProgressPollTimer = window.setTimeout(pollPriceListPdfProgress, 1400);
+          }
+        }, 10000);
+      } catch (error) {
+        pdfProgressPollInFlight = false;
+        if (pdfProgressRequestId === requestId) pdfProgressPollTimer = window.setTimeout(pollPriceListPdfProgress, 1400);
+      }
+    }
+
     function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage || !pendingPriceListPdfBytes) return;
@@ -12380,11 +12464,26 @@ body #orgChartEditor #orgCancelBtn {
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
+      if (details.worksheet === "Price List") {
+        stopPriceListPdfProgressPolling();
+        pdfProgressRequestId = crypto.randomUUID();
+        pdfProgressLastPercent = 0;
+        const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+        const paper = stage?.querySelector(".pdf-print-paper");
+        if (paper) {
+          paper.style.clipPath = "inset(0 0 100% 0)";
+          paper.style.webkitClipPath = "inset(0 0 100% 0)";
+        }
+        pollPriceListPdfProgress();
+      }
       const request = submitRequest("generate", {
-        worksheet:details.worksheet, downpayment:"20", bank:"BDO", consultant:details.consultant, silent:!openWhenReady
+        worksheet:details.worksheet, downpayment:"20", bank:"BDO", consultant:details.consultant,
+        progressRequestId:details.worksheet === "Price List" ? pdfProgressRequestId : "",
+        silent:!openWhenReady
       }).catch(error => {
         if (priceListPdfGenerationKey !== details.key) return null;
         priceListPdfGenerationError = error;
+        stopPriceListPdfProgressPolling();
         priceListPdfGenerationPromise = null;
         priceListPdfOpenWhenReady = false;
         setCplPdfBusy(false);
@@ -12400,6 +12499,14 @@ body #orgChartEditor #orgCancelBtn {
         return null;
       });
       priceListPdfGenerationPromise = request;
+      request.finally(() => {
+        if (pdfProgressRequestId) {
+          const completedRequestId = pdfProgressRequestId;
+          pdfProgressPollTimer = window.setTimeout(() => {
+            if (pdfProgressRequestId === completedRequestId) stopPriceListPdfProgressPolling();
+          }, 2500);
+        }
+      });
       return request;
     }
 
