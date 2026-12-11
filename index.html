@@ -25319,3 +25319,27 @@ body > #orgChartEditor #orgCancelBtn:active {
   top:-40px!important;
 }
 </style>
+
+
+<style id="teamrer-org-chart-title-pill-clipping-fix-v1">
+/* Organizational Chart only: preserve the existing 40px upward placement,
+   but prevent the page/title wrapper from clipping the pill's upper edge. */
+#appSection #orgChartPage,
+#appSection #orgChartPage:not(.hidden),
+#appSection #orgChartPage .org-head,
+#appSection #orgChartPage .org-head-title {
+  overflow:visible!important;
+  clip-path:none!important;
+  contain:none!important;
+}
+#appSection #orgChartPage .org-head {
+  z-index:5!important;
+}
+#appSection #orgChartPage #orgTitleTrigger {
+  position:relative!important;
+  z-index:6!important;
+  overflow:visible!important;
+  clip-path:none!important;
+  transform:none!important;
+}
+</style>
