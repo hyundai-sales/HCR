@@ -26525,8 +26525,13 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
 
 
 <style id="pricelist-pdf-viewer-horizontal-alignment-fix">
-/* Keep the viewer shell, toolbar, and rendered page inside the mobile viewport. */
+/* Anchor the generated viewer to the worksheet parent card; the JS sets this
+   measured top position when the PDF opens. Keep the dialog fully inside the shell. */
 #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden) {
+  top:var(--pricelist-preview-top,var(--teamrer-global-header-bottom,72px))!important;
+  right:0!important;
+  bottom:env(safe-area-inset-bottom,0px)!important;
+  left:0!important;
   box-sizing:border-box!important;
   width:100%!important;
   max-width:100%!important;
