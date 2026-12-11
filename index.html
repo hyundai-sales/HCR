@@ -25830,6 +25830,10 @@ body > #teamrerPriceListTitlePortal[hidden] { display:none!important; }
 /* Price List title: match User Management title typography and glass treatment.
    Position, offset, and portal behavior remain controlled by the existing rules. */
 body > #teamrerPriceListTitlePortal {
+  box-sizing:border-box!important;
+  width:max-content!important;
+  max-width:calc(100vw - 48px)!important;
+  padding:10px 22px!important;
   border:1px solid rgba(125,190,242,.62)!important;
   border-radius:999px!important;
   background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
@@ -25847,6 +25851,6 @@ body > #teamrerPriceListTitlePortal {
   -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
 }
 @media screen and (max-width:560px) {
-  body > #teamrerPriceListTitlePortal { font-size:17px!important; }
+  body > #teamrerPriceListTitlePortal { font-size:17px!important; padding:9px 18px!important; }
 }
 </style>
