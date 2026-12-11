@@ -4004,7 +4004,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           <h2 class="section-title">Price List PDF</h2>
           <div id="pdfFormFields">
             <div class="field pricelist-sheet-picker-field">
-              <label>Select worksheet</label>
               <div id="worksheetButtons" class="pricelist-sheet-buttons" role="group" aria-label="Select price list worksheet"></div>
               <select id="worksheet" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Loading worksheets...</option></select>
             </div>
@@ -14902,6 +14901,14 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     line-height:1.3!important;padding:10px 6px!important;
   }
   #appSection #pdfPage #viewBtn{margin-top:14px!important;min-height:56px!important;}
+}
+</style>
+
+<style id="pricelist-worksheet-position-adjustment">
+/* Remove the worksheet prompt and keep the selector row 10px below its title pill. */
+#appSection #pdfPage > .section-title { margin-bottom:0!important; }
+#appSection #pdfPage .pricelist-sheet-picker-field {
+  margin-top:10px!important;
 }
 </style>
 
