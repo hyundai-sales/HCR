@@ -12485,6 +12485,46 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
     }
 
 
+    // Desktop-only two-key shortcuts: Alt+P toggles Profile; Alt+H toggles Heendy.
+    // Reuse the existing controls/handlers so shortcut and pointer behavior stay identical.
+    window.addEventListener("keydown", event => {
+      if (event.isComposing || event.repeat || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const key = String(event.key || "").toLowerCase();
+      if (key !== "p" && key !== "h") return;
+      const target = event.target;
+      const typing = !!(target && (target.isContentEditable ||
+        (target.matches && target.matches("input, textarea, select, [contenteditable='true']"))));
+      const app = $("appSection");
+      if (!app || app.classList.contains("hidden")) return;
+
+      if (key === "p") {
+        if (typing) return;
+        const profile = $("teamRerProfileWrap");
+        const trigger = $("teamRerProfileTrigger");
+        if (!profile || profile.classList.contains("hidden") || !trigger) return;
+        event.preventDefault();
+        event.stopPropagation();
+        trigger.click();
+        return;
+      }
+
+      const editor = $("teamRerAnnouncementModal");
+      const confirm = $("teamRerAnnouncementConfirm");
+      const editorOpen = !!(editor && !editor.classList.contains("hidden"));
+      const confirmOpen = !!(confirm && !confirm.classList.contains("hidden"));
+      if (typing && !editorOpen && !confirmOpen) return;
+      if (!canManageTeamRerAnnouncements()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (editorOpen || confirmOpen) {
+        if (confirm) confirm.classList.add("hidden");
+        if (editor) editor.classList.add("hidden");
+      } else {
+        openTeamRerAnnouncementEditor();
+      }
+    }, true);
+
   </script>
   <script>
     // TEAM RER app updates: a waiting release is applied only after the user
@@ -25034,8 +25074,16 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
 </style>
 
 
-<style id="teamrer-shared-header-hyundai-sans-head-office-v1">
-/* Shared header title only: use the uploaded Hyundai Sans Head Office Medium font. */
+<style id="teamrer-shared-header-hyundai-office-fonts-v2">
+/* Shared header typography: Hyundai Cainta uses Text Office Bold;
+   Sales Tools uses Head Office Medium. */
+@font-face{
+  font-family:"Hyundai Sans Text Office";
+  src:url("./HyundaiSansTextOffice-Bold.ttf") format("truetype");
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+}
 @font-face{
   font-family:"Hyundai Sans Head Office";
   src:url("./HyundaiSansHeadOffice-Medium.ttf") format("truetype");
@@ -25044,6 +25092,10 @@ html.teamrer-promo-landing-active body #appSection #promoPage {
   font-display:swap;
 }
 header.brand.teamrer-lux-brand .teamrer-brand-copy h1{
+  font-family:"Hyundai Sans Text Office",Arial,sans-serif!important;
+  font-weight:700!important;
+}
+header.brand.teamrer-lux-brand .teamrer-brand-copy .app-caption{
   font-family:"Hyundai Sans Head Office",Arial,sans-serif!important;
   font-weight:500!important;
 }
