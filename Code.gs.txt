@@ -178,6 +178,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
   let consultantCellTemporarilySet = false;
 
   try {
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 30, 'Applying consultant and worksheet settings', 'running');
 
     // REQUIRED SALES CONSULTANT
     const consultant = String(
@@ -221,6 +222,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       control.getRange(PRINT_CONFIG.downpaymentCell).setValue(Number(options.webDownpayment));
     }
     if (perf) perf.consultantAndSelectorSetupMs = Date.now() - setupStart;
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 42, 'Preparing worksheet layout', 'running');
 
     // SELECT WORKSHEET
     const selectedName = control
@@ -258,6 +260,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       );
     }
     if (perf) perf.promoCellPreparationMs = Date.now() - promoPrepStart;
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 54, 'Applying discounts and downpayment figures', 'running');
 
     // Resolve consultant-dependent content before blanking numeric output cells.
     const formulaFlushStart = Date.now();
@@ -288,6 +291,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       SpreadsheetApp.flush();
     }
     if (perf) perf.formulaFlushMs = Date.now() - formulaFlushStart;
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 64, 'Worksheet prepared — exporting PDF', 'running');
 
     // GENERATE PDF
     const exportStart = Date.now();
@@ -297,6 +301,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       config
     );
     if (perf) perf.pdfExportMs = Date.now() - exportStart;
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 86, 'PDF export complete — restoring worksheet', 'running');
 
     // Restore the original formulas and values immediately after export,
     // while still holding the script lock.
@@ -312,6 +317,7 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       SpreadsheetApp.flush();
       if (perf) perf.restorePromoCellsMs = Date.now() - restoreStart;
     }
+    if (options && options.progressRequestId) setPriceListPdfProgress_(options.progressRequestId, 94, 'Validating generated PDF', 'running');
 
     // WEB APP ONLY: return the PDF bytes directly to the authenticated client.
     // This bypasses Drive file creation/sharing for Price List web generation only.
@@ -2442,6 +2448,8 @@ function doPost(e) {
       result.appData = getTeamRerAppData_(user);
     } else if (params.action === 'priceListTemplatePreview') {
       result = Object.assign(result, generatePriceListTemplatePreviewForWeb_(user, params));
+    } else if (params.action === 'priceListPdfProgressGet') {
+      result.priceListPdfProgress = getPriceListPdfProgress_(params.progressRequestId);
     } else if (params.action === 'generate') {
       result = Object.assign(result, generatePdfForWeb_(user, params));
     } else if (params.action === 'vehicleQuotationPdf') {
@@ -2533,6 +2541,12 @@ function doPost(e) {
       throw new Error('Invalid request action.');
     }
 
+    if (params.action === 'generate' && params.progressRequestId) {
+      const currentProgress = getPriceListPdfProgress_(params.progressRequestId);
+      if (currentProgress.status !== 'complete') {
+        setPriceListPdfProgress_(params.progressRequestId, currentProgress.percent, currentProgress.stage, 'complete');
+      }
+    }
     if (serverDiag) teamRerServerDiagMark_('handlerMs', handlerStartedAt);
 
     // Dispatch PDF-generation notifications explicitly from the successful request path.
@@ -3664,10 +3678,51 @@ function generatePriceListTemplatePreviewForWeb_(user, params) {
   return preview;
 }
 
+
+// Price List PDF progress is written only by the authenticated generation request.
+// Google Sheets' export endpoint is synchronous and exposes no internal byte/page
+// progress, so the reported values represent completed backend stages only.
+function setPriceListPdfProgress_(requestId, percent, stage, status) {
+  const id = String(requestId || '');
+  if (!/^[a-f0-9-]{32,40}$/i.test(id)) return;
+  const payload = {
+    requestId: id,
+    percent: Math.max(0, Math.min(100, Number(percent) || 0)),
+    stage: String(stage || 'Preparing document'),
+    status: String(status || 'running'),
+    updatedAt: Date.now()
+  };
+  try {
+    CacheService.getScriptCache().put(
+      'TEAM_RER_PRICE_PDF_PROGRESS_' + id.replace(/-/g, ''),
+      JSON.stringify(payload),
+      21600
+    );
+  } catch (error) {
+    console.warn('[PRICE_LIST_PDF_PROGRESS] Cache write failed: ' + error);
+  }
+}
+
+function getPriceListPdfProgress_(requestId) {
+  const id = String(requestId || '');
+  if (!/^[a-f0-9-]{32,40}$/i.test(id)) throw new Error('Invalid PDF progress request identifier.');
+  const raw = CacheService.getScriptCache().get(
+    'TEAM_RER_PRICE_PDF_PROGRESS_' + id.replace(/-/g, '')
+  );
+  if (!raw) return {
+    requestId: id, percent: 0, stage: 'Waiting for generation to start',
+    status: 'pending', updatedAt: Date.now()
+  };
+  try { return JSON.parse(raw); }
+  catch (_) { throw new Error('PDF progress data is invalid.'); }
+}
+
 function generatePdfForWeb_(user, params) {
   // Timing-only diagnostics for Price List PDF baseline. No print settings,
   // worksheet rules, formulas, or output formatting are changed.
   const perf = { worksheet: String(params.worksheet || '').trim(), startedAt: Date.now() };
+  const progressRequestId = String(params.progressRequestId || '');
+  if (progressRequestId) setPriceListPdfProgress_(progressRequestId, 5, 'Validating PDF request', 'running');
   const worksheet = String(params.worksheet || '').trim();
   // Price List PDF is intentionally fixed to 20% DP and BDO promotion matching.
   // These values are enforced server-side; client-submitted bank/DP values are ignored.
@@ -3675,6 +3730,7 @@ function generatePdfForWeb_(user, params) {
   const selectedBank = 'BDO';
   if (!PRINT_CONFIG.sheets[worksheet]) throw new Error('Please select a valid worksheet.');
 
+  if (progressRequestId) setPriceListPdfProgress_(progressRequestId, 12, 'Loading Price List data', 'running');
   const ss = getTeamRerSpreadsheet_();
   const control = ss.getSheetByName(PRINT_CONFIG.controlSheet);
   if (!control) throw new Error('SRP Editor tab not found.');
@@ -3691,6 +3747,7 @@ function generatePdfForWeb_(user, params) {
     const promoStart = Date.now();
     const promoData = getPromoInventoryData_();
     perf.promoLookupMs = Date.now() - promoStart;
+    if (progressRequestId) setPriceListPdfProgress_(progressRequestId, 24, 'Preparing current promotions', 'running');
     // BDO is the fixed reference bank for Price List promotional DP figures.
     // No selector or alternate-bank fallback is used for this PDF.
     priceListPromoContext = {
@@ -3706,7 +3763,8 @@ function generatePdfForWeb_(user, params) {
     webDownpayment: Number(downpayment),
     priceListPromoContext: priceListPromoContext,
     returnPdfBase64: true,
-    performanceTrace: perf
+    performanceTrace: perf,
+    progressRequestId: progressRequestId
   });
   // The inner generator already flushes the final status and restores the
   // consultant selector in its finally block. A second flush here is redundant.
@@ -3715,6 +3773,7 @@ function generatePdfForWeb_(user, params) {
   perf.backendTotalMs = Date.now() - perf.startedAt;
   console.log('[PRICE_LIST_PERF] ' + JSON.stringify(perf));
   if (generatedPdf && generatedPdf.pdfBase64) {
+    if (progressRequestId) setPriceListPdfProgress_(progressRequestId, 100, 'PDF generated and validated', 'complete');
     generatedPdf.performanceMs = perf;
     generatedPdf.pdfTransportDiagnostics = {
       build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
@@ -3726,6 +3785,7 @@ function generatePdfForWeb_(user, params) {
     return generatedPdf;
   }
   if (!/^SUCCESS:/i.test(status)) throw new Error(status.replace(/^(ERROR|WARNING):\\s*/i, '') || 'PDF generation failed.');
+  if (progressRequestId) setPriceListPdfProgress_(progressRequestId, 100, 'PDF generated', 'complete');
   return {
     message: status,
     downloadUrl: getHyperlinkUrl_(control.getRange(PRINT_CONFIG.downloadCell)),
