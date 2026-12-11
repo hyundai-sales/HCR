@@ -3735,6 +3735,15 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               </div>
             </div>
           </div>
+          <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
+  <div class="teamrer-announcement-mascot" aria-hidden="true">
+    <img id="teamRerAnnouncementHeendy" alt="" />
+  </div>
+  <div class="teamrer-announcement-box">
+    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
+    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
+  </div>
+</div>
           <section id="applicationsDashboard" class="applications-dashboard" aria-label="Credit applications dashboard">
             <div class="applications-dashboard-head">
               <div><h2>Credit Applications</h2></div>
@@ -3758,15 +3767,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
             <p id="applicationsDashboardNote" class="applications-dashboard-note">Only applications with generated PDFs are included.</p>
           </section>
           
-          <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="TEAM RER announcements">
-  <div class="teamrer-announcement-mascot" aria-hidden="true">
-    <img id="teamRerAnnouncementHeendy" alt="" />
-  </div>
-  <div class="teamrer-announcement-box">
-    <div class="teamrer-announcement-kicker">TEAM RER ANNOUNCEMENTS</div>
-    <div class="teamrer-announcement-viewport"><div id="teamRerAnnouncementTrack" class="teamrer-announcement-track"><span class="teamrer-announcement-role" id="teamRerAnnouncementRole"></span><strong class="teamrer-announcement-author-inline" id="teamRerAnnouncementAuthor"></strong><span class="teamrer-announcement-separator" id="teamRerAnnouncementSeparator"></span><span id="teamRerAnnouncementText">No announcements yet.</span></div></div>
-  </div>
-</div>
+
           <nav class="app-nav" aria-label="Sales tools">
             <button id="pdfTabBtn" type="button">
               <span class="nav-icon nav-icon-price" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.75h8l4 4v12.5H6a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8 12h8M8 15.5h8M8 8.5h2"/></svg></span>
@@ -15987,6 +15988,201 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   flex:0 0 11px!important;
 }
 </style>
+
+
+<style id="teamrer-desktop-main-menu-single-screen-v1">
+/* Desktop Main Menu only: keep the complete home dashboard inside one viewport. */
+@media screen and (min-width: 900px) {
+  html.teamrer-desktop-main-menu-active,
+  html.teamrer-desktop-main-menu-active body {
+    width:100%!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    overflow:hidden!important;
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  html.teamrer-desktop-main-menu-active body main.wrap {
+    box-sizing:border-box!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    padding-top:78px!important;
+    padding-bottom:8px!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body main.wrap > header.brand.teamrer-lux-brand {
+    position:fixed!important;
+    top:0!important;
+    left:50vw!important;
+    z-index:1300!important;
+    transform:translateX(-50%)!important;
+    height:70px!important;
+    min-height:70px!important;
+    margin:0!important;
+  }
+  html.teamrer-desktop-main-menu-active body main.wrap > .card {
+    box-sizing:border-box!important;
+    height:calc(100dvh - 86px)!important;
+    min-height:0!important;
+    max-height:calc(100dvh - 86px)!important;
+    margin-top:0!important;
+    margin-bottom:0!important;
+    padding-top:8px!important;
+    padding-bottom:8px!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection,
+  html.teamrer-desktop-main-menu-active body #appNav {
+    box-sizing:border-box!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #appNav {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto minmax(150px,1fr)!important;
+    grid-template-areas:
+      "welcome"
+      "announcement"
+      "applications"
+      "carousel"!important;
+    align-content:stretch!important;
+    gap:clamp(5px,0.8vh,10px)!important;
+    padding:0!important;
+    margin:0 auto!important;
+    width:100%!important;
+    max-width:1480px!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection .dashboard-welcome {
+    grid-area:welcome!important;
+    min-height:clamp(76px,11vh,100px)!important;
+    padding:clamp(7px,1vh,12px) clamp(12px,1.4vw,20px)!important;
+    margin:0!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement {
+    grid-area:announcement!important;
+    display:flex!important;
+    align-items:center!important;
+    min-height:clamp(66px,9vh,84px)!important;
+    max-height:clamp(66px,9vh,84px)!important;
+    width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .teamrer-announcement-mascot {
+    flex:0 0 clamp(66px,7vw,92px)!important;
+    width:clamp(66px,7vw,92px)!important;
+    height:100%!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .teamrer-announcement-mascot img {
+    max-height:100%!important;
+    max-width:100%!important;
+    object-fit:contain!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .teamrer-announcement-box {
+    flex:1 1 auto!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:100%!important;
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    padding:8px 16px!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #applicationsDashboard {
+    grid-area:applications!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:clamp(8px,1vh,12px) clamp(12px,1.4vw,20px)!important;
+    gap:clamp(3px,.55vh,7px)!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #applicationsDashboard .applications-dashboard-filters {
+    margin:clamp(3px,.5vh,6px) 0!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #applicationsDashboard .applications-dashboard-filters button {
+    min-height:clamp(29px,4vh,36px)!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #appNav nav.app-nav {
+    grid-area:carousel!important;
+    display:flex!important;
+    min-height:0!important;
+    height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel {
+    display:flex!important;
+    flex:1 1 auto!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-height:0!important;
+    height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-carousel-stage {
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:visible!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-carousel-card {
+    width:clamp(170px,17vw,235px)!important;
+    height:clamp(132px,22vh,190px)!important;
+    min-height:0!important;
+    max-height:100%!important;
+    padding:clamp(9px,1.2vh,14px)!important;
+    gap:clamp(6px,1vh,10px)!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-card-icon {
+    width:clamp(54px,6vw,76px)!important;
+    height:clamp(54px,6vw,76px)!important;
+    flex-basis:clamp(54px,6vw,76px)!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-card-icon svg {
+    width:62%!important;height:62%!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-carousel-dots {
+    margin:2px auto!important;
+  }
+  html.teamrer-desktop-main-menu-active body #appSection #teamRerModuleCarousel .rer-carousel-hint {
+    display:none!important;
+  }
+}
+</style>
+<script id="teamrer-desktop-main-menu-scroll-lock-v1">
+(function(){
+  const root=document.documentElement;
+  const app=document.getElementById("appSection");
+  const nav=document.getElementById("appNav");
+  if(!root||!app||!nav)return;
+  const sync=()=>{
+    const desktop=window.matchMedia("(min-width: 900px)").matches;
+    const active=desktop&&!app.classList.contains("hidden")&&!nav.classList.contains("hidden");
+    root.classList.toggle("teamrer-desktop-main-menu-active",active);
+  };
+  sync();
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(nav,{attributes:true,attributeFilter:["class"]});
+  window.addEventListener("resize",sync,{passive:true});
+})();
+</script>
 
 </body>
 
