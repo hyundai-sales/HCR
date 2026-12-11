@@ -2814,10 +2814,8 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 }
 </style>
 <style id="pricelist-template-preview">
-  #pdfPage .pricelist-template-preview { margin:12px 0 14px; padding:12px; border:1px solid rgba(178,205,229,.34); border-radius:16px; background:rgba(255,255,255,.055); }
-  #pdfPage .pricelist-template-preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; color:#eaf3fc; font-size:11px; letter-spacing:.07em; }
-  #pdfPage #priceListTemplatePreviewStatus { color:#b9cde0; font-size:11px; font-weight:500; letter-spacing:0; text-align:right; }
-  #pdfPage .pricelist-template-preview-pages { max-height:min(58vh,620px); overflow:auto; padding:10px; border-radius:10px; background:#e5e7eb; -webkit-overflow-scrolling:touch; }
+  #pdfPage .pricelist-template-preview { margin:12px 0 14px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+  #pdfPage .pricelist-template-preview-pages { max-height:min(58vh,620px); overflow:auto; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; -webkit-overflow-scrolling:touch; }
   #pdfPage .pricelist-template-preview-pages:empty { display:none; }
   #pdfPage .pricelist-template-preview-pages .pdf-page-canvas { display:block; width:100%; height:auto; max-width:900px; margin:0 auto 10px; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.18); }
   @media(max-width:600px) { #pdfPage .pricelist-template-preview { margin:10px 0 12px; padding:9px; } #pdfPage .pricelist-template-preview-pages { padding:6px; } }
@@ -4020,11 +4018,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <label for="consultant">Sales consultant</label>
               <select id="consultant"><option value="">Select consultant</option></select>
             </div>
-            <div id="priceListTemplatePreview" class="pricelist-template-preview hidden" aria-live="polite">
-              <div class="pricelist-template-preview-head">
-                <strong>PDF TEMPLATE PREVIEW</strong>
-                <span id="priceListTemplatePreviewStatus">Preparing blank template...</span>
-              </div>
+            <div id="priceListTemplatePreview" class="pricelist-template-preview" aria-label="Blank PDF preview">
               <div id="priceListTemplatePreviewPages" class="pricelist-template-preview-pages"></div>
             </div>
             <div class="message" id="roleNote"></div>
@@ -5078,8 +5072,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           const savedWorksheet = String(view.worksheet || view.subview || "");
           if (savedWorksheet && Array.from($("worksheet").options).some(option => option.value === savedWorksheet)) {
             $("worksheet").value = savedWorksheet;
-            $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
+          } else if ($("worksheet").options.length > 1) {
+            $("worksheet").value = $("worksheet").options[1].value;
           }
+          if ($("worksheet").value) $("worksheet").dispatchEvent(new Event("change", { bubbles:true }));
         }
       }
       const restoreScroll = () => {
@@ -6275,7 +6271,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const resultConsultant = String(result.consultant || "").trim();
         if (priceListTemplatePreviewKey !== worksheet + "|" + resultConsultant || String($("worksheet").value || "").trim() !== worksheet) return;
         renderPriceListTemplatePreview(result.pdfBase64, worksheet).catch(error => {
-          if (priceListTemplatePreviewKey === worksheet + "|" + resultConsultant) $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to display the blank template.";
+          if (priceListTemplatePreviewKey === worksheet + "|" + resultConsultant) console.warn("Unable to display the blank Price List template:", error);
         });
         return;
       }
@@ -11977,8 +11973,7 @@ body #orgChartEditor #orgCancelBtn {
         await priceListPdfRenderTask.promise;
         priceListPdfRenderTask = null;
       }
-      $("priceListTemplatePreviewStatus").textContent = worksheet + " · blank values";
-    }
+     }
 
     async function requestPriceListTemplatePreview() {
       const worksheet = String($("worksheet")?.value || "").trim();
@@ -11992,18 +11987,16 @@ body #orgChartEditor #orgCancelBtn {
       const requestKey = worksheet + "|static";
       priceListTemplatePreviewKey = requestKey;
       $("priceListTemplatePreview").classList.remove("hidden");
-      $("priceListTemplatePreviewStatus").textContent = "Loading blank template...";
-      $("priceListTemplatePreviewPages").replaceChildren();
+       $("priceListTemplatePreviewPages").replaceChildren();
       if (!fileName) {
-        $("priceListTemplatePreviewStatus").textContent = "No blank preview is configured for this worksheet.";
-        return;
+         return;
       }
       const previewUrl = "assets/pdf-previews/" + encodeURIComponent(fileName).replace(/%2F/gi, "/");
       try {
         await renderPriceListTemplatePreview(previewUrl, worksheet);
       } catch (error) {
         if (priceListTemplatePreviewKey !== requestKey) return;
-        $("priceListTemplatePreviewStatus").textContent = error.message || "Unable to display the blank template.";
+        console.warn("Unable to display the blank Price List template:", error);
       }
     }
 
@@ -12075,6 +12068,11 @@ body #orgChartEditor #orgCancelBtn {
         host.appendChild(btn);
       });
     }
+
+    // Seed the worksheet cards immediately; appData replaces these with live names.
+    const initialPriceListWorksheets = ["Price List", "Price List (Portrait)", "Amortization (Portrait)"];
+    fillSelect($("worksheet"), initialPriceListWorksheets, "Choose worksheet");
+    renderPriceListWorksheetButtons(initialPriceListWorksheets);
 
     $("worksheet").addEventListener("change", () => {
       const selected = $("worksheet").value;
