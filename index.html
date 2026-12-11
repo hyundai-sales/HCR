@@ -16530,43 +16530,7 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
 #appSection #pdfPage #priceListTemplatePreviewPages{width:100%!important;max-width:100%!important;padding:0!important}
 #appSection #pdfPage #priceListTemplatePreviewPages .pdf-page-canvas{width:100%!important;max-width:100%!important;height:auto!important}
 </style>
-<script id="teamrer-pricelist-pull-to-refresh-v1">
-(()=> {
-  const page=document.getElementById("pdfPage");
-  const app=document.getElementById("appSection");
-  if(!page||!app||page.dataset.pullRefreshInstalled==="true")return;
-  page.dataset.pullRefreshInstalled="true";
-  let startY=0,startX=0,tracking=false,pending=false;
-  const threshold=76;
-  const isActive=()=>!page.classList.contains("hidden")&&!app.classList.contains("hidden");
-  const reset=()=>{tracking=false;startY=0;startX=0;};
-  page.addEventListener("touchstart",event=>{
-    if(!isActive()||pending||event.touches.length!==1||document.getElementById("previewWrap")?.classList.contains("is-open")){reset();return;}
-    if(event.target?.closest("button,input,select,textarea,a,[contenteditable='true']")){reset();return;}
-    const touch=event.touches[0];startY=touch.clientY;startX=touch.clientX;tracking=true;
-  },{passive:true});
-  page.addEventListener("touchmove",event=>{
-    if(!tracking||event.touches.length!==1)return;
-    const touch=event.touches[0],dy=touch.clientY-startY,dx=touch.clientX-startX;
-    if(Math.abs(dx)>Math.abs(dy)*1.15){reset();return;}
-    if(dy>8&&event.cancelable)event.preventDefault();
-  },{passive:false});
-  page.addEventListener("touchend",event=>{
-    if(!tracking)return;
-    const touch=event.changedTouches&&event.changedTouches[0];
-    const distance=touch?touch.clientY-startY:0;reset();
-    if(distance<threshold||pending||!isActive())return;
-    pending=true;
-    const worksheet=document.getElementById("worksheet");
-    if(worksheet&&worksheet.value!=="Price List"){
-      worksheet.value="Price List";
-      worksheet.dispatchEvent(new Event("change",{bubbles:true}));
-    }
-    window.location.reload();
-  },{passive:true});
-  page.addEventListener("touchcancel",reset,{passive:true});
-})();
-</script>
+
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
@@ -26385,5 +26349,85 @@ html:has(#appSection #pdfPage:not(.hidden)) body {
    8px below the top edge of the surrounding module card. */
 #appSection #quotePage #quoteControls {
   margin-top:-32px!important;
+}
+</style>
+
+
+<style id="teamrer-pricelist-portrait-one-viewport-v1">
+/* Portrait worksheets: compact the controls and constrain the blank PDF preview
+   to the remaining viewport so the worksheet, consultant, preview and access note
+   are visible together without vertical scrolling. */
+@media screen and (max-width:600px) {
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]),
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) {
+    overflow:hidden!important;
+    height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - 8px)!important;
+    max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - 8px)!important;
+    min-height:0!important;
+    padding-bottom:4px!important;
+    overscroll-behavior:none!important;
+    touch-action:pan-x pan-y!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) .pricelist-sheet-picker-field,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) .pricelist-sheet-picker-field {
+    margin:4px 0!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) .pricelist-sheet-buttons,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) .pricelist-sheet-buttons {
+    gap:6px!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) .pricelist-sheet-button,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) .pricelist-sheet-button {
+    min-height:54px!important;
+    padding:6px 4px!important;
+    font-size:clamp(10px,2.8vw,12px)!important;
+    line-height:1.15!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #consultantField,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #consultantField {
+    margin:4px 0!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #consultantField select,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #consultantField select {
+    min-height:38px!important;
+    padding:7px 10px!important;
+    font-size:13px!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #priceListTemplatePreview,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #priceListTemplatePreview {
+    margin:4px 0!important;
+    overflow:hidden!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #priceListTemplatePreviewPages,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #priceListTemplatePreviewPages {
+    display:flex!important;
+    justify-content:center!important;
+    align-items:flex-start!important;
+    max-height:34dvh!important;
+    overflow:hidden!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #priceListTemplatePreviewPages .pdf-page-canvas,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #priceListTemplatePreviewPages .pdf-page-canvas {
+    display:block!important;
+    width:auto!important;
+    height:auto!important;
+    max-width:100%!important;
+    max-height:34dvh!important;
+    object-fit:contain!important;
+    margin:0 auto!important;
+  }
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Price List (Portrait)"]) #roleNote,
+  #appSection #pdfPage:has(#worksheetButtons .pricelist-sheet-button.active[data-sheet="Amortization (Portrait)"]) #roleNote {
+    margin:4px 0!important;
+    padding:7px 9px!important;
+    font-size:11px!important;
+    line-height:1.25!important;
+  }
+  html:has(#appSection #pdfPage:not(.hidden)) ,
+  html:has(#appSection #pdfPage:not(.hidden)) body,
+  html:has(#appSection #pdfPage:not(.hidden)) #appSection,
+  html:has(#appSection #pdfPage:not(.hidden)) #appSection #pdfPage {
+    overscroll-behavior-y:none!important;
+  }
 }
 </style>
