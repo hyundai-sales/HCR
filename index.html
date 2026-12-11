@@ -9978,12 +9978,6 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
         card.append(avatar, name, position);
 
-        if (skeletonAdmin) {
-          const edit = document.createElement("div");
-          edit.className = "org-edit-btn org-skeleton-edit";
-          edit.setAttribute("aria-hidden", "true");
-          card.appendChild(edit);
-        }
         return card;
       };
 
@@ -10119,8 +10113,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (admin) {
           const edit = document.createElement("button");
           edit.type = "button";
-          edit.className = "org-edit-btn";
-          edit.textContent = "Edit";
+          edit.className = "org-edit-icon";
+          edit.setAttribute("aria-label", "Edit " + (r.position || r.name || "position"));
+          edit.title = "Edit position";
+          edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>';
           edit.addEventListener("click", () => editOrgRecord(r));
           card.appendChild(edit);
         }
@@ -25480,4 +25476,43 @@ body > #orgChartEditor #orgCancelBtn:active {
     z-index:1401!important;
   }
 }
+</style>
+
+
+<style id="teamrer-org-chart-pencil-icon-v1">
+  #orgChartTree .org-person { position:relative!important; }
+  #orgChartTree .org-person .org-edit-icon {
+    position:absolute!important;
+    top:7px!important;
+    right:7px!important;
+    z-index:2!important;
+    display:grid!important;
+    place-items:center!important;
+    width:25px!important;
+    height:25px!important;
+    min-width:25px!important;
+    min-height:25px!important;
+    margin:0!important;
+    padding:4px!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:#174c75!important;
+    cursor:pointer!important;
+  }
+  #orgChartTree .org-person .org-edit-icon svg {
+    display:block!important;
+    width:15px!important;
+    height:15px!important;
+    fill:none!important;
+    stroke:currentColor!important;
+    stroke-width:1.8!important;
+    stroke-linecap:round!important;
+    stroke-linejoin:round!important;
+  }
+  #orgChartTree .org-person .org-edit-icon:focus-visible {
+    outline:2px solid #286b9c!important;
+    outline-offset:1px!important;
+  }
 </style>
