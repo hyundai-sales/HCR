@@ -3701,12 +3701,16 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
  #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
 }
 #peeGeeLauncher .peegee-face{display:none!important}
+/* Keep the announcement text and admin entry point, without duplicating the mascot. */
+#appSection #teamRerAnnouncement{grid-template-columns:minmax(0,1fr)!important}
+#appSection #teamRerAnnouncement .teamrer-announcement-mascot{display:none!important}
+#appSection #teamRerAnnouncement .teamrer-announcement-box{grid-column:1/-1;cursor:pointer}
 
 </style>
 
 <style id="teamrer-peegee-main-menu-v1">
 #peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:12000;font-family:inherit}
-#peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:112px;height:118px;min-height:118px;padding:0;border:0;border-radius:0;background:transparent;color:#064575;box-shadow:none;cursor:pointer;animation:peeGeeFloat 3.2s ease-in-out infinite}
+#peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:120px;height:100px;min-height:100px;padding:0;border:0;border-radius:0;background:transparent;color:#064575;box-shadow:none;cursor:pointer;animation:peeGeeFloat 3.2s ease-in-out infinite}
 #peeGeeLauncher:after{content:none}
 #peeGeeLauncher .peegee-launcher-mascot{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,32,68,.22));pointer-events:none}
 
@@ -3766,7 +3770,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 .peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
 .peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
 .peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
-@media(max-width:480px){#peeGeeWidget{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:96px;height:102px;min-height:102px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
+@media(max-width:480px){#peeGeeWidget{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:108px;height:90px;min-height:90px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
 @media(prefers-reduced-motion:reduce){#peeGeeLauncher{animation:none}}
 </style>
 </head>
@@ -5908,7 +5912,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking",
         "Confused":"confused", "Focused":"focused", "Surprised":"surprised"
       })[emotion] || "neutral";
-      const asset = ({
+      const expressionAsset = ({
         "very-happy":"assets/peegee_celebrating.gif",
         "happy":"assets/peegee_happy_working.gif",
         "neutral":"assets/peegee_happy_working.gif",
@@ -5919,6 +5923,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         "focused":"assets/peegee_focused.gif",
         "surprised":"assets/peegee_surprised.gif"
       })[key] || "assets/peegee_happy_working.gif";
+      // The uploaded expression GIFs currently contain cropped checkerboard art.
+      // Use the app's clean, transparent full-body mascot animation as a visual fallback.
+      const asset = $("creditHeendyBuddyImage")?.src || expressionAsset;
       const launcher = $("peeGeeLauncher");
       if (!launcher) return;
       launcher.className = "emotion-" + key;
@@ -13555,7 +13562,7 @@ body #orgChartEditor #orgCancelBtn {
       const heendySource = $("creditHeendyBuddyImage");
       if (heendyTarget && heendySource && heendySource.src) heendyTarget.src = heendySource.src;
       const canManage = canManageTeamRerAnnouncements();
-      const heendyControl = heendyTarget && heendyTarget.closest(".teamrer-announcement-mascot");
+      const heendyControl = banner.querySelector(".teamrer-announcement-box");
       if (heendyControl) {
         heendyControl.style.cursor = canManage ? "pointer" : "default";
         heendyControl.setAttribute("role", canManage ? "button" : "img");
