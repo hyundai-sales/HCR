@@ -9875,7 +9875,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       editingUserRowNumber = record ? Number(record.rowNumber) : 0;
       const values = record ? record.values : {};
       $("userEditorTitle").textContent = record ? "Edit User" : "Add User";
-      $("saveUserBtn").textContent = record ? "Save Changes" : "Add User";
+      $("saveUserBtn").setAttribute("aria-label", record ? "Save changes" : "Add user");
+      $("saveUserBtn").title = record ? "Save changes" : "Add user";
       const fields = $("userEditorFields");
       fields.replaceChildren();
       // Show only the four account fields in the app editor.
@@ -9898,6 +9899,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           (field.key === "email address" ? " user-field-wide" : "");
         const label = document.createElement("label");
         label.textContent = field.label;
+        label.style.setProperty("color", "#fff", "important");
+        label.style.setProperty("-webkit-text-fill-color", "#fff", "important");
         label.htmlFor = "userField_" + fieldIndex;
         let input;
         if (field.key === "role") {
@@ -14237,7 +14240,7 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     .user-editor-field.user-field-wide { grid-column:1/-1; }
     .user-editor-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:18px; }
     .user-editor-actions button { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; min-height:48px; height:48px; padding:0; border-radius:14px; box-shadow:0 5px 14px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22); }
-    .user-editor-actions #saveUserBtn { background:linear-gradient(145deg,#087fc5,#034477); border:1px solid rgba(129,207,255,.72); }
+    .user-editor-actions #saveUserBtn { background:linear-gradient(145deg,#087fc5,#034477); border:1px solid rgba(129,207,255,.72); color:#fff; }
     .user-editor-actions #cancelUserEditBtn { margin:0; background:linear-gradient(145deg,#f4f8fc,#dce8f2); color:#173a5e; border:1px solid rgba(255,255,255,.9); }
     .user-editor-actions button svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
     .user-editor-actions #saveUserBtn svg { fill:currentColor; stroke:none; }
