@@ -6079,6 +6079,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       // Portal the panel to body so fixed positioning is relative to the viewport,
       // not the Main Menu/card/mascot stacking context.
       if(panel.parentElement!==document.body)document.body.appendChild(panel);
+      const widget=$("peeGeeWidget");
       let peeGeeCloseFallback=null;
       function syncModuleCompanion(){
         const nav=$("appNav"),section=$("appSection");
