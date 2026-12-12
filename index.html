@@ -3704,7 +3704,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 
 <style id="teamrer-peegee-main-menu-v1">
 #peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:12000;font-family:inherit}
-#peeGeeLauncher{display:flex;align-items:center;justify-content:center;width:62px;height:62px;min-height:62px;padding:0;border:1px solid rgba(126,190,232,.72);border-radius:50%;background:linear-gradient(145deg,#e9f6ff,#a9d8f4);color:#064575;font-size:31px;box-shadow:0 8px 24px rgba(0,35,70,.28),inset 0 1px 0 #fff;cursor:pointer}
+#peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:62px;height:62px;min-height:62px;padding:0;border:1px solid rgba(126,190,232,.72);border-radius:50%;background:linear-gradient(145deg,#e9f6ff,#a9d8f4);color:#064575;font-size:31px;box-shadow:0 8px 24px rgba(0,35,70,.28),inset 0 1px 0 #fff;cursor:pointer}
 #peeGeeLauncher:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(91,174,226,.35);border-radius:50%;animation:peeGeePulse 2.8s ease-out infinite;pointer-events:none}
 @keyframes peeGeePulse{0%{transform:scale(.92);opacity:.75}100%{transform:scale(1.22);opacity:0}}
 #peeGeePanel{position:absolute;right:0;bottom:76px;display:flex;flex-direction:column;width:min(390px,calc(100vw - 28px));height:min(650px,calc(100dvh - 120px));min-height:390px;overflow:hidden;border:1px solid rgba(151,194,225,.38);border-radius:22px;background:rgba(8,28,48,.97);color:#eef7ff;box-shadow:0 24px 70px rgba(0,0,0,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -5862,11 +5862,20 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       host.appendChild(node);
       host.scrollTop = host.scrollHeight;
     }
+    function syncPeeGeeVisibility() {
+      const widget = $("peeGeeWidget"), panel = $("peeGeePanel");
+      const onMainMenu = !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
+      if (widget) widget.classList.toggle("hidden", !onMainMenu);
+      if (!onMainMenu && panel) panel.hidden = true;
+    }
+    const peeGeeVisibilityObserver = new MutationObserver(syncPeeGeeVisibility);
+    peeGeeVisibilityObserver.observe($("appNav"), {attributes:true,attributeFilter:["class"]});
+    peeGeeVisibilityObserver.observe($("appSection"), {attributes:true,attributeFilter:["class"]});
     function peeGeeRender(data) {
       peeGeeData = data || null;
       const widget = $("peeGeeWidget");
       if (!widget || !data) return;
-      widget.classList.remove("hidden");
+      syncPeeGeeVisibility();
       const history = Array.isArray(data.conversation) ? data.conversation : [];
       if (history.length) {
         const chat = $("peeGeeChat");
