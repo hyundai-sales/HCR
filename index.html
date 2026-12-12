@@ -12037,7 +12037,9 @@ body #orgChartEditor #orgCancelBtn {
           }).catch(error => { priceListPdfJsPromise = null; throw error; });
         }
         const lib = await priceListPdfJsPromise;
-        const pdf = await lib.getDocument({data:pendingPriceListPdfBytes}).promise;
+        // PDF.js transfers typed-array buffers to its worker; pass a copy so the
+        // original bytes remain available when the user presses the printer's OPEN button.
+        const pdf = await lib.getDocument({data:pendingPriceListPdfBytes.slice()}).promise;
         const page = await pdf.getPage(1);
         const viewport = page.getViewport({scale:1.15});
         const canvas = document.createElement("canvas");
