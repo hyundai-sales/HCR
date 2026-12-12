@@ -12124,11 +12124,7 @@ body #orgChartEditor #orgCancelBtn {
         loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
         loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div><button class="pdf-printer-action" type="button" disabled aria-label="Open generated PDF">OPEN</button></div><div class="pdf-printer-status">Printing your document…</div></div>';
         const paper = loadingNotice.querySelector(".pdf-print-paper");
-        const templateCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas");
-        if (templateCanvas) {
-          const replica = document.createElement("img");
-          try { replica.src = templateCanvas.toDataURL("image/png"); paper.appendChild(replica); } catch (_) {}
-        }
+        populatePriceListPrinterPaperFromTemplate(paper);
         $("pdfPages").appendChild(loadingNotice);
         paper.style.setProperty("--feed-progress","0.15");
         const selectedWorksheet = $("worksheet")?.value || "Price List";
@@ -12383,6 +12379,22 @@ body #orgChartEditor #orgCancelBtn {
       priceListTemplatePreviewKey = "";
     }
 
+    function populatePriceListPrinterPaperFromTemplate(targetPaper = $("pdfPages")?.querySelector(".pdf-print-paper")) {
+      if (!targetPaper || targetPaper.querySelector("img")) return false;
+      const templateCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas.pdf-preview-content");
+      if (!templateCanvas || !templateCanvas.width || !templateCanvas.height) return false;
+      try {
+        const replica = document.createElement("img");
+        replica.alt = "Blurred populated worksheet preview";
+        replica.src = templateCanvas.toDataURL("image/png");
+        targetPaper.replaceChildren(replica);
+        return true;
+      } catch (error) {
+        console.warn("[PRICE_LIST_PRINTER_PAPER] Template snapshot unavailable:", error);
+        return false;
+      }
+    }
+
     async function renderPriceListTemplatePreview(pdfUrl, worksheet) {
       if (priceListPdfRenderTask) { try { priceListPdfRenderTask.cancel(); } catch (_) {} priceListPdfRenderTask = null; }
       const pagesHost = $("priceListTemplatePreviewPages");
@@ -12424,6 +12436,7 @@ body #orgChartEditor #orgCancelBtn {
         priceListPdfRenderTask = null;
         skeleton.replaceWith(canvas);
         requestAnimationFrame(() => { canvas.style.opacity = "1"; });
+        populatePriceListPrinterPaperFromTemplate();
       }
      }
 
