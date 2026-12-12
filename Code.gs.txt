@@ -1576,42 +1576,120 @@ function getPeeGeeConversationHistory_(user) {
   } catch (_) { return []; }
 }
 
+function peeGeeBuildLocalReply_(message, activity) {
+  const question = String(message || '').trim().toLowerCase().replace(/[’']/g, '');
+  const summary = activity && activity.summary ? activity.summary : {};
+  const isTeam = activity && activity.mode === 'team';
+  const subject = isTeam ? 'The team' : 'You';
+  const current7 = Number(summary.current7) || 0;
+  const previous7 = Number(summary.previous7) || 0;
+  const recent15 = Number(summary.recent15) || 0;
+  const prior15 = Number(summary.prior15) || 0;
+  const applications = Number(summary.applications) || 0;
+  const quotations = Number(summary.quotations) || 0;
+  const score = Math.max(0, Math.min(100, Math.round(Number(summary.score) || 0)));
+  const scoreLabel = String(activity.scoreLabel || (isTeam ? 'Team activity score' : '7-day activity score'));
+  const trend = String(activity.trendLabel || 'Not enough history');
+  const milestones = Array.isArray(activity.milestones) ? activity.milestones : [];
+  const feed = Array.isArray(activity.feed) ? activity.feed : [];
+
+  if (/^(hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you)\b/.test(question)) {
+    return 'Hello! I’m PeeGee. I can help you understand your activity score, recent activity, application and quotation counts, trends, and milestones.';
+  }
+  if (/\b(who are you|what are you|are you (an? )?ai|how do you work)\b/.test(question)) {
+    return 'I’m PeeGee, TEAM RER’s activity companion. I use built-in rules and verified activity records from the app. I do not send messages to an external AI service.';
+  }
+  if (/\b(help|what can you do|how can you help|what can i ask)\b/.test(question)) {
+    return 'You can ask me about your activity score, the latest 7-day activity, the previous 7-day comparison, the 30-day trend, credit application and vehicle quotation counts, or recorded milestones.';
+  }
+  if (/\b(customer|borrower|applicant|personal information|financial details|bank details)\b/.test(question)) {
+    return 'I only summarize authorized activity metrics. I do not retrieve or discuss customer personal, application, or financial details.';
+  }
+  if (/\bwho\b/.test(question) && isTeam) {
+    return 'This management view reports aggregated team activity. It does not identify individual employees or rank their personal activity.';
+  }
+  if (/\b(milestone|milestones|achievement|achievements|award|goal reached)\b/.test(question)) {
+    return milestones.length
+      ? 'Recorded milestones and highlights for the current 7-day evaluation:\n• ' + milestones.join('\n• ')
+      : 'There are no configured milestones recorded for the current 7-day evaluation yet. PeeGee will update this section when the activity thresholds are reached.';
+  }
+  if (/\b(application|applications|credit app|credit apps)\b/.test(question)) {
+    return subject + ' recorded ' + applications + ' qualifying credit application event' + (applications === 1 ? '' : 's') + ' in the latest 7 days.';
+  }
+  if (/\b(quotation|quotations|quote|quotes|vehicle quote)\b/.test(question)) {
+    return subject + ' recorded ' + quotations + ' qualifying vehicle quotation event' + (quotations === 1 ? '' : 's') + ' in the latest 7 days.';
+  }
+  if (/\b(previous period|prior period|previous week|prior week|last week|compared with|comparison|compare)\b/.test(question)) {
+    const difference = current7 - previous7;
+    const change = difference > 0
+      ? difference + ' more qualifying activit' + (difference === 1 ? 'y' : 'ies')
+      : difference < 0
+        ? Math.abs(difference) + ' fewer qualifying activit' + (Math.abs(difference) === 1 ? 'y' : 'ies')
+        : 'the same number of qualifying activities';
+    return 'The latest 7 days recorded ' + current7 + ' qualifying activities, compared with ' + previous7 + ' in the previous 7-day period: ' + change + '.';
+  }
+  if (/\b(30 day|30-day|month|monthly|trend|over time)\b/.test(question)) {
+    return 'Across the latest 30 days, ' + (recent15 + prior15) + ' qualifying activities were recorded. The latest 15 days had ' + recent15 + ', compared with ' + prior15 + ' in the preceding 15 days. Trend: ' + trend + '.';
+  }
+  if (/\b(score|emotion|mood|how am i doing|how are we doing|performance|status)\b/.test(question)) {
+    return scoreLabel + ': ' + score + '/100 (' + String(summary.emotion || activity.emotion || 'Neutral') + '). ' +
+      'The latest 7-day period contains ' + current7 + ' qualifying activities. The 30-day trend is ' + trend + '.';
+  }
+  if (/\b(feed|recent|latest|what did i do|what have i done|what happened|activity|activities|show me)\b/.test(question)) {
+    if (!feed.length) return 'There are no qualifying activity entries in the latest 7-day feed yet.';
+    return 'Here are the latest recorded activities in the feed:\n' + feed.slice(0, 8).map(item =>
+      '• ' + String(item.title || 'Recorded activity') + (item.when ? ' — ' + String(item.when) : '')
+    ).join('\n');
+  }
+  if (/\b(today|this week|7 day|7-day|weekly|last 7 days)\b/.test(question)) {
+    return 'The latest 7-day period contains ' + current7 + ' qualifying activities. The previous 7-day period contains ' + previous7 + '. ' +
+      'Credit applications: ' + applications + '. Vehicle quotations: ' + quotations + '.';
+  }
+  if (/\b(next|recommend|recommendation|improve|goal|target|what should i do)\b/.test(question)) {
+    const applicationTarget = isTeam ? (applications < 10 ? 10 : applications < 25 ? 25 : 0) : (applications < 5 ? 5 : applications < 10 ? 10 : 0);
+    const quotationTarget = isTeam ? (quotations < 10 ? 10 : 0) : (quotations < 5 ? 5 : 0);
+    const nextSteps = [];
+    if (applicationTarget) nextSteps.push((applicationTarget - applications) + ' more credit application event' + (applicationTarget - applications === 1 ? '' : 's') + ' to reach the ' + applicationTarget + '-event milestone');
+    if (quotationTarget) nextSteps.push((quotationTarget - quotations) + ' more vehicle quotation event' + (quotationTarget - quotations === 1 ? '' : 's') + ' to reach the ' + quotationTarget + '-event milestone');
+    return nextSteps.length
+      ? 'Based on the configured milestones, the next targets are: ' + nextSteps.join('; ') + '. These counts use the latest 7-day evaluation.'
+      : 'The configured application and quotation milestones for this evaluation have been reached. Keep recording eligible work; the feed updates from verified app activity.';
+  }
+
+  if (!isTeam) {
+    return 'I can currently report only your own verified activity. Ask about your score, latest activities, credit application count, vehicle quotation count, 7-day comparison, 30-day trend, or milestones.';
+  }
+  return 'I can report aggregated team activity, score, latest activity feed, application and quotation counts, 7-day comparisons, 30-day trends, and milestones. I cannot identify individual employees from this view.';
+}
+
 function peeGeeChat_(user, payloadText) {
-  const apiKey = PropertiesService.getScriptProperties().getProperty('OPENAI_API_KEY');
-  if (!apiKey) throw new Error('PeeGee cloud conversation is not configured yet. Add OPENAI_API_KEY to Apps Script Script Properties.');
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
   const message = String(payload.message || '').trim();
   if (!message || message.length > 1000) throw new Error('Enter a message of up to 1,000 characters.');
+
   const context = getPeeGeeRoleContext_(user);
   const activity = getPeeGeeData_(user);
   const sheet = ensurePeeGeeConversationSheet_();
   const scope = context.mode + ':' + context.managerType;
   const values = sheet.getLastRow() > 1 ? sheet.getRange(2,1,sheet.getLastRow()-1,4).getValues() : [];
-  const rowIndex = values.findIndex(row => String(row[0] || '').toLowerCase() === String(user.email || '').toLowerCase() && String(row[1] || '') === scope);
+  const rowIndex = values.findIndex(row =>
+    String(row[0] || '').trim().toLowerCase() === String(user.email || '').trim().toLowerCase() &&
+    String(row[1] || '') === scope
+  );
   let messages = [];
-  if (rowIndex >= 0) { try { messages = JSON.parse(String(values[rowIndex][3] || '[]')); } catch (_) {} }
-  messages = Array.isArray(messages) ? messages.slice(-18) : [];
-  messages.push({role:'user',content:message});
-  const instructions = 'You are PeeGee, the TEAM RER Hyundai App activity companion. Answer concisely and helpfully. Use only the authorized activity summary supplied below. Never invent counts, names, dates, records, milestones, or business outcomes. Do not ask for or reveal customer personal or financial information. For individual users, discuss only their own activity. For management users, discuss only aggregated organization or sales-team activity. If the supplied data does not answer a question, say what is unavailable. Activity summary: ' + JSON.stringify(activity.summary);
-  const input = messages.map(item => ({role:item.role,content:String(item.content || '')}));
-  const response = UrlFetchApp.fetch('https://api.openai.com/v1/responses', {
-    method:'post', contentType:'application/json',
-    headers:{Authorization:'Bearer ' + apiKey},
-    payload:JSON.stringify({model:PropertiesService.getScriptProperties().getProperty('PEEGEE_OPENAI_MODEL') || 'gpt-4.1-mini',instructions:instructions,input:input}),
-    muteHttpExceptions:true
-  });
-  const code = response.getResponseCode();
-  const body = JSON.parse(response.getContentText() || '{}');
-  if (code < 200 || code >= 300) throw new Error('PeeGee AI request failed (' + code + '). Check the configured API key and model.');
-  let reply = String(body.output_text || '').trim();
-  if (!reply && Array.isArray(body.output)) {
-    body.output.forEach(item => (item.content || []).forEach(part => { if (part.type === 'output_text') reply += String(part.text || ''); }));
+  if (rowIndex >= 0) {
+    try { messages = JSON.parse(String(values[rowIndex][3] || '[]')); } catch (_) {}
   }
-  reply = reply.trim();
-  if (!reply) throw new Error('PeeGee received an empty AI response. Please try again.');
+  messages = Array.isArray(messages) ? messages.filter(item =>
+    item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string'
+  ).slice(-18) : [];
+  messages.push({role:'user',content:message});
+
+  const reply = peeGeeBuildLocalReply_(message, activity);
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
+
   const output = [String(user.email || '').toLowerCase(),scope,new Date(),JSON.stringify(messages)];
   if (rowIndex >= 0) sheet.getRange(rowIndex + 2,1,1,4).setValues([output]);
   else sheet.appendRow(output);
