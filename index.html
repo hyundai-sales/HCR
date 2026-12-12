@@ -6079,7 +6079,19 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       // Portal the panel to body so fixed positioning is relative to the viewport,
       // not the Main Menu/card/mascot stacking context.
       if(panel.parentElement!==document.body)document.body.appendChild(panel);
+      const widget=$("peeGeeWidget");
+      if(widget&&widget.parentElement!==document.body)document.body.appendChild(widget);
       let peeGeeCloseFallback=null;
+      function syncModuleCompanion(){
+        const nav=$("appNav"),section=$("appSection");
+        const active=!!(nav&&nav.classList.contains("hidden")&&section&&!section.classList.contains("hidden"));
+        document.body.classList.toggle("peegee-module-mode",active);
+        if(widget)widget.classList.toggle("hidden",!active&&(!section||section.classList.contains("hidden")));
+      }
+      const moduleObserver=new MutationObserver(syncModuleCompanion);
+      const appSection=$("appSection");
+      if(appSection)moduleObserver.observe(appSection,{subtree:true,attributes:true,attributeFilter:["class"]});
+      syncModuleCompanion();
       function setMascotTransformOrigin(){
         const mascot=launcher.getBoundingClientRect(),card=panel.getBoundingClientRect();
         const x=Math.max(0,Math.min(card.width,mascot.left+mascot.width/2-card.left));
@@ -6112,7 +6124,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
         if(/dashboard|application count|how many applications|applications submitted/.test(q)){const count=$("applicationsDashboardCount")?.textContent?.trim(),period=$("applicationsDashboardPeriodLabel")?.textContent?.trim()||"selected period",range=$("applicationsDashboardDateRange")?.textContent?.trim();return count&&count!=="—"?"Your dashboard currently shows "+count+" applications submitted for "+period.toLowerCase()+". "+(range||""):"The application dashboard has not finished loading yet. Ask me again once its total appears.";}
         if(/performance|my score|achievement|activity summary|my activities/.test(q)){if(peeGeeData){const summary=peeGeeData.summary||{};return "Your PeeGee activity summary: "+(summary.current7??"—")+" qualifying activities in the last 7 days. "+(peeGeeData.scoreLabel?peeGeeData.scoreLabel+": "+peeGeeData.score+"/100. ":"")+(Array.isArray(peeGeeData.milestones)&&peeGeeData.milestones.length?"Achievements: "+peeGeeData.milestones.slice(0,4).join("; "):"No achievement details are currently available.");}return "Your activity summary is not loaded yet. Return to the Main Menu and let PeeGee finish refreshing.";}
         const route=routes.find(item=>item.keys.some(key=>q.includes(key)));
-        if(route){const button=$(route.id);if(!button||button.classList.contains("hidden")||button.disabled)return "Your account does not currently have access to "+route.name+". I won't bypass the app's access controls.";button.click();return "Opening "+route.name+".";}
+        if(route){const button=$(route.id);if(!button||button.classList.contains("hidden")||button.disabled)return "Your account does not currently have access to "+route.name+". I won't bypass the app's access controls.";button.click();setTimeout(()=>{syncModuleCompanion();if(document.body.classList.contains("peegee-module-mode"))closeChat();},220);return "Opening "+route.name+".";}
         if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
         return "I don't have a verified answer for that yet. I can navigate the app and summarize dashboard or PeeGee activity data already loaded. Try asking me to open the Price List or Credit Application History.";
       }
@@ -27807,4 +27819,14 @@ body:has(> #peeGeePanel:not([hidden])):has(#appSection #appNav:not(.hidden)) #ap
   overscroll-behavior:none!important;
   touch-action:none!important;
 }
+</style>
+
+
+<style id="teamrer-peegee-destination-module-companion-v1">
+/* PeeGee docks at the destination module after assistant-driven navigation. */
+body.peegee-module-mode #peeGeeWidget{position:fixed!important;top:calc(var(--teamrer-global-header-height,72px) + 7px)!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;width:76px!important;height:68px!important;max-width:76px!important;gap:0!important;transform:none!important;z-index:15000!important;pointer-events:none!important}
+body.peegee-module-mode #peeGeeLauncher{display:flex!important;flex:0 0 76px!important;width:76px!important;height:68px!important;pointer-events:auto!important;cursor:pointer!important}
+body.peegee-module-mode #peeGeeBubble{display:none!important}
+body.peegee-module-mode #peeGeePanel{right:0!important;top:76px!important;bottom:auto!important}
+@media(max-width:480px){body.peegee-module-mode #peeGeeWidget{top:calc(var(--teamrer-global-header-height,72px) + 5px)!important;right:max(8px,env(safe-area-inset-right))!important;width:64px!important;height:58px!important;max-width:64px!important}body.peegee-module-mode #peeGeeLauncher{flex-basis:64px!important;width:64px!important;height:58px!important}body.peegee-module-mode #peeGeePanel{top:66px!important;right:0!important}}
 </style>
