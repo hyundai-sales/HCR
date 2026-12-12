@@ -1451,6 +1451,35 @@ function getAuditLogs_(user, payloadText) {
   return { rows: rows, total: rows.length, capped: rows.length >= 500 };
 }
 
+function getUserActivityLogs_(user, payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  let filter = {};
+  try { filter = JSON.parse(String(payloadText || '{}')); }
+  catch (_) { throw new Error('Invalid user activity filter.'); }
+  const targetEmail = String(filter.email || '').trim().toLowerCase();
+  if (!targetEmail || targetEmail.length > 254) throw new Error('Select a valid user account.');
+  const sheet = ensureTeamRerAuditSheet_();
+  const last = sheet.getLastRow();
+  if (last < 2) return { rows: [], total: 0, capped: false };
+  const rows = [];
+  const chunkSize = 2000;
+  for (let end = last; end >= 2 && rows.length < 500; end -= chunkSize) {
+    const start = Math.max(2, end - chunkSize + 1);
+    const values = sheet.getRange(start, 1, end - start + 1, TEAM_RER_AUDIT_HEADERS_.length).getValues();
+    for (let i = values.length - 1; i >= 0 && rows.length < 500; i--) {
+      const r = values[i];
+      if (String(r[2] || '').trim().toLowerCase() !== targetEmail) continue;
+      const date = r[0] instanceof Date ? r[0] : new Date(r[0]);
+      rows.push({
+        timestamp: date && !isNaN(date.getTime()) ? Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss') : String(r[0]),
+        name: String(r[1] || ''), email: String(r[2] || ''), role: String(r[3] || ''),
+        action: String(r[4] || ''), module: String(r[5] || ''),
+        details: String(r[6] || ''), status: String(r[7] || '')
+      });
+    }
+  }
+  return { rows: rows, total: rows.length, capped: rows.length >= 500 };
+}
 
 
 // -----------------------------------------------------------------------------
@@ -2637,6 +2666,8 @@ function doPost(e) {
       invalidateTeamRerWorksheetCache_();
     } else if (params.action === 'auditLogsGet') {
       result.auditLogs = getAuditLogs_(user, params.payload);
+    } else if (params.action === 'userActivityLogsGet') {
+      result.userActivityLogs = getUserActivityLogs_(user, params.payload);
     } else if (params.action === 'userManagementGet') {
       result.userManagement = getTeamRerUsersForManagement_(user);
     } else if (params.action === 'userManagementSave') {
@@ -2700,7 +2731,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -2719,7 +2750,7 @@ function doPost(e) {
     if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
       try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
     }
-    if (auditUser && !['announcementGet', 'auditLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet'].includes(params.action)) {
+    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
     const errorResult = {
