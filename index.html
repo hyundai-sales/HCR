@@ -12062,26 +12062,39 @@ body #orgChartEditor #orgCancelBtn {
 
     function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
-      if (!stage || !pendingPriceListPdfBytes) return;
+      if (!stage || !pendingPriceListPdfBytes || stage.dataset.autoPreviewStarted === "true") return;
       stage.dataset.pdfReady = "true";
-      const activateButton = () => {
-        if (!stage.isConnected || !pendingPriceListPdfBytes) return;
-        const button = stage.querySelector(".pdf-printer-action");
-        const status = stage.querySelector(".pdf-printer-status");
-        if (button) { button.disabled = false; button.textContent = "OPEN"; button.setAttribute("aria-label","Open generated PDF"); }
-        if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
-      };
+      stage.dataset.autoPreviewStarted = "true";
+      const readyPdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
+        ? pendingPriceListPdfBytes.slice()
+        : new Uint8Array(pendingPriceListPdfBytes);
       const paper = stage.querySelector(".pdf-print-paper");
+      const status = stage.querySelector(".pdf-printer-status");
+      const finishToPreview = () => {
+        if (!stage.isConnected) return;
+        if (status) status.textContent = "Opening generated PDF…";
+        if (paper && paper.animate) {
+          const fly = paper.animate([
+            { transform:"translate(-50%,0) scale(1)", opacity:1, filter:"blur(1.35px)" },
+            { transform:"translate(-50%,-115px) scale(.28)", opacity:0, filter:"blur(0px)" }
+          ], { duration:680, easing:"cubic-bezier(.22,.61,.36,1)", fill:"forwards" });
+          fly.onfinish = () => {
+            if (!stage.isConnected) return;
+            stage.remove();
+            openPriceListPdfPreview(false, readyPdfBytes);
+          };
+        } else {
+          stage.remove();
+          openPriceListPdfPreview(false, readyPdfBytes);
+        }
+      };
       renderPriceListPrinterPaperFromPdf().finally(() => {
-      if (paper && !paper.classList.contains("is-complete")) {
-        paper.classList.add("is-complete");
-        paper.addEventListener("transitionend", event => {
-          if (event.propertyName === "transform") activateButton();
-        }, {once:true});
-        window.setTimeout(activateButton, 1100);
-      } else {
-        activateButton();
-      }
+        if (paper && !paper.classList.contains("is-complete")) {
+          paper.classList.add("is-complete");
+          window.setTimeout(finishToPreview, 950);
+        } else {
+          finishToPreview();
+        }
       });
     }
 
