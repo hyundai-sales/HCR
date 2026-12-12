@@ -12078,7 +12078,7 @@ body #orgChartEditor #orgCancelBtn {
         const audio = new Audio("assets/alex_jauk-printer-sound-197880.mp3");
         audio.loop = true;
         audio.preload = "auto";
-        audio.volume = 1;
+        audio.volume = 0.75;
         priceListPrinterLoopAudio = audio;
         const playback = audio.play();
         if (playback && typeof playback.catch === "function") {
@@ -12101,7 +12101,7 @@ body #orgChartEditor #orgCancelBtn {
         try {
           const notification = new Audio("assets/universfield-new-notification-036-485897.mp3");
           notification.preload = "auto";
-          notification.volume = 1;
+          notification.volume = 0.85;
           priceListPrinterSuccessAudio = notification;
           const playback = notification.play();
           if (playback && typeof playback.catch === "function") {
@@ -12121,7 +12121,7 @@ body #orgChartEditor #orgCancelBtn {
       if (!stage || !pendingPriceListPdfBytes || stage.dataset.autoPreviewStarted === "true") return;
       stage.dataset.pdfReady = "true";
       stage.dataset.autoPreviewStarted = "true";
-      stopPriceListPrinterSound(true);
+      stopPriceListPrinterSound();
       const readyPdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
         ? pendingPriceListPdfBytes.slice()
         : new Uint8Array(pendingPriceListPdfBytes);
@@ -12340,6 +12340,7 @@ body #orgChartEditor #orgCancelBtn {
         $("viewBtn").textContent = "View PDF";
         $("downloadLink").classList.remove("hidden");
         $("closePreviewBtn").classList.remove("hidden");
+        stopPriceListPrinterSound(true);
         const previewRenderMs = Math.round(performance.now() - previewPerfStart);
         console.info("[PRICE_LIST_PERF] Browser preview render ms:", previewRenderMs);
         const serverMs = priceListBackendPerf && priceListBackendPerf.backendTotalMs;
