@@ -3701,6 +3701,43 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
  #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
 }
 </style>
+
+<style id="teamrer-peegee-main-menu-v1">
+#peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:12000;font-family:inherit}
+#peeGeeLauncher{display:flex;align-items:center;justify-content:center;width:62px;height:62px;min-height:62px;padding:0;border:1px solid rgba(126,190,232,.72);border-radius:50%;background:linear-gradient(145deg,#e9f6ff,#a9d8f4);color:#064575;font-size:31px;box-shadow:0 8px 24px rgba(0,35,70,.28),inset 0 1px 0 #fff;cursor:pointer}
+#peeGeeLauncher:after{content:"";position:absolute;inset:-5px;border:1px solid rgba(91,174,226,.35);border-radius:50%;animation:peeGeePulse 2.8s ease-out infinite;pointer-events:none}
+@keyframes peeGeePulse{0%{transform:scale(.92);opacity:.75}100%{transform:scale(1.22);opacity:0}}
+#peeGeePanel{position:absolute;right:0;bottom:76px;display:flex;flex-direction:column;width:min(390px,calc(100vw - 28px));height:min(650px,calc(100dvh - 120px));min-height:390px;overflow:hidden;border:1px solid rgba(151,194,225,.38);border-radius:22px;background:rgba(8,28,48,.97);color:#eef7ff;box-shadow:0 24px 70px rgba(0,0,0,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#peeGeePanel[hidden]{display:none!important}
+.peegee-head{display:flex;align-items:center;gap:11px;padding:14px 16px;background:linear-gradient(135deg,#06477c,#092e50);border-bottom:1px solid rgba(255,255,255,.12)}
+.peegee-avatar{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:15px;background:linear-gradient(145deg,#eaf8ff,#9fd1ef);font-size:25px}
+.peegee-head-copy{flex:1;min-width:0}.peegee-head-copy strong{display:block;font-size:16px}.peegee-head-copy small{display:block;margin-top:2px;color:#c2d9ec;font-size:11px}
+.peegee-close{width:34px!important;min-height:34px!important;height:34px;padding:0!important;border-radius:10px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:20px!important}
+.peegee-chat{display:flex;flex-direction:column;gap:8px;min-height:175px;max-height:43%;padding:12px 14px;overflow:auto;border-bottom:1px solid rgba(255,255,255,.1)}
+.peegee-section-label{color:#9dbbd4;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.peegee-message{max-width:92%;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.08);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.peegee-message.user{align-self:flex-end;background:#0b5d99;border-color:#267db6}
+.peegee-message.assistant{align-self:flex-start}
+.peegee-chat-form{display:flex;gap:7px;padding:9px 12px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+#peeGeeInput{min-width:0;min-height:40px;height:40px;padding:9px 11px;border:1px solid rgba(164,199,225,.3);border-radius:11px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
+#peeGeeInput::placeholder{color:#a7bfd3}
+#peeGeeSend{width:42px;min-width:42px;min-height:40px;height:40px;padding:0;border-radius:11px;background:#1676b8;font-size:17px}
+.peegee-content{flex:1;min-height:0;overflow:auto;padding:12px 14px 16px}
+.peegee-feed-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.peegee-feed-head strong{font-size:13px}.peegee-period{color:#a8c3d9;font-size:10px}
+.peegee-score{display:flex;align-items:center;gap:11px;margin-bottom:12px;padding:11px 12px;border:1px solid rgba(135,186,222,.2);border-radius:14px;background:rgba(255,255,255,.055)}
+.peegee-score-face{font-size:27px}.peegee-score-main{flex:1}.peegee-score-main strong{display:block;font-size:13px}.peegee-score-main small{color:#b0c7da;font-size:10px}
+.peegee-score-value{font-size:21px;font-weight:800;color:#a8dcff;font-variant-numeric:tabular-nums}
+.peegee-progress{height:5px;margin-top:7px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.12)}.peegee-progress span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#39a5e8,#9fe1ff)}
+.peegee-event{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.075)}
+.peegee-event-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:rgba(93,171,225,.13);color:#a9dfff}
+.peegee-event-copy{flex:1;min-width:0}.peegee-event-copy strong{display:block;font-size:11px;font-weight:700}.peegee-event-copy small{display:block;margin-top:3px;color:#9eb9d0;font-size:10px}
+.peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
+.peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
+.peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
+@media(max-width:480px){#peeGeeWidget{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:56px;height:56px;min-height:56px}#peeGeePanel{right:-2px;bottom:68px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
+@media(prefers-reduced-motion:reduce){#peeGeeLauncher:after{animation:none}}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3894,6 +3931,31 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           </nav>
           
         </div>
+
+        <aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
+          <section id="peeGeePanel" hidden role="dialog" aria-modal="false" aria-label="PeeGee assistant">
+            <header class="peegee-head">
+              <div class="peegee-avatar" id="peeGeeAvatar" aria-hidden="true">🐻</div>
+              <div class="peegee-head-copy"><strong>PeeGee</strong><small id="peeGeeGreeting">Your TEAM RER activity companion</small></div>
+              <button type="button" class="peegee-close" id="peeGeeClose" aria-label="Close PeeGee">×</button>
+            </header>
+            <div class="peegee-chat" id="peeGeeChat" aria-live="polite">
+              <div class="peegee-section-label">Cloud conversation</div>
+              <div class="peegee-message assistant">Hi! I'm PeeGee. Ask me about your recorded activities and milestones.</div>
+            </div>
+            <form class="peegee-chat-form" id="peeGeeChatForm">
+              <input id="peeGeeInput" type="text" maxlength="1000" autocomplete="off" placeholder="Ask PeeGee anything..." aria-label="Message PeeGee">
+              <button id="peeGeeSend" type="submit" aria-label="Send message">➤</button>
+            </form>
+            <div class="peegee-content">
+              <div class="peegee-feed-head"><strong>Activity Feed & Insights</strong><span class="peegee-period" id="peeGeePeriod">7 DAYS · 30-DAY TREND</span></div>
+              <div id="peeGeeScore"></div>
+              <div id="peeGeeFeed"></div>
+              <div id="peeGeeInsights"></div>
+            </div>
+          </section>
+          <button type="button" id="peeGeeLauncher" aria-label="Open PeeGee" aria-expanded="false">🐻</button>
+        </aside>
 
         <section id="auditPage" class="hidden">
           <button id="backToMenuFromAudit" class="secondary" type="button">Back to Menu</button>
@@ -5779,9 +5841,81 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           if (action !== "appData") showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
-      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "priceListTemplatePreview" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : 45000));
+      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "priceListTemplatePreview" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : (action === "peeGeeChat" ? 120000 : 45000)));
       return new Promise((resolve, reject) => { pendingBridgeResolve = resolve; pendingBridgeReject = reject; $("bridgeForm").submit(); });
     }
+
+
+    // PeeGee: role-aware activity companion. All displayed records come from
+    // the authenticated server endpoint; the browser never chooses a target user.
+    let peeGeeData = null;
+    let peeGeeChatBusy = false;
+    function peeGeeEscape(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+    function peeGeeRenderMessage(role, message) {
+      const host = $("peeGeeChat");
+      if (!host) return;
+      const node = document.createElement("div");
+      node.className = "peegee-message " + (role === "user" ? "user" : "assistant");
+      node.textContent = String(message || "");
+      host.appendChild(node);
+      host.scrollTop = host.scrollHeight;
+    }
+    function peeGeeRender(data) {
+      peeGeeData = data || null;
+      const widget = $("peeGeeWidget");
+      if (!widget || !data) return;
+      widget.classList.remove("hidden");
+      const face = ({ "Very Happy":"🤩", "Happy":"😊", "Neutral":"🙂", "Concerned":"😟", "Sleeping":"😴" })[data.emotion] || "🐻";
+      $("peeGeeAvatar").textContent = face;
+      $("peeGeeLauncher").textContent = face;
+      $("peeGeeGreeting").textContent = data.mode === "team" ? "Team activity companion" : "Your activity companion";
+      const score = $("peeGeeScore");
+      score.innerHTML = '<div class="peegee-score"><span class="peegee-score-face">' + face + '</span><div class="peegee-score-main"><strong>' + peeGeeEscape(data.emotion || "Neutral") + '</strong><small>' + peeGeeEscape(data.scoreLabel || "7-day activity score") + ' · 30-day trend ' + peeGeeEscape(data.trendLabel || "Not enough history") + '</small><div class="peegee-progress"><span style="width:' + Math.max(0,Math.min(100,Number(data.score)||0)) + '%"></span></div></div><span class="peegee-score-value">' + Math.round(Number(data.score)||0) + '</span></div>';
+      const feed = Array.isArray(data.feed) ? data.feed : [];
+      $("peeGeeFeed").innerHTML = feed.length ? feed.slice(0,12).map(item => '<div class="peegee-event"><span class="peegee-event-icon">' + peeGeeEscape(item.icon || "✦") + '</span><div class="peegee-event-copy"><strong>' + peeGeeEscape(item.title) + '</strong><small>' + peeGeeEscape(item.when || "") + '</small></div>' + (item.points ? '<span class="peegee-points">+' + Number(item.points) + '</span>' : '') + '</div>').join("") : '<div class="peegee-empty">No qualifying activity has been recorded in this period yet. PeeGee will update as verified activities are completed.</div>';
+      const insights = Array.isArray(data.insights) ? data.insights : [];
+      const milestones = Array.isArray(data.milestones) ? data.milestones : [];
+      $("peeGeeInsights").innerHTML = milestones.map(item => '<div class="peegee-insight">🏆 ' + peeGeeEscape(item) + '</div>').join("") + insights.map(item => '<div class="peegee-insight">✦ ' + peeGeeEscape(item) + '</div>').join("");
+    }
+    async function loadPeeGee() {
+      if (!currentUser || !authorizedUser) return;
+      const result = await submitRequest("peeGeeGet", {payload:JSON.stringify({}),silent:true});
+      if (!result || result.success === false || !result.peeGee) throw new Error(result?.error || "PeeGee activity data is unavailable.");
+      peeGeeRender(result.peeGee);
+    }
+    function peeGeeOpen(open) {
+      const panel = $("peeGeePanel"), launcher = $("peeGeeLauncher");
+      if (!panel || !launcher) return;
+      panel.hidden = !open;
+      launcher.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && !peeGeeData) loadPeeGee().catch(error => peeGeeRender({emotion:"Neutral",score:0,feed:[],insights:[error.message]}));
+      if (open) $("peeGeeInput")?.focus();
+    }
+    $("peeGeeLauncher")?.addEventListener("click", () => peeGeeOpen($("peeGeePanel").hidden));
+    $("peeGeeClose")?.addEventListener("click", () => peeGeeOpen(false));
+    $("peeGeeChatForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const input = $("peeGeeInput");
+      const message = String(input?.value || "").trim();
+      if (!message || peeGeeChatBusy) return;
+      peeGeeChatBusy = true;
+      input.value = "";
+      peeGeeRenderMessage("user", message);
+      const send = $("peeGeeSend"); if (send) send.disabled = true;
+      try {
+        const result = await submitRequest("peeGeeChat", {payload:JSON.stringify({message}),silent:true});
+        if (!result || result.success === false || !result.peeGeeChat) throw new Error(result?.error || "PeeGee could not complete the response.");
+        peeGeeRenderMessage("assistant", result.peeGeeChat.reply);
+      } catch (error) {
+        peeGeeRenderMessage("assistant", error.message || "PeeGee is temporarily unavailable.");
+      } finally {
+        peeGeeChatBusy = false;
+        if (send) send.disabled = false;
+        input?.focus();
+      }
+    });
 
     function showLoginError(message) {
       $("loginSection").classList.remove("hidden");
@@ -6099,6 +6233,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const greeting = localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening";
         $("userDetails").textContent = `${greeting}, ${firstName}!`;
         loadAppData().catch(error => setMessage($("resultMessage"), error.message, "error"));
+        loadPeeGee().catch(error => console.warn("PeeGee startup:", error));
         return;
       }
 
