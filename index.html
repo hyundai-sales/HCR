@@ -12381,16 +12381,81 @@ body #orgChartEditor #orgCancelBtn {
 
     function populatePriceListPrinterPaperFromTemplate(targetPaper = $("pdfPages")?.querySelector(".pdf-print-paper")) {
       if (!targetPaper || targetPaper.querySelector("img")) return false;
-      const templateCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas.pdf-preview-content");
-      if (!templateCanvas || !templateCanvas.width || !templateCanvas.height) return false;
       try {
+        // The printer needs visible, populated-looking paper immediately.
+        // This is deliberately illustrative content, not customer or worksheet data;
+        // the actual generated PDF replaces it when export completes.
+        const canvas = document.createElement("canvas");
+        canvas.width = 700;
+        canvas.height = 900;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return false;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#18334b";
+        ctx.font = "bold 27px Arial";
+        ctx.fillText("HYUNDAI CAINTA", 42, 58);
+        ctx.font = "bold 19px Arial";
+        ctx.fillText(String($("worksheet")?.value || "VEHICLE WORKSHEET").toUpperCase(), 42, 96);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "13px Arial";
+        ctx.fillText("DOCUMENT PREVIEW  •  ILLUSTRATIVE CONTENT", 42, 124);
+        ctx.strokeStyle = "#9aa9b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(42, 145); ctx.lineTo(658, 145); ctx.stroke();
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 14px Arial";
+        ctx.fillText("MODEL / DESCRIPTION", 48, 181);
+        ctx.fillText("SRP", 455, 181);
+        ctx.fillText("AMOUNT", 555, 181);
+        const rows = [
+          ["STARGAZER 1.5 GLS IVT","1,2XX,XXX","1,2XX,XXX"],
+          ["STARGAZER 1.5 GL IVT","1,1XX,XXX","1,1XX,XXX"],
+          ["CRETA 1.5 GLS IVT","1,4XX,XXX","1,4XX,XXX"],
+          ["TUCSON 2.0 GLS AT","1,7XX,XXX","1,7XX,XXX"],
+          ["VENUE 1.6 GLS IVT","1,0XX,XXX","1,0XX,XXX"],
+          ["ACCENT 1.5 GLS","9XX,XXX","9XX,XXX"],
+          ["CASH DISCOUNT","—","XX,XXX"],
+          ["BANK PROMO","—","XX,XXX"]
+        ];
+        let y = 215;
+        ctx.font = "13px Arial";
+        rows.forEach((row, i) => {
+          ctx.fillStyle = i % 2 ? "#f1f5f9" : "#fff";
+          ctx.fillRect(42, y - 20, 616, 43);
+          ctx.fillStyle = "#334155";
+          ctx.fillText(row[0], 48, y + 7);
+          ctx.fillText(row[1], 455, y + 7);
+          ctx.fillText(row[2], 555, y + 7);
+          ctx.strokeStyle = "#d5dde5";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(42, y + 23); ctx.lineTo(658, y + 23); ctx.stroke();
+          y += 47;
+        });
+        y += 28;
+        ctx.fillStyle = "#18334b";
+        ctx.font = "bold 16px Arial";
+        ctx.fillText("SUMMARY", 48, y);
+        ctx.font = "13px Arial";
+        ctx.fillStyle = "#475569";
+        ["Suggested retail price","Discount / promo","Downpayment","Estimated monthly"].forEach((label, i) => {
+          const yy = y + 38 + i * 39;
+          ctx.fillText(label, 48, yy);
+          ctx.fillText("₱  XXX,XXX.00", 500, yy);
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.beginPath(); ctx.moveTo(42, yy + 12); ctx.lineTo(658, yy + 12); ctx.stroke();
+        });
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px Arial";
+        ctx.fillText("Illustrative printer animation artwork — not an actual quotation.", 42, 865);
         const replica = document.createElement("img");
-        replica.alt = "Blurred populated worksheet preview";
-        replica.src = templateCanvas.toDataURL("image/png");
+        replica.alt = "Illustrative populated worksheet paper; actual PDF replaces it when ready";
+        replica.src = canvas.toDataURL("image/jpeg", 0.9);
         targetPaper.replaceChildren(replica);
+        canvas.width = 0; canvas.height = 0;
         return true;
       } catch (error) {
-        console.warn("[PRICE_LIST_PRINTER_PAPER] Template snapshot unavailable:", error);
+        console.warn("[PRICE_LIST_PRINTER_PAPER] Illustrative paper rendering failed:", error);
         return false;
       }
     }
