@@ -9932,44 +9932,39 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       });
       const editorWrap = $("userEditorWrap");
       editorWrap.classList.remove("is-modal");
-      if (record) {
-        /* Portal the edit dialog to body and apply its viewport layer directly.
-           Inline important styles avoid dependence on late stylesheet selector matching. */
-        document.body.appendChild(editorWrap);
-        editorWrap.classList.add("is-modal");
-        editorWrap.style.setProperty("position","fixed","important");
-        editorWrap.style.setProperty("inset","0","important");
-        editorWrap.style.setProperty("z-index","2147483647","important");
-        editorWrap.style.setProperty("display","flex","important");
-        editorWrap.style.setProperty("align-items","center","important");
-        editorWrap.style.setProperty("justify-content","center","important");
-        editorWrap.style.setProperty("box-sizing","border-box","important");
-        editorWrap.style.setProperty("width","100vw","important");
-        editorWrap.style.setProperty("height","100dvh","important");
-        editorWrap.style.setProperty("margin","0","important");
-        editorWrap.style.setProperty("padding","max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))","important");
-        editorWrap.style.setProperty("overflow","hidden","important");
-        editorWrap.style.setProperty("background","rgba(3,17,31,.76)","important");
-        editorWrap.style.setProperty("backdrop-filter","blur(9px) saturate(125%)","important");
-        editorWrap.style.setProperty("-webkit-backdrop-filter","blur(9px) saturate(125%)","important");
-        const dialog = editorWrap.querySelector(".user-editor-dialog");
-        if (dialog) {
-          dialog.style.setProperty("position","relative","important");
-          dialog.style.setProperty("box-sizing","border-box","important");
-          dialog.style.setProperty("width","min(100%,460px)","important");
-          dialog.style.setProperty("max-height","calc(100dvh - 40px)","important");
-          dialog.style.setProperty("margin","auto","important");
-          dialog.style.setProperty("overflow-x","hidden","important");
-          dialog.style.setProperty("overflow-y","auto","important");
-          dialog.style.setProperty("overscroll-behavior","contain","important");
-          dialog.style.setProperty("-webkit-overflow-scrolling","touch","important");
-          dialog.style.setProperty("touch-action","pan-y","important");
-        }
-      } else if (editorWrap.parentElement !== $("userManagementPage")) {
-        $("userManagementPage").appendChild(editorWrap);
+      /* Portal both Add and Edit dialogs to body and apply the same viewport layer.
+         Inline important styles avoid dependence on late stylesheet selector matching. */
+      document.body.appendChild(editorWrap);
+      editorWrap.classList.add("is-modal");
+      editorWrap.style.setProperty("position","fixed","important");
+      editorWrap.style.setProperty("inset","0","important");
+      editorWrap.style.setProperty("z-index","2147483647","important");
+      editorWrap.style.setProperty("display","flex","important");
+      editorWrap.style.setProperty("align-items","center","important");
+      editorWrap.style.setProperty("justify-content","center","important");
+      editorWrap.style.setProperty("box-sizing","border-box","important");
+      editorWrap.style.setProperty("width","100vw","important");
+      editorWrap.style.setProperty("height","100dvh","important");
+      editorWrap.style.setProperty("margin","0","important");
+      editorWrap.style.setProperty("padding","max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))","important");
+      editorWrap.style.setProperty("overflow","hidden","important");
+      editorWrap.style.setProperty("background","rgba(3,17,31,.76)","important");
+      editorWrap.style.setProperty("backdrop-filter","blur(9px) saturate(125%)","important");
+      editorWrap.style.setProperty("-webkit-backdrop-filter","blur(9px) saturate(125%)","important");
+      const dialog = editorWrap.querySelector(".user-editor-dialog");
+      if (dialog) {
+        dialog.style.setProperty("position","relative","important");
+        dialog.style.setProperty("box-sizing","border-box","important");
+        dialog.style.setProperty("width","min(100%,460px)","important");
+        dialog.style.setProperty("max-height","calc(100dvh - 40px)","important");
+        dialog.style.setProperty("margin","auto","important");
+        dialog.style.setProperty("overflow-x","hidden","important");
+        dialog.style.setProperty("overflow-y","auto","important");
+        dialog.style.setProperty("overscroll-behavior","contain","important");
+        dialog.style.setProperty("-webkit-overflow-scrolling","touch","important");
+        dialog.style.setProperty("touch-action","pan-y","important");
       }
       editorWrap.classList.remove("hidden");
-      if (!record) editorWrap.scrollIntoView({ behavior:"smooth", block:"start" });
     }
     function closeUserEditor() {
       const editorWrap = $("userEditorWrap");
