@@ -1397,6 +1397,206 @@ function recordTeamRerAudit_(user, action, params, status, errorText) {
   }
 }
 
+
+function getPeeGeeRoleContext_(user) {
+  const role = normalizeTeamRerRole_(user && user.role);
+  if (role === 'super admin') return { mode: 'team', managerType: 'super-admin' };
+  const orgSheet = getOrgChartSheet_();
+  const last = orgSheet.getLastRow();
+  if (last > 1) {
+    const records = orgSheet.getRange(2, 2, last - 1, 2).getDisplayValues();
+    const name = String(user && user.name || '').trim().toLowerCase();
+    const position = records.find(row => String(row[0] || '').trim().toLowerCase() === name);
+    if (position && /group retail manager/i.test(String(position[1] || ''))) {
+      return { mode: 'team', managerType: 'group-retail-manager' };
+    }
+  }
+  return { mode: 'individual', managerType: '' };
+}
+
+function getPeeGeeData_(user) {
+  const context = getPeeGeeRoleContext_(user);
+  const audit = ensureTeamRerAuditSheet_();
+  const last = audit.getLastRow();
+  const first = Math.max(2, last - 9999);
+  const values = last >= 2 ? audit.getRange(first, 1, last - first + 1, TEAM_RER_AUDIT_HEADERS_.length).getValues() : [];
+  const now = new Date();
+  const start7 = new Date(now.getTime() - 7 * 86400000);
+  const start30 = new Date(now.getTime() - 30 * 86400000);
+  const start14 = new Date(now.getTime() - 14 * 86400000);
+  const activeEmails = new Set();
+  if (context.mode === 'team') {
+    const users = getTeamRerUsersSheet_();
+    const userRows = users.sheet.getLastRow() > 1 ? users.sheet.getRange(2, 1, users.sheet.getLastRow() - 1, users.headers.length).getValues() : [];
+    const emailIndex = users.normalized.indexOf('email address');
+    const activeIndex = users.normalized.indexOf('active');
+    const roleIndex = users.normalized.indexOf('role');
+    userRows.forEach(row => {
+      const active = String(row[activeIndex] || '').trim().toLowerCase() === 'true';
+      const accountRole = normalizeTeamRerRole_(row[roleIndex]);
+      if (active && (context.managerType === 'super-admin' || accountRole === 'user')) {
+        const email = String(row[emailIndex] || '').trim().toLowerCase();
+        if (email) activeEmails.add(email);
+      }
+    });
+  }
+  const qualifying = [];
+  values.forEach(row => {
+    const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    if (!date || isNaN(date.getTime()) || date < start30) return;
+    if (String(row[7] || '').trim().toUpperCase() !== 'SUCCESS') return;
+    const email = String(row[2] || '').trim().toLowerCase();
+    if (context.mode === 'individual' && email !== String(user.email || '').trim().toLowerCase()) return;
+    if (context.mode === 'team' && !activeEmails.has(email)) return;
+    const action = String(row[4] || '');
+    const module = String(row[5] || '');
+    let points = 0, icon = '✦', title = action || 'Recorded activity';
+    if (/credit application pdf generated|application submitted/i.test(action)) {
+      points = 15; icon = '▤'; title = action;
+    } else if (/vehicle quotation pdf generated|vehiclequotationpdf/i.test(action) || /vehicle quotation/i.test(module)) {
+      points = 10; icon = '🚘'; title = action || 'Vehicle Quotation generated';
+    } else if (/price list pdf generated/i.test(action)) {
+      points = 2; icon = '▧'; title = action;
+    } else if (/promotion updated|promotions \/ vehicle info updated|srp updated/i.test(action)) {
+      points = 2; icon = '✧'; title = action;
+    } else if (/authentication|workspace|sign in|sign out|opened|viewed|draft|autosave|system/i.test(action + ' ' + module)) {
+      return;
+    }
+    if (!points) return;
+    qualifying.push({
+      date: date, email: email, action: action, module: module,
+      title: title, icon: icon, points: points,
+      day: Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd')
+    });
+  });
+  qualifying.sort((a,b) => b.date - a.date);
+  const current7 = qualifying.filter(item => item.date >= start7);
+  const previous7 = qualifying.filter(item => item.date >= start14 && item.date < start7);
+  let score = 0, emotion = 'Sleeping', scoreLabel = '7-day activity score';
+  let applications = 0, quotations = 0;
+  if (context.mode === 'individual') {
+    const daily = {};
+    current7.forEach(item => {
+      score += item.points;
+      daily[item.day] = (daily[item.day] || 0) + item.points;
+      if (/credit application|application submitted/i.test(item.action)) applications++;
+      if (/quotation/i.test(item.action + ' ' + item.module)) quotations++;
+    });
+    score = Math.min(100, score);
+  } else {
+    const count = (items, pattern) => items.filter(item => pattern.test(item.action + ' ' + item.module)).length;
+    applications = count(current7, /credit application|application submitted/i);
+    quotations = count(current7, /quotation/i);
+    const previousApplications = count(previous7, /credit application|application submitted/i);
+    const previousQuotations = count(previous7, /quotation/i);
+    const activeParticipants = new Set(current7.map(item => item.email)).size;
+    const activeDays = new Set(current7.map(item => item.day)).size;
+    const modules = new Set(current7.map(item => item.module).filter(Boolean)).size;
+    const appTarget = Math.max(1, count(qualifying, /credit application|application submitted/i) / 4);
+    const quoteTarget = Math.max(1, count(qualifying, /quotation/i) / 4);
+    const applicationAchievement = Math.min(100, applications / appTarget * 100);
+    const quotationAchievement = Math.min(100, quotations / quoteTarget * 100);
+    const participation = activeEmails.size ? Math.min(100, activeParticipants / activeEmails.size * 100) : 0;
+    const utilization = Math.min(100, modules / 4 * 100);
+    const consistency = activeDays / 7 * 100;
+    score = context.managerType === 'super-admin'
+      ? applicationAchievement*.35 + quotationAchievement*.20 + participation*.20 + utilization*.15 + consistency*.10
+      : applicationAchievement*.40 + quotationAchievement*.25 + participation*.20 + consistency*.15;
+    score = Math.round(Math.max(0, Math.min(100, score)));
+    scoreLabel = context.managerType === 'super-admin' ? 'Organization activity score' : 'Sales team activity score';
+  }
+  if (score >= 80) emotion = 'Very Happy';
+  else if (score >= 60) emotion = 'Happy';
+  else if (score >= 35) emotion = 'Neutral';
+  else if (score >= 15) emotion = 'Concerned';
+  const currentCount = current7.length;
+  const previousCount = previous7.length;
+  const trendLabel = previousCount === 0 ? (currentCount ? 'Activity started' : 'No recent activity') :
+    (currentCount > previousCount ? 'Up vs previous 7 days' : currentCount < previousCount ? 'Down vs previous 7 days' : 'Stable vs previous 7 days');
+  const feed = (context.mode === 'individual' ? current7 : current7.slice(0, 12)).slice(0, 12).map(item => ({
+    title: context.mode === 'individual' ? item.title : item.title,
+    icon: item.icon,
+    points: context.mode === 'individual' ? item.points : 0,
+    when: Utilities.formatDate(item.date, Session.getScriptTimeZone(), 'MMM d, h:mm a')
+  }));
+  const milestones = [];
+  if (context.mode === 'individual') {
+    if (applications >= 5) milestones.push('You generated 5 or more credit application records in the last 7 days.');
+    if (applications >= 10) milestones.push('You reached the 10-application weekly milestone.');
+    if (quotations >= 5) milestones.push('You generated 5 or more vehicle quotations this week.');
+  } else {
+    if (applications >= 10) milestones.push('The team recorded at least 10 credit application PDF events this week.');
+    if (applications >= 25) milestones.push('The team reached the 25-application weekly milestone.');
+    if (quotations >= 10) milestones.push('The team generated at least 10 vehicle quotation events this week.');
+    milestones.push(activeEmails.size + ' active accounts are included in the team participation baseline.');
+  }
+  const insights = [];
+  insights.push(currentCount + ' qualifying activities were recorded in the last 7 days.');
+  if (previousCount) insights.push(trendLabel + ' (' + currentCount + ' this week vs ' + previousCount + ' in the previous 7 days).');
+  if (context.mode === 'team') insights.push(applications + ' application events and ' + quotations + ' quotation events were recorded this week.');
+  else if (applications || quotations) insights.push(applications + ' credit application events and ' + quotations + ' quotation events are included in your recent activity.');
+  return {
+    mode: context.mode, managerType: context.managerType, emotion: emotion, score: score,
+    scoreLabel: scoreLabel, trendLabel: trendLabel, feed: feed,
+    insights: insights, milestones: milestones,
+    summary: { score:score, emotion:emotion, current7:currentCount, previous7:previousCount, applications:applications, quotations:quotations }
+  };
+}
+
+function ensurePeeGeeConversationSheet_() {
+  const ss = getTeamRerSpreadsheet_();
+  let sheet = ss.getSheetByName('PeeGee Conversations');
+  if (!sheet) {
+    sheet = ss.insertSheet('PeeGee Conversations');
+    sheet.getRange(1,1,1,4).setValues([['Email Address','Role Scope','Updated At','Messages JSON']]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,4).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function peeGeeChat_(user, payloadText) {
+  const apiKey = PropertiesService.getScriptProperties().getProperty('OPENAI_API_KEY');
+  if (!apiKey) throw new Error('PeeGee cloud conversation is not configured yet. Add OPENAI_API_KEY to Apps Script Script Properties.');
+  let payload = {};
+  try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
+  const message = String(payload.message || '').trim();
+  if (!message || message.length > 1000) throw new Error('Enter a message of up to 1,000 characters.');
+  const context = getPeeGeeRoleContext_(user);
+  const activity = getPeeGeeData_(user);
+  const sheet = ensurePeeGeeConversationSheet_();
+  const scope = context.mode + ':' + context.managerType;
+  const values = sheet.getLastRow() > 1 ? sheet.getRange(2,1,sheet.getLastRow()-1,4).getValues() : [];
+  const rowIndex = values.findIndex(row => String(row[0] || '').toLowerCase() === String(user.email || '').toLowerCase() && String(row[1] || '') === scope);
+  let messages = [];
+  if (rowIndex >= 0) { try { messages = JSON.parse(String(values[rowIndex][3] || '[]')); } catch (_) {} }
+  messages = Array.isArray(messages) ? messages.slice(-18) : [];
+  messages.push({role:'user',content:message});
+  const instructions = 'You are PeeGee, the TEAM RER Hyundai App activity companion. Answer concisely and helpfully. Use only the authorized activity summary supplied below. Never invent counts, names, dates, records, milestones, or business outcomes. Do not ask for or reveal customer personal or financial information. For individual users, discuss only their own activity. For management users, discuss only aggregated organization or sales-team activity. If the supplied data does not answer a question, say what is unavailable. Activity summary: ' + JSON.stringify(activity.summary);
+  const input = messages.map(item => ({role:item.role,content:[{type:item.role === 'assistant' ? 'output_text' : 'input_text',text:String(item.content || '')}]}));
+  const response = UrlFetchApp.fetch('https://api.openai.com/v1/responses', {
+    method:'post', contentType:'application/json',
+    headers:{Authorization:'Bearer ' + apiKey},
+    payload:JSON.stringify({model:PropertiesService.getScriptProperties().getProperty('PEEGEE_OPENAI_MODEL') || 'gpt-4.1-mini',instructions:instructions,input:input}),
+    muteHttpExceptions:true
+  });
+  const code = response.getResponseCode();
+  const body = JSON.parse(response.getContentText() || '{}');
+  if (code < 200 || code >= 300) throw new Error('PeeGee AI request failed (' + code + '). Check the configured API key and model.');
+  let reply = String(body.output_text || '').trim();
+  if (!reply && Array.isArray(body.output)) {
+    body.output.forEach(item => (item.content || []).forEach(part => { if (part.type === 'output_text') reply += String(part.text || ''); }));
+  }
+  reply = reply.trim();
+  if (!reply) throw new Error('PeeGee received an empty AI response. Please try again.');
+  messages.push({role:'assistant',content:reply});
+  messages = messages.slice(-20);
+  const output = [String(user.email || '').toLowerCase(),scope,new Date(),JSON.stringify(messages)];
+  if (rowIndex >= 0) sheet.getRange(rowIndex + 2,1,1,4).setValues([output]);
+  else sheet.appendRow(output);
+  return {reply:reply};
+}
+
 function getAuditLogs_(user, payloadText) {
   if (!isTeamRerAdminRole_(user.role)) {
     throw new Error('Team RER Admin Access Only.');
@@ -2668,6 +2868,10 @@ function doPost(e) {
       result.auditLogs = getAuditLogs_(user, params.payload);
     } else if (params.action === 'userActivityLogsGet') {
       result.userActivityLogs = getUserActivityLogs_(user, params.payload);
+    } else if (params.action === 'peeGeeGet') {
+      result.peeGee = getPeeGeeData_(user);
+    } else if (params.action === 'peeGeeChat') {
+      result.peeGeeChat = peeGeeChat_(user, params.payload);
     } else if (params.action === 'userManagementGet') {
       result.userManagement = getTeamRerUsersForManagement_(user);
     } else if (params.action === 'userManagementSave') {
@@ -2731,7 +2935,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -2750,7 +2954,7 @@ function doPost(e) {
     if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
       try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
     }
-    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet'].includes(params.action)) {
+    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
     const errorResult = {
