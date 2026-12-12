@@ -6098,17 +6098,17 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       document.addEventListener("pointerdown",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!launcher.contains(event.target))closeChat();});
       document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\\s]/g," ").replace(/\\s+/g," ").trim();}
-      function respond(raw){
+      async function respond(raw){
         const q=normalize(raw);
         if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";
         if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(q))return "Hello! I can help you navigate TEAM RER, explain its tools, and summarize data already loaded in your dashboard.";
-        if(/help|what can you do|commands|how to use/.test(q))return "I can open Price List, Vehicle Quotation, Credit Application, Credit Application History, Promos and Vehicle Info, Organizational Chart, and other modules your account can access. I can also summarize dashboard and PeeGee activity data already loaded in the app.";
+        if(/help|what can you do|commands|how to use/.test(q))return "I can open your authorized modules and look up verified vehicle information, current promotions, Price List values, permission-filtered Credit Application summaries, and indexed TEAM RER procedures or FAQs.";
         if(/dashboard|application count|how many applications|applications submitted/.test(q)){const count=$("applicationsDashboardCount")?.textContent?.trim(),period=$("applicationsDashboardPeriodLabel")?.textContent?.trim()||"selected period",range=$("applicationsDashboardDateRange")?.textContent?.trim();return count&&count!=="—"?"Your dashboard currently shows "+count+" applications submitted for "+period.toLowerCase()+". "+(range||""):"The application dashboard has not finished loading yet. Ask me again once its total appears.";}
         if(/performance|my score|achievement|activity summary|my activities/.test(q)){if(peeGeeData){const summary=peeGeeData.summary||{};return "Your PeeGee activity summary: "+(summary.current7??"—")+" qualifying activities in the last 7 days. "+(peeGeeData.scoreLabel?peeGeeData.scoreLabel+": "+peeGeeData.score+"/100. ":"")+(Array.isArray(peeGeeData.milestones)&&peeGeeData.milestones.length?"Achievements: "+peeGeeData.milestones.slice(0,4).join("; "):"No achievement details are currently available.");}return "Your activity summary is not loaded yet. Return to the Main Menu and let PeeGee finish refreshing.";}
-        const route=routes.find(item=>item.keys.some(key=>q.includes(key)));
+        const wantsNavigation=/\\b(open|go to|navigate to|take me to|launch)\\b/.test(q);\n        const route=wantsNavigation?routes.find(item=>item.keys.some(key=>q.includes(key))):null;
         if(route){const button=$(route.id);if(!button||button.classList.contains("hidden")||button.disabled)return "Your account does not currently have access to "+route.name+". I won't bypass the app's access controls.";button.click();setTimeout(()=>{syncModuleCompanion();if(document.body.classList.contains("peegee-module-mode"))closeChat();},220);return "Opening "+route.name+".";}
         if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
-        return "I don't have a verified answer for that yet. I can navigate the app and summarize dashboard or PeeGee activity data already loaded. Try asking me to open the Price List or Credit Application History.";
+        try{const result=await submitRequest("peeGeeChat",{payload:JSON.stringify({message:raw}),silent:true});const reply=result?.peeGeeChat?.reply;if(reply)return reply;return "I could not retrieve a verified TEAM RER record for that question. Please try again.";}catch(error){return "I could not retrieve TEAM RER records right now: "+(error.message||"request failed")+". Please try again.";}
       }
       const soundToggle=document.createElement("button");
       soundToggle.type="button";
@@ -6184,7 +6184,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         await new Promise(resolve=>setTimeout(resolve,520));
         let answer;
-        try{answer=respond(message);}catch(error){answer="I couldn't complete that request. Please try again.";}
+        try{answer=await respond(message);}catch(error){answer="I couldn't complete that request. Please try again.";}
         thinking.remove();
         addMessage(answer,"assistant");
         playPeeGeeResponseSound(responseAudioContext);
