@@ -1669,6 +1669,7 @@ function peeGeeBuildLocalReply_(message, activity) {
 function peeGeeKnowledgeReply_(user, message) {
   const q = String(message || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const tokens = q.split(/\\s+/).filter(t => t.length > 2 && !/^(the|and|for|with|what|which|how|does|this|that|from|about|current|latest|show|tell|give|please|have|has|are|is|can|you)$/.test(t));
+  const searchTerms = tokens.filter(t => !/^(promo|promos|promotion|promotions|cash|discount|bank|po|freebies|voucher|pms|lto|chattel|price|prices|srp|downpayment|dp|amortization|monthly|vehicle|model|variant|specification|specs|engine|transmission|color|stock|inventory|available|unit|arrival|credit|application|applications|history|saved|summary|summaries|record|records|count|counts|procedure|procedures|process|faq|policy|steps|workflow|how|to|do|i)$/.test(t));
   const has = (value) => {
     const text = String(value || '').toLowerCase();
     return tokens.filter(t => text.includes(t)).length;
@@ -1692,7 +1693,7 @@ function peeGeeKnowledgeReply_(user, message) {
     const promoData = getPromoInventoryData_();
     const matches = vehicles.filter(v => {
       const hay = [v.model, v.variant, v.vehicleType, (v.colors || []).join(' ')].join(' ').toLowerCase();
-      return !tokens.length || tokens.some(t => hay.includes(t));
+      return !searchTerms.length || searchTerms.some(t => hay.includes(t));
     });
     if (matches.length) {
       matches.slice(0, 6).forEach(v => {
@@ -1748,7 +1749,7 @@ function peeGeeKnowledgeReply_(user, message) {
     const records = getCreditHistoryList_(user, '');
     const rows = (records.rows || []).filter(r => {
       const hay = [r.vehicleModel,r.vehicleVariant,r.salesConsultant].join(' ').toLowerCase();
-      return !tokens.length || tokens.some(t => hay.includes(t));
+      return !searchTerms.length || searchTerms.some(t => hay.includes(t));
     });
     const grouped = {};
     rows.forEach(r => {
