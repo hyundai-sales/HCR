@@ -3711,9 +3711,9 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
 <style id="teamrer-peegee-main-menu-v1">
 #peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:12000;font-family:inherit}
-#peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:120px;height:100px;min-height:100px;padding:0;border:0;border-radius:0;background:transparent;color:#064575;box-shadow:none;cursor:pointer;animation:peeGeeFloat 3.2s ease-in-out infinite}
+#peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:120px;height:100px;min-height:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#064575;box-shadow:none!important;outline:none!important;overflow:visible!important;appearance:none;-webkit-appearance:none;cursor:pointer;animation:peeGeeFloat 3.2s ease-in-out infinite}
 #peeGeeLauncher:after{content:none}
-#peeGeeLauncher .peegee-launcher-mascot{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,32,68,.22));pointer-events:none}
+#peeGeeLauncher .peegee-launcher-mascot{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 8px 10px rgba(0,32,68,.22));pointer-events:none}
 
 
 
@@ -3771,7 +3771,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
 .peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
 .peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
-@media(max-width:480px){#peeGeeWidget{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:108px;height:90px;min-height:90px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
+@media(max-width:480px){#peeGeeWidget{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:108px;height:90px;min-height:0}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
 @media(prefers-reduced-motion:reduce){#peeGeeLauncher{animation:none}}
 </style>
 </head>
@@ -3971,7 +3971,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         <aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
           <section id="peeGeePanel" hidden role="dialog" aria-modal="false" aria-label="PeeGee assistant">
             <header class="peegee-head">
-              <div class="peegee-avatar" id="peeGeeAvatar" aria-hidden="true"><img alt="" src="assets/peegee_happy_working.gif"></div>
+              <div class="peegee-avatar" id="peeGeeAvatar" aria-hidden="true"><img alt="" src="assets/peegee_full_body.gif"></div>
               <div class="peegee-head-copy"><strong>PeeGee</strong><small id="peeGeeGreeting">Your TEAM RER activity companion</small></div>
               <button type="button" class="peegee-close" id="peeGeeClose" aria-label="Close PeeGee">×</button>
             </header>
@@ -3990,7 +3990,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
               <div id="peeGeeInsights"></div>
             </div>
           </section>
-          <button type="button" id="peeGeeLauncher" aria-label="Open PeeGee" aria-expanded="false"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_happy_working.gif"></button>
+          <button type="button" id="peeGeeLauncher" aria-label="Open PeeGee" aria-expanded="false"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_full_body.gif"></button>
         </aside>
 
         <section id="auditPage" class="hidden">
@@ -5913,20 +5913,9 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking",
         "Confused":"confused", "Focused":"focused", "Surprised":"surprised"
       })[emotion] || "neutral";
-      const expressionAsset = ({
-        "very-happy":"assets/peegee_celebrating.gif",
-        "happy":"assets/peegee_happy_working.gif",
-        "neutral":"assets/peegee_happy_working.gif",
-        "concerned":"assets/peegee_worried.gif",
-        "sleeping":"assets/peegee_sleeping.gif",
-        "thinking":"assets/peegee_thinking.gif",
-        "confused":"assets/peegee_confused.gif",
-        "focused":"assets/peegee_focused.gif",
-        "surprised":"assets/peegee_surprised.gif"
-      })[key] || "assets/peegee_happy_working.gif";
-      // The uploaded expression GIFs currently contain cropped checkerboard art.
-      // Use the app's clean, transparent full-body mascot animation as a visual fallback.
-      const asset = $("creditHeendyBuddyImage")?.src || expressionAsset;
+      // Load PeeGee's own full-body transparent GIF directly.
+      // Do not depend on Credit Application Heendy initialization order.
+      const asset = "assets/peegee_full_body.gif";
       const launcher = $("peeGeeLauncher");
       if (!launcher) return;
       launcher.className = "emotion-" + key;
@@ -5953,7 +5942,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
       $("peeGeeGreeting").textContent = data.mode === "team" ? "Team activity companion" : "Your activity companion";
       const score = $("peeGeeScore");
-      const scoreGif = ({ "Very Happy":"assets/peegee_celebrating.gif", "Happy":"assets/peegee_happy_working.gif", "Neutral":"assets/peegee_happy_working.gif", "Concerned":"assets/peegee_worried.gif", "Sleeping":"assets/peegee_sleeping.gif", "Thinking":"assets/peegee_thinking.gif", "Confused":"assets/peegee_confused.gif", "Focused":"assets/peegee_focused.gif", "Surprised":"assets/peegee_surprised.gif" })[data.emotion] || "assets/peegee_happy_working.gif";
+      const scoreGif = "assets/peegee_full_body.gif";
       score.innerHTML = '<div class="peegee-score"><span class="peegee-score-face"><img src="' + scoreGif + '" alt=""></span><div class="peegee-score-main"><strong>' + peeGeeEscape(data.emotion || "Neutral") + '</strong><small>' + peeGeeEscape(data.scoreLabel || "7-day activity score") + ' · ' + Number(data.achievementCount || 0) + ' earned milestone(s) · 30-day trend ' + peeGeeEscape(data.trendLabel || "Not enough history") + '</small><div class="peegee-progress"><span style="width:' + Math.max(0,Math.min(100,Number(data.score)||0)) + '%"></span></div></div><span class="peegee-score-value">' + Math.round(Number(data.score)||0) + '</span></div>';
       const feed = Array.isArray(data.feed) ? data.feed : [];
       $("peeGeeFeed").innerHTML = feed.length ? feed.slice(0,12).map(item => '<div class="peegee-event"><span class="peegee-event-icon">' + peeGeeEscape(item.icon || "✦") + '</span><div class="peegee-event-copy"><strong>' + peeGeeEscape(item.title) + '</strong><small>' + peeGeeEscape(item.when || "") + '</small></div>' + (item.points ? '<span class="peegee-points">+' + Number(item.points) + '</span>' : '') + '</div>').join("") : '<div class="peegee-empty">No qualifying activity has been recorded in this period yet. PeeGee will update as verified activities are completed.</div>';
