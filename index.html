@@ -12384,65 +12384,50 @@ body #orgChartEditor #orgCancelBtn {
       try {
         const worksheet = String($("worksheet")?.value || "Price List").trim();
         const sourceCanvas = $("priceListTemplatePreviewPages")?.querySelector("canvas.pdf-page-canvas");
-        if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return false;
-
-        // Use the selected worksheet's own rendered PDF template as the paper.
-        // This retains its native layout, page proportions, headings and grid.
+        if (!sourceCanvas?.width || !sourceCanvas?.height) return false;
         const canvas = document.createElement("canvas");
-        canvas.width = sourceCanvas.width;
-        canvas.height = sourceCanvas.height;
+        canvas.width = sourceCanvas.width; canvas.height = sourceCanvas.height;
         const ctx = canvas.getContext("2d", { alpha:false });
         if (!ctx) return false;
         ctx.drawImage(sourceCanvas, 0, 0);
-
-        // Add illustrative values to the existing worksheet body area only.
-        // The original template remains the background; no alternate document
-        // structure, title block, table or branding is introduced.
-        const w = canvas.width, h = canvas.height;
-        const isAmortization = worksheet === "Amortization (Portrait)";
-        const isPortrait = worksheet !== "Price List";
-        const sampleRows = isAmortization
-          ? ["SAMPLE CUSTOMER","EMZZ FERRANCULLO","2027 STARGAZER 1.5 GLS IVT","₱1,398,000.00","₱50,000.00","₱1,348,000.00","₱269,600.00","₱1,078,400.00","60 MONTHS","₱21,480.00"]
-          : [
-              ["2027 STARGAZER 1.5 GL IVT","₱1,298,000","₱30,000","₱45,000"],
-              ["2027 STARGAZER 1.5 GLS IVT","₱1,398,000","₱35,000","₱50,000"],
-              ["2027 STARGAZER 1.5 PREMIUM X IVT","₱1,578,000","₱40,000","₱55,000"],
-              ["2027 CRETA 1.5 GLS IVT","₱1,498,000","₱35,000","₱45,000"],
-              ["2027 TUCSON 2.0 GLS AT","₱1,798,000","₱50,000","₱60,000"],
-              ["2027 VENUE 1.6 GLS IVT","₱1,098,000","₱25,000","₱35,000"]
-            ];
-        ctx.save();
-        ctx.textBaseline = "middle";
-        if (isAmortization) {
-          const left = w * 0.18, top = h * 0.27, rowH = h * 0.055;
-          ctx.font = Math.max(9, Math.round(w * 0.014)) + "px Arial";
-          ctx.fillStyle = "#263746";
-          sampleRows.forEach((value, i) => ctx.fillText(value, left, top + i * rowH, w * 0.62));
-        } else {
-          const left = w * 0.055;
-          const top = h * (isPortrait ? 0.245 : 0.285);
-          const rowH = h * (isPortrait ? 0.047 : 0.052);
-          const columns = isPortrait ? [0.055, 0.56, 0.75] : [0.055, 0.43, 0.60, 0.76];
-          ctx.font = Math.max(7, Math.round(w * (isPortrait ? 0.012 : 0.010))) + "px Arial";
-          ctx.fillStyle = "#24384b";
-          sampleRows.forEach((row, i) => row.slice(0, isPortrait ? 3 : 4).forEach((value, j) => {
-            ctx.fillText(value, j === 0 ? left : w * columns[j], top + i * rowH, w * (j === 0 ? 0.34 : 0.16));
-          }));
+        const w=canvas.width,h=canvas.height,p=ctx.getImageData(0,0,w,h).data;
+        const rowInk=new Uint32Array(h),colInk=new Uint32Array(w),step=Math.max(1,Math.floor(Math.min(w,h)/900));
+        for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step){
+          const i=(y*w+x)*4,r=p[i],g=p[i+1],b=p[i+2];
+          if(Math.max(r,g,b)-Math.min(r,g,b)<34&&(r+g+b)/3<218){rowInk[y]++;colInk[x]++;}
+        }
+        const peaks=(v,min,dist)=>{const out=[];for(let i=0;i<v.length;i++){if(v[i]<min)continue;const z=out[out.length-1];if(z&&i-z.end<=dist){z.end=i;if(v[i]>z.value){z.value=v[i];z.at=i;}}else out.push({at:i,end:i,value:v[i]});}return out.map(z=>z.at);};
+        const hs=peaks(rowInk,Math.max(8,Math.floor(w/step*.10)),Math.max(2,step*2)).filter(y=>y>h*.08&&y<h*.92);
+        const vs=peaks(colInk,Math.max(8,Math.floor(h/step*.10)),Math.max(2,step*2)).filter(x=>x>w*.035&&x<w*.965);
+        const rowBands=[];for(let i=0;i<hs.length-1;i++){const d=hs[i+1]-hs[i];if(d>=h*.012&&d<=h*.13)rowBands.push([hs[i],hs[i+1]]);}
+        const colBands=[];for(let i=0;i<vs.length-1;i++){if(vs[i+1]-vs[i]>=w*.045)colBands.push([vs[i],vs[i+1]]);}
+        const priceRows=[
+          ["2027 STARGAZER 1.5 GL IVT","₱1,298,000","₱30,000","₱45,000","₱12,980"],
+          ["2027 STARGAZER 1.5 GLS IVT","₱1,398,000","₱35,000","₱50,000","₱13,980"],
+          ["2027 STARGAZER 1.5 PREMIUM X IVT","₱1,578,000","₱40,000","₱55,000","₱15,780"],
+          ["2027 CRETA 1.5 GLS IVT","₱1,498,000","₱35,000","₱45,000","₱14,980"],
+          ["2027 TUCSON 2.0 GLS AT","₱1,798,000","₱50,000","₱60,000","₱17,980"],
+          ["2027 VENUE 1.6 GLS IVT","₱1,098,000","₱25,000","₱35,000","₱10,980"],
+          ["2027 ACCENT 1.6 GL AT","₱798,000","₱20,000","₱30,000","₱7,980"]
+        ];
+        ctx.save();ctx.fillStyle="#24384b";ctx.textBaseline="middle";
+        if(worksheet==="Amortization (Portrait)"){
+          const values=["2027 STARGAZER 1.5 GLS IVT","₱1,398,000.00","₱35,000.00","₱1,363,000.00","₱272,600.00","₱1,090,400.00","60 MONTHS","₱22,450.00"];
+          const x=Math.round(w*.49),top=Math.round(h*.20),font=Math.max(9,Math.round(w*.014));
+          ctx.font=font+"px Arial";values.forEach((v,i)=>ctx.fillText(v,x,top+i*Math.max(font*2,h*.035),w*.43));
+        }else if(rowBands.length&&colBands.length>1){
+          const font=Math.max(7,Math.round(w*(worksheet==="Price List"?.009:.012)));ctx.font=font+"px Arial";
+          rowBands.slice(0,priceRows.length).forEach(([y1,y2],ri)=>{
+            colBands.slice(1).forEach(([x1,x2],ci)=>{
+              const v=priceRows[ri][Math.min(ci+1,priceRows[ri].length-1)];
+              ctx.fillText(v,x1+(x2-x1)*.06,(y1+y2)/2,(x2-x1)*.88);
+            });
+          });
         }
         ctx.restore();
-
-        const image = document.createElement("img");
-        image.alt = "Filled sample preview using the existing " + worksheet + " worksheet layout";
-        image.decoding = "async";
-        image.src = canvas.toDataURL("image/jpeg", 0.94);
-        targetPaper.replaceChildren(image);
-        canvas.width = 0;
-        canvas.height = 0;
-        return true;
-      } catch (error) {
-        console.warn("[PRICE_LIST_PRINTER_PAPER] Existing worksheet template fill failed:", error);
-        return false;
-      }
+        const img=document.createElement("img");img.alt="Populated sample in the original "+worksheet+" worksheet layout";img.decoding="async";img.src=canvas.toDataURL("image/jpeg",.94);
+        targetPaper.replaceChildren(img);canvas.width=0;canvas.height=0;return true;
+      }catch(error){console.warn("[PRICE_LIST_PRINTER_PAPER] Worksheet template fill failed:",error);return false;}
     }
 
     async function renderPriceListTemplatePreview(pdfUrl, worksheet) {
