@@ -1558,6 +1558,24 @@ function ensurePeeGeeConversationSheet_() {
   return sheet;
 }
 
+
+function getPeeGeeConversationHistory_(user) {
+  const context = getPeeGeeRoleContext_(user);
+  const scope = context.mode + ':' + context.managerType;
+  const sheet = ensurePeeGeeConversationSheet_();
+  if (sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2,1,sheet.getLastRow()-1,4).getValues();
+  const row = rows.find(item =>
+    String(item[0] || '').trim().toLowerCase() === String(user.email || '').trim().toLowerCase() &&
+    String(item[1] || '') === scope
+  );
+  if (!row) return [];
+  try {
+    const messages = JSON.parse(String(row[3] || '[]'));
+    return Array.isArray(messages) ? messages.slice(-20) : [];
+  } catch (_) { return []; }
+}
+
 function peeGeeChat_(user, payloadText) {
   const apiKey = PropertiesService.getScriptProperties().getProperty('OPENAI_API_KEY');
   if (!apiKey) throw new Error('PeeGee cloud conversation is not configured yet. Add OPENAI_API_KEY to Apps Script Script Properties.');
@@ -2873,6 +2891,7 @@ function doPost(e) {
       result.userActivityLogs = getUserActivityLogs_(user, params.payload);
     } else if (params.action === 'peeGeeGet') {
       result.peeGee = getPeeGeeData_(user);
+      result.peeGee.conversation = getPeeGeeConversationHistory_(user);
     } else if (params.action === 'peeGeeChat') {
       result.peeGeeChat = peeGeeChat_(user, params.payload);
     } else if (params.action === 'userManagementGet') {
