@@ -12489,7 +12489,7 @@ body #orgChartEditor #orgCancelBtn {
       priceListRequestPerfStartedAt = performance.now();
       priceListRequestPerfRoundTripMs = null;
       priceListBackendPerf = null;
-      const progressRequestId = openWhenReady && details.worksheet === "Price List" ? makePriceListProgressRequestId() : "";
+      const progressRequestId = details.worksheet === "Price List" ? makePriceListProgressRequestId() : "";
       priceListPdfProgressRequestId = progressRequestId;
       if (progressRequestId) priceListPdfProgressPollPromise = pollPriceListPdfProgress(progressRequestId,details.key);
       const request = submitRequest("generate", {
