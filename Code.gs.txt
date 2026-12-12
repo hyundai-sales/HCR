@@ -1540,6 +1540,9 @@ function getPeeGeeData_(user) {
   else if (applications || quotations) insights.push(applications + ' credit application events and ' + quotations + ' quotation events are included in your recent activity.');
   return {
     mode: context.mode, managerType: context.managerType, emotion: emotion, score: score,
+    // Explicit state lets the launcher and companion panel use the same earned result.
+    expressionState: emotion === 'Very Happy' ? 'celebrating' : emotion === 'Happy' ? 'happy' : emotion === 'Concerned' ? 'encouraging' : emotion === 'Sleeping' ? 'resting' : 'focused',
+    achievementCount: milestones.filter(item => !/active accounts are included/i.test(item)).length,
     scoreLabel: scoreLabel, trendLabel: trendLabel, feed: feed,
     insights: insights, milestones: milestones,
     summary: { score:score, emotion:emotion, current7:currentCount, previous7:previousCount, recent15:recent15, prior15:prior15, applications:applications, quotations:quotations }
