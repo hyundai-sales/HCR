@@ -1424,6 +1424,7 @@ function getPeeGeeData_(user) {
   const start7 = new Date(now.getTime() - 7 * 86400000);
   const start30 = new Date(now.getTime() - 30 * 86400000);
   const start14 = new Date(now.getTime() - 14 * 86400000);
+  const start15 = new Date(now.getTime() - 15 * 86400000);
   const activeEmails = new Set();
   if (context.mode === 'team') {
     const users = getTeamRerUsersSheet_();
@@ -1511,8 +1512,10 @@ function getPeeGeeData_(user) {
   else if (score >= 15) emotion = 'Concerned';
   const currentCount = current7.length;
   const previousCount = previous7.length;
-  const trendLabel = previousCount === 0 ? (currentCount ? 'Activity started' : 'No recent activity') :
-    (currentCount > previousCount ? 'Up vs previous 7 days' : currentCount < previousCount ? 'Down vs previous 7 days' : 'Stable vs previous 7 days');
+  const recent15 = qualifying.filter(item => item.date >= start15).length;
+  const prior15 = qualifying.filter(item => item.date < start15 && item.date >= start30).length;
+  const trendLabel = prior15 === 0 ? (recent15 ? 'Activity building' : 'No recent activity') :
+    (recent15 > prior15 ? 'Up over 30 days' : recent15 < prior15 ? 'Down over 30 days' : 'Stable over 30 days');
   const feed = (context.mode === 'individual' ? current7 : current7.slice(0, 12)).slice(0, 12).map(item => ({
     title: context.mode === 'individual' ? item.title : item.title,
     icon: item.icon,
@@ -1532,14 +1535,14 @@ function getPeeGeeData_(user) {
   }
   const insights = [];
   insights.push(currentCount + ' qualifying activities were recorded in the last 7 days.');
-  if (previousCount) insights.push(trendLabel + ' (' + currentCount + ' this week vs ' + previousCount + ' in the previous 7 days).');
+  if (prior15 || recent15) insights.push(trendLabel + ' (' + recent15 + ' qualifying activities in the latest 15 days vs ' + prior15 + ' in the prior 15 days).');
   if (context.mode === 'team') insights.push(applications + ' application events and ' + quotations + ' quotation events were recorded this week.');
   else if (applications || quotations) insights.push(applications + ' credit application events and ' + quotations + ' quotation events are included in your recent activity.');
   return {
     mode: context.mode, managerType: context.managerType, emotion: emotion, score: score,
     scoreLabel: scoreLabel, trendLabel: trendLabel, feed: feed,
     insights: insights, milestones: milestones,
-    summary: { score:score, emotion:emotion, current7:currentCount, previous7:previousCount, applications:applications, quotations:quotations }
+    summary: { score:score, emotion:emotion, current7:currentCount, previous7:previousCount, recent15:recent15, prior15:prior15, applications:applications, quotations:quotations }
   };
 }
 
@@ -1573,7 +1576,7 @@ function peeGeeChat_(user, payloadText) {
   messages = Array.isArray(messages) ? messages.slice(-18) : [];
   messages.push({role:'user',content:message});
   const instructions = 'You are PeeGee, the TEAM RER Hyundai App activity companion. Answer concisely and helpfully. Use only the authorized activity summary supplied below. Never invent counts, names, dates, records, milestones, or business outcomes. Do not ask for or reveal customer personal or financial information. For individual users, discuss only their own activity. For management users, discuss only aggregated organization or sales-team activity. If the supplied data does not answer a question, say what is unavailable. Activity summary: ' + JSON.stringify(activity.summary);
-  const input = messages.map(item => ({role:item.role,content:[{type:item.role === 'assistant' ? 'output_text' : 'input_text',text:String(item.content || '')}]}));
+  const input = messages.map(item => ({role:item.role,content:String(item.content || '')}));
   const response = UrlFetchApp.fetch('https://api.openai.com/v1/responses', {
     method:'post', contentType:'application/json',
     headers:{Authorization:'Bearer ' + apiKey},
