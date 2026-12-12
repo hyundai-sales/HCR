@@ -6164,12 +6164,19 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       const chatHead=panel.querySelector(".peegee-head");
       if(chatHead)chatHead.appendChild(soundToggle);
       syncSoundToggle();
-      function playPeeGeeResponseSound(){
-        if(!peeGeeSoundEnabled)return;
+      function preparePeeGeeAudioContext(){
+        if(!peeGeeSoundEnabled)return null;
         try{
           const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-          if(!AudioContextClass)return;
+          if(!AudioContextClass)return null;
           const context=new AudioContextClass();
+          if(context.state==="suspended")context.resume().catch(()=>{});
+          return context;
+        }catch(error){console.debug("PeeGee audio unavailable:",error);return null;}
+      }
+      function playPeeGeeResponseSound(context){
+        if(!peeGeeSoundEnabled||!context)return;
+        try{
           const master=context.createGain();
           master.gain.setValueAtTime(.75,context.currentTime);
           master.connect(context.destination);
@@ -6185,7 +6192,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
             oscillator.stop(context.currentTime+offset+.2);
           });
           setTimeout(()=>context.close().catch(()=>{}),500);
-        }catch(error){console.debug("PeeGee response sound unavailable:",error);}
+        }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
       function showThinkingIndicator(){
         const node=document.createElement("div");
@@ -6202,6 +6209,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
         form.dataset.processing="true";
         const sendButton=$("peeGeeSend");
         if(sendButton)sendButton.disabled=true;
+        const responseAudioContext=preparePeeGeeAudioContext();
         addMessage(message,"user");input.value="";
         const thinking=showThinkingIndicator();
         setPeeGeeExpression("Thinking");
@@ -6211,7 +6219,7 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
         try{answer=respond(message);}catch(error){answer="I couldn't complete that request. Please try again.";}
         thinking.remove();
         addMessage(answer,"assistant");
-        playPeeGeeResponseSound();
+        playPeeGeeResponseSound(responseAudioContext);
         if(!/opening/.test(answer))setPeeGeeExpression("Focused");
         form.dataset.processing="false";
         if(sendButton)sendButton.disabled=false;
