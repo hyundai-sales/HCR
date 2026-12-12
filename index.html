@@ -12025,6 +12025,38 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
+    async function renderPriceListPrinterPaperFromPdf() {
+      const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
+      const paper = stage?.querySelector(".pdf-print-paper");
+      if (!paper || !pendingPriceListPdfBytes) return false;
+      try {
+        if (!priceListPdfJsPromise) {
+          priceListPdfJsPromise = import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs").then(lib => {
+            lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+            return lib;
+          }).catch(error => { priceListPdfJsPromise = null; throw error; });
+        }
+        const lib = await priceListPdfJsPromise;
+        const pdf = await lib.getDocument({data:pendingPriceListPdfBytes}).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({scale:1.15});
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({canvasContext:canvas.getContext("2d",{alpha:false}),viewport}).promise;
+        const image = document.createElement("img");
+        image.alt = "Populated first page of the generated Price List PDF";
+        image.src = canvas.toDataURL("image/jpeg",0.88);
+        image.decoding = "async";
+        paper.replaceChildren(image);
+        canvas.width = 0; canvas.height = 0;
+        return true;
+      } catch (error) {
+        console.error("[PRICE_LIST_PRINTER_PAPER] PDF page render failed:",error);
+        return false;
+      }
+    }
+
     function markPriceListPrinterReady() {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage || !pendingPriceListPdfBytes) return;
@@ -12037,6 +12069,7 @@ body #orgChartEditor #orgCancelBtn {
         if (status) { status.textContent = "Document ready — press OPEN"; status.classList.add("is-ready"); }
       };
       const paper = stage.querySelector(".pdf-print-paper");
+      renderPriceListPrinterPaperFromPdf().finally(() => {
       if (paper && !paper.classList.contains("is-complete")) {
         paper.classList.add("is-complete");
         paper.addEventListener("transitionend", event => {
@@ -12046,6 +12079,7 @@ body #orgChartEditor #orgCancelBtn {
       } else {
         activateButton();
       }
+      });
     }
 
     async function openPriceListPdfPreview(deferRender = false) {
