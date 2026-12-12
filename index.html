@@ -3776,9 +3776,11 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
 #peeGeeWidget{pointer-events:none}
 #peeGeeLauncher{pointer-events:none;cursor:default}
-.peegee-activity-bubble{position:absolute;right:0;bottom:calc(100% + 7px);width:max-content;max-width:min(250px,calc(100vw - 32px));padding:10px 13px;border:1px solid rgba(255,255,255,.78);border-radius:15px 15px 4px 15px;background:rgba(255,255,255,.96);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.4;text-align:center;opacity:0;visibility:hidden;transform:translateY(13px) scale(.96);transform-origin:85% 100%;animation:peeGeeBubbleCycle 3s ease-in-out infinite}
-@keyframes peeGeeBubbleCycle{0%,7%{opacity:0;visibility:hidden;transform:translateY(13px) scale(.96)}14%,76%{opacity:1;visibility:visible;transform:translateY(0) scale(1)}87%,100%{opacity:0;visibility:hidden;transform:translateY(-5px) scale(.98)}}
-@media(prefers-reduced-motion:reduce){.peegee-activity-bubble{animation:none;opacity:1;visibility:visible;transform:none}}
+.peegee-activity-bubble{position:absolute;right:calc(100% + 12px);bottom:18px;width:clamp(190px,34vw,260px);max-width:calc(100vw - 150px);padding:11px 13px;border:1px solid rgba(255,255,255,.82);border-radius:15px 15px 4px 15px;background:rgba(255,255,255,.97);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.4;text-align:left;opacity:1;visibility:visible;transform:none;pointer-events:none}
+.peegee-activity-bubble.is-updating{animation:peeGeeBubbleUpdate .32s ease-out}
+@keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.peegee-activity-bubble{right:calc(100% + 8px);bottom:13px;width:clamp(172px,52vw,220px);max-width:calc(100vw - 132px);padding:9px 10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.peegee-activity-bubble.is-updating{animation:none}}
 </style>
 </head>
 <body>
@@ -5868,11 +5870,15 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
     }
 
 
-    // PeeGee: score-driven mascot with a brief role-aware activity bubble.
+    // PeeGee: score-driven mascot with a fixed, role-aware rotating speech bubble.
     let peeGeeData = null;
-    function peeGeeEscape(value) {
-      return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    }
+    let peeGeeMessageQueue = [];
+    let peeGeeMessageIndex = 0;
+    let peeGeeRotationTimer = null;
+    let peeGeeRefreshTimer = null;
+    let peeGeeSeenFeedKeys = null;
+    let peeGeeSeenMilestones = new Set();
+    let peeGeeMessagePool = [];
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
       const onMainMenu = !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
@@ -5909,23 +5915,79 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
       const currentPath = new URL(image.src,location.href).pathname;
       if (!currentPath.endsWith("/" + asset)) image.src = asset;
     }
-    function peeGeeRender(data) {
+    function peeGeeBuildMessagePool(data, isRefresh) {
+      const summary = data.summary || {};
+      const count = Math.max(0,Math.floor(Number(summary.current7) || 0));
+      const previous = Math.max(0,Math.floor(Number(summary.previous7) || 0));
+      const applications = Math.max(0,Math.floor(Number(summary.applications) || 0));
+      const quotations = Math.max(0,Math.floor(Number(summary.quotations) || 0));
+      const team = data.managerType === "super-admin" || data.managerType === "group-retail-manager";
+      const subject = data.managerType === "super-admin" ? "The organization" :
+        data.managerType === "group-retail-manager" ? "Your sales team" : "You";
+      const messages = [];
+      const feed = Array.isArray(data.feed) ? data.feed : [];
+      const milestones = Array.isArray(data.milestones) ? data.milestones : [];
+      const feedKeys = feed.map(item => String(item.title || "") + "|" + String(item.when || ""));
+      if (isRefresh && peeGeeSeenFeedKeys) {
+        const newItems = feed.filter(item => !peeGeeSeenFeedKeys.has(String(item.title || "") + "|" + String(item.when || "")));
+        newItems.slice(0,3).forEach(item => messages.push("New activity recorded: " + String(item.title || "A qualifying activity") + "."));
+        milestones.filter(item => !peeGeeSeenMilestones.has(String(item))).forEach(item => messages.unshift("New achievement: " + String(item)));
+      }
+      peeGeeSeenFeedKeys = new Set(feedKeys);
+      peeGeeSeenMilestones = new Set(milestones.map(String));
+      messages.push(subject + " recorded " + count + " qualifying activit" + (count === 1 ? "y" : "ies") + " in the last 7 days.");
+      if (previous || count) {
+        const delta = count - previous;
+        messages.push(delta > 0
+          ? "That is " + delta + " more qualifying activit" + (delta === 1 ? "y" : "ies") + " than the previous 7 days."
+          : delta < 0
+            ? "The last 7 days had " + Math.abs(delta) + " fewer qualifying activit" + (Math.abs(delta) === 1 ? "y" : "ies") + " than the previous period."
+            : "Activity is currently level with the previous 7-day period.");
+      }
+      if (team) messages.push(applications + " application events and " + quotations + " vehicle quotation events were recorded this week.");
+      else if (applications || quotations) messages.push("Your week includes " + applications + " credit application events and " + quotations + " vehicle quotation events.");
+      if (data.scoreLabel && Number.isFinite(Number(data.score))) {
+        messages.push(String(data.scoreLabel) + ": " + Math.round(Number(data.score)) + "/100 (" + String(data.emotion || "Neutral") + ").");
+      }
+      if (data.trendLabel) messages.push("Your 30-day activity trend: " + String(data.trendLabel) + ".");
+      if (milestones.length) milestones.slice(0,3).forEach(item => messages.push("Achievement highlight: " + String(item)));
+      if (Array.isArray(data.insights)) data.insights.slice(0,3).forEach(item => messages.push(String(item)));
+      return [...new Set(messages.filter(Boolean))];
+    }
+    function peeGeeShowNextMessage() {
+      const bubble = $("peeGeeBubble");
+      if (!bubble || !peeGeeMessagePool.length) return;
+      const message = peeGeeMessagePool[peeGeeMessageIndex % peeGeeMessagePool.length];
+      peeGeeMessageIndex = (peeGeeMessageIndex + 1) % peeGeeMessagePool.length;
+      if (bubble.textContent === message) return;
+      bubble.textContent = message;
+      bubble.classList.remove("is-updating");
+      void bubble.offsetWidth;
+      bubble.classList.add("is-updating");
+    }
+    function peeGeeRender(data, isRefresh = false) {
       peeGeeData = data || null;
       if (!data || !$("peeGeeWidget")) return;
       syncPeeGeeVisibility();
       setPeeGeeExpression(data.emotion);
-      const count = Math.max(0,Math.floor(Number(data.summary?.current7) || 0));
-      let subject = "You recorded";
-      if (data.managerType === "super-admin") subject = "The organization recorded";
-      else if (data.managerType === "group-retail-manager") subject = "Your sales team recorded";
-      const bubble = $("peeGeeBubble");
-      if (bubble) bubble.textContent = subject + " " + count + " qualifying activit" + (count === 1 ? "y" : "ies") + " in the last 7 days.";
+      peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
+      peeGeeMessageIndex = 0;
+      peeGeeShowNextMessage();
+      if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 3000);
     }
-    async function loadPeeGee() {
+    async function loadPeeGee(isRefresh = false) {
       if (!currentUser || !authorizedUser) return;
       const result = await submitRequest("peeGeeGet", {payload:JSON.stringify({}),silent:true});
       if (!result || result.success === false || !result.peeGee) throw new Error(result?.error || "PeeGee activity data is unavailable.");
-      peeGeeRender(result.peeGee);
+      peeGeeRender(result.peeGee, isRefresh);
+    }
+    function startPeeGeeRefresh() {
+      if (peeGeeRefreshTimer) return;
+      peeGeeRefreshTimer = setInterval(() => {
+        if (authorizedUser && $("appNav") && !$("appNav").classList.contains("hidden")) {
+          loadPeeGee(true).catch(error => console.warn("PeeGee refresh:", error));
+        }
+      }, 30000);
     }
 
     function showLoginError(message) {
@@ -6245,6 +6307,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         $("userDetails").textContent = `${greeting}, ${firstName}!`;
         loadAppData().catch(error => setMessage($("resultMessage"), error.message, "error"));
         loadPeeGee().catch(error => console.warn("PeeGee startup:", error));
+        startPeeGeeRefresh();
         return;
       }
 
