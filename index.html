@@ -27797,3 +27797,13 @@ body > #userEditorWrap.is-modal #userEditorTitle::before {
   outline-offset:3px!important;
 }
 </style>
+
+
+<style id="teamrer-peegee-chat-main-menu-scroll-lock-v1">
+/* Keep the Main Menu stationary while PeeGee Chat is open; the chat panel remains independently scrollable. */
+body:has(> #peeGeePanel:not([hidden])):has(#appSection #appNav:not(.hidden)) #appSection {
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:none!important;
+}
+</style>
