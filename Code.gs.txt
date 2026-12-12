@@ -526,7 +526,7 @@ const sharingEnabled = true;
       );
     }
 
-    if (options && options.previewOnly) throw error;
+    if (options && (options.previewOnly || options.returnPdfBase64 === true)) throw error;
     control.getRange('E11')
       .setValue('ERROR: ' + error.message);
 
@@ -3875,12 +3875,14 @@ function generatePdfForWeb_(user, params) {
     };
     return generatedPdf;
   }
-  if (!/^SUCCESS:/i.test(status)) throw new Error(status.replace(/^(ERROR|WARNING):\\s*/i, '') || 'PDF generation failed.');
-  return {
-    message: status,
-    downloadUrl: getHyperlinkUrl_(control.getRange(PRINT_CONFIG.downloadCell)),
-    viewUrl: getHyperlinkUrl_(control.getRange(PRINT_CONFIG.viewCell))
-  };
+  if (!generatedPdf || !generatedPdf.pdfBase64) {
+    const statusMessage = status.replace(/^(ERROR|WARNING):\\s*/i, '');
+    throw new Error(
+      statusMessage && !/^SUCCESS:/i.test(statusMessage)
+        ? statusMessage
+        : 'PDF generation returned no PDF data. The web request requires a validated PDF payload.'
+    );
+  }
 }
 
 /**
