@@ -3940,7 +3940,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <form id="userEditorForm">
                 <div id="userEditorFields" class="user-editor-fields"></div>
                 <div class="user-editor-actions">
-                  <button id="saveUserBtn" type="submit" aria-label="Save user" title="Save user"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.2 4.2L19 6.5"/></svg></button>
+                  <button id="saveUserBtn" type="submit" aria-label="Save user" title="Save user"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 2h12.2L22 6.8V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h1Zm2 0v7h10V2H7Zm-2 11a2 2 0 0 0-2 2v5h18v-5a2 2 0 0 0-2-2H5Zm2 2h10v5H7v-5Z"/></svg></button>
                   <button id="cancelUserEditBtn" class="secondary" type="button" aria-label="Cancel" title="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                 </div>
               </form>
@@ -14232,14 +14232,15 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     .user-editor-wrap { margin-top:16px; padding:16px; border:1px solid rgba(255,255,255,.15); border-radius:16px; background:rgba(255,255,255,.045); }
     .user-editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     .user-editor-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
-    .user-editor-field label { font-size:12px; font-weight:800; color:#f4f9ff; letter-spacing:.025em; text-shadow:0 1px 3px rgba(0,0,0,.48); }
+    .user-editor-field label { font-size:12px; font-weight:800; color:#fff !important; letter-spacing:.025em; text-shadow:0 1px 3px rgba(0,0,0,.48); }
     .user-editor-field input,.user-editor-field select { width:100%; min-width:0; }
     .user-editor-field.user-field-wide { grid-column:1/-1; }
     .user-editor-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:18px; }
     .user-editor-actions button { display:inline-flex; align-items:center; justify-content:center; width:48px; min-width:48px; min-height:48px; height:48px; padding:0; border-radius:14px; box-shadow:0 5px 14px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22); }
     .user-editor-actions #saveUserBtn { background:linear-gradient(145deg,#087fc5,#034477); border:1px solid rgba(129,207,255,.72); }
     .user-editor-actions #cancelUserEditBtn { margin:0; background:linear-gradient(145deg,#f4f8fc,#dce8f2); color:#173a5e; border:1px solid rgba(255,255,255,.9); }
-    .user-editor-actions button svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+    .user-editor-actions button svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+    .user-editor-actions #saveUserBtn svg { fill:currentColor; stroke:none; }
     .user-editor-actions button:focus-visible { outline:3px solid #8ed2ff; outline-offset:3px; }
     .user-management-toolbar .promo-note { margin:0; }
     @media(max-width:560px) { .user-editor-fields { grid-template-columns:1fr; } .user-editor-field.user-field-wide { grid-column:auto; } }
