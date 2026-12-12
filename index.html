@@ -12070,54 +12070,50 @@ body #orgChartEditor #orgCancelBtn {
       }
     }
 
-    let priceListPrinterAudioContext = null;
-    let priceListPrinterAudioNodes = [];
+    let priceListPrinterLoopAudio = null;
+    let priceListPrinterSuccessAudio = null;
     function startPriceListPrinterSound() {
       stopPriceListPrinterSound();
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = new AC();
-        priceListPrinterAudioContext = ctx;
-        if (ctx.state === "suspended") ctx.resume();
-        const master = ctx.createGain();
-        master.gain.value = 1;
-        master.connect(ctx.destination);
-        const osc = ctx.createOscillator();
-        const tone = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.value = 78;
-        tone.gain.value = 0.075;
-        osc.connect(tone); tone.connect(master); osc.start();
-        const pulse = ctx.createOscillator();
-        const pulseGain = ctx.createGain();
-        pulse.type = "square"; pulse.frequency.value = 5.2;
-        pulseGain.gain.value = 0.018;
-        pulse.connect(pulseGain); pulseGain.connect(master); pulse.start();
-        priceListPrinterAudioNodes = [osc,pulse];
-      } catch (error) { console.warn("[PRICE_LIST_PRINTER_SOUND]",error); }
+        const audio = new Audio("assets/alex_jauk-printer-sound-197880.mp3");
+        audio.loop = true;
+        audio.preload = "auto";
+        audio.volume = 1;
+        priceListPrinterLoopAudio = audio;
+        const playback = audio.play();
+        if (playback && typeof playback.catch === "function") {
+          playback.catch(error => console.warn("[PRICE_LIST_PRINTER_SOUND] Playback blocked:", error));
+        }
+      } catch (error) {
+        console.warn("[PRICE_LIST_PRINTER_SOUND]", error);
+      }
     }
     function stopPriceListPrinterSound(playSuccess = false) {
-      const ctx = priceListPrinterAudioContext;
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      try {
-        priceListPrinterAudioNodes.forEach(node => { try { node.stop(now); } catch (_) {} });
-        priceListPrinterAudioNodes = [];
-        if (playSuccess) {
-          const master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
-          [784,988].forEach((hz,index) => {
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = "sine"; osc.frequency.value = hz;
-            gain.gain.setValueAtTime(0.0001,now + index * 0.13);
-            gain.gain.exponentialRampToValueAtTime(0.22,now + index * 0.13 + 0.025);
-            gain.gain.exponentialRampToValueAtTime(0.0001,now + index * 0.13 + 0.22);
-            osc.connect(gain); gain.connect(master);
-            osc.start(now + index * 0.13); osc.stop(now + index * 0.13 + 0.24);
-          });
+      const printerAudio = priceListPrinterLoopAudio;
+      priceListPrinterLoopAudio = null;
+      if (printerAudio) {
+        printerAudio.pause();
+        printerAudio.currentTime = 0;
+        printerAudio.src = "";
+        printerAudio.load();
+      }
+      if (playSuccess) {
+        try {
+          const notification = new Audio("assets/universfield-new-notification-036-485897.mp3");
+          notification.preload = "auto";
+          notification.volume = 1;
+          priceListPrinterSuccessAudio = notification;
+          const playback = notification.play();
+          if (playback && typeof playback.catch === "function") {
+            playback.catch(error => console.warn("[PRICE_LIST_PRINTER_SOUND] Success notification blocked:", error));
+          }
+          notification.addEventListener("ended", () => {
+            if (priceListPrinterSuccessAudio === notification) priceListPrinterSuccessAudio = null;
+          }, { once: true });
+        } catch (error) {
+          console.warn("[PRICE_LIST_PRINTER_SOUND] Success notification failed:", error);
         }
-        window.setTimeout(() => { if (priceListPrinterAudioContext === ctx) priceListPrinterAudioContext = null; ctx.close().catch(()=>{}); }, playSuccess ? 650 : 80);
-      } catch (_) { try { ctx.close(); } catch (__) {} priceListPrinterAudioContext = null; }
+      }
     }
 
     function markPriceListPrinterReady() {
