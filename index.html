@@ -3820,6 +3820,21 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
 @media(max-width:480px){body > #peeGeePanel{width:calc(100vw - 24px)!important;height:min(590px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important}}
 @media(prefers-reduced-motion:reduce){body > #peeGeePanel.is-opening,body > #peeGeePanel.is-closing{animation-duration:.01ms!important}}
 </style>
+<style id="teamrer-peegee-thinking-sound-v1">
+#peeGeePanel .peegee-head{position:relative}
+#peeGeePanel .peegee-sound-toggle{
+  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;
+  width:auto!important;min-width:74px;min-height:32px;height:32px;margin:0!important;padding:5px 8px!important;
+  border:1px solid rgba(190,220,242,.35)!important;border-radius:9px!important;
+  background:rgba(255,255,255,.11)!important;color:#eff8ff!important;font-size:10px!important;font-weight:700!important;
+}
+#peeGeePanel .peegee-thinking{display:flex;align-items:center;gap:6px;min-width:54px;min-height:34px}
+#peeGeePanel .peegee-thinking span{display:block;width:7px;height:7px;border-radius:50%;background:#bfe5ff;animation:peeGeeThinkingBounce .72s ease-in-out infinite}
+#peeGeePanel .peegee-thinking span:nth-child(2){animation-delay:.12s}
+#peeGeePanel .peegee-thinking span:nth-child(3){animation-delay:.24s}
+@keyframes peeGeeThinkingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
+@media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-thinking span{animation:none;opacity:1}}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -6127,7 +6142,80 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
         if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
         return "I don't have a verified answer for that yet. I can navigate the app and summarize dashboard or PeeGee activity data already loaded. Try asking me to open the Price List or Credit Application History.";
       }
-      form.addEventListener("submit",event=>{event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";const answer=respond(message);setPeeGeeExpression(/opening/.test(answer)?"Happy":"Thinking");addMessage(answer,"assistant");if(!/opening/.test(answer))setPeeGeeExpression("Focused");});
+      const soundToggle=document.createElement("button");
+      soundToggle.type="button";
+      soundToggle.id="peeGeeSoundToggle";
+      soundToggle.className="peegee-sound-toggle";
+      soundToggle.setAttribute("aria-label","Turn PeeGee response sound off");
+      soundToggle.textContent="♪ Sound On";
+      const soundEnabledKey="teamrerPeeGeeSoundEnabled";
+      let peeGeeSoundEnabled=true;
+      try{peeGeeSoundEnabled=localStorage.getItem(soundEnabledKey)!=="false";}catch(_){}
+      function syncSoundToggle(){
+        soundToggle.textContent=peeGeeSoundEnabled?"♪ Sound On":"♪ Sound Off";
+        soundToggle.setAttribute("aria-label",peeGeeSoundEnabled?"Turn PeeGee response sound off":"Turn PeeGee response sound on");
+        soundToggle.setAttribute("aria-pressed",peeGeeSoundEnabled?"true":"false");
+      }
+      soundToggle.addEventListener("click",()=>{
+        peeGeeSoundEnabled=!peeGeeSoundEnabled;
+        try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
+        syncSoundToggle();
+      });
+      const chatHead=panel.querySelector(".peegee-head");
+      if(chatHead)chatHead.appendChild(soundToggle);
+      syncSoundToggle();
+      function playPeeGeeResponseSound(){
+        if(!peeGeeSoundEnabled)return;
+        try{
+          const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+          if(!AudioContextClass)return;
+          const context=new AudioContextClass();
+          const master=context.createGain();
+          master.gain.setValueAtTime(.75,context.currentTime);
+          master.connect(context.destination);
+          [[660,0],[880,.11]].forEach(([frequency,offset])=>{
+            const oscillator=context.createOscillator(),gain=context.createGain();
+            oscillator.type="sine";
+            oscillator.frequency.setValueAtTime(frequency,context.currentTime+offset);
+            gain.gain.setValueAtTime(.0001,context.currentTime+offset);
+            gain.gain.exponentialRampToValueAtTime(.22,context.currentTime+offset+.018);
+            gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+offset+.19);
+            oscillator.connect(gain);gain.connect(master);
+            oscillator.start(context.currentTime+offset);
+            oscillator.stop(context.currentTime+offset+.2);
+          });
+          setTimeout(()=>context.close().catch(()=>{}),500);
+        }catch(error){console.debug("PeeGee response sound unavailable:",error);}
+      }
+      function showThinkingIndicator(){
+        const node=document.createElement("div");
+        node.className="peegee-message assistant peegee-thinking";
+        node.setAttribute("aria-label","PeeGee is thinking");
+        node.innerHTML="<span></span><span></span><span></span>";
+        log.appendChild(node);log.scrollTop=log.scrollHeight;
+        return node;
+      }
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const message=input.value.trim();
+        if(!message||form.dataset.processing==="true")return;
+        form.dataset.processing="true";
+        const sendButton=$("peeGeeSend");
+        if(sendButton)sendButton.disabled=true;
+        addMessage(message,"user");input.value="";
+        const thinking=showThinkingIndicator();
+        setPeeGeeExpression("Thinking");
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        await new Promise(resolve=>setTimeout(resolve,520));
+        let answer;
+        try{answer=respond(message);}catch(error){answer="I couldn't complete that request. Please try again.";}
+        thinking.remove();
+        addMessage(answer,"assistant");
+        playPeeGeeResponseSound();
+        if(!/opening/.test(answer))setPeeGeeExpression("Focused");
+        form.dataset.processing="false";
+        if(sendButton)sendButton.disabled=false;
+      });
     })();
 
     function showLoginError(message) {
