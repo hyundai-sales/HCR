@@ -5936,6 +5936,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (img && !img.src.endsWith("/" + asset)) img.src = asset;
       });
     }
+    // Apply the default GIF immediately; do not wait for the activity API response.
+    setPeeGeeExpression("Neutral");
     function peeGeeRender(data) {
       peeGeeData = data || null;
       const widget = $("peeGeeWidget");
