@@ -3710,7 +3710,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 </style>
 
 <style id="teamrer-peegee-main-menu-v1">
-#peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:12000;font-family:inherit}
+#peeGeeWidget{position:fixed;right:max(18px,env(safe-area-inset-right));top:36%;bottom:auto;transform:translateY(-50%);z-index:12000;font-family:inherit}
 #peeGeeLauncher{position:relative;display:flex;align-items:center;justify-content:center;width:120px;height:100px;min-height:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#064575;box-shadow:none!important;outline:none!important;overflow:visible!important;appearance:none;-webkit-appearance:none;cursor:pointer;animation:peeGeeFloat 3.2s ease-in-out infinite}
 #peeGeeLauncher:after{content:none}
 #peeGeeLauncher .peegee-launcher-mascot{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:transparent!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 8px 10px rgba(0,32,68,.22));pointer-events:none}
@@ -3771,12 +3771,12 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
 .peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
 .peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
-@media(max-width:480px){#peeGeeWidget{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}#peeGeeLauncher{width:108px;height:90px;min-height:0}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
+@media(max-width:480px){#peeGeeWidget{right:10px;top:36%;bottom:auto}#peeGeeLauncher{width:108px;height:90px;min-height:0}.peegee-activity-bubble{right:calc(100% + 8px);width:calc(100vw - 145px);max-width:calc(100vw - 145px);padding:10px 11px;font-size:11px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
 @media(prefers-reduced-motion:reduce){#peeGeeLauncher{animation:none}}
 
 #peeGeeWidget{pointer-events:none}
 #peeGeeLauncher{pointer-events:none;cursor:default}
-.peegee-activity-bubble{position:fixed;left:50%;right:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 112px);width:clamp(230px,calc(100vw - 40px),360px);max-width:calc(100vw - 32px);padding:12px 15px;border:1px solid rgba(255,255,255,.9);border-radius:15px;background:rgba(255,255,255,.97);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.45;text-align:center;opacity:1;visibility:visible;transform:translateX(-50%);pointer-events:none}
+.peegee-activity-bubble{position:absolute;left:auto;right:calc(100% + 12px);top:50%;bottom:auto;width:min(300px,calc(100vw - 170px));max-width:calc(100vw - 170px);padding:12px 15px;border:1px solid rgba(255,255,255,.9);border-radius:15px;background:rgba(255,255,255,.97);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.45;text-align:center;opacity:1;visibility:visible;transform:translateY(-50%);pointer-events:none}
 .peegee-activity-bubble.is-updating{animation:peeGeeBubbleUpdate .32s ease-out}
 @keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translate(-50%,5px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:480px){.peegee-activity-bubble{left:50%;right:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px);width:calc(100vw - 40px);max-width:360px;padding:10px 12px;font-size:12px}}
