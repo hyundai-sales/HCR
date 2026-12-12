@@ -3776,10 +3776,10 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
 #peeGeeWidget{pointer-events:none}
 #peeGeeLauncher{pointer-events:none;cursor:default}
-.peegee-activity-bubble{position:absolute;right:calc(100% + 12px);bottom:18px;width:clamp(190px,34vw,260px);max-width:calc(100vw - 150px);padding:11px 13px;border:1px solid rgba(255,255,255,.82);border-radius:15px 15px 4px 15px;background:rgba(255,255,255,.97);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.4;text-align:left;opacity:1;visibility:visible;transform:none;pointer-events:none}
+.peegee-activity-bubble{position:fixed;left:50%;right:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 112px);width:clamp(230px,calc(100vw - 40px),360px);max-width:calc(100vw - 32px);padding:12px 15px;border:1px solid rgba(255,255,255,.9);border-radius:15px;background:rgba(255,255,255,.97);color:#123b5d;box-shadow:0 8px 24px rgba(0,35,70,.2);font-size:12px;font-weight:700;line-height:1.45;text-align:center;opacity:1;visibility:visible;transform:translateX(-50%);pointer-events:none}
 .peegee-activity-bubble.is-updating{animation:peeGeeBubbleUpdate .32s ease-out}
-@keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:480px){.peegee-activity-bubble{right:calc(100% + 8px);bottom:13px;width:clamp(172px,52vw,220px);max-width:calc(100vw - 132px);padding:9px 10px;font-size:11px}}
+@keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translate(-50%,5px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:480px){.peegee-activity-bubble{left:50%;right:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px);width:calc(100vw - 40px);max-width:360px;padding:10px 12px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.peegee-activity-bubble.is-updating{animation:none}}
 </style>
 </head>
@@ -5955,16 +5955,27 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
       if (Array.isArray(data.insights)) data.insights.slice(0,3).forEach(item => messages.push(String(item)));
       return [...new Set(messages.filter(Boolean))];
     }
+    let peeGeeTypingTimer = null;
     function peeGeeShowNextMessage() {
       const bubble = $("peeGeeBubble");
       if (!bubble || !peeGeeMessagePool.length) return;
       const message = peeGeeMessagePool[peeGeeMessageIndex % peeGeeMessagePool.length];
       peeGeeMessageIndex = (peeGeeMessageIndex + 1) % peeGeeMessagePool.length;
+      if (peeGeeTypingTimer) clearInterval(peeGeeTypingTimer);
       if (bubble.textContent === message) return;
-      bubble.textContent = message;
+      bubble.textContent = "";
       bubble.classList.remove("is-updating");
       void bubble.offsetWidth;
       bubble.classList.add("is-updating");
+      let position = 0;
+      peeGeeTypingTimer = setInterval(() => {
+        position = Math.min(position + 1, message.length);
+        bubble.textContent = message.slice(0, position);
+        if (position >= message.length) {
+          clearInterval(peeGeeTypingTimer);
+          peeGeeTypingTimer = null;
+        }
+      }, 32);
     }
     function peeGeeRender(data, isRefresh = false) {
       peeGeeData = data || null;
@@ -5974,7 +5985,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
       peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
       peeGeeMessageIndex = 0;
       peeGeeShowNextMessage();
-      if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 3000);
+      if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 12000);
     }
     async function loadPeeGee(isRefresh = false) {
       if (!currentUser || !authorizedUser) return;
