@@ -3700,6 +3700,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
  #appSection .teamrer-announcement-track span{font-size:11px}
  #teamRerAnnouncementModal .teamrer-announcement-dialog{padding:17px}
 }
+#peeGeeLauncher .peegee-face{display:none!important}
+
 </style>
 
 <style id="teamrer-peegee-main-menu-v1">
@@ -5907,11 +5909,32 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     peeGeeVisibilityObserver.observe($("appNav"), {attributes:true,attributeFilter:["class"]});
     peeGeeVisibilityObserver.observe($("appSection"), {attributes:true,attributeFilter:["class"]});
     function setPeeGeeExpression(emotion) {
-      const key = ({ "Very Happy":"very-happy", "Happy":"happy", "Neutral":"neutral", "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking" })[emotion] || "neutral";
+      const key = ({
+        "Very Happy":"very-happy", "Happy":"happy", "Neutral":"neutral",
+        "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking",
+        "Confused":"confused", "Focused":"focused", "Surprised":"surprised"
+      })[emotion] || "neutral";
+      const asset = ({
+        "very-happy":"assets/peegee_celebrating.gif",
+        "happy":"assets/peegee_happy_working.gif",
+        "neutral":"assets/peegee_happy_working.gif",
+        "concerned":"assets/peegee_worried.gif",
+        "sleeping":"assets/peegee_sleeping.gif",
+        "thinking":"assets/peegee_thinking.gif",
+        "confused":"assets/peegee_confused.gif",
+        "focused":"assets/peegee_focused.gif",
+        "surprised":"assets/peegee_surprised.gif"
+      })[key] || "assets/peegee_happy_working.gif";
       const launcher = $("peeGeeLauncher");
       if (!launcher) return;
       launcher.className = "emotion-" + key;
       launcher.setAttribute("aria-label", "Open PeeGee — " + (emotion || "Neutral"));
+      [
+        launcher.querySelector(".peegee-launcher-mascot"),
+        $("peeGeeAvatar")?.querySelector("img")
+      ].forEach(img => {
+        if (img && !img.src.endsWith("/" + asset)) img.src = asset;
+      });
     }
     function peeGeeRender(data) {
       peeGeeData = data || null;
