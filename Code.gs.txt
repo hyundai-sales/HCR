@@ -1665,6 +1665,143 @@ function peeGeeBuildLocalReply_(message, activity) {
   return 'I can report aggregated team activity, score, latest activity feed, application and quotation counts, 7-day comparisons, 30-day trends, and milestones. I cannot identify individual employees from this view.';
 }
 
+
+function peeGeeKnowledgeReply_(user, message) {
+  const q = String(message || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const tokens = q.split(/\\s+/).filter(t => t.length > 2 && !/^(the|and|for|with|what|which|how|does|this|that|from|about|current|latest|show|tell|give|please|have|has|are|is|can|you)$/.test(t));
+  const has = (value) => {
+    const text = String(value || '').toLowerCase();
+    return tokens.filter(t => text.includes(t)).length;
+  };
+  const fmtMoney = value => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? '₱' + n.toLocaleString('en-PH', {maximumFractionDigits:2}) : String(value || '');
+  };
+  const sources = [];
+  const answers = [];
+  const wantsCredit = /credit application|application histor|saved application|applications summary|application summary/.test(q);
+  const wantsPromo = /promo|promotion|cash discount|bank po|freebies|voucher|pms|lto|chattel/.test(q);
+  const wantsStock = /stock|inventory|available unit|arrival|color/.test(q);
+  const wantsPrice = /price|srp|discount|downpayment|dp|amortization|monthly/.test(q);
+  const wantsVehicle = /vehicle|model|variant|specification|specs|engine|transmission|color/.test(q) && !wantsCredit;
+  const wantsProcedure = /procedure|process|how do i|how to|faq|policy|steps|workflow/.test(q);
+
+  if (wantsVehicle || wantsPrice || wantsPromo || wantsStock) {
+    const ss = getTeamRerSpreadsheet_();
+    const vehicles = getQuotationVehicles_(ss);
+    const promoData = getPromoInventoryData_();
+    const matches = vehicles.filter(v => {
+      const hay = [v.model, v.variant, v.vehicleType, (v.colors || []).join(' ')].join(' ').toLowerCase();
+      return !tokens.length || tokens.some(t => hay.includes(t));
+    });
+    if (matches.length) {
+      matches.slice(0, 6).forEach(v => {
+        const parts = [v.model + ' ' + v.variant];
+        if (wantsVehicle || wantsPrice) {
+          parts.push('SRP ' + fmtMoney(v.srp));
+          if (v.discount) parts.push('Price List discount ' + fmtMoney(v.discount));
+          if (v.hasDownpaymentOverride) parts.push('Price List downpayment ' + (v.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(v.downpaymentOverride)));
+          if (v.vehicleType) parts.push('Vehicle type ' + v.vehicleType);
+          if (v.colors && v.colors.length) parts.push('Recorded colors: ' + v.colors.join(', '));
+          sources.push('SRP Editor / Price List · ' + v.model + ' / ' + v.variant);
+        }
+        const relevantPromos = (promoData.promotions || []).filter(p => {
+          const active = String(p.status || 'Active').toLowerCase() === 'active';
+          const sameVehicle = String(p.model).toLowerCase() === String(v.model).toLowerCase() &&
+            String(p.variant).toLowerCase() === String(v.variant).toLowerCase();
+          const banks = (p.applicableBanks || []).join(' ');
+          return active && sameVehicle && (!tokens.some(t => /bdo|bpi|rcbc|bank|cash/.test(t)) || has(banks + ' ' + p.applicableDownpayment + ' ' + p.cashDiscount + ' ' + p.downpaymentOffer));
+        });
+        if (wantsPromo || wantsPrice) relevantPromos.slice(0, 4).forEach(p => {
+          const promoParts = ['Promo ' + (p.status || 'Active')];
+          if (p.cashDiscount) promoParts.push('Cash discount ' + p.cashDiscount);
+          if (p.downpaymentOffer) promoParts.push('Downpayment offer ' + p.downpaymentOffer);
+          if (p.fuelVoucher) promoParts.push('Fuel voucher ' + p.fuelVoucher);
+          if (p.freebies) promoParts.push('Freebies/inclusions ' + p.freebies);
+          if (p.applicableDownpayment) promoParts.push('DP ' + p.applicableDownpayment + '%');
+          if (p.applicableBanks && p.applicableBanks.length) promoParts.push('Banks ' + p.applicableBanks.join(', '));
+          if (p.validFrom || p.validUntil) promoParts.push('Validity ' + (p.validFrom || 'not specified') + ' to ' + (p.validUntil || 'not specified'));
+          parts.push(promoParts.join('; '));
+          sources.push('TEAM RER Promos · ' + (p.id || 'record') + (p.updatedAt ? ' · updated ' + p.updatedAt : ''));
+        });
+        if (wantsStock) {
+          const stock = (promoData.inventory || []).filter(x =>
+            String(x.model).toLowerCase() === String(v.model).toLowerCase() &&
+            String(x.variant).toLowerCase() === String(v.variant).toLowerCase());
+          stock.slice(0, 4).forEach(x => {
+            parts.push('Inventory: ' + [x.modelYear, x.color, x.stockStatus, 'Qty ' + x.quantity, x.expectedArrival ? 'Expected ' + x.expectedArrival : ''].filter(Boolean).join(' / '));
+            sources.push('TEAM RER Inventory · ' + (x.id || 'record') + (x.updatedAt ? ' · updated ' + x.updatedAt : ''));
+          });
+        }
+        answers.push(parts.join(' — '));
+      });
+    }
+    if (wantsStock && !answers.length) {
+      (promoData.inventory || []).filter(x => tokens.some(t => [x.model,x.variant,x.color,x.stockStatus].join(' ').toLowerCase().includes(t))).slice(0,6).forEach(x => {
+        answers.push([x.model,x.variant,x.modelYear,x.color,x.stockStatus,'Quantity ' + x.quantity,x.expectedArrival ? 'Expected ' + x.expectedArrival : ''].filter(Boolean).join(' — '));
+        sources.push('TEAM RER Inventory · ' + (x.id || 'record') + (x.updatedAt ? ' · updated ' + x.updatedAt : ''));
+      });
+    }
+  }
+
+  if (wantsCredit) {
+    const records = getCreditHistoryList_(user, '');
+    const rows = (records.rows || []).filter(r => {
+      const hay = [r.vehicleModel,r.vehicleVariant,r.salesConsultant].join(' ').toLowerCase();
+      return !tokens.length || tokens.some(t => hay.includes(t));
+    });
+    const grouped = {};
+    rows.forEach(r => {
+      const key = [r.vehicleModel || 'Unspecified model', r.vehicleVariant || 'Unspecified variant'].join(' / ');
+      if (!grouped[key]) grouped[key] = {count:0, latest:r.updatedAt || r.createdAt};
+      grouped[key].count++;
+      if (String(r.updatedAt || '') > String(grouped[key].latest || '')) grouped[key].latest = r.updatedAt;
+    });
+    const groups = Object.keys(grouped);
+    if (groups.length) {
+      answers.push('Authorized Credit Application records: ' + rows.length + ' accessible record(s). ' +
+        groups.slice(0,8).map(k => k + ': ' + grouped[k].count + ' record(s), latest update ' + (grouped[k].latest || 'not recorded')).join('; ') +
+        '. This is a record-count summary, not an approval or bank-status report.');
+      sources.push('Credit Application History · ' + rows.length + ' permission-filtered records');
+    } else answers.push('No matching Credit Application History records were found in the records your account is authorized to view.');
+  }
+
+  if (wantsProcedure) {
+    const ss = getTeamRerSpreadsheet_();
+    const knowledgeSheet = ss.getSheetByName('TEAM RER Knowledge');
+    if (knowledgeSheet && knowledgeSheet.getLastRow() > 1) {
+      const values = knowledgeSheet.getDataRange().getDisplayValues();
+      const headers = (values[0] || []).map(v => String(v).trim().toLowerCase());
+      const titleCol = headers.indexOf('title');
+      const contentCol = headers.indexOf('content');
+      const categoryCol = headers.indexOf('category');
+      const statusCol = headers.indexOf('status');
+      const updatedCol = headers.indexOf('updated at');
+      if (titleCol >= 0 && contentCol >= 0) {
+        values.slice(1).forEach((row, i) => {
+          if (statusCol >= 0 && !/^(active|published|approved)$/i.test(String(row[statusCol] || 'active'))) return;
+          const title = String(row[titleCol] || '');
+          const content = String(row[contentCol] || '');
+          const category = categoryCol >= 0 ? String(row[categoryCol] || '') : '';
+          if (tokens.some(t => (title + ' ' + content + ' ' + category).toLowerCase().includes(t))) {
+            answers.push(title + ': ' + content);
+            sources.push('TEAM RER Knowledge · row ' + (i + 2) + (updatedCol >= 0 && row[updatedCol] ? ' · updated ' + row[updatedCol] : ''));
+          }
+        });
+      }
+    }
+    if (!answers.length) answers.push('I could not find a verified procedure or FAQ record for that question. No procedure content is currently indexed in the TEAM RER Knowledge source.');
+  }
+
+  if (!answers.length) return null;
+  const uniqueAnswers = [...new Set(answers)].slice(0,8);
+  const uniqueSources = [...new Set(sources)].slice(0,12);
+  return {
+    reply: uniqueAnswers.join('\n\n') + (uniqueSources.length ? '\n\nSources:\n• ' + uniqueSources.join('\n• ') : '\n\nSource records were not available for this query.'),
+    sources: uniqueSources
+  };
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -1689,7 +1826,7 @@ function peeGeeChat_(user, payloadText) {
   ).slice(-18) : [];
   messages.push({role:'user',content:message});
 
-  const reply = peeGeeBuildLocalReply_(message, activity);
+  const knowledge = peeGeeKnowledgeReply_(user, message);\n  const reply = knowledge ? knowledge.reply : peeGeeBuildLocalReply_(message, activity);
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
 
