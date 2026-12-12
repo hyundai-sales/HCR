@@ -3784,6 +3784,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 /* Anchor PeeGee as a centered row immediately below the applications dashboard. */
 #peeGeeWidget{position:fixed;left:50%;right:auto;top:0;bottom:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);transform:translateX(-50%);z-index:12000}
 .peegee-activity-bubble{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:0 1 auto;width:min(260px,calc(100vw - 150px));max-width:calc(100vw - 150px);transform:none}
+@keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 #peeGeeLauncher{flex:0 0 108px}
 @media(max-width:480px){#peeGeeWidget{left:50%;right:auto;top:0;transform:translateX(-50%);gap:8px}.peegee-activity-bubble{left:auto;right:auto;top:auto;bottom:auto;width:calc(100vw - 150px);max-width:calc(100vw - 150px);transform:none}#peeGeeLauncher{width:108px;height:90px;flex-basis:108px}}
 </style>
