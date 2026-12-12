@@ -12084,7 +12084,7 @@ body #orgChartEditor #orgCancelBtn {
       });
     }
 
-    async function openPriceListPdfPreview(deferRender = false) {
+    async function openPriceListPdfPreview(deferRender = false, sourcePdfBytes = null) {
       const previewPerfStart = performance.now();
       $("downloadLink").classList.remove("hidden");
       const previewWrap = $("previewWrap");
@@ -12132,19 +12132,26 @@ body #orgChartEditor #orgCancelBtn {
         paper.style.setProperty("--feed-progress","0");
         paper.classList.add("is-feeding");
         loadingNotice.querySelector(".pdf-printer-action").addEventListener("click", () => {
-          if (!pendingPriceListPdfBytes || loadingNotice.querySelector(".pdf-printer-action").disabled) return;
+          const readyButton = loadingNotice.querySelector(".pdf-printer-action");
+          const readyPdfBytes = pendingPriceListPdfBytes;
+          if (!readyPdfBytes || !readyPdfBytes.byteLength || readyButton.disabled) return;
+          // Capture the exact payload associated with this printer stage. Do not
+          // re-read the mutable global after removing the stage or opening the viewer.
           loadingNotice.remove();
-          openPriceListPdfPreview();
+          openPriceListPdfPreview(false, readyPdfBytes);
         });
         return;
       }
       let pdfFailureStage = "PDF data validation";
       try {
-        const pdfBytes = pendingPriceListPdfBytes instanceof Uint8Array
-          ? pendingPriceListPdfBytes
-          : pendingPriceListPdfBytes instanceof ArrayBuffer
-            ? new Uint8Array(pendingPriceListPdfBytes)
-            : null;
+        const pdfSource = sourcePdfBytes || pendingPriceListPdfBytes;
+        const pdfBytes = pdfSource instanceof Uint8Array
+          ? pdfSource
+          : pdfSource instanceof ArrayBuffer
+            ? new Uint8Array(pdfSource)
+            : ArrayBuffer.isView(pdfSource)
+              ? new Uint8Array(pdfSource.buffer, pdfSource.byteOffset, pdfSource.byteLength)
+              : null;
         if (!pdfBytes || pdfBytes.byteLength < 8) {
           throw new Error("PDF response is empty or too short (" + (pdfBytes?.byteLength ?? 0) + " bytes).");
         }
