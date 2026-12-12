@@ -3801,7 +3801,25 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-chat-form{display:flex;gap:7px;padding:9px 11px 11px;border-top:1px solid rgba(255,255,255,.1)}
 #peeGeeInput{flex:1;min-width:0;min-height:40px;height:40px;padding:9px 11px;border:1px solid rgba(164,199,225,.3);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
 #peeGeeInput::placeholder{color:#a7bfd3}#peeGeeSend{width:42px;min-width:42px;min-height:40px;height:40px;padding:0;border-radius:10px;background:#1676b8;font-size:16px}
-@media(max-width:480px){#peeGeePanel{right:-2px;bottom:102px;width:calc(100vw - 24px);height:min(560px,calc(100dvh - 115px));min-height:280px}}</style>
+@media(max-width:480px){#peeGeePanel{right:-2px;bottom:102px;width:calc(100vw - 24px);height:min(560px,calc(100dvh - 115px));min-height:280px}}
+/* PeeGee Chat: viewport-level glass panel, independent of Main Menu layout/scroll. */
+body > #peeGeePanel{
+  position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+  width:min(430px,calc(100vw - 28px))!important;height:min(590px,calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important;
+  min-height:260px!important;max-height:calc(100dvh - 24px)!important;margin:0!important;
+  transform:translate(-50%,-50%) scale(1);transform-origin:var(--peegee-origin-x,50%) var(--peegee-origin-y,100%);
+  background:rgba(7,29,49,.48)!important;border:1px solid rgba(211,237,255,.34)!important;
+  box-shadow:0 22px 70px rgba(0,20,42,.24),inset 0 1px 0 rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(145%)!important;backdrop-filter:blur(24px) saturate(145%)!important;
+  border-radius:24px!important;z-index:20000!important;
+}
+body > #peeGeePanel.is-opening{animation:peeGeeExpandFromMascot .34s cubic-bezier(.2,.8,.2,1) both}
+body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezier(.4,0,1,1) both}
+@keyframes peeGeeExpandFromMascot{from{opacity:0;transform:translate(-50%,-50%) scale(.035)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes peeGeeCollapseToMascot{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(.035)}}
+@media(max-width:480px){body > #peeGeePanel{width:calc(100vw - 24px)!important;height:min(590px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important}}
+@media(prefers-reduced-motion:reduce){body > #peeGeePanel.is-opening,body > #peeGeePanel.is-closing{animation-duration:.01ms!important}}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -6058,8 +6076,30 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
       ];
       function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;}
-      function openChat(){panel.hidden=false;input.focus({preventScroll:true});}
-      function closeChat(){panel.hidden=true;launcher.focus({preventScroll:true});}
+      // Portal the panel to body so fixed positioning is relative to the viewport,
+      // not the Main Menu/card/mascot stacking context.
+      if(panel.parentElement!==document.body)document.body.appendChild(panel);
+      let peeGeeCloseFallback=null;
+      function setMascotTransformOrigin(){
+        const mascot=launcher.getBoundingClientRect(),card=panel.getBoundingClientRect();
+        const x=Math.max(0,Math.min(card.width,mascot.left+mascot.width/2-card.left));
+        const y=Math.max(0,Math.min(card.height,mascot.top+mascot.height/2-card.top));
+        panel.style.setProperty("--peegee-origin-x",x+"px");
+        panel.style.setProperty("--peegee-origin-y",y+"px");
+      }
+      function openChat(){
+        if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
+        panel.hidden=false;panel.classList.remove("is-closing","is-opening");
+        setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
+        input.focus({preventScroll:true});
+      }
+      function closeChat(){
+        if(panel.hidden||panel.classList.contains("is-closing"))return;
+        panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
+        const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");launcher.focus({preventScroll:true});};
+        panel.addEventListener("animationend",function onClose(event){if(event.target!==panel)return;panel.removeEventListener("animationend",onClose);if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}finish();});
+        peeGeeCloseFallback=setTimeout(finish,340);
+      }
       launcher.addEventListener("click",openChat);close?.addEventListener("click",closeChat);
       document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\\s]/g," ").replace(/\\s+/g," ").trim();}
