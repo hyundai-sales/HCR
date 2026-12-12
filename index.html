@@ -5907,15 +5907,27 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
     const peeGeeVisibilityObserver = new MutationObserver(syncPeeGeeVisibility);
     peeGeeVisibilityObserver.observe($("appNav"), {attributes:true,attributeFilter:["class"]});
     peeGeeVisibilityObserver.observe($("appSection"), {attributes:true,attributeFilter:["class"]});
-    function setPeeGeeExpression(emotion) {
+    function peeGeeAssetForEmotion(emotion) {
       const key = ({
         "Very Happy":"very-happy", "Happy":"happy", "Neutral":"neutral",
         "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking",
         "Confused":"confused", "Focused":"focused", "Surprised":"surprised"
       })[emotion] || "neutral";
-      // Load PeeGee's own full-body transparent GIF directly.
-      // Do not depend on Credit Application Heendy initialization order.
-      const asset = "assets/peegee_full_body.gif";
+      const assets = {
+        "very-happy":"assets/peegee_celebrating.gif",
+        "happy":"assets/peegee_happy_working.gif",
+        "neutral":"assets/peegee_full_body.gif",
+        "concerned":"assets/peegee_worried.gif",
+        "sleeping":"assets/peegee_sleeping.gif",
+        "thinking":"assets/peegee_thinking.gif",
+        "confused":"assets/peegee_confused.gif",
+        "focused":"assets/peegee_focused.gif",
+        "surprised":"assets/peegee_surprised.gif"
+      };
+      return {key, asset:assets[key] || assets.neutral};
+    }
+    function setPeeGeeExpression(emotion) {
+      const {key, asset} = peeGeeAssetForEmotion(emotion);
       const launcher = $("peeGeeLauncher");
       if (!launcher) return;
       launcher.className = "emotion-" + key;
@@ -5942,7 +5954,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
       $("peeGeeGreeting").textContent = data.mode === "team" ? "Team activity companion" : "Your activity companion";
       const score = $("peeGeeScore");
-      const scoreGif = "assets/peegee_full_body.gif";
+      const scoreGif = peeGeeAssetForEmotion(data.emotion).asset;
       score.innerHTML = '<div class="peegee-score"><span class="peegee-score-face"><img src="' + scoreGif + '" alt=""></span><div class="peegee-score-main"><strong>' + peeGeeEscape(data.emotion || "Neutral") + '</strong><small>' + peeGeeEscape(data.scoreLabel || "7-day activity score") + ' · ' + Number(data.achievementCount || 0) + ' earned milestone(s) · 30-day trend ' + peeGeeEscape(data.trendLabel || "Not enough history") + '</small><div class="peegee-progress"><span style="width:' + Math.max(0,Math.min(100,Number(data.score)||0)) + '%"></span></div></div><span class="peegee-score-value">' + Math.round(Number(data.score)||0) + '</span></div>';
       const feed = Array.isArray(data.feed) ? data.feed : [];
       $("peeGeeFeed").innerHTML = feed.length ? feed.slice(0,12).map(item => '<div class="peegee-event"><span class="peegee-event-icon">' + peeGeeEscape(item.icon || "✦") + '</span><div class="peegee-event-copy"><strong>' + peeGeeEscape(item.title) + '</strong><small>' + peeGeeEscape(item.when || "") + '</small></div>' + (item.points ? '<span class="peegee-points">+' + Number(item.points) + '</span>' : '') + '</div>').join("") : '<div class="peegee-empty">No qualifying activity has been recorded in this period yet. PeeGee will update as verified activities are completed.</div>';
