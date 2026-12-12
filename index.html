@@ -127,6 +127,11 @@
     }
     #pdfPages .pdf-print-paper.is-feeding { transition:height var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1),transform var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1); }
     #pdfPages .pdf-print-paper.is-feeding.is-complete { height:300px; transform:translate(-50%,0); opacity:1; transition-duration:900ms; }
+    /* Price List is A4 landscape; portrait worksheets retain the existing paper geometry. */
+    #pdfPages .pdf-printing-stage.is-landscape .pdf-print-paper {
+      width:min(82%,300px); height:calc(212px * var(--feed-progress, 0.15));
+    }
+    #pdfPages .pdf-printing-stage.is-landscape .pdf-print-paper.is-feeding.is-complete { height:212px; }
     #pdfPages .pdf-print-paper img { position:absolute; left:0; bottom:0; display:block; width:100%; height:auto; max-width:none; filter:blur(1.35px); transform:scale(1.015); transform-origin:bottom center; }
     #pdfPages .pdf-printer { margin-top:12px; }
     #pdfPages .pdf-printer-action {
@@ -12142,6 +12147,9 @@ body #orgChartEditor #orgCancelBtn {
         $("pdfPages").appendChild(loadingNotice);
         paper.style.setProperty("--feed-progress","0.15");
         const selectedWorksheet = $("worksheet")?.value || "Price List";
+        // Only the standard Price List is A4 landscape; both named portrait
+        // worksheets keep the original portrait feed dimensions.
+        loadingNotice.classList.toggle("is-landscape", selectedWorksheet === "Price List");
         // Calibrated from the supplied recordings: keep the feed behind the
         // expected generation time, and let successful PDF completion finish it.
         const feedDuration = selectedWorksheet === "Amortization (Portrait)" ? 13500
