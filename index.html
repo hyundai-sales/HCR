@@ -3781,6 +3781,11 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 @keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translate(-50%,5px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:480px){.peegee-activity-bubble{left:auto;right:calc(100% + 8px);top:50%;bottom:auto;width:calc(100vw - 145px);max-width:calc(100vw - 145px);padding:10px 11px;font-size:11px;transform:translateY(-50%)}}
 @media(prefers-reduced-motion:reduce){.peegee-activity-bubble.is-updating{animation:none}}
+/* Anchor PeeGee as a centered row immediately below the applications dashboard. */
+#peeGeeWidget{position:fixed;left:50%;right:auto;top:0;bottom:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);transform:translateX(-50%);z-index:12000}
+.peegee-activity-bubble{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:0 1 auto;width:min(260px,calc(100vw - 150px));max-width:calc(100vw - 150px);transform:none}
+#peeGeeLauncher{flex:0 0 108px}
+@media(max-width:480px){#peeGeeWidget{left:50%;right:auto;top:0;transform:translateX(-50%);gap:8px}.peegee-activity-bubble{left:auto;right:auto;top:auto;bottom:auto;width:calc(100vw - 150px);max-width:calc(100vw - 150px);transform:none}#peeGeeLauncher{width:108px;height:90px;flex-basis:108px}}
 </style>
 </head>
 <body>
@@ -5879,11 +5884,25 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
     let peeGeeSeenFeedKeys = null;
     let peeGeeSeenMilestones = new Set();
     let peeGeeMessagePool = [];
+    function positionPeeGee() {
+      const widget = $("peeGeeWidget");
+      const dashboard = $("applicationsDashboard");
+      if (!widget || !dashboard || widget.classList.contains("hidden")) return;
+      const rect = dashboard.getBoundingClientRect();
+      widget.style.top = Math.round(rect.bottom + 6) + "px";
+    }
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
       const onMainMenu = !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
-      if (widget) widget.classList.toggle("hidden", !onMainMenu);
+      if (widget) {
+        widget.classList.toggle("hidden", !onMainMenu);
+        if (onMainMenu) requestAnimationFrame(positionPeeGee);
+      }
     }
+    const peeGeeDashboard = $("applicationsDashboard");
+    if (peeGeeDashboard && "ResizeObserver" in window) new ResizeObserver(positionPeeGee).observe(peeGeeDashboard);
+    window.addEventListener("resize", positionPeeGee, {passive:true});
+    window.addEventListener("scroll", positionPeeGee, {passive:true});
     const peeGeeVisibilityObserver = new MutationObserver(syncPeeGeeVisibility);
     peeGeeVisibilityObserver.observe($("appNav"), {attributes:true,attributeFilter:["class"]});
     peeGeeVisibilityObserver.observe($("appSection"), {attributes:true,attributeFilter:["class"]});
