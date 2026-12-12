@@ -8078,11 +8078,12 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const card=document.createElement("article");
         card.className="credit-history-card history-content-enter";
         card.style.setProperty("--history-enter-delay",Math.min(index,7)*55+"ms");
-        const title=document.createElement("strong"); title.textContent=(record.borrowerName || "Unnamed borrower")+" • "+record.applicationId;
+        const title=document.createElement("strong"); title.textContent=record.borrowerName || "Unnamed borrower";
         const meta=document.createElement("div"); meta.className="credit-history-meta";
         meta.textContent=[record.vehicleModel,record.vehicleVariant,"Sales Consultant: "+record.salesConsultant,"Created by: "+record.ownerName,"Updated: "+record.updatedAt,"Revisions: "+record.revisionCount].filter(Boolean).join(" | ");
         const actions=document.createElement("div"); actions.className="credit-history-actions";
-        const review=document.createElement("button"); review.type="button"; review.textContent="Review / Edit";
+        const review=document.createElement("button"); review.type="button"; review.className="credit-history-icon-btn credit-history-review"; review.setAttribute("aria-label","Review or edit application"); review.title="Review / Edit";
+        review.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="M15 5l4 4"/></svg>';
         review.addEventListener("click",()=>{
           // Open the editor immediately and use its existing skeleton-to-content
           // transition while the saved record is retrieved in the background.
@@ -8101,7 +8102,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
             setMessage($("creditMessage"),e.message,"error");
           });
         });
-        const pdf=document.createElement("button"); pdf.type="button"; pdf.className="secondary"; pdf.textContent="Download PDF";
+        const pdf=document.createElement("button"); pdf.type="button"; pdf.className="secondary credit-history-icon-btn credit-history-download"; pdf.setAttribute("aria-label","Download application PDF"); pdf.title="Download PDF";
+        pdf.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg>';
         pdf.addEventListener("click",()=>{beginCplPdfGeneration("Retrieving saved Credit Application PDF…");submitRequest("creditHistoryPdf",{applicationId:record.applicationId}).catch(e=>{setCplPdfBusy(false);setMessage($("creditHistoryMessage"),e.message,"error");});});
         actions.append(review,pdf); card.append(title,meta,actions); host.appendChild(card);
       });
@@ -27294,4 +27296,56 @@ body > #userEditorWrap.is-modal #userEditorTitle::before {
     margin-bottom:18px!important;
   }
 }
+</style>
+
+
+<style id="credit-history-minimal-icon-actions-v1">
+/* Credit Application History: compact, accessible icon-only document actions. */
+#appSection #creditHistoryPage .credit-history-actions {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:10px!important;
+}
+#appSection #creditHistoryPage .credit-history-actions .credit-history-icon-btn {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 48px!important;
+  width:48px!important;
+  min-width:48px!important;
+  max-width:48px!important;
+  height:48px!important;
+  min-height:48px!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid rgba(116,190,237,.72)!important;
+  border-radius:14px!important;
+  background:linear-gradient(145deg,#0876bd,#034477)!important;
+  color:#fff!important;
+  box-shadow:0 4px 11px rgba(0,59,112,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+#appSection #creditHistoryPage .credit-history-actions .credit-history-download {
+  border-color:rgba(255,255,255,.88)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(226,239,249,.86))!important;
+  color:#07518a!important;
+  box-shadow:0 3px 10px rgba(0,48,91,.09),inset 0 1px 0 #fff!important;
+}
+#appSection #creditHistoryPage .credit-history-actions .credit-history-icon-btn svg {
+  display:block!important;
+  width:21px!important;
+  height:21px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  pointer-events:none!important;
+}
+#appSection #creditHistoryPage .credit-history-actions .credit-history-icon-btn:focus-visible {
+  outline:3px solid rgba(70,169,232,.72)!important;
+  outline-offset:3px!important;
+}
+#creditHistoryList .credit-history-skeleton-actions {justify-content:flex-end!important;gap:10px!important}
+#creditHistoryList .credit-history-skeleton-button {width:48px!important;height:48px!important;border-radius:14px!important;flex:0 0 48px!important}
 </style>
