@@ -6264,6 +6264,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         return;
       }
       if (action === "orgChartSave" || action === "orgChartDelete") { closeOrgEditor();setMessage($("orgChartMessage"),action==="orgChartSave"?"Position saved.":"Position deleted.","success");loadOrgChart();return; }
+      if (action === "userActivityLogsGet") {
+        renderUserActivityLogsModal(event.data.userActivityLogs || { rows: [], total: 0 });
+        return;
+      }
       if (action === "userManagementGet") {
         userManagementData = event.data.userManagement || { headers: [], rows: [], roles: ["Super Admin","Admin","User"] };
         measureTeamRerDiagnosticRender(action, () => {
@@ -9675,6 +9679,64 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         hour: "numeric", minute: "2-digit", hour12: true
       }).format(date);
     }
+    let userActivityLogsContext = null;
+    function closeUserActivityLogsModal() {
+      const overlay=document.getElementById("userActivityLogsOverlay"); if(!overlay)return;
+      overlay.remove(); document.removeEventListener("keydown",userActivityLogsEscape);
+    }
+    function userActivityLogsEscape(event) { if(event.key==="Escape"){event.preventDefault();closeUserActivityLogsModal();} }
+    function openUserActivityLogsModal(record,name,email,role) {
+      if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
+      userActivityLogsContext={record,name,email,role,payload:null};
+      closeUserActivityLogsModal();
+      const overlay=document.createElement("div");overlay.id="userActivityLogsOverlay";
+      overlay.style.cssText="position:fixed;inset:0;z-index:2147483645;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(3,14,27,.76);backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%);";
+      const dialog=document.createElement("section");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label","User activity logs");
+      dialog.style.cssText="display:flex;flex-direction:column;box-sizing:border-box;width:min(100%,680px);max-height:min(84dvh,760px);overflow:hidden;border:1px solid rgba(135,197,239,.34);border-radius:22px;background:linear-gradient(155deg,rgba(22,49,73,.98),rgba(7,25,43,.99));color:#f2f7fc;box-shadow:0 28px 90px rgba(0,0,0,.5);";
+      const head=document.createElement("header");head.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 20px 15px;border-bottom:1px solid rgba(190,220,244,.14);";
+      const heading=document.createElement("div"),title=document.createElement("div"),identity=document.createElement("div"),mail=document.createElement("div");
+      title.textContent="Activity Logs";title.style.cssText="font-size:20px;font-weight:800;";
+      identity.textContent=name+" · "+role;identity.style.cssText="margin-top:5px;color:#b8cde0;font-size:12px;overflow-wrap:anywhere;";
+      mail.textContent=email;mail.style.cssText="margin-top:3px;color:#8faec8;font-size:11px;overflow-wrap:anywhere;";
+      heading.append(title,identity,mail);
+      const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Close activity logs");close.style.cssText="flex:0 0 38px;width:38px;min-height:38px;margin:0;padding:0;border:1px solid rgba(190,220,244,.2);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font-size:25px;";
+      close.addEventListener("click",closeUserActivityLogsModal);head.append(heading,close);
+      const controls=document.createElement("div");controls.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;";
+      const count=document.createElement("span");count.textContent="Loading activity…";count.style.cssText="color:#a9c2d8;font-size:11px;font-weight:700;letter-spacing:.06em;";
+      const filter=document.createElement("select");filter.setAttribute("aria-label","Filter activity date");filter.style.cssText="width:auto;min-height:36px;padding:7px 30px 7px 10px;border:1px solid rgba(166,203,230,.26);border-radius:10px;background:#17344e;color:#eef7ff;font-size:12px;";
+      [["all","All time"],["today","Today"],["7","Last 7 days"],["30","Last 30 days"]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;filter.appendChild(o);});
+      controls.append(count,filter);
+      const body=document.createElement("div");body.style.cssText="min-height:130px;overflow:auto;padding:2px 20px 20px;overscroll-behavior:contain;";
+      const paint=payload=>{
+        const rows=Array.isArray(payload.rows)?payload.rows:[],mode=filter.value,now=Date.now();
+        const shown=rows.filter(item=>{if(mode==="all")return true;const d=new Date(String(item.timestamp||"").replace(" ","T")+"+08:00");if(!Number.isFinite(d.getTime()))return false;if(mode==="today")return d.toDateString()===new Date().toDateString();return now-d.getTime()<=Number(mode)*86400000;});
+        count.textContent=shown.length+" ACTIVITIES"+(payload.capped?" · LATEST 500":"");body.replaceChildren();
+        if(!shown.length){const empty=document.createElement("div");empty.textContent="No activity recorded for this period.";empty.style.cssText="padding:35px 8px;text-align:center;color:#9eb6ca;font-size:13px;";body.appendChild(empty);return;}
+        const list=document.createElement("div");list.style.cssText="display:grid;gap:0;";
+        shown.forEach((item,index)=>{
+          const entry=document.createElement("article");entry.style.cssText="position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:12px 0;";
+          const marker=document.createElement("div");marker.style.cssText="display:flex;justify-content:center;position:relative;";
+          const dot=document.createElement("span");dot.style.cssText="width:10px;height:10px;margin-top:4px;border-radius:50%;background:"+(String(item.status).toUpperCase()==="FAILED"?"#f87171":"#58b9f3")+";box-shadow:0 0 0 4px rgba(88,185,243,.12);";marker.appendChild(dot);
+          if(index<shown.length-1){const line=document.createElement("span");line.style.cssText="position:absolute;top:18px;bottom:-14px;width:1px;background:rgba(158,190,216,.22);";marker.appendChild(line);}
+          const content=document.createElement("div");content.style.cssText="min-width:0;";
+          const action=document.createElement("div");action.textContent=item.action||"Activity";action.style.cssText="color:#f3f8fc;font-size:13px;font-weight:750;line-height:1.4;";
+          const meta=document.createElement("div");meta.textContent=[item.module,item.timestamp].filter(Boolean).join(" · ");meta.style.cssText="margin-top:4px;color:#9eb8ce;font-size:10px;line-height:1.45;";content.append(action,meta);
+          if(item.details){const details=document.createElement("div");details.textContent=item.details;details.style.cssText="margin-top:6px;color:#c5d5e3;font-size:11px;line-height:1.55;overflow-wrap:anywhere;";content.appendChild(details);}
+          const status=document.createElement("span");status.textContent=item.status||"RECORDED";status.style.cssText="display:inline-block;margin-top:7px;padding:3px 7px;border:1px solid rgba(110,190,238,.25);border-radius:99px;color:#a9d9f7;font-size:9px;font-weight:800;";content.appendChild(status);
+          entry.append(marker,content);list.appendChild(entry);
+        });body.appendChild(list);
+      };
+      filter.addEventListener("change",()=>{if(userActivityLogsContext?.payload)paint(userActivityLogsContext.payload);});
+      overlay.addEventListener("click",event=>{if(event.target===overlay)closeUserActivityLogsModal();});
+      dialog.append(head,controls,body);overlay.appendChild(dialog);document.body.appendChild(overlay);document.addEventListener("keydown",userActivityLogsEscape);close.focus();
+      submitRequest("userActivityLogsGet",{payload:JSON.stringify({email})}).catch(error=>{count.textContent="UNABLE TO LOAD ACTIVITY";body.textContent=error.message||"Unable to retrieve this user's activity.";});
+      userActivityLogsContext.paint=payload=>{userActivityLogsContext.payload=payload;paint(payload);};
+    }
+    function renderUserActivityLogsModal(payload) {
+      if(!isSuperAdminSession()){closeUserActivityLogsModal();return;}
+      if(userActivityLogsContext?.paint)userActivityLogsContext.paint(payload);
+    }
+
     function renderUserManagementTable() {
       const host = $("userManagementTableHost");
       const pagination = $("userManagementPagination");
@@ -9707,6 +9769,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const row = document.createElement("article");
         row.className = "user-control-card";
         row.dataset.rowNumber = String(record.rowNumber);
+        if(isSuperAdminSession()){row.tabIndex=0;row.setAttribute("aria-label","View activity logs for "+String(values[nameHeader]||"user"));row.style.cursor="pointer";const openLogs=()=>openUserActivityLogsModal(record,String(values[nameHeader]||"Unnamed User"),email,role);row.addEventListener("click",event=>{if(event.target.closest("button"))return;openLogs();});row.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target===row){event.preventDefault();openLogs();}});}
         const identity = document.createElement("div"); identity.className = "user-control-identity";
         const name = document.createElement("strong"); name.className = "user-control-name";
         name.style.cssText = "display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;";
@@ -9747,7 +9810,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         const eye=document.createElement("button"); eye.type="button"; eye.className="user-email-eye";
         eye.setAttribute("aria-label","Reveal email address"); eye.setAttribute("aria-pressed","false");
         eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-        eye.addEventListener("click",()=>{
+        eye.addEventListener("click",event=>{event.stopPropagation();
           const reveal=emailText.dataset.revealed!=="true";
           emailText.textContent=reveal?emailText.dataset.email:emailText.dataset.idleDisplay;
           emailText.dataset.revealed=reveal?"true":"false";
@@ -9767,7 +9830,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         roleTrigger.setAttribute("aria-haspopup","dialog");
         roleTrigger.setAttribute("aria-label",canEditRole?"Change role (currently "+currentRoleOption.value+")":"Role: "+currentRoleOption.value);
         roleTrigger.disabled=!canEditRole;
-        roleTrigger.addEventListener("click",()=>{
+        roleTrigger.addEventListener("click",event=>{event.stopPropagation();
           if(!canEditRole||row.dataset.saving==="true"||document.getElementById("userRoleModalOverlay"))return;
           const overlay=document.createElement("div");
           overlay.id="userRoleModalOverlay";
@@ -9808,10 +9871,10 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         status.title=active?"Active account":"Inactive account";
         status.setAttribute("aria-pressed",active?"true":"false");
         status.setAttribute("aria-label",active?"Deactivate account":"Activate account");
-        status.addEventListener("click",()=>{if(row.dataset.saving!=="true")saveUserQuickControl(record,{active:!active},row);});
+        status.addEventListener("click",event=>{event.stopPropagation();if(row.dataset.saving!=="true")saveUserQuickControl(record,{active:!active},row);});
         const edit=document.createElement("button"); edit.type="button"; edit.className="user-card-edit";
         edit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>'; edit.setAttribute("aria-label","Edit "+String(values[nameHeader]||"user"));
-        edit.addEventListener("click",()=>openUserEditor(record));
+        edit.addEventListener("click",event=>{event.stopPropagation();openUserEditor(record);});
         row.append(identity,roleChoices,status,edit);
         list.appendChild(row);
       });
