@@ -7176,13 +7176,28 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       setMessage($("creditMessage"), model && variant ? "Vehicle model, variant, and downpayment copied. SRP and amount financed will be filled in the PDF." : "Select a vehicle model and variant in Vehicle Quotation first.", model && variant ? "success" : "error");
     }
 
+    function formatCoMakerBirthdayForSubmission(value) {
+      const raw=String(value || "").trim();
+      const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+      return match ? `${match[2]}-${match[3]}-${match[1]}` : raw;
+    }
+
+    function formatCoMakerBirthdayForInput(value) {
+      const raw=String(value || "").trim();
+      const match=/^(\d{2})-(\d{2})-(\d{4})$/.exec(raw);
+      return match ? `${match[3]}-${match[1]}-${match[2]}` : raw;
+    }
+
     function collectCreditApplication() {
       const values={};
       document.querySelectorAll("#creditFormFields [data-cell]").forEach(el=>{
         // Hidden optional rows stay N/A except unused bank rows, which must remain blank in the PDF.
         const hiddenRepeatRow = el.closest("[data-repeat-index][hidden]");
         const repeatGroup = el.closest("[data-repeat-group]")?.dataset.repeatGroup || "";
-        values[el.dataset.cell] = hiddenRepeatRow ? (repeatGroup === "banks" ? "" : "N/A") : el.value;
+        const value=hiddenRepeatRow ? (repeatGroup === "banks" ? "" : "N/A") : el.value;
+        values[el.dataset.cell] = el.dataset.cell === "E35:G35"
+          ? formatCoMakerBirthdayForSubmission(value)
+          : value;
       });
       const checkboxes={};
       creditChoiceGroups.forEach((group,index)=>{
@@ -8128,7 +8143,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       Object.entries(data.values || {}).forEach(([cell,value])=>{
         if(cell === "E14:I14" || cell === "K14") return; // Model and color are restored after their dependent dropdowns.
         const field=Array.from(document.querySelectorAll("#creditFormFields [data-cell]")).find(el=>el.dataset.cell===cell);
-        if(field) field.value=value == null ? "" : String(value);
+        if(field) field.value=cell === "E35:G35"
+          ? formatCoMakerBirthdayForInput(value)
+          : (value == null ? "" : String(value));
       });
       const colorField=document.querySelector('#creditFormFields [data-cell="K14"]');
       if(colorField && savedColor){
