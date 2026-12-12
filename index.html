@@ -3921,8 +3921,8 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
           
           <div class="user-management-overview" id="userManagementOverview">
             <div class="user-management-stat"><strong id="userTotalCount">—</strong><span>TOTAL ACCOUNTS</span></div>
-            <div class="user-management-stat is-active"><strong id="userActiveCount">—</strong><span>ACTIVE</span></div>
-            <div class="user-management-stat is-online"><strong id="userOnlineCount">0</strong><span>ONLINE</span></div>
+            <div class="user-management-stat is-active" id="userActiveStat" role="button" tabindex="0" aria-label="Show all active users"><strong id="userActiveCount">—</strong><span>ACTIVE</span></div>
+            <div class="user-management-stat is-online" id="userOnlineStat" role="button" tabindex="0" aria-label="Show online users"><strong id="userOnlineCount">0</strong><span>ONLINE</span></div>
           </div>
           <div class="user-management-toolbar">
             <div class="user-management-search-wrap">
@@ -9564,6 +9564,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
     let userManagementPageNumber = 1;
     const USER_MANAGEMENT_PAGE_SIZE = 6;
     let userManagementSearchTerm = "";
+    let userManagementStatusFilter = "";
     function getFilteredUserManagementRows() {
       const headers = userManagementData.headers || [];
       const nameHeader = headers[userHeaderIndex("name")];
@@ -9577,9 +9578,14 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         if (normalized === "user") return 2;
         return 3;
       };
+      const activeHeader = headers[userHeaderIndex("active")];
       return (userManagementData.rows || []).filter(record => {
-        if (!term) return true;
         const values = record.values || {};
+        const isActive = ["true","yes","1","active"].includes(String(values[activeHeader] ?? "").trim().toLowerCase());
+        const isOnline = teamRerOnlineEmails.has(String(values[emailHeader] || "").trim().toLowerCase());
+        if (userManagementStatusFilter === "online" && !isOnline) return false;
+        if (userManagementStatusFilter === "active" && !isActive) return false;
+        if (!term) return true;
         return [values[nameHeader],values[emailHeader]].some(value => String(value || "").toLowerCase().includes(term));
       }).sort((a,b) => {
         const av = a.values || {};
@@ -9837,6 +9843,28 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       pages.forEach((n,i)=>{if(i&&n-pages[i-1]>1){const dots=document.createElement("span");dots.className="user-page-ellipsis";dots.textContent="…";pagination.appendChild(dots);}addPage(String(n),n,false,n===userManagementPageNumber);});
       addPage("›",Math.min(pageCount,userManagementPageNumber+1),userManagementPageNumber===pageCount);
     }
+    const setUserManagementStatusFilter = filter => {
+      userManagementStatusFilter = filter;
+      userManagementPageNumber = 1;
+      $("userActiveStat")?.classList.toggle("is-selected",filter === "active");
+      $("userOnlineStat")?.classList.toggle("is-selected",filter === "online");
+      $("userActiveStat")?.setAttribute("aria-pressed",String(filter === "active"));
+      $("userOnlineStat")?.setAttribute("aria-pressed",String(filter === "online"));
+      renderUserManagementTable();
+    };
+    const bindUserManagementStat = (id,filter) => {
+      const card = $(id);
+      if (!card) return;
+      card.addEventListener("click",()=>setUserManagementStatusFilter(filter));
+      card.addEventListener("keydown",event=>{
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setUserManagementStatusFilter(filter);
+        }
+      });
+    };
+    bindUserManagementStat("userActiveStat","active");
+    bindUserManagementStat("userOnlineStat","online");
     $("userManagementSearch")?.addEventListener("input",event=>{
       userManagementSearchTerm=String(event.target.value||"");
       userManagementPageNumber=1;
@@ -27348,4 +27376,24 @@ body > #userEditorWrap.is-modal #userEditorTitle::before {
 }
 #creditHistoryList .credit-history-skeleton-actions {justify-content:flex-end!important;gap:10px!important}
 #creditHistoryList .credit-history-skeleton-button {width:48px!important;height:48px!important;border-radius:14px!important;flex:0 0 48px!important}
+</style>
+
+<style id="user-management-stat-filter-interaction-v1">
+#appSection #userManagementOverview .user-management-stat[role="button"] {
+  cursor:pointer!important;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease!important;
+}
+#appSection #userManagementOverview .user-management-stat[role="button"]:active {
+  transform:scale(.98)!important;
+}
+#appSection #userManagementOverview .user-management-stat.is-selected {
+  outline:2px solid rgba(89,183,244,.82)!important;
+  outline-offset:2px!important;
+  filter:brightness(1.13)!important;
+  box-shadow:0 0 0 4px rgba(49,151,220,.13),0 8px 22px rgba(0,95,160,.2)!important;
+}
+#appSection #userManagementOverview .user-management-stat[role="button"]:focus-visible {
+  outline:2px solid #70c5ff!important;
+  outline-offset:3px!important;
+}
 </style>
