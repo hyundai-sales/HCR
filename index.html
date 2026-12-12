@@ -12215,15 +12215,6 @@ body #orgChartEditor #orgCancelBtn {
         requestAnimationFrame(() => {
           if (paper.isConnected) paper.style.setProperty("--feed-progress","0.88");
         });
-        loadingNotice.querySelector(".pdf-printer-action").addEventListener("click", () => {
-          const readyButton = loadingNotice.querySelector(".pdf-printer-action");
-          const readyPdfBytes = pendingPriceListPdfBytes;
-          if (!readyPdfBytes || !readyPdfBytes.byteLength || readyButton.disabled) return;
-          // Capture the exact payload associated with this printer stage. Do not
-          // re-read the mutable global after removing the stage or opening the viewer.
-          loadingNotice.remove();
-          openPriceListPdfPreview(false, readyPdfBytes);
-        });
         return;
       }
       let pdfFailureStage = "PDF data validation";
