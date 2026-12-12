@@ -5927,14 +5927,15 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
       const messages = [];
       const feed = Array.isArray(data.feed) ? data.feed : [];
       const milestones = Array.isArray(data.milestones) ? data.milestones : [];
+      const achievements = milestones.filter(item => !/active accounts are included/i.test(String(item)));
       const feedKeys = feed.map(item => String(item.title || "") + "|" + String(item.when || ""));
       if (isRefresh && peeGeeSeenFeedKeys) {
         const newItems = feed.filter(item => !peeGeeSeenFeedKeys.has(String(item.title || "") + "|" + String(item.when || "")));
         newItems.slice(0,3).forEach(item => messages.push("New activity recorded: " + String(item.title || "A qualifying activity") + "."));
-        milestones.filter(item => !peeGeeSeenMilestones.has(String(item))).forEach(item => messages.unshift("New achievement: " + String(item)));
+        achievements.filter(item => !peeGeeSeenMilestones.has(String(item))).forEach(item => messages.unshift("New achievement: " + String(item)));
       }
       peeGeeSeenFeedKeys = new Set(feedKeys);
-      peeGeeSeenMilestones = new Set(milestones.map(String));
+      peeGeeSeenMilestones = new Set(achievements.map(String));
       messages.push(subject + " recorded " + count + " qualifying activit" + (count === 1 ? "y" : "ies") + " in the last 7 days.");
       if (previous || count) {
         const delta = count - previous;
@@ -5950,7 +5951,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         messages.push(String(data.scoreLabel) + ": " + Math.round(Number(data.score)) + "/100 (" + String(data.emotion || "Neutral") + ").");
       }
       if (data.trendLabel) messages.push("Your 30-day activity trend: " + String(data.trendLabel) + ".");
-      if (milestones.length) milestones.slice(0,3).forEach(item => messages.push("Achievement highlight: " + String(item)));
+      if (achievements.length) achievements.slice(0,3).forEach(item => messages.push("Achievement highlight: " + String(item)));
       if (Array.isArray(data.insights)) data.insights.slice(0,3).forEach(item => messages.push(String(item)));
       return [...new Set(messages.filter(Boolean))];
     }
