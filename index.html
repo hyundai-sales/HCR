@@ -3787,7 +3787,21 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 @keyframes peeGeeBubbleUpdate{from{opacity:.55;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 #peeGeeLauncher{flex:0 0 108px}
 @media(max-width:480px){#peeGeeWidget{left:50%;right:auto;top:0;transform:translateX(-50%);gap:8px}.peegee-activity-bubble{left:auto;right:auto;top:auto;bottom:auto;width:calc(100vw - 150px);max-width:calc(100vw - 150px);transform:none}#peeGeeLauncher{width:108px;height:90px;flex-basis:108px}}
-</style>
+
+#peeGeeWidget{pointer-events:none}#peeGeeLauncher{pointer-events:auto!important;cursor:pointer!important}
+#peeGeePanel{position:absolute;z-index:2;right:0;bottom:112px;display:flex;flex-direction:column;width:min(370px,calc(100vw - 28px));height:min(510px,calc(100dvh - 130px));min-height:300px;overflow:hidden;border:1px solid rgba(151,194,225,.38);border-radius:20px;background:rgba(8,28,48,.98);color:#eef7ff;box-shadow:0 20px 60px rgba(0,0,0,.4);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto}
+#peeGeePanel[hidden]{display:none!important}
+.peegee-head{display:flex;align-items:center;gap:10px;padding:11px 13px;background:linear-gradient(135deg,#06477c,#092e50);border-bottom:1px solid rgba(255,255,255,.12)}
+.peegee-avatar{width:40px;height:40px;flex:0 0 40px;overflow:hidden;border-radius:12px;background:rgba(234,248,255,.12)}.peegee-avatar img{width:100%;height:100%;object-fit:contain}
+.peegee-head-copy{flex:1;min-width:0}.peegee-head-copy strong{display:block;font-size:15px}.peegee-head-copy small{display:block;margin-top:2px;color:#c2d9ec;font-size:10px}
+.peegee-close{width:32px!important;min-width:32px!important;min-height:32px!important;height:32px;padding:0!important;border-radius:9px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:20px!important}
+.peegee-chat{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;padding:12px;overflow:auto}
+.peegee-message{max-width:92%;padding:9px 11px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.08);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.peegee-message.user{align-self:flex-end;background:#0b5d99;border-color:#267db6}.peegee-message.assistant{align-self:flex-start}
+.peegee-chat-form{display:flex;gap:7px;padding:9px 11px 11px;border-top:1px solid rgba(255,255,255,.1)}
+#peeGeeInput{flex:1;min-width:0;min-height:40px;height:40px;padding:9px 11px;border:1px solid rgba(164,199,225,.3);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
+#peeGeeInput::placeholder{color:#a7bfd3}#peeGeeSend{width:42px;min-width:42px;min-height:40px;height:40px;padding:0;border-radius:10px;background:#1676b8;font-size:16px}
+@media(max-width:480px){#peeGeePanel{right:-2px;bottom:102px;width:calc(100vw - 24px);height:min(560px,calc(100dvh - 115px));min-height:280px}}</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3984,7 +3998,12 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 
         <aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
           <div id="peeGeeBubble" class="peegee-activity-bubble" aria-live="polite" aria-atomic="true"></div>
-          <div id="peeGeeLauncher" aria-label="PeeGee activity companion"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_focused.gif"></div>
+          <button id="peeGeeLauncher" type="button" aria-label="Chat with PeeGee"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_focused.gif"></button>
+          <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
+            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeClose" class="peegee-close" type="button" aria-label="Close chat">×</button></header>
+            <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
+            <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
+          </section>
         </aside>
 
         <section id="auditPage" class="hidden">
@@ -6021,6 +6040,43 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
         }
       }, 30000);
     }
+
+    // PeeGee Smart Core v1: deterministic intent routing; no paid AI or external API.
+    (function initPeeGeeSmartCore(){
+      const launcher=$("peeGeeLauncher"),panel=$("peeGeePanel"),close=$("peeGeeClose"),form=$("peeGeeChatForm"),input=$("peeGeeInput"),log=$("peeGeeChatLog");
+      if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
+      window.__peeGeeSmartCoreV1=true;
+      const routes=[
+        {keys:["price list","vehicle prices","pricing","downpayment"],id:"pdfTabBtn",name:"Price List"},
+        {keys:["quotation","quote","amortization","monthly payment"],id:"quoteTabBtn",name:"Vehicle Quotation"},
+        {keys:["credit application history","application history","saved applications","history"],id:"creditHistoryTabBtn",name:"Credit Application History"},
+        {keys:["credit application","new application","financing application"],id:"creditTabBtn",name:"Credit Application"},
+        {keys:["promo","promotions","vehicle info","stock","srp","bank po"],id:"promoTabBtn",name:"Promos and Vehicle Info"},
+        {keys:["organizational chart","org chart","team structure"],id:"orgChartTabBtn",name:"Organizational Chart"},
+        {keys:["user management","manage users","users"],id:"userManagementTabBtn",name:"User Management"},
+        {keys:["activity logs","audit logs"],id:"auditTabBtn",name:"Activity Logs"},
+        {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
+      ];
+      function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;}
+      function openChat(){panel.hidden=false;input.focus({preventScroll:true});}
+      function closeChat(){panel.hidden=true;launcher.focus({preventScroll:true});}
+      launcher.addEventListener("click",openChat);close?.addEventListener("click",closeChat);
+      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
+      function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\\s]/g," ").replace(/\\s+/g," ").trim();}
+      function respond(raw){
+        const q=normalize(raw);
+        if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";
+        if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(q))return "Hello! I can help you navigate TEAM RER, explain its tools, and summarize data already loaded in your dashboard.";
+        if(/help|what can you do|commands|how to use/.test(q))return "I can open Price List, Vehicle Quotation, Credit Application, Credit Application History, Promos and Vehicle Info, Organizational Chart, and other modules your account can access. I can also summarize dashboard and PeeGee activity data already loaded in the app.";
+        if(/dashboard|application count|how many applications|applications submitted/.test(q)){const count=$("applicationsDashboardCount")?.textContent?.trim(),period=$("applicationsDashboardPeriodLabel")?.textContent?.trim()||"selected period",range=$("applicationsDashboardDateRange")?.textContent?.trim();return count&&count!=="—"?"Your dashboard currently shows "+count+" applications submitted for "+period.toLowerCase()+". "+(range||""):"The application dashboard has not finished loading yet. Ask me again once its total appears.";}
+        if(/performance|my score|achievement|activity summary|my activities/.test(q)){if(peeGeeData){const summary=peeGeeData.summary||{};return "Your PeeGee activity summary: "+(summary.current7??"—")+" qualifying activities in the last 7 days. "+(peeGeeData.scoreLabel?peeGeeData.scoreLabel+": "+peeGeeData.score+"/100. ":"")+(Array.isArray(peeGeeData.milestones)&&peeGeeData.milestones.length?"Achievements: "+peeGeeData.milestones.slice(0,4).join("; "):"No achievement details are currently available.");}return "Your activity summary is not loaded yet. Return to the Main Menu and let PeeGee finish refreshing.";}
+        const route=routes.find(item=>item.keys.some(key=>q.includes(key)));
+        if(route){const button=$(route.id);if(!button||button.classList.contains("hidden")||button.disabled)return "Your account does not currently have access to "+route.name+". I won't bypass the app's access controls.";button.click();return "Opening "+route.name+".";}
+        if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
+        return "I don't have a verified answer for that yet. I can navigate the app and summarize dashboard or PeeGee activity data already loaded. Try asking me to open the Price List or Credit Application History.";
+      }
+      form.addEventListener("submit",event=>{event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";const answer=respond(message);setPeeGeeExpression(/opening/.test(answer)?"Happy":"Thinking");addMessage(answer,"assistant");if(!/opening/.test(answer))setPeeGeeExpression("Focused");});
+    })();
 
     function showLoginError(message) {
       $("loginSection").classList.remove("hidden");
