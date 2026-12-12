@@ -140,6 +140,12 @@ function printSelectedSheet() {
 
 // MAIN PDF GENERATION PROCESS
 function generateSelectedSheetPDF_(options) {
+  const progressId = String(options && options.progressRequestId || '');
+  if (progressId) {
+    setPriceListPdfProgress_(
+      progressId, 3, 'Starting PDF generation', 'running'
+    );
+  }
 
   let restorePriceList = null;
   let restoreNumericPrintCells = null;
@@ -221,6 +227,12 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       control.getRange(PRINT_CONFIG.downpaymentCell).setValue(Number(options.webDownpayment));
     }
     if (perf) perf.consultantAndSelectorSetupMs = Date.now() - setupStart;
+     if (progressId) {
+      setPriceListPdfProgress_(
+        progressId, 20,
+        'Preparing worksheet and consultant details', 'running'
+      );
+    }
 
     // SELECT WORKSHEET
     const selectedName = control
@@ -244,6 +256,8 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       ss.toast('Generating PDF...');
     }
 
+    if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,40,'Preparing worksheet values','processing');
+
     // Apply promotional figures only for the web Price List request. This is
     // inside the same script lock as export so concurrent users cannot mix
     // bank-specific figures in one another's PDFs.
@@ -258,6 +272,11 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       );
     }
     if (perf) perf.promoCellPreparationMs = Date.now() - promoPrepStart;
+     if (progressId) {
+      setPriceListPdfProgress_(
+        progressId, 42, 'Applying current promotion values', 'running'
+      );
+    }
 
     // Resolve consultant-dependent content before blanking numeric output cells.
     const formulaFlushStart = Date.now();
@@ -288,6 +307,12 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       SpreadsheetApp.flush();
     }
     if (perf) perf.formulaFlushMs = Date.now() - formulaFlushStart;
+     if (progressId) {
+      setPriceListPdfProgress_(
+        progressId, 58, 'Calculating populated worksheet fields', 'running'
+      );
+    }
+    if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,55,'Worksheet ready; exporting PDF','processing');
 
     // GENERATE PDF
     const exportStart = Date.now();
@@ -297,6 +322,12 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       config
     );
     if (perf) perf.pdfExportMs = Date.now() - exportStart;
+     if (progressId) {
+      setPriceListPdfProgress_(
+        progressId, 84, 'Rendering PDF pages', 'running'
+      );
+    }
+    if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,85,'PDF export completed','processing');
 
     // Restore the original formulas and values immediately after export,
     // while still holding the script lock.
@@ -334,6 +365,12 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
 
       const encodeStart = Date.now();
       const pdfBase64 = Utilities.base64Encode(directPdfBytes);
+        if (progressId) {
+        setPriceListPdfProgress_(
+          progressId, 94, 'Packaging generated PDF', 'running'
+        );
+      }
+      if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,95,'PDF data encoded and validated','processing');
       if (perf) perf.base64EncodingMs = Date.now() - encodeStart;
       const verifiedPdfBytes = Utilities.base64Decode(pdfBase64);
       if (verifiedPdfBytes.length !== directPdfLength ||
@@ -359,6 +396,11 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         'SUCCESS: PDF generated for ' + consultant + '. Download and View options are ready.'
       );
       SpreadsheetApp.flush();
+       if (progressId) {
+        setPriceListPdfProgress_(
+          progressId, 100, 'PDF generation complete', 'complete'
+        );
+      }
       return {
         success: true,
         message: 'PDF generated successfully.',
@@ -476,6 +518,13 @@ const sharingEnabled = true;
     ss.toast('PDF generated successfully!');
 
   } catch (error) {
+    if (progressId) {
+      setPriceListPdfProgress_(
+        progressId, 100,
+        error && error.message ? error.message : 'PDF generation failed',
+        'error'
+      );
+    }
 
     if (options && options.previewOnly) throw error;
     control.getRange('E11')
@@ -542,6 +591,81 @@ const sharingEnabled = true;
   }
 }
 
+
+
+function priceListPdfProgressKey_(requestId) {
+  const id = String(requestId || '').trim();
+  if (!/^[a-f0-9-]{32,36}$/i.test(id)) {
+    throw new Error('Invalid PDF progress request ID.');
+  }
+  return 'PRICE_LIST_PDF_PROGRESS_' + id;
+}
+
+function writePriceListPdfProgress_(requestId, owner, percent, stage, status) {
+  const key = priceListPdfProgressKey_(requestId);
+  const cache = CacheService.getScriptCache();
+  const previousRaw = cache.get(key);
+  let previous = null;
+  if (previousRaw) {
+    try { previous = JSON.parse(previousRaw); } catch (_) {}
+  }
+
+  const normalizedOwner = String(owner || '').trim().toLowerCase();
+  if (previous && previous.owner && normalizedOwner && previous.owner !== normalizedOwner) {
+    throw new Error('Unauthorized PDF progress update.');
+  }
+
+  const requestedPercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  const terminalStatus = String(status || 'processing');
+  const previousPercent = previous ? Number(previous.percent) || 0 : 0;
+  const nextPercent = terminalStatus === 'error'
+    ? previousPercent
+    : Math.max(previousPercent, requestedPercent);
+
+  const payload = {
+    requestId: String(requestId),
+    owner: normalizedOwner || String(previous && previous.owner || ''),
+    percent: nextPercent,
+    stage: String(stage || 'Preparing document'),
+    status: terminalStatus,
+    updatedAt: Date.now()
+  };
+  cache.put(key, JSON.stringify(payload), 600);
+  return payload;
+}
+
+function updatePriceListPdfProgress_(requestId, user, percent, stage, status) {
+  const owner = String(user && user.email || '').trim().toLowerCase();
+  if (!owner) throw new Error('Authenticated user is required for PDF progress.');
+  return writePriceListPdfProgress_(requestId, owner, percent, stage, status);
+}
+
+function getPriceListPdfProgress_(user, requestId) {
+  const owner = String(user && user.email || '').trim().toLowerCase();
+  if (!owner) throw new Error('Authenticated user is required for PDF progress.');
+  const raw = CacheService.getScriptCache().get(priceListPdfProgressKey_(requestId));
+  if (!raw) {
+    return {
+      success: true,
+      requestId: String(requestId),
+      status: 'pending',
+      percent: 0,
+      stage: 'Waiting for generation to start.'
+    };
+  }
+  const payload = JSON.parse(raw);
+  if (String(payload.owner || '').trim().toLowerCase() !== owner) {
+    throw new Error('Unauthorized PDF progress request.');
+  }
+  return {
+    success: true,
+    requestId: payload.requestId,
+    percent: payload.percent,
+    stage: payload.stage,
+    status: payload.status,
+    updatedAt: payload.updatedAt
+  };
+}
 
 // RESET INPUTS WITHOUT DELETING FORMULAS
 function resetCellsWithoutDeletingFormulas_(
@@ -2406,6 +2530,20 @@ function removeTeamRerAnnouncement_(user) {
     lock.releaseLock();
   }
 }
+function setPriceListPdfProgress_(requestId, percent, stage, status) {
+  const id = String(requestId || '').trim();
+  if (!/^[a-f0-9-]{32,36}$/i.test(id)) return;
+  const key = priceListPdfProgressKey_(id);
+  const raw = CacheService.getScriptCache().get(key);
+  let existing = null;
+  if (raw) {
+    try { existing = JSON.parse(raw); } catch (_) {}
+  }
+  // The authenticated web entry point creates the owner-scoped record first.
+  // Preserve that owner while the shared worksheet generator reports stages.
+  if (!existing || !existing.owner) return;
+  writePriceListPdfProgress_(id, existing.owner, percent, stage, status || 'processing');
+}
 
 function doPost(e) {
   // Reuse one Spreadsheet service handle during this request only.
@@ -2430,7 +2568,7 @@ function doPost(e) {
     let result = { success: true, user: user, nonce: nonce };
     const handlerStartedAt = Date.now();
 
-    if (params.action === 'announcementGet') {
+     if (params.action === 'announcementGet') {
       result.announcement = getTeamRerAnnouncement_(user);
     } else if (params.action === 'announcementSave') {
       result.announcementSave = saveTeamRerAnnouncement_(user, params.payload);
@@ -2442,6 +2580,8 @@ function doPost(e) {
       result.appData = getTeamRerAppData_(user);
     } else if (params.action === 'priceListTemplatePreview') {
       result = Object.assign(result, generatePriceListTemplatePreviewForWeb_(user, params));
+    } else if (params.action === 'priceListPdfProgressGet') {
+      result.priceListPdfProgress = getPriceListPdfProgress_(user, params.progressRequestId);
     } else if (params.action === 'generate') {
       result = Object.assign(result, generatePdfForWeb_(user, params));
     } else if (params.action === 'vehicleQuotationPdf') {
@@ -2576,6 +2716,9 @@ function doPost(e) {
     TEAM_RER_ACTIVE_SERVER_DIAG_ = null;
     return bridgeResponse_(result);
   } catch (error) {
+    if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
+      try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
+    }
     if (auditUser && !['announcementGet', 'auditLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
@@ -3669,6 +3812,8 @@ function generatePdfForWeb_(user, params) {
   // worksheet rules, formulas, or output formatting are changed.
   const perf = { worksheet: String(params.worksheet || '').trim(), startedAt: Date.now() };
   const worksheet = String(params.worksheet || '').trim();
+  const progressRequestId = String(params.progressRequestId || '').trim();
+  if (worksheet === 'Price List') updatePriceListPdfProgress_(progressRequestId,user,5,'Preparing PDF request','processing');
   // Price List PDF is intentionally fixed to 20% DP and BDO promotion matching.
   // These values are enforced server-side; client-submitted bank/DP values are ignored.
   const downpayment = '20';
@@ -3688,11 +3833,13 @@ function generatePdfForWeb_(user, params) {
   // Variant, and SRP only, and should be exported without promo-cell edits.
   const isPriceListWorksheet = worksheet === 'Price List';
   if (isPriceListWorksheet) {
+    updatePriceListPdfProgress_(progressRequestId,user,20,'Loading current promotional data','processing');
     const promoStart = Date.now();
     const promoData = getPromoInventoryData_();
     perf.promoLookupMs = Date.now() - promoStart;
     // BDO is the fixed reference bank for Price List promotional DP figures.
     // No selector or alternate-bank fallback is used for this PDF.
+    updatePriceListPdfProgress_(progressRequestId,user,30,'Promotional data prepared','processing');
     priceListPromoContext = {
       dpPercent: Number(downpayment),
       selectedBank: selectedBank,
@@ -3705,6 +3852,8 @@ function generatePdfForWeb_(user, params) {
     webWorksheet: worksheet,
     webDownpayment: Number(downpayment),
     priceListPromoContext: priceListPromoContext,
+    progressRequestId: isPriceListWorksheet ? progressRequestId : '',
+    progressUser: isPriceListWorksheet ? user : null,
     returnPdfBase64: true,
     performanceTrace: perf
   });
@@ -3715,6 +3864,7 @@ function generatePdfForWeb_(user, params) {
   perf.backendTotalMs = Date.now() - perf.startedAt;
   console.log('[PRICE_LIST_PERF] ' + JSON.stringify(perf));
   if (generatedPdf && generatedPdf.pdfBase64) {
+    if (isPriceListWorksheet) updatePriceListPdfProgress_(progressRequestId,user,100,'PDF generation complete','complete');
     generatedPdf.performanceMs = perf;
     generatedPdf.pdfTransportDiagnostics = {
       build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
