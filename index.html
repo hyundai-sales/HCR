@@ -3709,6 +3709,18 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
 #peeGeeLauncher .peegee-launcher-mascot{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,32,68,.22));pointer-events:none}
 #peeGeeLauncher .peegee-expression{position:absolute;top:1px;right:2px;display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(91,157,201,.45);border-radius:50%;background:linear-gradient(145deg,#fff,#dff2ff);box-shadow:0 4px 12px rgba(0,32,68,.18);font-size:18px;line-height:1;pointer-events:none}
 @keyframes peeGeeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+#peeGeeLauncher .peegee-launcher-mascot{transform-origin:50% 85%}
+#peeGeeLauncher .peegee-launcher-mascot.emotion-very-happy{animation:peeGeeCelebrate .72s ease-in-out infinite alternate}
+#peeGeeLauncher .peegee-launcher-mascot.emotion-happy{animation:peeGeeHappy 1.8s ease-in-out infinite}
+#peeGeeLauncher .peegee-launcher-mascot.emotion-concerned{animation:peeGeeConcerned 2.6s ease-in-out infinite}
+#peeGeeLauncher .peegee-launcher-mascot.emotion-sleeping{animation:peeGeeSleep 3.8s ease-in-out infinite}
+#peeGeeLauncher .peegee-launcher-mascot.emotion-thinking{animation:peeGeeThink 2.4s ease-in-out infinite}
+@keyframes peeGeeCelebrate{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-8px)}}
+@keyframes peeGeeHappy{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes peeGeeConcerned{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(2px)}}
+@keyframes peeGeeSleep{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(3px) scale(.98)}}
+@keyframes peeGeeThink{0%,100%{transform:rotate(0)}50%{transform:rotate(4deg) translateY(-2px)}}
+
 .peegee-avatar{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;overflow:hidden;border-radius:13px;background:rgba(234,248,255,.12)}
 .peegee-avatar img{width:100%;height:100%;object-fit:contain}
 
@@ -5894,6 +5906,9 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       const expression = $("peeGeeExpression");
       if (expression) expression.textContent = face;
       const launcher = $("peeGeeLauncher");
+      const mascot = launcher?.querySelector(".peegee-launcher-mascot");
+      const emotionClass = ({ "Very Happy":"emotion-very-happy", "Happy":"emotion-happy", "Concerned":"emotion-concerned", "Sleeping":"emotion-sleeping" })[data.emotion] || "emotion-neutral";
+      if (mascot) mascot.className = "peegee-launcher-mascot " + emotionClass;
       if (launcher) launcher.setAttribute("aria-label", "Open PeeGee — " + (data.emotion || "Neutral"));
 
       $("peeGeeGreeting").textContent = data.mode === "team" ? "Team activity companion" : "Your activity companion";
@@ -5927,7 +5942,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       const message = String(input?.value || "").trim();
       if (!message || peeGeeChatBusy) return;
       peeGeeChatBusy = true;
-      const expression = $("peeGeeExpression"); if (expression) expression.textContent = "🤔";
+      const expression = $("peeGeeExpression"); if (expression) expression.textContent = "🤔"; const mascot = $("peeGeeLauncher")?.querySelector(".peegee-launcher-mascot"); if (mascot) mascot.className = "peegee-launcher-mascot emotion-thinking";
       input.value = "";
       peeGeeRenderMessage("user", message);
       const send = $("peeGeeSend"); if (send) send.disabled = true;
@@ -5939,7 +5954,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
         peeGeeRenderMessage("assistant", error.message || "PeeGee is temporarily unavailable.");
       } finally {
         peeGeeChatBusy = false;
-        const expression = $("peeGeeExpression"); if (expression) expression.textContent = ({ "Very Happy":"🤩", "Happy":"😊", "Neutral":"🙂", "Concerned":"😟", "Sleeping":"😴" })[peeGeeData?.emotion] || "🙂";
+        const expression = $("peeGeeExpression"); if (expression) expression.textContent = ({ "Very Happy":"🤩", "Happy":"😊", "Neutral":"🙂", "Concerned":"😟", "Sleeping":"😴" })[peeGeeData?.emotion] || "🙂"; const mascot = $("peeGeeLauncher")?.querySelector(".peegee-launcher-mascot"); if (mascot) mascot.className = "peegee-launcher-mascot " + (({ "Very Happy":"emotion-very-happy", "Happy":"emotion-happy", "Concerned":"emotion-concerned", "Sleeping":"emotion-sleeping" })[peeGeeData?.emotion] || "emotion-neutral");
         if (send) send.disabled = false;
         input?.focus();
       }
