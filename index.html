@@ -125,7 +125,7 @@
       background:linear-gradient(100deg,#e9edf1,#fff 12%,#fff 88%,#e8edf1);
       box-shadow:0 7px 18px rgba(13,32,50,.22); overflow:hidden;
     }
-    #pdfPages .pdf-print-paper.is-feeding { transition:height 10000ms linear,transform 10000ms linear; }
+    #pdfPages .pdf-print-paper.is-feeding { transition:height var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1),transform var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1); }
     #pdfPages .pdf-print-paper.is-feeding.is-complete { height:300px; transform:translate(-50%,0); opacity:1; transition-duration:900ms; }
     #pdfPages .pdf-print-paper img { display:block; width:100%; height:auto; filter:blur(1.35px); transform:scale(1.015); }
     #pdfPages .pdf-printer { margin-top:12px; }
@@ -12131,9 +12131,16 @@ body #orgChartEditor #orgCancelBtn {
         }
         $("pdfPages").appendChild(loadingNotice);
         paper.style.setProperty("--feed-progress","0.15");
+        const selectedWorksheet = $("worksheet")?.value || "Price List";
+        // Calibrated from the supplied recordings: keep the feed behind the
+        // expected generation time, and let successful PDF completion finish it.
+        const feedDuration = selectedWorksheet === "Amortization (Portrait)" ? 13500
+          : selectedWorksheet === "Price List (Portrait)" ? 40000
+          : 55000;
+        paper.style.setProperty("--feed-duration", feedDuration + "ms");
         paper.classList.add("is-feeding");
-        // Start the feed immediately, then ease toward the near-complete position.
-        // The real PDF response remains the only signal that completes the page.
+        // Start immediately from 15%; the real PDF response remains the only
+        // signal that completes the remaining paper.
         requestAnimationFrame(() => {
           if (paper.isConnected) paper.style.setProperty("--feed-progress","0.88");
         });
