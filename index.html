@@ -5867,6 +5867,12 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       const widget = $("peeGeeWidget");
       if (!widget || !data) return;
       widget.classList.remove("hidden");
+      const history = Array.isArray(data.conversation) ? data.conversation : [];
+      if (history.length) {
+        const chat = $("peeGeeChat");
+        chat.innerHTML = '<div class="peegee-section-label">Cloud conversation</div>';
+        history.forEach(item => peeGeeRenderMessage(item.role, item.content));
+      }
       const face = ({ "Very Happy":"🤩", "Happy":"😊", "Neutral":"🙂", "Concerned":"😟", "Sleeping":"😴" })[data.emotion] || "🐻";
       $("peeGeeAvatar").textContent = face;
       $("peeGeeLauncher").textContent = face;
