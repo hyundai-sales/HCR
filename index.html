@@ -3940,11 +3940,11 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
               <button type="button" class="peegee-close" id="peeGeeClose" aria-label="Close PeeGee">×</button>
             </header>
             <div class="peegee-chat" id="peeGeeChat" aria-live="polite">
-              <div class="peegee-section-label">Cloud conversation</div>
+              <div class="peegee-section-label">Conversation</div>
               <div class="peegee-message assistant">Hi! I'm PeeGee. Ask me about your recorded activities and milestones.</div>
             </div>
             <form class="peegee-chat-form" id="peeGeeChatForm">
-              <input id="peeGeeInput" type="text" maxlength="1000" autocomplete="off" placeholder="Ask PeeGee anything..." aria-label="Message PeeGee">
+              <input id="peeGeeInput" type="text" maxlength="1000" autocomplete="off" placeholder="Ask about activity, score or milestones..." aria-label="Message PeeGee">
               <button id="peeGeeSend" type="submit" aria-label="Send message">➤</button>
             </form>
             <div class="peegee-content">
@@ -5879,7 +5879,7 @@ body > #teamRerAnnouncementModal.hidden{display:none!important}
       const history = Array.isArray(data.conversation) ? data.conversation : [];
       if (history.length) {
         const chat = $("peeGeeChat");
-        chat.innerHTML = '<div class="peegee-section-label">Cloud conversation</div>';
+        chat.innerHTML = '<div class="peegee-section-label">Conversation</div>';
         history.forEach(item => peeGeeRenderMessage(item.role, item.content));
       }
       const face = ({ "Very Happy":"🤩", "Happy":"😊", "Neutral":"🙂", "Concerned":"😟", "Sleeping":"😴" })[data.emotion] || "🐻";
