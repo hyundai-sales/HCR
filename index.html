@@ -12076,7 +12076,7 @@ body #orgChartEditor #orgCancelBtn {
         if (paper && paper.animate) {
           const fly = paper.animate([
             { transform:"translate(-50%,0) scale(1)", opacity:1, filter:"blur(1.35px)" },
-            { transform:"translate(-50%,-115px) scale(.28)", opacity:0, filter:"blur(0px)" }
+            { transform:"translate(-50%,165px) scale(.28)", opacity:0, filter:"blur(0px)" }
           ], { duration:680, easing:"cubic-bezier(.22,.61,.36,1)", fill:"forwards" });
           fly.onfinish = () => {
             if (!stage.isConnected) return;
@@ -12100,7 +12100,8 @@ body #orgChartEditor #orgCancelBtn {
 
     async function openPriceListPdfPreview(deferRender = false, sourcePdfBytes = null) {
       const previewPerfStart = performance.now();
-      $("downloadLink").classList.remove("hidden");
+      $("downloadLink").classList.add("hidden");
+      $("closePreviewBtn").classList.add("hidden");
       const previewWrap = $("previewWrap");
       const worksheetParentCard = $("pdfPage");
 
@@ -12135,7 +12136,7 @@ body #orgChartEditor #orgCancelBtn {
         loadingNotice.className = "pdf-printing-stage";
         loadingNotice.setAttribute("role","status");
         loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
-        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div><button class="pdf-printer-action" type="button" disabled aria-label="Open generated PDF">OPEN</button></div><div class="pdf-printer-status">Printing your document…</div></div>';
+        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div></div><div class="pdf-printer-tray"></div></div><div class="pdf-printer-status">Printing your document…</div></div>';
         const paper = loadingNotice.querySelector(".pdf-print-paper");
         populatePriceListPrinterPaperFromTemplate(paper);
         $("pdfPages").appendChild(loadingNotice);
@@ -12285,6 +12286,8 @@ body #orgChartEditor #orgCancelBtn {
         }
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
+        $("downloadLink").classList.remove("hidden");
+        $("closePreviewBtn").classList.remove("hidden");
         const previewRenderMs = Math.round(performance.now() - previewPerfStart);
         console.info("[PRICE_LIST_PERF] Browser preview render ms:", previewRenderMs);
         const serverMs = priceListBackendPerf && priceListBackendPerf.backendTotalMs;
