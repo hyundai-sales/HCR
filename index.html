@@ -6530,7 +6530,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(!peeGeeSoundEnabled){
           peeGeeSpeechSequence++;
           if("speechSynthesis" in window)window.speechSynthesis.cancel();
-          try{peeGeeKokoroAudio?.pause?.();}catch(_){}
+          stopPeeGeeKokoroAudio();
         }
         try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
         syncSoundToggle();
@@ -6542,18 +6542,36 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       let peeGeeKokoroPromise=null;
       let peeGeeKokoro=null;
       let peeGeeKokoroAudio=null;
+      let peeGeeAudioContext=null;
+      function stopPeeGeeKokoroAudio(){
+        try{
+          if(typeof peeGeeKokoroAudio?.stop==="function")peeGeeKokoroAudio.stop();
+          else if(typeof peeGeeKokoroAudio?.pause==="function"){peeGeeKokoroAudio.pause();peeGeeKokoroAudio.currentTime=0;}
+        }catch(_){}
+        peeGeeKokoroAudio=null;
+      }
       async function loadPeeGeeKokoro(){
         if(peeGeeKokoro)return peeGeeKokoro;
         if(!peeGeeKokoroPromise){
           peeGeeKokoroPromise=(async()=>{
             const {KokoroTTS}=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js");
-            const useWebGPU=!!(navigator.gpu);
-            const model=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",{
-              dtype:useWebGPU?"fp32":"q8",
-              device:useWebGPU?"webgpu":"wasm"
-            });
-            peeGeeKokoro=model;
-            return model;
+            const configurations=[];
+            if(navigator.gpu&&typeof navigator.gpu.requestAdapter==="function"){
+              try{if(await navigator.gpu.requestAdapter())configurations.push({device:"webgpu",dtype:"fp32"});}catch(error){console.debug("PeeGee WebGPU adapter unavailable; trying WASM.",error);}
+            }
+            configurations.push({device:"wasm",dtype:"q8"});
+            let lastError=null;
+            for(const configuration of configurations){
+              try{
+                const model=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",configuration);
+                peeGeeKokoro=model;
+                return model;
+              }catch(error){
+                lastError=error;
+                console.warn("PeeGee Kokoro "+configuration.device+" initialization failed.",error);
+              }
+            }
+            throw lastError||new Error("No supported Kokoro runtime is available.");
           })().catch(error=>{peeGeeKokoroPromise=null;throw error;});
         }
         return peeGeeKokoroPromise;
@@ -6575,18 +6593,31 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         chooseVoice();
       }
       async function speakPeeGeeReply(message){
-        const clean=String(message||"").replace(/[*_#\`>]/g," ").replace(/\s+/g," ").trim();
+        const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\\s+/g," ").trim();
         if(!peeGeeSoundEnabled||!clean)return;
         const sequence=++peeGeeSpeechSequence;
         if("speechSynthesis" in window)window.speechSynthesis.cancel();
-        try{peeGeeKokoroAudio?.pause?.();}catch(_){}
+        stopPeeGeeKokoroAudio();
         try{
           const engine=await loadPeeGeeKokoro();
           if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled)return;
           const audio=await engine.generate(clean,{voice:"af_heart",speed:.96});
           if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled)return;
-          peeGeeKokoroAudio=audio;
-          await audio.play();
+          const context=preparePeeGeeAudioContext();
+          if(!context)throw new Error("Web Audio is unavailable on this device.");
+          const samples=audio?.data;
+          const sampleRate=Number(audio?.sampling_rate)||24000;
+          if(!(samples instanceof Float32Array)||!samples.length)throw new Error("Kokoro returned an empty audio buffer.");
+          const buffer=context.createBuffer(1,samples.length,sampleRate);
+          buffer.copyToChannel(samples,0);
+          const source=context.createBufferSource();
+          source.buffer=buffer;
+          source.connect(context.destination);
+          peeGeeKokoroAudio=source;
+          source.onended=()=>{if(peeGeeKokoroAudio===source)peeGeeKokoroAudio=null;};
+          await context.resume();
+          if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled){try{source.disconnect();}catch(_){}return;}
+          source.start(0);
         }catch(error){
           console.warn("PeeGee neural voice unavailable; using device voice:",error);
           speakPeeGeeBrowserFallback(clean,sequence);
@@ -6597,9 +6628,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         try{
           const AudioContextClass=window.AudioContext||window.webkitAudioContext;
           if(!AudioContextClass)return null;
-          const context=new AudioContextClass();
-          if(context.state==="suspended")context.resume().catch(()=>{});
-          return context;
+          if(!peeGeeAudioContext||peeGeeAudioContext.state==="closed")peeGeeAudioContext=new AudioContextClass();
+          if(peeGeeAudioContext.state==="suspended")peeGeeAudioContext.resume().catch(()=>{});
+          return peeGeeAudioContext;
         }catch(error){console.debug("PeeGee audio unavailable:",error);return null;}
       }
       function playPeeGeeSendChime(context){
@@ -6619,7 +6650,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
             oscillator.start(context.currentTime+offset);
             oscillator.stop(context.currentTime+offset+.15);
           });
-          setTimeout(()=>context.close().catch(()=>{}),400);
+
         }catch(error){console.debug("PeeGee send chime unavailable:",error);try{context.close();}catch(_){}}
       }
       function playPeeGeeResponseSound(context){
@@ -6639,7 +6670,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
             oscillator.start(context.currentTime+offset);
             oscillator.stop(context.currentTime+offset+.2);
           });
-          setTimeout(()=>context.close().catch(()=>{}),500);
+
         }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
       function showThinkingIndicator(){
@@ -6738,6 +6769,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const message=input.value.trim();
         if(!message||form.dataset.processing==="true"||pendingPeeGeeClarification)return;
         if("speechSynthesis" in window)window.speechSynthesis.cancel();
+        peeGeeSpeechSequence++;stopPeeGeeKokoroAudio();
         form.dataset.processing="true";
         setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
