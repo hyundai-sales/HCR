@@ -5125,6 +5125,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     let pendingNonce = null;
     let currentUser = null;
     let authorizedUser = null;
+    let peeGeeAuthorizationVerified = false;
     // A short local UI cache lets the menu render immediately on refresh.
     // It is never treated as proof of access: the server authorization request
     // still runs in the background, and every server action verifies access.
@@ -6111,10 +6112,18 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     }
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
-      const onMainMenu = !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
+      const peeGeeRoleAllowed = peeGeeAuthorizationVerified && ["super admin","superadmin"].includes(normalizedSessionRole());
+      const onMainMenu = peeGeeRoleAllowed && !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
       if (widget) {
         widget.classList.toggle("hidden", !onMainMenu);
-        if (onMainMenu) requestAnimationFrame(positionPeeGee);
+        widget.hidden = !onMainMenu;
+        widget.setAttribute("aria-hidden", onMainMenu ? "false" : "true");
+        if (!onMainMenu) {
+          const panel = $("peeGeePanel");
+          if (panel) panel.hidden = true;
+        } else {
+          requestAnimationFrame(positionPeeGee);
+        }
       }
     }
     const peeGeeDashboard = $("applicationsDashboard");
@@ -6390,7 +6399,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 12000);
     }
     async function loadPeeGee(isRefresh = false) {
-      if (!currentUser || !authorizedUser) return;
+      if (!currentUser || !authorizedUser || !peeGeeAuthorizationVerified || !["super admin","superadmin"].includes(normalizedSessionRole())) {
+        syncPeeGeeVisibility();
+        return;
+      }
       const result = await submitRequest("peeGeeGet", {payload:JSON.stringify({}),silent:true});
       if (!result || result.success === false || !result.peeGee) throw new Error(result?.error || "PeeGee activity data is unavailable.");
       peeGeeRender(result.peeGee, isRefresh);
@@ -7550,6 +7562,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         // Hold the formed Hyundai emblem through the successful authorization transition.
         finishAuthorizationLoading();
         authorizedUser = event.data.user;
+        peeGeeAuthorizationVerified = true;
+        syncPeeGeeVisibility();
         cacheAuthorizedUser(authorizedUser);
         startTeamRerPresenceSession(currentUser, authorizedUser).catch(error => console.warn("TEAM RER presence startup:", error));
         // Expose any permitted saved module immediately after authorization.
@@ -14720,6 +14734,8 @@ body #orgChartEditor #orgCancelBtn {
         signingOut = false;
         window.setTimeout(hideLoading, transitionDelay);
         authorizedUser = null;
+        peeGeeAuthorizationVerified = false;
+        syncPeeGeeVisibility();
         clearCachedAuthorizedUser();
         updateTeamRerProfile();
         closeTeamRerProfileMenu();
