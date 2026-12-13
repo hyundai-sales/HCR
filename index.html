@@ -6748,7 +6748,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       async function respondToUserManagementQuestion(raw,q){
         const asksOnlineCount=/\bhow many\b.*\bonline\b/.test(q)||/\bonline count\b/.test(q)||/\bnumber of (?:users|team members|people|sales consultants)\b.*\bonline\b/.test(q);
         const asksOnlineList=/\bwho (?:is|are|s) (?:currently )?online\b/.test(q)||/\b(?:list|show|name) .*\bonline users?\b/.test(q)||/^(?:is anyone|is someone|is everybody|is everyone) (?:currently )?online$/.test(q);
-        const asksNoRecent=/\bwho\b.*\b(?:have not|has not|haven t|hasn t|not)\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|active)\b/.test(q)||/\bwhich (?:users|consultants|team members)\b.*\b(?:inactive|no activity)\b/.test(q);
+        const asksNoRecent=/\b(?:who|which (?:users|consultants|team members|sales consultants))\b.*\b(?:have not|has not|haven t|hasn t|not)\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|active)\b/.test(q)||/\b(?:inactive|no activity)\b.*\b(?:users|consultants|team members)\b/.test(q);
         const asksRecent=/\bwho\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|login)\b.*\b(?:recently|latest|last|today|yesterday)\b/.test(q)||/\blast (?:\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\b/.test(q)||/\brecent (?:sign ins|logins|activity)\b/.test(q);
         const personOnlineMatch=q.match(/(?:^|\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\b)/);
         const personLastMatch=q.match(/(?:when did|when was) (.+?) last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity)/)||q.match(/^last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity) (?:for|of) (.+)$/);
@@ -6840,10 +6840,15 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           const daysMatch=q.match(/\b(\d{1,3}) days?\b/);
           const days=Math.min(365,Math.max(1,Number(daysMatch?.[1])||7));
           const cutoff=Date.now()-days*86400000;
-          const inactive=records.filter(record=>record.active&&(!record.lastActive||record.lastActive<cutoff))
-            .sort((a,b)=>(a.lastActive||0)-(b.lastActive||0));
-          if(!inactive.length)return "All active accounts have a recorded last-active timestamp within the last "+days+" days.";
-          return "These "+inactive.length+" active accounts have no recorded activity within the last "+days+" days:\n"+inactive.map((record,index)=>(index+1)+". "+record.name+" — "+(record.lastActive?formatTeamRerLastActive(record.lastActive)+" PHT":"No timestamp recorded")).join("\n")+"\nThis is based on last-active data, not a dedicated sign-in history.";
+          const older=records.filter(record=>record.active&&record.lastActive>0&&record.lastActive<cutoff)
+            .sort((a,b)=>a.lastActive-b.lastActive);
+          const missing=records.filter(record=>record.active&&!record.lastActive)
+            .sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
+          if(!older.length&&!missing.length)return "All active accounts have a recorded last-active timestamp within the last "+days+" days.";
+          const sections=[];
+          if(older.length)sections.push("Last recorded activity older than "+days+" days:\n"+older.map((record,index)=>(index+1)+". "+record.name+" — "+formatTeamRerLastActive(record.lastActive)+" PHT").join("\n"));
+          if(missing.length)sections.push("No last-active timestamp recorded (activity cannot be confirmed):\n"+missing.map((record,index)=>(index+1)+". "+record.name).join("\n"));
+          return sections.join("\n\n")+"\nThis tracker reports last-active data, not a dedicated sign-in history.";
         }
         return null;
       }
