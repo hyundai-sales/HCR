@@ -6062,6 +6062,20 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const launcher=$("peeGeeLauncher"),panel=$("peeGeePanel"),form=$("peeGeeChatForm"),input=$("peeGeeInput"),log=$("peeGeeChatLog");
       if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
       window.__peeGeeSmartCoreV1=true;
+      // Keep the chat composer above Android's software keyboard.
+      const peeGeeVisualViewport=window.visualViewport;
+      function syncPeeGeeVisualViewport(){
+        const visibleHeight=peeGeeVisualViewport?.height||window.innerHeight;
+        document.documentElement.style.setProperty("--peegee-visual-height",visibleHeight+"px");
+        const keyboardOpen=!!peeGeeVisualViewport&&window.innerHeight-visibleHeight>120;
+        document.body.classList.toggle("peegee-keyboard-open",keyboardOpen);
+      }
+      syncPeeGeeVisualViewport();
+      if(peeGeeVisualViewport){
+        peeGeeVisualViewport.addEventListener("resize",syncPeeGeeVisualViewport);
+        peeGeeVisualViewport.addEventListener("scroll",syncPeeGeeVisualViewport);
+      }
+      window.addEventListener("resize",syncPeeGeeVisualViewport);
       const routes=[
         {keys:["price list","vehicle prices","pricing","downpayment"],id:"pdfTabBtn",name:"Price List"},
         {keys:["quotation","quote","amortization","monthly payment"],id:"quoteTabBtn",name:"Vehicle Quotation"},
@@ -17736,6 +17750,19 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   margin:0;
   padding:0;
   accent-color:#0875bd;
+}
+</style>
+<style id="teamrer-peegee-keyboard-viewport-v1">
+/* Resize the mobile chat panel to the visible area above the Android keyboard. */
+@media(max-width:480px){
+  body.peegee-keyboard-open > #peeGeePanel:not([hidden]){
+    height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
+    max-height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
+    min-height:0!important;
+  }
+  body.peegee-keyboard-open > #peeGeePanel .peegee-chat-form{
+    flex:0 0 auto!important;
+  }
 }
 </style>
 </body>
