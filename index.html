@@ -6401,7 +6401,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         "#peeGeeVehicleSuggestions .peegee-vehicle-suggestion:focus-visible,#peeGeeVehicleSuggestions .peegee-vehicle-suggestion:hover{outline:none!important;border-color:rgba(112,194,244,.55)!important;background:rgba(28,112,165,.38)!important}",
         "#peeGeeVehicleSuggestions .peegee-vehicle-suggestion-detail{flex:0 0 auto;color:#a9c8df;font-size:10px;font-weight:500}",
         "@media(max-width:480px){#peeGeeVehicleSuggestions{left:10px!important;right:58px!important;max-height:min(210px,34dvh)}}"
-      ].join("\\n");
+      ].join("\n");
       document.head.appendChild(peeGeeVehicleSuggestionStyle);
 
       function hidePeeGeeVehicleSuggestions(){
@@ -6424,6 +6424,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           peeGeeVehicleCatalogAttempted=true;
           return rows;
         }).catch(error=>{
+          peeGeeVehicleCatalogAttempted=true;
           console.warn("PeeGee vehicle suggestions could not load the official catalogue:",error);
           return [];
         }).finally(()=>{peeGeeVehicleCatalogPromise=null;});
