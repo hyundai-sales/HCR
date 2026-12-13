@@ -2401,11 +2401,24 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
 
   if (/\b(?:dashboard|applications submitted|how many applications|application count)\b/.test(q) && (isCount || /\b(?:total|submitted|period|month|week|today|year)\b/.test(q))) {
     try {
-      const consultant = getApplicationsDashboard_(user, period, '');
+      const baseSummary = getApplicationsDashboard_(user, period, '');
+      const consultantMatches = (Array.isArray(baseSummary.consultants) ? baseSummary.consultants : []).filter(name => {
+        const words = peeGeeNormalizeKnowledgeText_(name).split(' ').filter(word => word.length > 2);
+        return words.some(word => (' ' + q + ' ').includes(' ' + word + ' '));
+      });
+      if (consultantMatches.length > 1) {
+        return 'I found more than one Sales Consultant name in that question: ' + consultantMatches.join(', ') +
+          '. Which full name should I use for the Dashboard count?';
+      }
+      const selectedConsultant = consultantMatches.length === 1 ? consultantMatches[0] : '';
+      const summary = selectedConsultant
+        ? getApplicationsDashboard_(user, period, selectedConsultant)
+        : baseSummary;
       const label = {day:'today',week:'this week',month:'this month',year:'this year'}[period];
-      return 'The Main Dashboard currently shows ' + Number(consultant.count || 0) +
-        ' Credit Application' + (Number(consultant.count || 0) === 1 ? '' : 's') +
-        ' submitted for ' + label + ' (' + consultant.startDate + ' through ' + consultant.endDate +
+      return 'The Main Dashboard currently shows ' + Number(summary.count || 0) +
+        ' Credit Application' + (Number(summary.count || 0) === 1 ? '' : 's') +
+        ' submitted for ' + label + (selectedConsultant ? ' by ' + selectedConsultant : '') +
+        ' (' + summary.startDate + ' through ' + summary.endDate +
         '). Only records with generated PDFs are included.';
     } catch (error) {
       return 'The Main Dashboard total could not be read right now. Please refresh the dashboard and try again.';
@@ -2453,6 +2466,8 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
       const data = getPromoInventoryData_();
       const banks = (Array.isArray(data.partnerBanks) ? data.partnerBanks : [])
         .filter(item => !item.status || /^(active|published|approved)$/i.test(String(item.status).trim()));
+      if (isCount) return 'The Partner Banks tab currently has ' + banks.length + ' active bank record(s)' +
+        (banks.length ? ': ' + banks.map(item => item.bankName).join(', ') : '.');
       return banks.length
         ? 'Active Partner Banks (' + banks.length + '):\n' + banks.map((item,index)=>(index+1)+'. '+item.bankName).join('\n')
         : 'The Partner Banks tab currently has no active bank records.';
@@ -2492,7 +2507,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
     }
   }
 
-  if ((/\b(?:organizational chart|org chart|reporting structure|positions in the org)\b/.test(q) || /\bwho does .{2,70} report to\b/.test(q)) && (isCount || /\b(?:who reports|reports to|positions|structure|list|show)\b/.test(q))) {
+  if ((/\b(?:organizational chart|org chart|reporting structure|positions in the org)\b/.test(q) || /\bwho does .{2,70} report to\b/.test(q)) && (isCount || /\b(?:who reports|reports to|positions|structure|list|show|who is|who are|manager|leader|find|search)\b/.test(q))) {
     try {
       const sheet = getOrgChartSheet_();
       const last = sheet.getLastRow();
@@ -2535,7 +2550,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
     }
   }
 
-  if (/\b(?:activity logs|audit logs|audit history|app activity log)\b/.test(q) && (isCount || /\b(?:latest|recent|successful|failed|by module|breakdown|status)\b/.test(q))) {
+  if (/\b(?:activity logs?|audit logs?|audit history|app activity log)\b/.test(q) && (isCount || /\b(?:latest|recent|successful|failed|by module|breakdown|status)\b/.test(q))) {
     try {
       const sheet = ensureTeamRerAuditSheet_();
       const last = sheet.getLastRow();
@@ -2567,7 +2582,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
     }
   }
 
-  if (/\b(?:peegee knowledge management|knowledge gaps|unanswered questions|pending peegee questions)\b/.test(q) &&
+  if (/\b(?:peegee knowledge(?: management)?|knowledge gaps|unanswered questions|pending peegee questions|pending knowledge questions)\b/.test(q) &&
       (isCount || /\b(?:pending|in review|resolved|queue|status)\b/.test(q))) {
     try {
       const data = getPeeGeeKnowledgeGaps_(user);
