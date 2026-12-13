@@ -1533,6 +1533,44 @@ function getPeeGeeData_(user) {
     if (quotations >= 10) milestones.push('The team generated at least 10 vehicle quotation events this week.');
     milestones.push(activeEmails.size + ' active accounts are included in the team participation baseline.');
   }
+  const dailyBuckets = {};
+  const moduleBuckets = {};
+  const dayLabels = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    const key = Utilities.formatDate(dayDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    dayLabels.push({ day:key, label:Utilities.formatDate(dayDate, Session.getScriptTimeZone(), 'EEE') });
+    dailyBuckets[key] = 0;
+  }
+  current7.forEach(item => {
+    dailyBuckets[item.day] = (dailyBuckets[item.day] || 0) + 1;
+    const moduleName = String(item.module || 'Other');
+    moduleBuckets[moduleName] = (moduleBuckets[moduleName] || 0) + 1;
+  });
+  const dailyActivity = dayLabels.map(item => ({ day:item.day, label:item.label, count:dailyBuckets[item.day] || 0 }));
+  const moduleBreakdown = Object.keys(moduleBuckets).map(name => ({ module:name, count:moduleBuckets[name] }))
+    .sort((a, b) => b.count - a.count).slice(0, 5);
+  const activeDayCount = dailyActivity.filter(item => item.count > 0).length;
+  const bestDay = dailyActivity.reduce((best, item) => item.count > (best ? best.count : 0) ? item : best, null);
+  const recommendations = [];
+  if (context.mode === 'individual') {
+    if (applications < 5) recommendations.push((5 - applications) + ' more qualifying credit application event' + (5 - applications === 1 ? '' : 's') + ' to reach your first weekly application milestone.');
+    if (quotations < 5) recommendations.push((5 - quotations) + ' more qualifying vehicle quotation event' + (5 - quotations === 1 ? '' : 's') + ' to reach your weekly quotation milestone.');
+    if (activeDayCount < 4) recommendations.push('Build a steadier work rhythm by recording eligible activity on ' + (4 - activeDayCount) + ' more day' + (4 - activeDayCount === 1 ? '' : 's') + ' this week.');
+  } else {
+    if (applications < 10) recommendations.push((10 - applications) + ' more credit application events to reach the team weekly milestone.');
+    if (quotations < 10) recommendations.push((10 - quotations) + ' more vehicle quotation events to reach the team weekly milestone.');
+    if (activeDayCount < 5) recommendations.push('Encourage consistent eligible activity across ' + (5 - activeDayCount) + ' more day' + (5 - activeDayCount === 1 ? '' : 's') + ' this week.');
+  }
+  if (currentCount < previousCount) recommendations.push('Recent qualifying activity is below the previous 7-day period. Review follow-ups and pending customer conversations.');
+  if (!recommendations.length) recommendations.push('Keep your current pace. Your configured activity milestones have been reached for this evaluation period.');
+  const performance = {
+    activeDays:activeDayCount,
+    averagePerActiveDay:activeDayCount ? Math.round(currentCount / activeDayCount * 10) / 10 : 0,
+    bestDay:bestDay ? bestDay.label : '',
+    bestDayCount:bestDay ? bestDay.count : 0,
+    changeFromPrevious7:currentCount - previousCount
+  };
   const insights = [];
   insights.push(currentCount + ' qualifying activities were recorded in the last 7 days.');
   if (prior15 || recent15) insights.push(trendLabel + ' (' + recent15 + ' qualifying activities in the latest 15 days vs ' + prior15 + ' in the prior 15 days).');
@@ -1545,6 +1583,7 @@ function getPeeGeeData_(user) {
     achievementCount: milestones.filter(item => !/active accounts are included/i.test(item)).length,
     scoreLabel: scoreLabel, trendLabel: trendLabel, feed: feed,
     insights: insights, milestones: milestones,
+    analytics: { performance:performance, dailyActivity:dailyActivity, moduleBreakdown:moduleBreakdown, recommendations:recommendations },
     summary: { score:score, emotion:emotion, current7:currentCount, previous7:previousCount, recent15:recent15, prior15:prior15, applications:applications, quotations:quotations }
   };
 }
