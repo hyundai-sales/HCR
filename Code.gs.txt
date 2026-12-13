@@ -1401,6 +1401,7 @@ function recordTeamRerAudit_(user, action, params, status, errorText) {
 function getPeeGeeRoleContext_(user) {
   const role = normalizeTeamRerRole_(user && user.role);
   if (role === 'super admin') return { mode: 'team', managerType: 'super-admin' };
+  if (role === 'admin') return { mode: 'team', managerType: 'admin' };
   const orgSheet = getOrgChartSheet_();
   const last = orgSheet.getLastRow();
   if (last > 1) {
@@ -2059,6 +2060,136 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
     sources: uniqueSources
   };
 }
+
+function peeGeeActivityQueryReply_(user, message, priorMessages) {
+  const context = getPeeGeeRoleContext_(user);
+  const question = String(message || '').trim();
+  const lower = question.toLowerCase();
+  const asksForCount = /\b(how many|count|counts|total|number of|generated|created|made|produce|produced)\b/.test(lower);
+  const mentionsMetric = /\b(application|applications|credit app|credit apps|quotation|quotations|vehicle quote|vehicle quotes|price list|amortization|pdfs?)\b/.test(lower);
+  if (!asksForCount || !mentionsMetric) return null;
+
+  const users = getTeamRerUsersSheet_();
+  const lastUserRow = users.sheet.getLastRow();
+  const rows = lastUserRow > 1 ? users.sheet.getRange(2, 1, lastUserRow - 1, users.headers.length).getValues() : [];
+  const emailIndex = users.normalized.indexOf('email address');
+  const nameIndex = users.normalized.indexOf('name');
+  const activeIndex = users.normalized.indexOf('active');
+  const roleIndex = users.normalized.indexOf('role');
+  if ([emailIndex, nameIndex, activeIndex, roleIndex].some(i => i < 0)) {
+    throw new Error('The Users sheet is missing a required column for activity reporting.');
+  }
+
+  const allowedUsers = rows.map(row => ({
+    email: String(row[emailIndex] || '').trim().toLowerCase(),
+    name: String(row[nameIndex] || '').trim(),
+    role: normalizeTeamRerRole_(row[roleIndex]),
+    active: String(row[activeIndex] || '').trim().toLowerCase() === 'true'
+  })).filter(item => item.active && item.email && (
+    context.mode === 'individual'
+      ? item.email === String(user.email || '').trim().toLowerCase()
+      : context.managerType === 'super-admin' || item.role === 'user'
+  ));
+
+  const priorText = (Array.isArray(priorMessages) ? priorMessages : [])
+    .filter(item => item && item.role === 'user')
+    .slice(-6).map(item => String(item.content || '')).join(' ');
+  const searchText = (' ' + (question + ' ' + priorText).toLowerCase().replace(/[^a-z0-9@ ]+/g, ' ') + ' ');
+  const explicitlySelf = /\b(i|me|my|mine)\b/.test(lower) && !/\b(team|everyone|all users|each user)\b/.test(lower);
+  let target = null;
+  if (context.mode === 'individual' || explicitlySelf) {
+    target = allowedUsers.find(item => item.email === String(user.email || '').trim().toLowerCase()) || {
+      email: String(user.email || '').trim().toLowerCase(), name: String(user.name || 'You').trim()
+    };
+  } else if (context.mode === 'team') {
+    const matches = allowedUsers.filter(item => item.name &&
+      searchText.includes(' ' + item.name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim() + ' '));
+    if (matches.length === 1) target = matches[0];
+    else if (matches.length > 1) return 'I found more than one matching team member. Please use the person’s full name so I can report the correct records.';
+  }
+
+  const periodText = lower + ' ' + priorText.toLowerCase();
+  const now = new Date();
+  const tz = Session.getScriptTimeZone();
+  const todayKey = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  const today = new Date(todayKey + 'T00:00:00');
+  let startKey = '';
+  let endKey = todayKey;
+  let periodLabel = 'all time';
+  const shiftDate = (date, days) => {
+    const result = new Date(date.getTime());
+    result.setDate(result.getDate() + days);
+    return Utilities.formatDate(result, tz, 'yyyy-MM-dd');
+  };
+  if (/\byesterday\b/.test(periodText)) {
+    startKey = shiftDate(today, -1); endKey = startKey; periodLabel = 'yesterday';
+  } else if (/\btoday\b/.test(periodText)) {
+    startKey = todayKey; periodLabel = 'today';
+  } else if (/\blast week\b|\bprevious week\b/.test(periodText)) {
+    const day = Number(Utilities.formatDate(today, tz, 'u'));
+    const monday = new Date(today.getTime()); monday.setDate(monday.getDate() - day + 1);
+    startKey = shiftDate(monday, -7); endKey = shiftDate(monday, -1); periodLabel = 'last week';
+  } else if (/\bthis week\b|\bweekly\b/.test(periodText)) {
+    const day = Number(Utilities.formatDate(today, tz, 'u'));
+    const monday = new Date(today.getTime()); monday.setDate(monday.getDate() - day + 1);
+    startKey = Utilities.formatDate(monday, tz, 'yyyy-MM-dd'); periodLabel = 'this week';
+  } else if (/\blast 7 days\b|\bpast 7 days\b|\b7 day\b|\b7-day\b/.test(periodText)) {
+    startKey = shiftDate(today, -6); periodLabel = 'the last 7 days';
+  } else if (/\blast month\b|\bprevious month\b/.test(periodText)) {
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const previousLast = new Date(first.getTime()); previousLast.setDate(0);
+    startKey = Utilities.formatDate(new Date(previousLast.getFullYear(), previousLast.getMonth(), 1), tz, 'yyyy-MM-dd');
+    endKey = Utilities.formatDate(previousLast, tz, 'yyyy-MM-dd'); periodLabel = 'last month';
+  } else if (/\bthis month\b|\bmonthly\b/.test(periodText)) {
+    startKey = Utilities.formatDate(new Date(today.getFullYear(), today.getMonth(), 1), tz, 'yyyy-MM-dd'); periodLabel = 'this month';
+  } else if (/\bthis year\b|\byear to date\b|\bytd\b|\byearly\b/.test(periodText)) {
+    startKey = Utilities.formatDate(new Date(today.getFullYear(), 0, 1), tz, 'yyyy-MM-dd'); periodLabel = 'this year';
+  }
+
+  const wantsApplications = /\b(application|applications|credit app|credit apps)\b/.test(lower);
+  const wantsQuotations = /\b(quotation|quotations|vehicle quote|vehicle quotes)\b/.test(lower);
+  const wantsPriceList = /\bprice list\b/.test(lower);
+  const wantsAmortization = /\bamortization\b/.test(lower);
+  const wantsAll = !wantsApplications && !wantsQuotations && !wantsPriceList && !wantsAmortization;
+  const audit = ensureTeamRerAuditSheet_();
+  const lastAuditRow = audit.getLastRow();
+  const counts = { applications:0, quotations:0, priceLists:0, amortizations:0 };
+  const targetEmails = target ? new Set([target.email]) : new Set(allowedUsers.map(item => item.email));
+  const chunkSize = 2000;
+  for (let end = lastAuditRow; end >= 2; end -= chunkSize) {
+    const start = Math.max(2, end - chunkSize + 1);
+    const auditRows = audit.getRange(start, 1, end - start + 1, TEAM_RER_AUDIT_HEADERS_.length).getValues();
+    auditRows.forEach(row => {
+      if (String(row[7] || '').trim().toUpperCase() !== 'SUCCESS') return;
+      const email = String(row[2] || '').trim().toLowerCase();
+      if (!targetEmails.has(email)) return;
+      const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+      if (!date || isNaN(date.getTime())) return;
+      const dateKey = Utilities.formatDate(date, tz, 'yyyy-MM-dd');
+      if (startKey && dateKey < startKey) return;
+      if (dateKey > endKey) return;
+      const action = String(row[4] || '').toLowerCase();
+      const module = String(row[5] || '').toLowerCase();
+      const detail = String(row[6] || '').toLowerCase();
+      if (/credit application pdf generated|application submitted/.test(action)) counts.applications++;
+      if (/vehiclequotationpdf|vehicle quotation pdf generated/.test(action) || /vehicle quotation/.test(module)) counts.quotations++;
+      if (/price list pdf generated/.test(action) || (/^generate$/.test(action) && /price list/.test(detail))) counts.priceLists++;
+      if (/amortization/.test(action + ' ' + module + ' ' + detail) && /pdf generated|^generate$/.test(action)) counts.amortizations++;
+    });
+  }
+
+  const subject = target ? (target.email === String(user.email || '').trim().toLowerCase() ? 'You' : target.name) : 'Your team';
+  const prefix = subject + (subject === 'You' ? ' have' : ' has');
+  const parts = [];
+  if (wantsApplications || wantsAll) parts.push(counts.applications + ' Credit Application' + (counts.applications === 1 ? '' : 's'));
+  if (wantsQuotations || wantsAll) parts.push(counts.quotations + ' Vehicle Quotation' + (counts.quotations === 1 ? '' : 's'));
+  if (wantsPriceList || wantsAll) parts.push(counts.priceLists + ' Price List PDF' + (counts.priceLists === 1 ? '' : 's'));
+  if (wantsAmortization || wantsAll) parts.push(counts.amortizations + ' Amortization PDF' + (counts.amortizations === 1 ? '' : 's'));
+  const scopeLabel = target ? (target.email === String(user.email || '').trim().toLowerCase() ? 'your account' : target.name + '’s account') : 'active team USER accounts';
+  if (!target && context.mode !== 'team') return 'I can only report activity generated under your own account.';
+  return prefix + ' generated ' + parts.join(', ') + ' in ' + periodLabel + ' (' + scopeLabel + '). These are successful generation events recorded by TEAM RER; previews and failed requests are excluded.';
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -2085,9 +2216,10 @@ function peeGeeChat_(user, payloadText) {
   const knowledge = peeGeeKnowledgeReply_(user, message, messages.slice(0, -1));
   // Activity scoring scans the audit log and is only needed for activity questions.
   // Do not perform that work before replying to ordinary knowledge lookups.
+  const activityReply = knowledge ? null : peeGeeActivityQueryReply_(user, message, messages.slice(0, -1));
   const reply = knowledge
     ? knowledge.reply
-    : peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
+    : activityReply || peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
 
