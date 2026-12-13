@@ -1928,11 +1928,7 @@ function peeGeeGroupCashDiscountRecords_(records) {
 
 function peeGeeFormatCashDiscountGroup_(group) {
   const lines = [
-    '• Discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount),
-    '  Applies to: CASH purchases',
-    '  Participating banks: ' + (group.bankList.length
-      ? group.bankList.map(bank => bank === 'ALL BANKS' ? 'All banks' : bank).join(', ')
-      : 'Not specified')
+    '• Cash discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount)
   ];
   if (group.validFrom || group.validUntil) {
     lines.push('  Validity: ' + (group.validFrom || 'start date not specified') +
@@ -1947,9 +1943,12 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let vehicles = [];
   let followUpVehicleContext = '';
   let followUpVehicleKey = '';
+  const isClarificationSelection =
+    /^(?:price list(?: discount)?|cash(?: discount| promotion)?|bank p o(?: promotion| discount)?|bank po(?: promotion| discount)?)$/.test(q);
   const isVehicleFollowUp =
-    /\b(?:it|its|that|this|those|these|same)\b/.test(q) &&
-    /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\b/.test(q);
+    (/\b(?:it|its|that|this|those|these|same)\b/.test(q) &&
+    /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\b/.test(q)) ||
+    isClarificationSelection;
 
   // Resolve short follow-ups such as "what is its discount?" from the most
   // recent user message that explicitly identified a vehicle in this chat.
@@ -1990,7 +1989,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
   const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
   const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
-  const asksCashDiscount = /\bcash\s+discount\b/.test(q);
+  const asksCashDiscount = /\bcash\s+(?:discount|promotion)\b/.test(q);
   // A cash-discount query is a promotion lookup, not a Price List discount request.
   const wantsPrice = !asksCashDiscount && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
@@ -2035,6 +2034,20 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
               : searchTerms.some(term => haystack.includes(term));
           })
         : [];
+
+  // Clarify generic discount requests before retrieving multiple discount sources.
+  const asksGenericDiscount = /\bdiscount\b/.test(q) &&
+    !/\b(?:cash|bank\s*p\.?o\.?|price\s*list)\b/.test(q);
+  if (asksGenericDiscount && matchingVehicles.length) {
+    const vehicleName = [matchingVehicles[0].model, matchingVehicles[0].variant].filter(Boolean).join(' ');
+    return {
+      reply: 'Which discount would you like to check for ' + vehicleName + '?\n\n' +
+        '1. Price List discount\n' +
+        '2. CASH promotion discount\n' +
+        '3. BANK P.O. promotion discount\n\n' +
+        'Reply with the option or its name.'
+    };
+  }
 
   const hasExplicitIntent = wantsCredit || wantsPromo || wantsPrice || wantsVehicle || wantsProcedure;
   if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
