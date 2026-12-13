@@ -6375,6 +6375,187 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const launcher=$("peeGeeLauncher"),panel=$("peeGeePanel"),form=$("peeGeeChatForm"),input=$("peeGeeInput"),log=$("peeGeeChatLog");
       if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
       window.__peeGeeSmartCoreV1=true;
+
+      // Hyundai model/variant autocomplete uses the same official catalogue as Vehicle Quotation.
+      let peeGeeVehicleCatalogPromise=null;
+      let peeGeeVehicleCatalogAttempted=!!quotationVehiclesLoaded;
+      let peeGeeVehicleSelection=null;
+      const peeGeeVehicleSuggestions=document.createElement("div");
+      peeGeeVehicleSuggestions.id="peeGeeVehicleSuggestions";
+      peeGeeVehicleSuggestions.hidden=true;
+      peeGeeVehicleSuggestions.setAttribute("role","listbox");
+      peeGeeVehicleSuggestions.setAttribute("aria-label","Hyundai model and variant suggestions");
+      form.prepend(peeGeeVehicleSuggestions);
+      input.setAttribute("aria-autocomplete","list");
+      input.setAttribute("aria-controls",peeGeeVehicleSuggestions.id);
+      input.setAttribute("aria-expanded","false");
+
+      const peeGeeVehicleSuggestionStyle=document.createElement("style");
+      peeGeeVehicleSuggestionStyle.id="peeGeeVehicleSuggestionStyles";
+      peeGeeVehicleSuggestionStyle.textContent=[
+        "#peeGeeChatForm{position:relative}",
+        "#peeGeeVehicleSuggestions{position:absolute!important;z-index:120!important;left:11px!important;right:60px!important;bottom:calc(100% + 7px)!important;display:flex;flex-direction:column;gap:5px;max-height:min(230px,38dvh);overflow:auto;padding:8px!important;border:1px solid rgba(159,205,235,.34);border-radius:14px;background:rgba(5,25,44,.98);box-shadow:0 14px 36px rgba(0,0,0,.34);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}",
+        "#peeGeeVehicleSuggestions[hidden]{display:none!important}",
+        "#peeGeeVehicleSuggestions .peegee-vehicle-suggestions-title{padding:2px 4px 4px;color:#9fc6e3;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}",
+        "#peeGeeVehicleSuggestions .peegee-vehicle-suggestion{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%!important;min-height:38px!important;margin:0!important;padding:9px 10px!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:9px!important;background:rgba(255,255,255,.065)!important;color:#f3f9ff!important;text-align:left!important;font:inherit!important;font-size:12px!important;font-weight:650!important;box-shadow:none!important}",
+        "#peeGeeVehicleSuggestions .peegee-vehicle-suggestion:focus-visible,#peeGeeVehicleSuggestions .peegee-vehicle-suggestion:hover{outline:none!important;border-color:rgba(112,194,244,.55)!important;background:rgba(28,112,165,.38)!important}",
+        "#peeGeeVehicleSuggestions .peegee-vehicle-suggestion-detail{flex:0 0 auto;color:#a9c8df;font-size:10px;font-weight:500}",
+        "@media(max-width:480px){#peeGeeVehicleSuggestions{left:10px!important;right:58px!important;max-height:min(210px,34dvh)}}"
+      ].join("\\n");
+      document.head.appendChild(peeGeeVehicleSuggestionStyle);
+
+      function hidePeeGeeVehicleSuggestions(){
+        peeGeeVehicleSuggestions.hidden=true;
+        peeGeeVehicleSuggestions.replaceChildren();
+        peeGeeVehicleSelection=null;
+        input.setAttribute("aria-expanded","false");
+      }
+      function ensurePeeGeeVehicleCatalog(){
+        if(Array.isArray(quotationVehicles)&&quotationVehicles.length){
+          peeGeeVehicleCatalogAttempted=true;
+          return Promise.resolve(quotationVehicles);
+        }
+        if(quotationVehiclesLoaded||peeGeeVehicleCatalogAttempted)return Promise.resolve(Array.isArray(quotationVehicles)?quotationVehicles:[]);
+        if(peeGeeVehicleCatalogPromise)return peeGeeVehicleCatalogPromise;
+        peeGeeVehicleCatalogPromise=submitRequest("vehicleQuotationVehiclesGet",{silent:true}).then(response=>{
+          const rows=Array.isArray(response?.vehicleQuotationVehicles)?response.vehicleQuotationVehicles:[];
+          quotationVehicles=rows;
+          quotationVehiclesLoaded=true;
+          peeGeeVehicleCatalogAttempted=true;
+          return rows;
+        }).catch(error=>{
+          console.warn("PeeGee vehicle suggestions could not load the official catalogue:",error);
+          return [];
+        }).finally(()=>{peeGeeVehicleCatalogPromise=null;});
+        return peeGeeVehicleCatalogPromise;
+      }
+      function peeGeeModelPrefixLength(value,model){
+        const text=String(value||"").toLocaleLowerCase();
+        const name=String(model||"").toLocaleLowerCase();
+        for(let length=Math.min(text.length,name.length);length>=3;length--){
+          if(text.slice(-length)===name.slice(0,length))return length;
+        }
+        return 0;
+      }
+      function renderPeeGeeVehicleSuggestionList(title,items){
+        peeGeeVehicleSuggestions.replaceChildren();
+        if(!items.length){hidePeeGeeVehicleSuggestions();return;}
+        const heading=document.createElement("div");
+        heading.className="peegee-vehicle-suggestions-title";
+        heading.textContent=title;
+        peeGeeVehicleSuggestions.appendChild(heading);
+        items.forEach(item=>{
+          const button=document.createElement("button");
+          button.type="button";
+          button.className="peegee-vehicle-suggestion";
+          button.setAttribute("role","option");
+          const label=document.createElement("span");
+          label.textContent=item.label;
+          button.appendChild(label);
+          if(item.detail){
+            const detail=document.createElement("span");
+            detail.className="peegee-vehicle-suggestion-detail";
+            detail.textContent=item.detail;
+            button.appendChild(detail);
+          }
+          button.addEventListener("click",item.select);
+          peeGeeVehicleSuggestions.appendChild(button);
+        });
+        peeGeeVehicleSuggestions.hidden=false;
+        input.setAttribute("aria-expanded","true");
+      }
+      function peeGeeVehicleVariantsFor(model,rows){
+        return [...new Set((Array.isArray(rows)?rows:[])
+          .filter(row=>String(row?.model||"").trim()===model)
+          .map(row=>String(row?.variant||"").trim())
+          .filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      }
+      function showPeeGeeVehicleVariants(model){
+        const variants=peeGeeVehicleVariantsFor(model,quotationVehicles);
+        const selection=peeGeeVehicleSelection;
+        if(!selection||selection.model!==model||!variants.length){hidePeeGeeVehicleSuggestions();return;}
+        renderPeeGeeVehicleSuggestionList(model+" · AVAILABLE VARIANTS",variants.map(variant=>({
+          label:variant,
+          detail:"Select variant",
+          select:()=>{
+            if(peeGeeVehicleSelection!==selection)return;
+            input.value=selection.prefix+model+" "+variant+" ";
+            hidePeeGeeVehicleSuggestions();
+            input.focus();
+            input.setSelectionRange(input.value.length,input.value.length);
+          }
+        })));
+      }
+      function showPeeGeeVehicleModels(value){
+        const models=[...new Set((Array.isArray(quotationVehicles)?quotationVehicles:[])
+          .map(row=>String(row?.model||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+        const matches=models.map(model=>({model,queryLength:peeGeeModelPrefixLength(value,model)}))
+          .filter(item=>item.queryLength>=3)
+          .sort((a,b)=>b.queryLength-a.queryLength||a.model.localeCompare(b.model))
+          .slice(0,8);
+        if(!matches.length){hidePeeGeeVehicleSuggestions();return;}
+        renderPeeGeeVehicleSuggestionList("HYUNDAI MODELS",matches.map(match=>{
+          const count=peeGeeVehicleVariantsFor(match.model,quotationVehicles).length;
+          return {
+            label:match.model,
+            detail:count?count+" variants":"Model",
+            select:()=>{
+              const currentValue=input.value;
+              const queryLength=peeGeeModelPrefixLength(currentValue,match.model);
+              if(queryLength<3)return;
+              const prefix=currentValue.slice(0,currentValue.length-queryLength);
+              peeGeeVehicleSelection={model:match.model,prefix};
+              input.value=prefix+match.model;
+              input.focus();
+              input.setSelectionRange(input.value.length,input.value.length);
+              showPeeGeeVehicleVariants(match.model);
+            }
+          };
+        }));
+      }
+      function refreshPeeGeeVehicleSuggestions(){
+        if(peeGeeVehicleSelection){
+          showPeeGeeVehicleVariants(peeGeeVehicleSelection.model);
+          return;
+        }
+        const value=input.value;
+        if(value.trim().length<3){hidePeeGeeVehicleSuggestions();return;}
+        if(Array.isArray(quotationVehicles)&&quotationVehicles.length){
+          showPeeGeeVehicleModels(value);
+          return;
+        }
+        ensurePeeGeeVehicleCatalog().then(()=>{
+          if(input.isConnected&&!peeGeeVehicleSelection)showPeeGeeVehicleModels(input.value);
+        });
+      }
+      input.addEventListener("focus",()=>{
+        ensurePeeGeeVehicleCatalog().then(()=>{
+          if(input.value.trim()&&!peeGeeVehicleSelection)showPeeGeeVehicleModels(input.value);
+        });
+      });
+      input.addEventListener("input",()=>{
+        peeGeeVehicleSelection=null;
+        refreshPeeGeeVehicleSuggestions();
+      });
+      input.addEventListener("keydown",event=>{
+        if(event.key==="Escape"&&!peeGeeVehicleSuggestions.hidden){
+          event.preventDefault();
+          hidePeeGeeVehicleSuggestions();
+        }else if(event.key==="ArrowDown"&&!peeGeeVehicleSuggestions.hidden){
+          const first=peeGeeVehicleSuggestions.querySelector("button");
+          if(first){event.preventDefault();first.focus();}
+        }
+      });
+      peeGeeVehicleSuggestions.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){
+          event.preventDefault();
+          hidePeeGeeVehicleSuggestions();
+          input.focus();
+        }
+      });
+      document.addEventListener("pointerdown",event=>{
+        if(!form.contains(event.target)&&!peeGeeVehicleSuggestions.contains(event.target))hidePeeGeeVehicleSuggestions();
+      });
       // Keep the chat composer above Android's software keyboard.
       const peeGeeVisualViewport=window.visualViewport;
       function syncPeeGeeVisualViewport(){
@@ -6804,6 +6985,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         };
       }
       function setPeeGeeComposerLocked(locked){
+        if(locked)hidePeeGeeVehicleSuggestions();
         input.disabled=locked;
         if(locked)input.blur();
         const sendButton=$("peeGeeSend");
