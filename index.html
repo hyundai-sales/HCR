@@ -6018,8 +6018,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const newAchievements = achievements.filter(item => !peeGeeSeenMilestones.has(String(item)));
         newItems.slice(0,3).forEach(item => messages.push("New activity recorded: " + String(item.title || "A qualifying activity") + "."));
         newAchievements.forEach(item => messages.unshift("New achievement: " + String(item)));
-        if (newItems.length) peeGeeNotifyUser("PeeGee · New activity",newItems.length + " new verified activity record" + (newItems.length === 1 ? "" : "s") + " added to your feed.","peegee-activity");
-        if (newAchievements.length) peeGeeNotifyUser("PeeGee · Achievement unlocked",newAchievements[0],"peegee-achievement");
+        if (newItems.length) {
+          setPeeGeeExpression("Happy");
+          peeGeeNotifyUser("PeeGee · New activity",newItems.length + " new verified activity record" + (newItems.length === 1 ? "" : "s") + " added to your feed.","peegee-activity");
+        }
+        if (newAchievements.length) {
+          setPeeGeeExpression("Excited");
+          peeGeeNotifyUser("PeeGee · Achievement unlocked",newAchievements[0],"peegee-achievement");
+        }
       }
       peeGeeSeenFeedKeys = new Set(feedKeys);
       peeGeeSeenMilestones = new Set(achievements.map(String));
@@ -6113,6 +6119,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       metric(performance.activeDays || 0, "ACTIVE DAYS");
       metric(summary.applications || 0, "CREDIT APPLICATION EVENTS");
       metric(summary.quotations || 0, "VEHICLE QUOTATION EVENTS");
+      metric(performance.averagePerActiveDay || 0, "AVERAGE ACTIVITIES / ACTIVE DAY");
+      metric((Number(performance.changeFromPrevious7) > 0 ? "+" : "") + String(Number(performance.changeFromPrevious7) || 0), "CHANGE VS PREVIOUS 7 DAYS");
       host.appendChild(kpis);
       const addSubhead = text => {
         const node = document.createElement("div");
@@ -6142,6 +6150,19 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           bars.appendChild(row);
         });
         host.appendChild(bars);
+      }
+      const modules = Array.isArray(analytics.moduleBreakdown) ? analytics.moduleBreakdown : [];
+      if (modules.length) {
+        addSubhead("Activity by module");
+        const list = document.createElement("div");
+        list.className = "peegee-intel-list";
+        modules.slice(0, 4).forEach(item => {
+          const node = document.createElement("div");
+          node.className = "peegee-intel-item";
+          node.textContent = String(item.module || "Other") + " · " + String(Number(item.count) || 0) + " activities";
+          list.appendChild(node);
+        });
+        host.appendChild(list);
       }
       const recommendations = Array.isArray(analytics.recommendations) ? analytics.recommendations : [];
       if (recommendations.length) {
