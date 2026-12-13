@@ -4988,7 +4988,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     };
 
     let loadingHideTimer = null;
-    let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null;
+    let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null,authParticleStartedAt=0;
     const authLogoImage=new Image();authLogoImage.crossOrigin="anonymous";authLogoImage.src="https://cdn.simpleicons.org/hyundai/FFFFFF";
     const hyundaiAuthSound=new Audio("./assets/hyundai_sound.mp3");hyundaiAuthSound.preload="auto";hyundaiAuthSound.volume=.5;
     function stopAuthParticleAnimation(){if(authParticleFrame)cancelAnimationFrame(authParticleFrame);authParticleFrame=0;if(authParticleResize)window.removeEventListener("resize",authParticleResize);authParticleResize=null;}
@@ -5011,7 +5011,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(authLogoImage.complete&&authLogoImage.naturalWidth)make();else authLogoImage.onload=make;
       };
       build();authParticleResize=build;window.addEventListener("resize",authParticleResize,{passive:true});
-      const start=performance.now();
+      const start=performance.now();authParticleStartedAt=start;
       const draw=now=>{
         if(!overlay.classList.contains("is-authenticating"))return;
         const elapsed=(now-start)/1000,w=overlay.clientWidth,h=overlay.clientHeight;ctx.clearRect(0,0,w,h);
@@ -5024,9 +5024,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     }
     function finishAuthorizationLoading(){
       const overlay=$("loadingOverlay");if(!overlay||!overlay.classList.contains("is-authenticating")){hideLoading();return;}
-      $("authParticleStatus").textContent="ACCESS VERIFIED";overlay.classList.add("is-auth-success");
-      try{hyundaiAuthSound.currentTime=0;hyundaiAuthSound.volume=.5;const p=hyundaiAuthSound.play();if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));}catch(e){console.warn("Hyundai sound playback:",e);}
-      if(loadingHideTimer)clearTimeout(loadingHideTimer);loadingHideTimer=window.setTimeout(()=>{stopAuthParticleAnimation();hideLoading();},820);
+      if(loadingHideTimer)clearTimeout(loadingHideTimer);
+      const wait=Math.max(0,2600-(performance.now()-authParticleStartedAt));
+      loadingHideTimer=window.setTimeout(()=>{
+        $("authParticleStatus").textContent="ACCESS VERIFIED";overlay.classList.add("is-auth-success");
+        try{hyundaiAuthSound.currentTime=0;hyundaiAuthSound.volume=.5;const p=hyundaiAuthSound.play();if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));}catch(e){console.warn("Hyundai sound playback:",e);}
+        loadingHideTimer=window.setTimeout(()=>{stopAuthParticleAnimation();hideLoading();},820);
+      },wait);
     }
     function setLoadingProgress(percent, label) {
       const safePercent = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
