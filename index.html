@@ -5902,7 +5902,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           if (action !== "appData") showTeamRerDynamicIsland(message);
           setMessage($("resultMessage"), message, "error");
         }
-      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "priceListTemplatePreview" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : (action === "peeGeeChat" ? 120000 : 45000)));
+      }, (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate" || action === "priceListTemplatePreview" || action === "banigSave") ? 240000 : (action === "managementPromoVisionExtract" ? 180000 : (action === "peeGeeChat" ? 45000 : 45000)));
       return new Promise((resolve, reject) => { pendingBridgeResolve = resolve; pendingBridgeReject = reject; $("bridgeForm").submit(); });
     }
 
@@ -6246,13 +6246,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           answer="I couldn't complete that request. Please try again.";
         }finally{
           if(responseTimeoutId)clearTimeout(responseTimeoutId);
+          if(thinking&&thinking.parentNode)thinking.remove();
+          form.dataset.processing="false";
+          if(sendButton)sendButton.disabled=false;
         }
-        thinking.remove();
         addMessage(answer,"assistant");
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
-        form.dataset.processing="false";
-        if(sendButton)sendButton.disabled=false;
       });
     })();
 
