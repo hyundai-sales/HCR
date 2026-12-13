@@ -3789,6 +3789,16 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
 @keyframes peeGeeCollapseToMascot{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(.035)}}
 @media(max-width:480px){body > #peeGeePanel{width:calc(100vw - 24px)!important;height:min(590px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important}}
 @media(prefers-reduced-motion:reduce){body > #peeGeePanel.is-opening,body > #peeGeePanel.is-closing{animation-duration:.01ms!important}}
+
+/* PeeGee Chat: blur the app behind the viewport-centered chat panel. */
+body > #peeGeeBackdrop{
+  position:fixed!important;inset:0!important;z-index:19999!important;
+  background:rgba(3,16,30,.24)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(112%)!important;
+  backdrop-filter:blur(8px) saturate(112%)!important;
+  opacity:1;pointer-events:auto;
+}
+body > #peeGeeBackdrop[hidden]{display:none!important}
 </style>
 <style id="teamrer-peegee-thinking-sound-v1">
 #peeGeePanel .peegee-head{position:relative}
@@ -6062,6 +6072,11 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       // Portal the panel to body so fixed positioning is relative to the viewport,
       // not the Main Menu/card/mascot stacking context.
       if(panel.parentElement!==document.body)document.body.appendChild(panel);
+      const backdrop=document.createElement("div");
+      backdrop.id="peeGeeBackdrop";
+      backdrop.setAttribute("aria-hidden","true");
+      backdrop.hidden=true;
+      document.body.appendChild(backdrop);
       const widget=$("peeGeeWidget");
       let peeGeeCloseFallback=null;
       function syncModuleCompanion(){
@@ -6083,14 +6098,14 @@ body > #peeGeePanel.is-closing{animation:peeGeeCollapseToMascot .26s cubic-bezie
       }
       function openChat(){
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
-        panel.hidden=false;panel.classList.remove("is-closing","is-opening");
+        backdrop.hidden=false;panel.hidden=false;panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
         input.focus({preventScroll:true});
       }
       function closeChat(){
         if(panel.hidden||panel.classList.contains("is-closing"))return;
         panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
-        const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");launcher.focus({preventScroll:true});};
+        const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;launcher.focus({preventScroll:true});};
         panel.addEventListener("animationend",function onClose(event){if(event.target!==panel)return;panel.removeEventListener("animationend",onClose);if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}finish();});
         peeGeeCloseFallback=setTimeout(finish,340);
       }
