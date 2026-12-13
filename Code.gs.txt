@@ -1776,6 +1776,112 @@ function peeGeeIsCurrentPromotion_(promotion, timeZone) {
   return (!from || from <= today) && (!until || until >= today);
 }
 
+
+function peeGeeGroupPromotionRecords_(records) {
+  const groups = new Map();
+  const normalize = value => peeGeeNormalizeKnowledgeText_(value);
+  (Array.isArray(records) ? records : []).forEach(promotion => {
+    const hasCashDiscount = !!String(promotion.cashDiscount || '').trim();
+    const key = JSON.stringify([
+      normalize(promotion.model), normalize(promotion.variant),
+      normalize(promotion.promotionTitle), normalize(promotion.description),
+      normalize(promotion.downpaymentOffer), normalize(promotion.cashDiscount),
+      normalize(promotion.fuelVoucher), normalize(promotion.freebies),
+      normalize(promotion.validFrom), normalize(promotion.validUntil),
+      normalize(promotion.tplIncluded),
+      hasCashDiscount ? '' : normalize(promotion.applicableDownpayment)
+    ]);
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        model: promotion.model, variant: promotion.variant,
+        promotionTitle: promotion.promotionTitle, description: promotion.description,
+        downpaymentOffer: promotion.downpaymentOffer, cashDiscount: promotion.cashDiscount,
+        fuelVoucher: promotion.fuelVoucher, freebies: promotion.freebies,
+        validFrom: promotion.validFrom, validUntil: promotion.validUntil,
+        tplIncluded: promotion.tplIncluded, applicableRates: new Map(),
+        transactionTypes: new Set(), banks: new Map(), ids: new Set(),
+        updatedAt: '', recordCount: 0
+      };
+      groups.set(key, group);
+    }
+    group.recordCount++;
+    const applicable = String(promotion.applicableDownpayment || '').trim();
+    const applicableKey = normalize(applicable);
+    if (applicableKey === 'cash') group.transactionTypes.add('CASH');
+    else if (applicableKey === 'bank po' || applicableKey === 'bank p o') group.transactionTypes.add('BANK P.O.');
+    else if (applicable) {
+      const rate = /%$/.test(applicable) ? applicable : applicable + '%';
+      group.applicableRates.set(applicableKey, rate);
+    }
+    (Array.isArray(promotion.applicableBanks) ? promotion.applicableBanks : []).forEach(bank => {
+      const raw = String(bank || '').trim();
+      const bankKey = normalize(raw);
+      if (!bankKey) return;
+      if (bankKey === 'all banks' || bankKey === 'all bank') {
+        group.banks.set('all banks', 'ALL BANKS');
+      } else if (!group.banks.has(bankKey)) {
+        group.banks.set(bankKey, raw);
+      }
+    });
+    if (promotion.id) group.ids.add(String(promotion.id).trim());
+    const updatedAt = String(promotion.updatedAt || '').trim();
+    if (updatedAt > group.updatedAt) group.updatedAt = updatedAt;
+  });
+  return Array.from(groups.values()).map(group => {
+    const hasAllBanks = group.banks.has('all banks');
+    group.bankList = hasAllBanks
+      ? ['ALL BANKS']
+      : Array.from(group.banks.values()).sort((a, b) => a.localeCompare(b));
+    group.rateList = Array.from(group.applicableRates.values());
+    group.transactionTypeList = Array.from(group.transactionTypes);
+    group.recordIds = Array.from(group.ids);
+    return group;
+  }).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+}
+
+function peeGeeFormatPromotionAmount_(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^(₱|php\s)/i.test(raw)) return raw;
+  if (/^zero(?:\s+dp)?$/i.test(raw)) return 'ZERO DP';
+  if (/^\d[\d,]*(?:\.\d+)?\s*k$/i.test(raw)) return '₱' + raw.replace(/\s+/g, '');
+  const numeric = Number(raw.replace(/,/g, ''));
+  return Number.isFinite(numeric)
+    ? '₱' + numeric.toLocaleString('en-PH', {maximumFractionDigits: 2})
+    : raw;
+}
+
+function peeGeeFormatPromotionGroup_(group) {
+  const lines = [];
+  const genericTitle = /^(management promo import|available|current promotion)$/i;
+  const title = String(group.promotionTitle || group.description || '').trim();
+  if (title && !genericTitle.test(title)) lines.push('Promotion: ' + title);
+  if (group.cashDiscount) {
+    lines.push('• Discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount));
+    if (group.transactionTypeList.length) {
+      lines.push('  Applies to: ' + group.transactionTypeList.join(' and '));
+    }
+  } else if (group.downpaymentOffer) {
+    lines.push('• Downpayment offer: ' + (/^zero(?:\s+dp)?$/i.test(String(group.downpaymentOffer).trim())
+      ? 'ZERO DP' : peeGeeFormatPromotionAmount_(group.downpaymentOffer)));
+  }
+  if (group.rateList.length) lines.push('  Financing downpayment rate: ' + group.rateList.join(', '));
+  if (group.bankList.length) {
+    lines.push('  Participating banks: ' + group.bankList.map(bank => bank === 'ALL BANKS' ? 'All banks' : bank).join(', '));
+  }
+  if (group.fuelVoucher) lines.push('  Fuel voucher: ' + group.fuelVoucher);
+  if (group.freebies) {
+    const freebies = String(group.freebies).replace(/\r?\n+/g, '; ').replace(/\s*;\s*/g, '; ').trim();
+    if (freebies) lines.push('  Included freebies: ' + freebies);
+  }
+  if (group.validFrom || group.validUntil) {
+    lines.push('  Validity: ' + (group.validFrom || 'start date not specified') +
+      ' through ' + (group.validUntil || 'end date not specified'));
+  }
+  return lines.join('\n');
+}
+
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let q = peeGeeNormalizeKnowledgeText_(message);
   let ss = null;
@@ -1951,8 +2057,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       if (!peeGeeIsCurrentPromotion_(promotion, timeZone)) return false;
       if (cashOnly && !promotion.cashDiscount) return false;
       if (requestedBanks.length) {
-        const banks = peeGeeNormalizeKnowledgeText_((promotion.applicableBanks || []).join(' '));
-        if (!requestedBanks.some(bank => banks.includes(peeGeeNormalizeKnowledgeText_(bank)))) return false;
+        const banks = (promotion.applicableBanks || []).map(bank => peeGeeNormalizeKnowledgeText_(bank));
+        const appliesToAllBanks = banks.some(bank => bank === 'all banks' || bank === 'all bank');
+        if (!appliesToAllBanks && !requestedBanks.some(bank =>
+          banks.some(name => name.includes(peeGeeNormalizeKnowledgeText_(bank)))
+        )) return false;
       }
       if (matchingVehicleKeys.length && searchTerms.length) {
         const sameVehicle = matchingVehicleKeys.some(key =>
@@ -1967,31 +2076,45 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         if (!searchTerms.some(term => haystack.includes(term))) return false;
       }
       return true;
-    }).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 8);
+    });
 
-    if (wantsPromo) {
-      if (promos.length) {
-        promos.forEach(promotion => {
-          const vehicleName = [promotion.model, promotion.variant].filter(Boolean).join(' ');
-          let reply = 'For ' + (vehicleName || 'this vehicle') + ', the current promotion is ' +
-            (promotion.promotionTitle || promotion.description || 'available') + '.';
-          if (promotion.cashDiscount) reply += ' The cash discount is ' + promotion.cashDiscount + '.';
-          if (promotion.downpaymentOffer) reply += ' The downpayment offer is ' + promotion.downpaymentOffer + '.';
-          if (promotion.fuelVoucher) reply += ' It includes a fuel voucher worth ' + promotion.fuelVoucher + '.';
-          if (promotion.freebies) reply += ' Included freebies are ' + promotion.freebies + '.';
-          if (promotion.applicableDownpayment) reply += ' The applicable downpayment rate is ' + promotion.applicableDownpayment + '%.';
-          if (promotion.applicableBanks && promotion.applicableBanks.length) reply += ' Participating banks: ' + promotion.applicableBanks.join(', ') + '.';
-          if (promotion.validFrom || promotion.validUntil) {
-            reply += ' Validity: ' + (promotion.validFrom || 'start date not specified') + ' through ' + (promotion.validUntil || 'end date not specified') + '.';
-          }
-          answers.push(reply);
-          sources.push('TEAM RER Promos · ' + (promotion.id || 'active record') +
-            (promotion.updatedAt ? ' · updated ' + promotion.updatedAt : ''));
-        });
-      } else {
-        answers.push('No active, in-date promotion record matched that question in TEAM RER Promos.');
-        sources.push('TEAM RER Promos · current active records');
-      }
+    const promotionGroups = peeGeeGroupPromotionRecords_(promos).slice(0, 8);
+    if (promotionGroups.length) {
+      const byVehicle = new Map();
+      promotionGroups.forEach(group => {
+        const vehicleName = [group.model, group.variant].filter(Boolean).join(' ') || 'This vehicle';
+        if (!byVehicle.has(vehicleName)) byVehicle.set(vehicleName, []);
+        byVehicle.get(vehicleName).push(group);
+        sources.push('TEAM RER Promos · ' +
+          (group.recordIds.length ? group.recordIds.join(', ') : 'active record') +
+          (group.recordCount > 1 ? ' · ' + group.recordCount + ' records consolidated' : '') +
+          (group.updatedAt ? ' · updated ' + group.updatedAt : ''));
+      });
+
+      byVehicle.forEach((groups, vehicleName) => {
+        const discounts = groups.filter(group => !!group.cashDiscount);
+        const downpayments = groups.filter(group => !group.cashDiscount && !!group.downpaymentOffer);
+        const otherPromos = groups.filter(group => !group.cashDiscount && !group.downpaymentOffer);
+        const discountTypes = new Set(discounts.reduce((all, group) => all.concat(group.transactionTypeList), []));
+        const discountHeading = discountTypes.has('CASH') && discountTypes.has('BANK P.O.')
+          ? 'CASH / BANK P.O. DISCOUNTS'
+          : discountTypes.has('BANK P.O.') ? 'BANK P.O. DISCOUNTS'
+          : discountTypes.has('CASH') ? 'CASH DISCOUNTS' : 'DISCOUNTS';
+        let reply = 'Current promotions for ' + vehicleName + ':';
+        if (discounts.length) {
+          reply += '\n\n' + discountHeading + '\n' + discounts.map(peeGeeFormatPromotionGroup_).join('\n\n');
+        }
+        if (downpayments.length) {
+          reply += '\n\nDOWNPAYMENT OFFERS\n' + downpayments.map(peeGeeFormatPromotionGroup_).join('\n\n');
+        }
+        if (otherPromos.length) {
+          reply += '\n\nOTHER PROMOTIONS\n' + otherPromos.map(peeGeeFormatPromotionGroup_).join('\n\n');
+        }
+        answers.push(reply);
+      });
+    } else {
+      answers.push('No active, in-date promotion record matched that question in TEAM RER Promos.');
+      sources.push('TEAM RER Promos · current active records');
     }
   }
 
