@@ -2674,13 +2674,18 @@ function getVehicleQuotationActivity_(user) {
   const last30DaysStart = now.getTime() - 30 * 24 * 60 * 60 * 1000;
   const result = {
     total: 0, today: 0, thisMonth: 0, lastMonth: 0, thisYear: 0, last30Days: 0,
-    byConsultant: [], oldestGeneration: '', latestGeneration: '',
+    byConsultant: [], oldestGeneration: '', latestGeneration: '', auditLogCoverageStart: '',
     source: 'TEAM RER Audit Log',
     countedAs: 'Successful Vehicle Quotation PDF generations; repeat generations count separately.'
   };
   if (lastRow < 2) return result;
 
   const rows = sheet.getRange(2, 1, lastRow - 1, TEAM_RER_AUDIT_HEADERS_.length).getValues();
+  const auditCoverageStart = rows.reduce(function(earliest, row) {
+    const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    return date && !isNaN(date.getTime()) && (!earliest || date.getTime() < earliest.getTime()) ? date : earliest;
+  }, null);
+  if (auditCoverageStart) result.auditLogCoverageStart = Utilities.formatDate(auditCoverageStart, timezone, 'yyyy-MM-dd HH:mm:ss');
   const consultants = new Map();
   let oldest = null, latest = null;
   rows.forEach(function(row) {
