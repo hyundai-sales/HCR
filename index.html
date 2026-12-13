@@ -6573,6 +6573,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       let peeGeeKokoroDevice=null;
       let peeGeeKokoroRequestId=0;
       const peeGeeKokoroPending=new Map();
+      let peeGeeKokoroAudio=null;
       function stopPeeGeeKokoroAudio(){
         try{
           if(typeof peeGeeKokoroAudio?.stop==="function")peeGeeKokoroAudio.stop();
