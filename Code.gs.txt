@@ -2207,6 +2207,114 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   return prefix + ' generated ' + parts.join(', ') + ' in ' + periodLabel + ' (' + scopeLabel + '). These are successful generation events recorded by TEAM RER; previews and failed requests are excluded.';
 }
 
+
+const PEEGEE_GAP_HEADERS_ = ['Gap ID','Created At','User Name','Email Address','Question','PeeGee Answer','Reason','Occurrences','Status','Approved Answer','Reviewed By','Resolved At'];
+
+function peeGeeKnowledgeGapSheet_() {
+  const ss = getTeamRerSpreadsheet_();
+  let sheet = ss.getSheetByName('PeeGee Knowledge Gaps');
+  if (!sheet) {
+    sheet = ss.insertSheet('PeeGee Knowledge Gaps');
+    sheet.getRange(1,1,1,PEEGEE_GAP_HEADERS_.length).setValues([PEEGEE_GAP_HEADERS_]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,PEEGEE_GAP_HEADERS_.length).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function peeGeeLogKnowledgeGap_(user, payload) {
+  const question = String(payload.question || '').trim().slice(0,1000);
+  const answer = String(payload.answer || '').trim().slice(0,4000);
+  const reason = String(payload.reason || 'No validated answer').trim().slice(0,120);
+  if (!question) throw new Error('The original question is required.');
+  const sheet = peeGeeKnowledgeGapSheet_();
+  const last = sheet.getLastRow();
+  const rows = last > 1 ? sheet.getRange(2,1,last-1,PEEGEE_GAP_HEADERS_.length).getValues() : [];
+  const key = peeGeeNormalizeKnowledgeText_(question);
+  const existingIndex = rows.findIndex(row =>
+    peeGeeNormalizeKnowledgeText_(row[4]) === key &&
+    !/^(resolved|archived)$/i.test(String(row[8] || 'Pending'))
+  );
+  if (existingIndex >= 0) {
+    const rowNumber = existingIndex + 2;
+    sheet.getRange(rowNumber,8).setValue((Number(rows[existingIndex][7]) || 1) + 1);
+    if (!String(rows[existingIndex][5] || '').trim() && answer) sheet.getRange(rowNumber,6).setValue(answer);
+    if (reason && String(rows[existingIndex][6] || '').indexOf(reason) < 0) {
+      sheet.getRange(rowNumber,7).setValue(String(rows[existingIndex][6] || '') + (rows[existingIndex][6] ? '; ' : '') + reason);
+    }
+    return {gapId:String(rows[existingIndex][0]),duplicate:true};
+  }
+  const id = 'PGG-' + Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
+  sheet.appendRow([id,new Date(),String(user.name || user.email || ''),String(user.email || '').toLowerCase(),question,answer,reason,1,'Pending','','','']);
+  try { sendTeamRerPushEvent_('peeGeeKnowledgeGap', {question:question}, user); } catch (notifyError) { console.error('PeeGee gap notification failed: '+notifyError); }
+  return {gapId:id,duplicate:false};
+}
+
+function getPeeGeeKnowledgeGaps_(user) {
+  requireTeamRerSuperAdminAccess_(user);
+  const sheet = peeGeeKnowledgeGapSheet_();
+  const last = sheet.getLastRow();
+  const rows = last > 1 ? sheet.getRange(2,1,last-1,PEEGEE_GAP_HEADERS_.length).getValues() : [];
+  const records = rows.map((r,i)=>({
+    rowNumber:i+2,id:String(r[0]||''),createdAt:r[1] instanceof Date ? Utilities.formatDate(r[1],Session.getScriptTimeZone(),"yyyy-MM-dd'T'HH:mm:ss") : String(r[1]||''),
+    userName:String(r[2]||''),email:String(r[3]||''),question:String(r[4]||''),answer:String(r[5]||''),
+    reason:String(r[6]||''),occurrences:Number(r[7])||1,status:String(r[8]||'Pending'),
+    approvedAnswer:String(r[9]||''),reviewedBy:String(r[10]||''),resolvedAt:r[11] instanceof Date ? Utilities.formatDate(r[11],Session.getScriptTimeZone(),"yyyy-MM-dd'T'HH:mm:ss") : String(r[11]||'')
+  }));
+  const active = records.filter(r=>!/^(resolved|archived)$/i.test(r.status));
+  return {rows:active,archived:records.filter(r=>/^(resolved|archived)$/i.test(r.status)),total:active.length,pending:active.filter(r=>/^pending$/i.test(r.status)).length,inReview:active.filter(r=>/^in progress$/i.test(r.status)).length,resolved:records.filter(r=>/^resolved$/i.test(r.status)).length};
+}
+
+function savePeeGeeKnowledgeGap_(user, payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid knowledge update.'); }
+  const id=String(payload.id||'').trim(), answer=String(payload.answer||'').trim(), category=String(payload.category||'General').trim().slice(0,80);
+  if(!id || !answer || answer.length>12000) throw new Error('Enter an approved answer before saving.');
+  const sheet=peeGeeKnowledgeGapSheet_(), last=sheet.getLastRow();
+  if(last<2) throw new Error('Knowledge gap record was not found.');
+  const ids=sheet.getRange(2,1,last-1,1).getDisplayValues().flat();
+  const index=ids.findIndex(value=>String(value)===id);
+  if(index<0) throw new Error('Knowledge gap record was not found.');
+  const rowNumber=index+2, question=String(sheet.getRange(rowNumber,5).getDisplayValue()||'').trim();
+  if(!question) throw new Error('The original question is missing.');
+  const knowledgeSheet=peeGeeGetKnowledgeSheetForWrite_();
+  const knowledgeLast=knowledgeSheet.getLastRow();
+  const records=knowledgeLast>1?knowledgeSheet.getRange(2,1,knowledgeLast-1,5).getValues():[];
+  const existing=records.findIndex(row=>peeGeeNormalizeKnowledgeText_(row[1])===peeGeeNormalizeKnowledgeText_(question));
+  const knowledgeRow=[category,question,answer,'Active',new Date()];
+  if(existing>=0) knowledgeSheet.getRange(existing+2,1,1,5).setValues([knowledgeRow]);
+  else knowledgeSheet.appendRow(knowledgeRow);
+  sheet.getRange(rowNumber,9,1,4).setValues([['Resolved',answer,String(user.name||user.email||''),new Date()]]);
+  return {success:true,message:'Approved answer published to PeeGee Smart Core.'};
+}
+
+function peeGeeGetKnowledgeSheetForWrite_() {
+  const ss=getTeamRerSpreadsheet_();
+  let sheet=ss.getSheetByName('TEAM RER Knowledge');
+  if(!sheet){sheet=ss.insertSheet('TEAM RER Knowledge');sheet.getRange(1,1,1,5).setValues([['Category','Title','Content','Status','Updated At']]);sheet.setFrozenRows(1);sheet.getRange(1,1,1,5).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');}
+  return sheet;
+}
+
+function archivePeeGeeKnowledgeGap_(user, payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid archive request.'); }
+  const id=String(payload.id||'').trim(), sheet=peeGeeKnowledgeGapSheet_(), last=sheet.getLastRow();
+  if(!id || last<2) throw new Error('Select a knowledge gap to archive.');
+  const ids=sheet.getRange(2,1,last-1,1).getDisplayValues().flat(), index=ids.findIndex(value=>String(value)===id);
+  if(index<0) throw new Error('Knowledge gap record was not found.');
+  sheet.getRange(index+2,9).setValue('Archived');
+  sheet.getRange(index+2,11).setValue(String(user.name||user.email||''));
+  sheet.getRange(index+2,12).setValue(new Date());
+  return {success:true};
+}
+
+function peeGeeAnswerFeedback_(user,payloadText) {
+  let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid answer feedback.'); }
+  if(String(payload.feedback||'').toLowerCase()==='no') return peeGeeLogKnowledgeGap_(user,{question:payload.question,answer:payload.answer,reason:'User reported incorrect answer'});
+  if(String(payload.feedback||'').toLowerCase()==='yes') return {success:true,validated:true};
+  throw new Error('Select Yes or No.');
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -2237,6 +2345,10 @@ function peeGeeChat_(user, payloadText) {
   const reply = knowledge
     ? knowledge.reply
     : activityReply || peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
+  if (!knowledge && !activityReply) {
+    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match'}); }
+    catch (gapError) { console.error('PeeGee unanswered question could not be logged: '+gapError); }
+  }
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
 
@@ -2782,7 +2894,8 @@ function sendTeamRerPushEvent_(action, params, user) {
     orgChartDelete: ['Organization Chart Record Deleted', 'An Organization Chart record was deleted.'],
     cplClientSave: ['CPL Record Updated', 'A CPL client record was created or updated.'],
     cplClientDelete: ['CPL Record Deleted', 'A CPL client record was deleted.'],
-    cplActivitySave: ['CPL Activity Updated', 'A CPL client activity was saved.']
+    cplActivitySave: ['CPL Activity Updated', 'A CPL client activity was saved.'],
+    peeGeeKnowledgeGap: ['PeeGee Knowledge Gap', 'A question needs review in PeeGee Knowledge Management.']
   };
   const event = events[String(action || '').trim()];
   if (!event) return { skipped: true, reason: 'No notification mapping for action.' };
@@ -3522,6 +3635,16 @@ function doPost(e) {
       result.peeGee.conversation = getPeeGeeConversationHistory_(user);
     } else if (params.action === 'peeGeeChat') {
       result.peeGeeChat = peeGeeChat_(user, params.payload);
+    } else if (params.action === 'peeGeeAnswerFeedback') {
+      result.peeGeeAnswerFeedback = peeGeeAnswerFeedback_(user, params.payload);
+    } else if (params.action === 'peeGeeKnowledgeGapLog') {
+      result.peeGeeKnowledgeGapLog = peeGeeLogKnowledgeGap_(user, JSON.parse(String(params.payload || '{}')));
+    } else if (params.action === 'peeGeeKnowledgeGapsGet') {
+      result.peeGeeKnowledgeGaps = getPeeGeeKnowledgeGaps_(user);
+    } else if (params.action === 'peeGeeKnowledgeGapSave') {
+      result.peeGeeKnowledgeGapSave = savePeeGeeKnowledgeGap_(user, params.payload);
+    } else if (params.action === 'peeGeeKnowledgeGapArchive') {
+      result.peeGeeKnowledgeGapArchive = archivePeeGeeKnowledgeGap_(user, params.payload);
     } else if (params.action === 'userManagementGet') {
       result.userManagement = getTeamRerUsersForManagement_(user);
     } else if (params.action === 'userManagementSave') {
