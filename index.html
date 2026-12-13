@@ -5964,6 +5964,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       launcher.setAttribute("aria-label","PeeGee — " + (emotion || "Focused"));
       const currentPath = new URL(image.src,location.href).pathname;
       if (!currentPath.endsWith("/" + asset)) image.src = asset;
+      const headerMascot = panel.querySelector(".peegee-avatar img");
+      if (headerMascot) {
+        const headerPath = new URL(headerMascot.src,location.href).pathname;
+        if (!headerPath.endsWith("/" + asset)) headerMascot.src = asset;
+      }
     }
     function peeGeeBuildMessagePool(data, isRefresh) {
       const summary = data.summary || {};
@@ -12198,6 +12203,53 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
 
 
 
+
+<style id="teamrer-peegee-header-aligned-chat-layout-v1">
+/* Anchor PeeGee Chat directly below the global header and move the live mascot
+   expression into the transparent avatar slot at the left of the chat header. */
+body > #peeGeePanel:not([hidden]) {
+  top:var(--teamrer-global-header-bottom,72px)!important;
+  height:min(590px,calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px)))!important;
+  max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+  border-top-left-radius:0!important;
+  border-top-right-radius:0!important;
+  transform:translateX(-50%) scale(1)!important;
+  transform-origin:var(--peegee-origin-x,50%) 0!important;
+}
+body > #peeGeePanel.is-opening {
+  animation:peeGeeExpandFromMascotHeader v .34s cubic-bezier(.2,.8,.2,1) both!important;
+}
+body > #peeGeePanel.is-closing {
+  animation:peeGeeCollapseToMascotHeader .26s cubic-bezier(.4,0,1,1) both!important;
+}
+@keyframes peeGeeExpandFromMascotHeader {
+  from {opacity:0;transform:translateX(-50%) scale(.035)}
+  to {opacity:1;transform:translateX(-50%) scale(1)}
+}
+@keyframes peeGeeCollapseToMascotHeader {
+  from {opacity:1;transform:translateX(-50%) scale(1)}
+  to {opacity:0;transform:translateX(-50%) scale(.035)}
+}
+#peeGeePanel .peegee-avatar {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+}
+#peeGeePanel .peegee-avatar img {
+  object-fit:contain!important;
+}
+@media(max-width:480px) {
+  body > #peeGeePanel:not([hidden]) {
+    top:var(--teamrer-global-header-bottom,72px)!important;
+    height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+    max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body > #peeGeePanel.is-opening,body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
+}
+</style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
