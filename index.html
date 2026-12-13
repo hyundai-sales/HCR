@@ -6702,8 +6702,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            if(!peeGeePdfConsultants.length){
              try{
                if(!peeGeePdfConsultantPromise){
-                 peeGeePdfConsultantPromise=submitRequest("vehicleQuotationConsultantsGet",{silent:true})
-                   .then(result=>Array.isArray(result?.vehicleQuotationConsultants)?result.vehicleQuotationConsultants:[])
+                 peeGeePdfConsultantPromise=submitRequest("peeGeePriceListConsultantsGet",{silent:true})
+                   .then(result=>Array.isArray(result?.peeGeePriceListConsultants)?result.peeGeePriceListConsultants:[])
                    .finally(()=>{peeGeePdfConsultantPromise=null;});
                }
                peeGeePdfConsultants=await peeGeePdfConsultantPromise;
