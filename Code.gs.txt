@@ -4410,7 +4410,7 @@ function doPost(e) {
     if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
       try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
     }
-    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
+    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
     const errorResult = {
