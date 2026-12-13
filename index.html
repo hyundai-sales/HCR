@@ -3794,7 +3794,6 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-chat{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;padding:12px;overflow:auto}
 .peegee-message{max-width:92%;padding:9px 11px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.08);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .peegee-message.user{align-self:flex-end;background:#0b5d99;border-color:#267db6}.peegee-message.assistant{align-self:flex-start}
-.peegee-message.assistant.is-typing::after{content:"▍";display:inline-block;margin-left:1px;color:#d8efff;animation:peeGeeTypingCaret .8s steps(1,end) infinite}@keyframes peeGeeTypingCaret{50%{opacity:0}}
 .peegee-chat-form{display:flex;gap:7px;padding:9px 11px 11px;border-top:1px solid rgba(255,255,255,.1)}
 #peeGeeInput{flex:1;min-width:0;min-height:40px;height:40px;padding:9px 11px;border:1px solid rgba(164,199,225,.3);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
 #peeGeeInput::placeholder{color:#a7bfd3}#peeGeeSend{width:42px;min-width:42px;min-height:40px;height:40px;padding:0;border-radius:10px;background:#1676b8;font-size:16px}
@@ -6618,29 +6617,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
       ];
       function typePeeGeeMessage(node,message){
-        const text=String(message??"");
-        if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){node.textContent=text;return;}
-        const characters=Array.from(text);
-        if(!characters.length)return;
-        const textNode=document.createTextNode("");
-        node.appendChild(textNode);
-        node.classList.add("is-typing");
-        node.setAttribute("aria-label",text);
-        node.setAttribute("aria-live","off");
-        let index=0;
-        const typeNext=()=>{
-          const character=characters[index++];
-          textNode.appendData(character);
-          if(log.scrollHeight-log.scrollTop-log.clientHeight<56)log.scrollTop=log.scrollHeight;
-          if(index>=characters.length){
-            node.classList.remove("is-typing");
-            node.removeAttribute("aria-live");
-            return;
-          }
-          const delay=/[.!?。！？]/.test(character)?130:/[,;:]/.test(character)?65:20;
-          window.setTimeout(typeNext,delay);
-        };
-        typeNext();
+        node.textContent=String(message??"");
       }
       function addMessage(message,role){
         const node=document.createElement("div");
@@ -29107,15 +29084,15 @@ body > #peeGeePanel.is-closing {
     min-height:29px!important;
     max-height:29px!important;
     margin:0!important;
-    padding:6px!important;
-    border:1px solid transparent!important;
-    border-radius:9px!important;
+    padding:5px!important;
+    border:0!important;
+    border-radius:0!important;
     background:transparent!important;
     color:rgba(218,237,251,.54)!important;
     opacity:.72!important;
     box-shadow:none!important;
     cursor:pointer!important;
-    transition:color .16s ease,background .16s ease,border-color .16s ease,opacity .16s ease!important;
+    transition:color .16s ease,opacity .16s ease,filter .16s ease!important;
   }
   #peeGeePanel .peegee-answer-feedback > button svg {
     display:block!important;
@@ -29135,15 +29112,21 @@ body > #peeGeePanel.is-closing {
   #peeGeePanel .peegee-answer-feedback > button:focus-visible {
     color:#e8f7ff!important;
     opacity:1!important;
-    background:rgba(116,190,237,.13)!important;
-    border-color:rgba(151,211,248,.25)!important;
+    background:transparent!important;
+    border-color:transparent!important;
     outline:none!important;
   }
   #peeGeePanel .peegee-answer-feedback > button.selected {
-    color:#9edcff!important;
+    color:#62c7ff!important;
     opacity:1!important;
-    background:rgba(28,126,190,.22)!important;
-    border-color:rgba(108,190,240,.42)!important;
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button.selected svg {
+    fill:#168bd8!important;
+    stroke:#a0e0ff!important;
+    filter:drop-shadow(0 0 4px rgba(53,174,239,.58))!important;
   }
   #peeGeePanel .peegee-answer-feedback > button:disabled:not(.selected) {
     opacity:.3!important;
