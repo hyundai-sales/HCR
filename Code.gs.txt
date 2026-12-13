@@ -1742,8 +1742,8 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let vehicles = [];
   let followUpVehicleContext = '';
   const isVehicleFollowUp =
-    /\\b(?:it|its|that|this|those|these|same)\\b/.test(q) &&
-    /\\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\\b/.test(q);
+    /\b(?:it|its|that|this|those|these|same)\b/.test(q) &&
+    /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\b/.test(q);
 
   // Resolve short follow-ups such as "what is its discount?" from the most
   // recent user message that explicitly identified a vehicle in this chat.
@@ -1754,10 +1754,10 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       item && item.role === 'user' && typeof item.content === 'string'
     );
     for (let i = priorMessages.length - 1; i >= 0 && !followUpVehicleContext; i--) {
-      const priorWords = new Set(peeGeeNormalizeKnowledgeText_(priorMessages[i].content).split(/\\s+/).filter(Boolean));
+      const priorWords = new Set(peeGeeNormalizeKnowledgeText_(priorMessages[i].content).split(/\s+/).filter(Boolean));
       const modelNames = [...new Set(vehicles.map(vehicle => String(vehicle.model || '').trim()).filter(Boolean))]
         .filter(model => {
-          const words = peeGeeNormalizeKnowledgeText_(model).split(/\\s+/).filter(Boolean);
+          const words = peeGeeNormalizeKnowledgeText_(model).split(/\s+/).filter(Boolean);
           return words.length && words.every(word => priorWords.has(word));
         })
         .sort((a, b) => peeGeeNormalizeKnowledgeText_(b).length - peeGeeNormalizeKnowledgeText_(a).length);
@@ -1767,7 +1767,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         peeGeeNormalizeKnowledgeText_(vehicle.model) === peeGeeNormalizeKnowledgeText_(selectedModel)
       );
       const exactPriorVariants = familyVehicles.filter(vehicle => {
-        const words = peeGeeNormalizeKnowledgeText_(vehicle.variant).split(/\\s+/).filter(Boolean);
+        const words = peeGeeNormalizeKnowledgeText_(vehicle.variant).split(/\s+/).filter(Boolean);
         return words.length && words.every(word => priorWords.has(word));
       });
       const selected = exactPriorVariants.length ? exactPriorVariants[0] : familyVehicles[0];
