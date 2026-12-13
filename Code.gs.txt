@@ -2325,6 +2325,273 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   };
 }
 
+
+const PEEGEE_MODULE_GUIDE_ = [
+  {name:'Main Dashboard',aliases:['main dashboard','applications dashboard','dashboard'],detail:'The Main Menu dashboard summarizes submitted Credit Applications. Its filters are Day, Week, Month, and Year; Admin and Super Admin can also filter by Sales Consultant. It counts applications with generated PDFs, not unfinished drafts.'},
+  {name:'Price List',aliases:['price list','amortization portrait','price list portrait','price list pdf','amortization'],detail:'Open Price List, choose the worksheet and required consultant / financing details, then generate or view the PDF. Available outputs include the standard Price List, Price List (Portrait), and Amortization (Portrait). The live SRP Editor and current promotion rules supply vehicle pricing and applicable discounts.'},
+  {name:'Vehicle Quotation',aliases:['vehicle quotation','vehicle quote','quotation module','quote module'],detail:'Select a Hyundai model and variant, complete the customer and transaction details, review the quotation, then use Print / Save PDF. Financing and cash / bank-order options are part of the quotation flow. Amortization is available from the quotation tools where applicable.'},
+  {name:'Credit Application History',aliases:['credit application history','saved applications','application history'],detail:'Search saved applications, open an authorized record, review its revisions, update it when permitted, and retrieve its generated PDF. Record access is checked by the server; Super Admin and Admin can view all records, while a User is limited to records assigned to that consultant.'},
+  {name:'Credit Application',aliases:['credit application','new application','financing application'],detail:'The Credit Application form supports New and Edit workflows, draft auto-save, and PDF generation. Use Credit Application History to find a previously saved application.'},
+  {name:'Promos and Vehicle Info',aliases:['promos and vehicle info','promos','promotions module','vehicle information module'],detail:'This module contains six tabs: Promotions (current offers and freebies), Vehicle Availability (stock status, quantity and expected arrival), SRP Editor (vehicle SRP, colors and vehicle type), Partner Banks (bank directory and status), BANIG (original Management Promo image archive), and Management Promo (import, review and apply promo data). Viewing and editing actions still follow the permissions of each tab.'},
+  {name:'Vehicle Availability',aliases:['vehicle availability','inventory tab','stock tab','vehicle stock','inventory'],detail:'Inside Promos and Vehicle Info, Vehicle Availability shows model, variant, model year, color, stock status, quantity, expected arrival and remarks. Account permissions determine whether records can be edited.'},
+  {name:'SRP Editor',aliases:['srp editor'],detail:'Inside Promos and Vehicle Info, SRP Editor is the source of truth for vehicle model, variant, SRP, colors and vehicle type. Admin-level permissions are required to change SRP values.'},
+  {name:'Partner Banks',aliases:['partner banks','bank directory','banks tab'],detail:'Inside Promos and Vehicle Info, Partner Banks displays the financing partner list and its active status. Editing and display-order changes are permission-controlled.'},
+  {name:'BANIG',aliases:['banig','promo image archive','image archive'],detail:'Inside Promos and Vehicle Info, BANIG is the gallery of original Management Promo images saved for reference. Authorized administrators can archive images; other permitted users can view the gallery.'},
+  {name:'Management Promo',aliases:['management promo import','management promo','promo import'],detail:'Inside Promos and Vehicle Info, Management Promo is the import workflow: extract promo data from the source image, copy / review extracted values, save the Import Sheet, load the data, review promo changes, then confirm and apply the promotions. Import and apply actions are permission-controlled.'},
+  {name:'Activity Logs',aliases:['activity logs','audit logs','activity log'],detail:'Activity Logs lets authorized administrators review recorded app events using search, module, status and date filters, refresh the results, and export CSV. Failed and successful events are distinguishable.'},
+  {name:'Organizational Chart',aliases:['organizational chart','org chart','team structure'],detail:'Organizational Chart displays active positions and reporting relationships. Admin-level accounts can add, edit and delete positions; changes are validated to prevent circular reporting relationships.'},
+  {name:'User Management',aliases:['user management','manage users','user accounts','users module'],detail:'User Management covers registered accounts, roles, active status, online presence and last-active information, plus Add / Edit account workflows. This intelligence is Super Admin-only. A last-active timestamp is not the same as a guaranteed sign-in event.'},
+  {name:'Client Probing Log',aliases:['client probing log','cpl module','cpl'],detail:'CPL has two main workflows: ADD to create a client probing form and GENERATE to retrieve a monthly CPL. The form supports multiple entries and follow-up details; authorized users can print or save the generated PDF. User records are limited to their own consultant name; Admin and Super Admin access is broader.'},
+  {name:'PeeGee Knowledge Management',aliases:['peegee knowledge management','knowledge management','knowledge gaps'],detail:'This Super Admin-only area reviews unanswered questions in Pending / In Review / Resolved states. A reviewed answer can be saved and published into TEAM RER Knowledge for future Smart Core retrieval, or the gap can be archived.'}
+];
+
+function peeGeeModuleGuideReply_(message) {
+  const q = peeGeeNormalizeKnowledgeText_(message);
+  const asksForEverything = /\b(?:what can i ask|what can you do|what modules|all modules|all features|list (?:all )?(?:the )?(?:modules|features)|show (?:all )?(?:the )?(?:modules|features)|overview of (?:the )?(?:app|modules)|app overview)\b/.test(q);
+  if (asksForEverything) {
+    return 'You can ask me about every TEAM RER module and its features:\n' +
+      '• Main Dashboard — application totals and period filters.\n' +
+      '• Price List — standard, portrait and amortization PDFs.\n' +
+      '• Vehicle Quotation — vehicle, transaction and quotation PDF flow.\n' +
+      '• Credit Application — new / edit, draft auto-save and PDF generation.\n' +
+      '• Credit Application History — saved records, revisions and PDFs.\n' +
+      '• Promos and Vehicle Info — Promotions, Vehicle Availability, SRP Editor, Partner Banks, BANIG and Management Promo.\n' +
+      '• Activity Logs — search, filters and CSV export.\n' +
+      '• Organizational Chart — positions and reporting relationships.\n' +
+      '• User Management — accounts, roles, online presence and last-active information (Super Admin only).\n' +
+      '• Client Probing Log — ADD and monthly GENERATE workflows.\n' +
+      '• PeeGee Knowledge Management — review and publish approved answers (Super Admin only).\n\n' +
+      'Ask for a module overview, a specific tab or workflow, or a live count / record summary. I only return data available to the signed-in account and never bypass module permissions.';
+  }
+
+  const asksForGuide = /\b(?:how (?:do|can) i|how to|what is|what are|explain|tell me about|what does|what can i do|where can i find|what is included|which (?:tabs|submodules|features)|show me (?:the )?(?:tabs|features|steps))\b/.test(q);
+  if (!asksForGuide) return null;
+
+  const matches = [];
+  PEEGEE_MODULE_GUIDE_.forEach(module => {
+    module.aliases.forEach(alias => {
+      const normalizedAlias = peeGeeNormalizeKnowledgeText_(alias);
+      if (normalizedAlias && (' ' + q + ' ').includes(' ' + normalizedAlias + ' ')) {
+        matches.push({module:module, aliasLength:normalizedAlias.length});
+      }
+    });
+  });
+  if (!matches.length) return null;
+  matches.sort((a,b) => b.aliasLength - a.aliasLength);
+  const selected = matches[0].module;
+  if (selected.name === 'Promos and Vehicle Info' && /\b(?:tabs|submodules|features|inside|contains)\b/.test(q)) {
+    return selected.detail + '\n\nYou can ask about any of those six tabs by name.';
+  }
+  return selected.name + ': ' + selected.detail;
+}
+
+function peeGeeLiveModuleReply_(user, message, priorMessages) {
+  const q = peeGeeNormalizeKnowledgeText_(message);
+  const isCount = /\b(?:how many|count|counts|total|number of|how much)\b/.test(q);
+  const period = /\byesterday\b/.test(q) ? 'day'
+    : /\b(?:today|daily)\b/.test(q) ? 'day'
+    : /\b(?:this week|weekly|week to date)\b/.test(q) ? 'week'
+    : /\b(?:this year|year to date|ytd|yearly)\b/.test(q) ? 'year'
+    : 'month';
+
+  if (/\b(?:dashboard|applications submitted)\b/.test(q) && (isCount || /\b(?:total|submitted|period|month|week|today|year)\b/.test(q))) {
+    try {
+      const consultant = getApplicationsDashboard_(user, period, '');
+      const label = {day:'today',week:'this week',month:'this month',year:'this year'}[period];
+      return 'The Main Dashboard currently shows ' + Number(consultant.count || 0) +
+        ' Credit Application' + (Number(consultant.count || 0) === 1 ? '' : 's') +
+        ' submitted for ' + label + ' (' + consultant.startDate + ' through ' + consultant.endDate +
+        '). Only records with generated PDFs are included.';
+    } catch (error) {
+      return 'The Main Dashboard total could not be read right now. Please refresh the dashboard and try again.';
+    }
+  }
+
+  if (/\b(?:worksheets|print options|pdf options|price list formats|available price list)\b/.test(q)) {
+    try {
+      const appData = getTeamRerAppData_(user);
+      const worksheets = Array.isArray(appData.worksheets) ? appData.worksheets : [];
+      return worksheets.length
+        ? 'The Price List module currently offers these PDF worksheets:\n' + worksheets.map((name,index)=>(index+1)+'. '+name).join('\n')
+        : 'No Price List PDF worksheets are currently configured in the app.';
+    } catch (error) {
+      return 'The available Price List worksheets could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:vehicle availability|inventory|in stock|stock status|expected arrival|stock quantity)\b/.test(q) && !/\b(?:how to|how do i|what is|explain)\b/.test(q)) {
+    try {
+      const data = getPromoInventoryData_();
+      let rows = Array.isArray(data.inventory) ? data.inventory : [];
+      const terms = peeGeeKnowledgeTokens_(q).filter(term => !/^(vehicle|availability|inventory|stock|status|quantity|units|unit|how|many|count|counts|total|number|available|availability|expected|arrival|in|on|are|is|the|for|of|do|we|have)$/.test(term));
+      if (terms.length) rows = rows.filter(item => {
+        const haystack = peeGeeNormalizeKnowledgeText_([item.model,item.variant,item.modelYear,item.color,item.stockStatus,item.remarks].join(' '));
+        return terms.some(term => haystack.includes(term));
+      });
+      if (!rows.length) return 'The current Vehicle Availability records contain no matching stock entry.';
+      const total = rows.reduce((sum,item) => sum + (Number(String(item.quantity || '0').replace(/,/g,'')) || 0),0);
+      if (isCount) return 'The matching Vehicle Availability records contain ' + rows.length + ' stock record' +
+        (rows.length === 1 ? '' : 's') + ' with a recorded combined quantity of ' + total + '.';
+      return 'Current Vehicle Availability matches:\n' + rows.slice(0,10).map(item =>
+        '• ' + [item.model,item.variant,item.modelYear,item.color].filter(Boolean).join(' / ') +
+        ' — ' + (item.stockStatus || 'Status not recorded') + '; quantity ' + (item.quantity || 'not recorded') +
+        (item.expectedArrival ? '; expected arrival ' + item.expectedArrival : '') +
+        (item.remarks ? '; ' + item.remarks : '')
+      ).join('\n');
+    } catch (error) {
+      return 'Vehicle Availability could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:partner banks|bank partners|bank directory|list banks|active banks|banks available)\b/.test(q)) {
+    try {
+      const data = getPromoInventoryData_();
+      const banks = (Array.isArray(data.partnerBanks) ? data.partnerBanks : [])
+        .filter(item => !item.status || /^(active|published|approved)$/i.test(String(item.status).trim()));
+      return banks.length
+        ? 'Active Partner Banks (' + banks.length + '):\n' + banks.map((item,index)=>(index+1)+'. '+item.bankName).join('\n')
+        : 'The Partner Banks tab currently has no active bank records.';
+    } catch (error) {
+      return 'Partner Banks could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\bbanig\b/.test(q) && (isCount || /\b(?:latest|archive|images|gallery|models|list|show)\b/.test(q))) {
+    try {
+      const archive = banigGet_(user);
+      const items = Array.isArray(archive.items) ? archive.items : [];
+      if (!items.length) return 'BANIG currently has no archived original promo images.';
+      return 'BANIG contains ' + items.length + ' archived original promo image' + (items.length === 1 ? '' : 's') +
+        '. Latest entries:\n' + items.slice(0,8).map(item =>
+          '• ' + [item.model,item.variant].filter(Boolean).join(' / ') +
+          (item.promoAsOf ? ' — promo as of ' + item.promoAsOf : '') +
+          (item.fileName ? ' (' + item.fileName + ')' : '')
+        ).join('\n');
+    } catch (error) {
+      return 'BANIG archive information could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:client probing log|\bcpl\b)\b/.test(q) && (isCount || /\b(?:entries|forms|records|clients|monthly|submitted|saved)\b/.test(q))) {
+    try {
+      const data = getCplData_(user);
+      const forms = Array.isArray(data.clients) ? data.clients : [];
+      const entryCount = forms.reduce((sum,form) => sum + (Array.isArray(form.rows) ? form.rows.length : 0),0);
+      const consultantNames = [...new Set(forms.map(form => String(form.consultant || '').trim()).filter(Boolean))];
+      return 'The Client Probing Log currently contains ' + forms.length + ' saved form' + (forms.length === 1 ? '' : 's') +
+        ' and ' + entryCount + ' probing entr' + (entryCount === 1 ? 'y' : 'ies') +
+        ' across ' + consultantNames.length + ' Sales Consultant' + (consultantNames.length === 1 ? '' : 's') +
+        ' in the records your account can access. This is an aggregate only; client names and contact details are not included.';
+    } catch (error) {
+      return 'Client Probing Log records could not be summarized right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:organizational chart|org chart|reporting structure|positions in the org)\b/.test(q) && (isCount || /\b(?:who reports|reports to|positions|structure|list|show)\b/.test(q))) {
+    try {
+      const sheet = getOrgChartSheet_();
+      const last = sheet.getLastRow();
+      const rows = last > 1 ? sheet.getRange(2,1,last-1,8).getDisplayValues() : [];
+      const active = rows.filter(row => String(row[0] || '').trim() && String(row[6] || '').toLowerCase() !== 'false');
+      const people = active.map(row => ({id:String(row[0]),name:String(row[1] || ''),position:String(row[2] || ''),parentId:String(row[3] || '')}));
+      if (isCount) return 'The Organizational Chart currently contains ' + people.length + ' active position' + (people.length === 1 ? '' : 's') + '.';
+      const targetWords = peeGeeKnowledgeTokens_(q).filter(term => !/^(who|reports|report|reporting|to|the|org|chart|organizational|structure|position|positions|show|list|what|is|are|does)$/.test(term));
+      const matches = targetWords.length ? people.filter(person =>
+        targetWords.some(term => peeGeeNormalizeKnowledgeText_([person.name,person.position].join(' ')).includes(term))
+      ) : people;
+      if (!matches.length) return 'The Organizational Chart has no active position matching that name or role.';
+      return 'Organizational Chart matches:\n' + matches.slice(0,12).map(person => {
+        const parent = people.find(item => item.id === person.parentId);
+        return '• ' + person.name + ' — ' + person.position + (parent ? '; reports to ' + parent.name : '; top-level position');
+      }).join('\n');
+    } catch (error) {
+      return 'The Organizational Chart could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:user management|user accounts|registered accounts|admin accounts|role breakdown|accounts by role)\b/.test(q) && (isCount || /\b(?:roles|breakdown|accounts|users)\b/.test(q))) {
+    try {
+      const info = getTeamRerUsersSheet_();
+      const last = info.sheet.getLastRow();
+      const rows = last > 1 ? info.sheet.getRange(2,1,last-1,info.headers.length).getDisplayValues() : [];
+      const emailIndex = info.normalized.indexOf('email address');
+      const roleIndex = info.normalized.indexOf('role');
+      const activeIndex = info.normalized.indexOf('active');
+      const accounts = rows.filter(row => String(row[emailIndex] || '').trim());
+      const counts = {'super admin':0,admin:0,user:0};
+      accounts.forEach(row => { counts[normalizeTeamRerRole_(row[roleIndex])]++; });
+      const activeCount = accounts.filter(row => /^(true|yes|1|active)$/i.test(String(row[activeIndex] || '').trim())).length;
+      const requestedRole = /\bsuper admin\b/.test(q) ? 'super admin' : /\badmins?\b/.test(q) ? 'admin' : /\busers?\b/.test(q) && !/\buser management\b/.test(q) ? 'user' : '';
+      if (requestedRole && isCount) return 'User Management currently lists ' + counts[requestedRole] + ' ' + requestedRole + ' account' + (counts[requestedRole] === 1 ? '' : 's') + '.';
+      return 'User Management account summary: ' + accounts.length + ' registered; ' + activeCount + ' active; ' +
+        counts['super admin'] + ' Super Admin, ' + counts.admin + ' Admin, and ' + counts.user + ' User account(s). Online presence is checked separately through the live presence tracker.';
+    } catch (error) {
+      return 'User Management account information could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:activity logs|audit logs|audit history|app activity log)\b/.test(q) && (isCount || /\b(?:latest|recent|successful|failed|by module|breakdown|status)\b/.test(q))) {
+    try {
+      const sheet = ensureTeamRerAuditSheet_();
+      const last = sheet.getLastRow();
+      const start = Math.max(2,last-4999);
+      const rows = last >= 2 ? sheet.getRange(start,1,last-start+1,TEAM_RER_AUDIT_HEADERS_.length).getValues() : [];
+      const totals = {success:0,failed:0,modules:{}};
+      rows.forEach(row => {
+        const status = String(row[7] || '').toLowerCase();
+        if (status === 'success') totals.success++;
+        else if (status === 'failed') totals.failed++;
+        const module = String(row[5] || 'Unspecified').trim() || 'Unspecified';
+        totals.modules[module] = (totals.modules[module] || 0) + 1;
+      });
+      if (/\bfailed\b/.test(q) && isCount) return 'The latest ' + rows.length + ' Activity Log records contain ' + totals.failed + ' failed event(s).';
+      if (/\bsuccess(?:ful)?\b/.test(q) && isCount) return 'The latest ' + rows.length + ' Activity Log records contain ' + totals.success + ' successful event(s).';
+      if (/\b(?:by module|breakdown|modules)\b/.test(q)) return 'Activity Log entries by module (latest ' + rows.length + ' records):\n' +
+        Object.keys(totals.modules).sort((a,b)=>totals.modules[b]-totals.modules[a]).map(name=>'• '+name+' — '+totals.modules[name]).join('\n');
+      if (/\b(?:latest|recent)\b/.test(q)) {
+        const latest = rows.slice(-8).reverse();
+        return latest.length ? 'Latest Activity Log events:\n' + latest.map(row => {
+          const date = row[0] instanceof Date ? Utilities.formatDate(row[0],Session.getScriptTimeZone(),'yyyy-MM-dd HH:mm') : String(row[0] || '');
+          return '• ' + date + ' — ' + String(row[4] || 'Event') + ' / ' + String(row[5] || 'Module') + ' (' + String(row[7] || 'Status') + ')';
+        }).join('\n') : 'Activity Logs currently contain no recorded events.';
+      }
+      return 'The latest ' + rows.length + ' Activity Log records contain ' + totals.success + ' successful and ' + totals.failed +
+        ' failed event(s). The source sheet currently contains ' + Math.max(0,last-1) + ' total row(s); this summary scans the latest 5,000.';
+    } catch (error) {
+      return 'Activity Logs could not be summarized right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:peegee knowledge management|knowledge gaps|unanswered questions|pending peegee questions)\b/.test(q) &&
+      (isCount || /\b(?:pending|in review|resolved|queue|status)\b/.test(q))) {
+    try {
+      const data = getPeeGeeKnowledgeGaps_(user);
+      return 'PeeGee Knowledge Management queue: ' + Number(data.pending || 0) + ' Pending, ' +
+        Number(data.inReview || 0) + ' In Review, and ' + Number(data.resolved || 0) + ' Resolved. ' +
+        Number(data.total || 0) + ' active item(s) remain in the review queue.';
+    } catch (error) {
+      return 'PeeGee Knowledge Management queue could not be read right now. Please try again.';
+    }
+  }
+
+  if (/\b(?:management promo import|import sheet|promo import rows|loaded promo data)\b/.test(q) && (isCount || /\b(?:latest|rows|records|models|date|imported)\b/.test(q))) {
+    try {
+      const data = managementPromoImportGet_(user);
+      const rows = Array.isArray(data.rows) ? data.rows : [];
+      const models = [...new Set(rows.map(row => String(row[1] || '').trim()).filter(Boolean))];
+      const promoDates = [...new Set(rows.map(row => String(row[0] || '').trim()).filter(Boolean))];
+      return 'Management Promo Import currently contains ' + rows.length + ' imported row(s), covering ' +
+        models.length + ' vehicle model(s)' + (models.length ? ': ' + models.join(', ') : '') +
+        (promoDates.length ? '. Promo date(s): ' + promoDates.slice(0,3).join(', ') : '.') +
+        ' The separate CASH and BANK P.O. discount columns remain distinct.';
+    } catch (error) {
+      return 'Management Promo Import data could not be read right now. Please try again.';
+    }
+  }
+
+  return null;
+}
+
 function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const context = getPeeGeeRoleContext_(user);
   const question = String(message || '').trim();
@@ -2636,14 +2903,20 @@ function peeGeeChat_(user, payloadText) {
     effectiveMessage = pendingUser.content + ' ' + message;
   }
 
-  const knowledge = peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
-  // Activity scoring scans the audit log and is only needed for activity questions.
-  // Do not perform that work before replying to ordinary knowledge lookups.
-  const activityReply = knowledge ? null : peeGeeActivityQueryReply_(user, message, messages.slice(0, -1));
+  const moduleGuideReply = peeGeeModuleGuideReply_(effectiveMessage);
+  const liveModuleReply = moduleGuideReply
+    ? null
+    : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
+  const knowledge = moduleGuideReply
+    ? {reply:moduleGuideReply}
+    : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
+  // Activity scoring scans the audit log only when no module, live-data or
+  // specialist knowledge handler has already answered the question.
+  const activityReply = (knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, message, messages.slice(0, -1));
   const reply = knowledge
     ? knowledge.reply
-    : activityReply || peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
-  if (!knowledge && !activityReply) {
+    : liveModuleReply || activityReply || peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
+  if (!knowledge && !liveModuleReply && !activityReply) {
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match'}); }
     catch (gapError) { console.error('PeeGee unanswered question could not be logged: '+gapError); }
   }
