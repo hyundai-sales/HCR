@@ -6488,6 +6488,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
         backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
+        if(peeGeeSoundEnabled)preloadPeeGeeKokoroVoice();
         input.focus({preventScroll:true});
       }
       function closeChat(){
@@ -6572,6 +6573,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           peeGeeSpeechSequence++;
           if("speechSynthesis" in window)window.speechSynthesis.cancel();
           stopPeeGeeKokoroAudio();
+        }else{
+          preloadPeeGeeKokoroVoice();
         }
         try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
         syncSoundToggle();
@@ -6609,6 +6612,19 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const peeGeeKokoroPending=new Map();
       let peeGeeKokoroAudio=null;
       let peeGeeAudioContext=null;
+      let peeGeeStoragePersistenceRequested=false;
+      function requestPeeGeePersistentStorage(){
+        if(peeGeeStoragePersistenceRequested)return;
+        peeGeeStoragePersistenceRequested=true;
+        try{
+          const storage=navigator.storage;
+          if(typeof storage?.persist==="function"){
+            storage.persist().then(persisted=>{
+              if(!persisted)console.info("PeeGee voice cache may be evicted by browser storage cleanup.");
+            }).catch(error=>console.debug("PeeGee persistent storage request was unavailable:",error));
+          }
+        }catch(error){console.debug("PeeGee persistent storage request was unavailable:",error);}
+      }
       function stopPeeGeeKokoroAudio(){
         try{
           if(typeof peeGeeKokoroAudio?.stop==="function")peeGeeKokoroAudio.stop();
@@ -6618,6 +6634,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       function getPeeGeeKokoroWorker(){
         if(peeGeeKokoroWorker)return peeGeeKokoroWorker;
+        requestPeeGeePersistentStorage();
         if(typeof Worker!=="function")throw new Error("Web Workers are unavailable in this browser.");
         const worker=new Worker(new URL("./peegee-kokoro.worker.js",document.baseURI),{type:"module",name:"peegee-kokoro"});
         worker.onmessage=event=>{
@@ -6628,7 +6645,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
           if(data.type==="ready"){
             peeGeeKokoroDevice=data.device||null;
-            setPeeGeeVoiceStatus("Neural voice ready. Preparing first phrase…",null,"loading");
+            setPeeGeeVoiceStatus("PeeGee neural voice ready ✓",100,"ready");
+            return;
+          }
+          if(data.type==="preload-error"){
+            setPeeGeeVoiceStatus("PeeGee voice could not preload: "+String(data.message||"Unknown error"),null,"error");
             return;
           }
           const pending=peeGeeKokoroPending.get(data.id);
@@ -6649,6 +6670,16 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         worker.onmessageerror=()=>failWorker({message:"The Kokoro worker returned an unreadable message."});
         peeGeeKokoroWorker=worker;
         return worker;
+      }
+      function preloadPeeGeeKokoroVoice(){
+        if(!peeGeeSoundEnabled)return;
+        try{
+          const worker=getPeeGeeKokoroWorker();
+          worker.postMessage({type:"preload"});
+          setPeeGeeVoiceStatus("Preparing PeeGee voice…",null,"loading");
+        }catch(error){
+          setPeeGeeVoiceStatus("PeeGee voice preload unavailable: "+String(error?.message||error),null,"error");
+        }
       }
       function speakPeeGeeBrowserFallback(message,sequence){
         const synthesis=window.speechSynthesis;
