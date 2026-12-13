@@ -6095,7 +6095,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       if(appSection)moduleObserver.observe(appSection,{subtree:true,attributes:true,attributeFilter:["class"]});
       syncModuleCompanion();
       function setMascotTransformOrigin(){
-        const mascot=launcher.getBoundingClientRect(),card=panel.getBoundingClientRect();
+        const mascot=(panel.querySelector(".peegee-avatar")||launcher).getBoundingClientRect(),card=panel.getBoundingClientRect();
         const x=Math.max(0,Math.min(card.width,mascot.left+mascot.width/2-card.left));
         const y=Math.max(0,Math.min(card.height,mascot.top+mascot.height/2-card.top));
         panel.style.setProperty("--peegee-origin-x",x+"px");
@@ -6103,14 +6103,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       function openChat(){
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
-        backdrop.hidden=false;panel.hidden=false;panel.classList.remove("is-closing","is-opening");
+        backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
         input.focus({preventScroll:true});
       }
       function closeChat(){
         if(panel.hidden||panel.classList.contains("is-closing"))return;
         panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
-        const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;launcher.focus({preventScroll:true});};
+        const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;document.body.classList.remove("peegee-chat-open");launcher.focus({preventScroll:true});};
         panel.addEventListener("animationend",function onClose(event){if(event.target!==panel)return;panel.removeEventListener("animationend",onClose);if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}finish();});
         peeGeeCloseFallback=setTimeout(finish,340);
       }
@@ -27909,4 +27909,77 @@ body.peegee-module-mode #peeGeeLauncher{display:flex!important;flex:0 0 76px!imp
 body.peegee-module-mode #peeGeeBubble{display:none!important}
 body.peegee-module-mode #peeGeePanel{position:fixed!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) scale(1)!important}
 @media(max-width:480px){body.peegee-module-mode #peeGeeWidget{top:calc(var(--teamrer-global-header-height,72px) + 5px)!important;right:max(8px,env(safe-area-inset-right))!important;width:64px!important;height:58px!important;max-width:64px!important}body.peegee-module-mode #peeGeeLauncher{flex-basis:64px!important;width:64px!important;height:58px!important}body.peegee-module-mode #peeGeePanel{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) scale(1)!important}}
+</style>
+
+<style id="teamrer-peegee-chat-header-dock-final-v2">
+/* Final PeeGee chat override: dock below the live header in Main Menu and modules. */
+body > #peeGeePanel:not([hidden]),
+body.peegee-module-mode > #peeGeePanel:not([hidden]) {
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  top:var(--teamrer-global-header-bottom,72px)!important;
+  bottom:auto!important;
+  width:min(430px,calc(100vw - 28px))!important;
+  height:min(590px,calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px)))!important;
+  min-height:0!important;
+  max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;
+  transform-origin:var(--peegee-origin-x,46px) var(--peegee-origin-y,38px)!important;
+  scale:1;
+  border-top-left-radius:0!important;
+  border-top-right-radius:0!important;
+}
+body.peegee-chat-open #peeGeeWidget {
+  display:none!important;
+}
+#peeGeePanel .peegee-avatar {
+  display:grid!important;
+  place-items:center!important;
+  width:46px!important;
+  height:46px!important;
+  flex:0 0 46px!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+#peeGeePanel .peegee-avatar img {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+body > #peeGeePanel.is-opening {
+  animation:peeGeeDockExpandFinal .34s cubic-bezier(.2,.8,.2,1) both!important;
+}
+body > #peeGeePanel.is-closing {
+  animation:peeGeeDockCollapseFinal .26s cubic-bezier(.4,0,1,1) both!important;
+}
+@keyframes peeGeeDockExpandFinal {
+  from {opacity:0;scale:.035}
+  to {opacity:1;scale:1}
+}
+@keyframes peeGeeDockCollapseFinal {
+  from {opacity:1;scale:1}
+  to {opacity:0;scale:.035}
+}
+@media(max-width:480px) {
+  body > #peeGeePanel:not([hidden]),
+  body.peegee-module-mode > #peeGeePanel:not([hidden]) {
+    top:var(--teamrer-global-header-bottom,72px)!important;
+    width:calc(100vw - 24px)!important;
+    height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+    max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body > #peeGeePanel.is-opening,
+  body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
+}
 </style>
