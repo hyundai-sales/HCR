@@ -6645,6 +6645,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\s+/g," ").trim();
         if(!peeGeeSoundEnabled||!clean)return;
         const sequence=++peeGeeSpeechSequence;
+        // Keep Android responsive: Kokoro WASM inference currently runs on the UI thread.
+        // Until a dedicated worker runtime is available, use the native voice on Android.
+        if(/Android/i.test(navigator.userAgent||"")){
+          setPeeGeeVoiceStatus("Using Android voice to keep chat responsive.",null,"fallback");
+          speakPeeGeeBrowserFallback(clean,sequence);
+          return;
+        }
         if("speechSynthesis" in window)window.speechSynthesis.cancel();
         stopPeeGeeKokoroAudio();
         try{
