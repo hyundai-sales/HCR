@@ -2065,7 +2065,11 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const context = getPeeGeeRoleContext_(user);
   const question = String(message || '').trim();
   const lower = question.toLowerCase();
-  const asksForCount = /\b(how many|count|counts|total|number of|generated|created|made|produce|produced)\b/.test(lower);
+  const priorText = (Array.isArray(priorMessages) ? priorMessages : [])
+    .filter(item => item && item.role === 'user')
+    .slice(-6).map(item => String(item.content || '')).join(' ');
+  const asksForCount = /\b(how many|count|counts|total|number of|generated|created|made|produce|produced)\b/.test(lower) ||
+    (/^(and|what about|how about|also)\b/.test(lower) && /\b(how many|count|counts|total|number of|generated|created)\b/i.test(priorText));
   const mentionsMetric = /\b(application|applications|credit app|credit apps|quotation|quotations|vehicle quote|vehicle quotes|price list|amortization|pdfs?)\b/.test(lower);
   if (!asksForCount || !mentionsMetric) return null;
 
@@ -2091,9 +2095,6 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
       : context.managerType === 'super-admin' || item.role === 'user'
   ));
 
-  const priorText = (Array.isArray(priorMessages) ? priorMessages : [])
-    .filter(item => item && item.role === 'user')
-    .slice(-6).map(item => String(item.content || '')).join(' ');
   const searchText = (' ' + (question + ' ' + priorText).toLowerCase().replace(/[^a-z0-9@ ]+/g, ' ') + ' ');
   const explicitlySelf = /\b(i|me|my|mine)\b/.test(lower) && !/\b(team|everyone|all users|each user)\b/.test(lower);
   let target = null;
@@ -2102,8 +2103,10 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
       email: String(user.email || '').trim().toLowerCase(), name: String(user.name || 'You').trim()
     };
   } else if (context.mode === 'team') {
-    const matches = allowedUsers.filter(item => item.name &&
-      searchText.includes(' ' + item.name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim() + ' '));
+    const matches = allowedUsers.filter(item => {
+      const names = [item.name, String(item.name || '').split(/\s+/)[0]].filter(Boolean);
+      return names.some(name => searchText.includes(' ' + name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim() + ' '));
+    });
     if (matches.length === 1) target = matches[0];
     else if (matches.length > 1) return 'I found more than one matching team member. Please use the person’s full name so I can report the correct records.';
   }
@@ -2150,7 +2153,8 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const wantsQuotations = /\b(quotation|quotations|vehicle quote|vehicle quotes)\b/.test(lower);
   const wantsPriceList = /\bprice list\b/.test(lower);
   const wantsAmortization = /\bamortization\b/.test(lower);
-  const wantsAll = !wantsApplications && !wantsQuotations && !wantsPriceList && !wantsAmortization;
+  const wantsAll = (!wantsApplications && !wantsQuotations && !wantsPriceList && !wantsAmortization) ||
+    /\b(etc|everything|all documents|all types)\b/.test(lower);
   const audit = ensureTeamRerAuditSheet_();
   const lastAuditRow = audit.getLastRow();
   const counts = { applications:0, quotations:0, priceLists:0, amortizations:0 };
@@ -2173,8 +2177,9 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
       const detail = String(row[6] || '').toLowerCase();
       if (/credit application pdf generated|application submitted/.test(action)) counts.applications++;
       if (/vehiclequotationpdf|vehicle quotation pdf generated/.test(action) || /vehicle quotation/.test(module)) counts.quotations++;
-      if (/price list pdf generated/.test(action) || (/^generate$/.test(action) && /price list/.test(detail))) counts.priceLists++;
-      if (/amortization/.test(action + ' ' + module + ' ' + detail) && /pdf generated|^generate$/.test(action)) counts.amortizations++;
+      const isAmortization = /amortization/.test(action + ' ' + module + ' ' + detail);
+      if (!isAmortization && (/price list pdf generated/.test(action) || (/^generate$/.test(action) && /price list/.test(detail)))) counts.priceLists++;
+      if (isAmortization && /pdf generated|^generate$/.test(action)) counts.amortizations++;
     });
   }
 
