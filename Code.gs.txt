@@ -1899,7 +1899,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
     }
   }
 
-  if (wantsPromo || wantsPrice) {
+  if (wantsPromo) {
     const promoRecords = getPeeGeePromotionRecords_();
     const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
     const requestedBanks = tokens.filter(token =>
@@ -2027,7 +2027,6 @@ function peeGeeChat_(user, payloadText) {
   if (!message || message.length > 1000) throw new Error('Enter a message of up to 1,000 characters.');
 
   const context = getPeeGeeRoleContext_(user);
-  const activity = getPeeGeeData_(user);
   const sheet = ensurePeeGeeConversationSheet_();
   const scope = context.mode + ':' + context.managerType;
   const values = sheet.getLastRow() > 1 ? sheet.getRange(2,1,sheet.getLastRow()-1,4).getValues() : [];
@@ -2045,7 +2044,11 @@ function peeGeeChat_(user, payloadText) {
   messages.push({role:'user',content:message});
 
   const knowledge = peeGeeKnowledgeReply_(user, message, messages.slice(0, -1));
-  const reply = knowledge ? knowledge.reply : peeGeeBuildLocalReply_(message, activity);
+  // Activity scoring scans the audit log and is only needed for activity questions.
+  // Do not perform that work before replying to ordinary knowledge lookups.
+  const reply = knowledge
+    ? knowledge.reply
+    : peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
 
