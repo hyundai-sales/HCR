@@ -1785,12 +1785,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
   const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
   const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
-  const wantsStock = /\b(?:stock|inventory|available\s+units?|units?\s+available|arrival|colors?)\b/.test(q);
   const wantsPrice = /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
-  if (!vehicles.length && (wantsVehicle || wantsPrice || wantsPromo || wantsStock || searchTerms.length)) {
+  if (!vehicles.length && (wantsVehicle || wantsPrice || wantsPromo || searchTerms.length)) {
     ss = ss || getTeamRerSpreadsheet_();
     vehicles = getQuotationVehicles_(ss);
   }
@@ -1830,7 +1829,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           })
         : [];
 
-  const hasExplicitIntent = wantsCredit || wantsPromo || wantsStock || wantsPrice || wantsVehicle || wantsProcedure;
+  const hasExplicitIntent = wantsCredit || wantsPromo || wantsPrice || wantsVehicle || wantsProcedure;
   if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
 
   const answers = [];
@@ -1901,13 +1900,13 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   }
 
   if (wantsPromo || wantsPrice) {
-    const promoData = getPromoInventoryData_();
+    const promoRecords = getPeeGeePromotionRecords_();
     const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
     const requestedBanks = tokens.filter(token =>
       /^(bdo|bpi|rcbc|metrobank|security|eastwest|chinabank|unionbank|pnb|aub|maybank|landbank|psbank|cimb|tonik|goftyme)$/.test(token)
     );
     const cashOnly = /\bcash\b/.test(q) && !/\bbank\b/.test(q);
-    const promos = (promoData.promotions || []).filter(promotion => {
+    const promos = promoRecords.filter(promotion => {
       if (!peeGeeIsCurrentPromotion_(promotion, timeZone)) return false;
       if (cashOnly && !promotion.cashDiscount) return false;
       if (requestedBanks.length) {
@@ -1952,37 +1951,6 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         answers.push('No active, in-date promotion record matched that question in TEAM RER Promos.');
         sources.push('TEAM RER Promos · current active records');
       }
-    }
-  }
-
-  if (wantsStock) {
-    const promoData = getPromoInventoryData_();
-    const inventory = (promoData.inventory || []).filter(record => {
-      const haystack = peeGeeNormalizeKnowledgeText_([
-        record.model, record.variant, record.modelYear, record.color, record.stockStatus
-      ].join(' '));
-      if (!searchTerms.length) return true;
-      if (matchingVehicleKeys.length) {
-        return matchingVehicleKeys.some(key =>
-          key === peeGeeNormalizeKnowledgeText_(record.model + ' ' + record.variant)
-        );
-      }
-      return searchTerms.some(term => haystack.includes(term));
-    }).slice(0, 8);
-    if (inventory.length) {
-      inventory.forEach(record => {
-        const vehicleName = [record.model, record.variant].filter(Boolean).join(' ');
-        let reply = 'For ' + (vehicleName || 'the requested vehicle') + ', the inventory record shows ' +
-          [record.modelYear, record.color, record.stockStatus].filter(Boolean).join(', ') + '.';
-        if (record.quantity !== '') reply += ' Recorded quantity: ' + record.quantity + '.';
-        if (record.expectedArrival) reply += ' Expected arrival: ' + record.expectedArrival + '.';
-        answers.push(reply);
-        sources.push('TEAM RER Inventory · ' + (record.id || 'inventory record') +
-          (record.updatedAt ? ' · updated ' + record.updatedAt : ''));
-      });
-    } else {
-      answers.push('No matching vehicle inventory record was found in TEAM RER Inventory.');
-      sources.push('TEAM RER Inventory · current records');
     }
   }
 
@@ -3897,6 +3865,21 @@ function ensurePromoInventoryTabs_() {
 function getPromoInventoryReadSheet_(ss, sheetName, headers) {
   const existing = ss.getSheetByName(sheetName);
   return existing || ensurePromoInventorySheet_(ss, sheetName, headers);
+}
+
+function getPeeGeePromotionRecords_() {
+  // PeeGee reads promotion records only; stock and arrival records are excluded.
+  const ss = getTeamRerSpreadsheet_();
+  const promoSheet = getPromoInventoryReadSheet_(
+    ss,
+    PROMO_INVENTORY_CONFIG_.promotionsSheet,
+    PROMO_INVENTORY_CONFIG_.promotionsHeaders
+  );
+  return readPromoInventoryRows_(
+    promoSheet,
+    'promotion',
+    PROMO_INVENTORY_CONFIG_.promotionsHeaders
+  );
 }
 
 function getPromoInventoryData_() {
