@@ -2323,7 +2323,17 @@ function archivePeeGeeKnowledgeGap_(user, payloadText) {
 
 function peeGeeAnswerFeedback_(user,payloadText) {
   let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid answer feedback.'); }
-  if(String(payload.feedback||'').toLowerCase()==='no') return peeGeeLogKnowledgeGap_(user,{question:payload.question,answer:payload.answer,reason:'User reported incorrect answer'});
+  if(String(payload.feedback||'').toLowerCase()==='no') {
+    const question=String(payload.question||'').trim(),email=String(user.email||'').trim().toLowerCase();
+    const sheet=peeGeeKnowledgeGapSheet_(),last=sheet.getLastRow();
+    if(last>1){
+      const rows=sheet.getRange(2,1,last-1,PEEGEE_GAP_HEADERS_.length).getValues();
+      const key=peeGeeNormalizeKnowledgeText_(question);
+      const existing=rows.find(row=>String(row[3]||'').trim().toLowerCase()===email&&peeGeeNormalizeKnowledgeText_(row[4])===key&&!/^(resolved|archived)$/i.test(String(row[8]||'Pending')));
+      if(existing)return {gapId:String(existing[0]),duplicate:true};
+    }
+    return peeGeeLogKnowledgeGap_(user,{question:question,answer:payload.answer,reason:'User reported incorrect answer'});
+  }
   if(String(payload.feedback||'').toLowerCase()==='yes') return {success:true,validated:true};
   throw new Error('Select Yes or No.');
 }
