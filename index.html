@@ -3697,6 +3697,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 @keyframes peeGeeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 #peeGeeLauncher .peegee-launcher-mascot{transform-origin:50% 85%}
 #peeGeeLauncher.emotion-very-happy .peegee-launcher-mascot{animation:peeGeeCelebrate .72s ease-in-out infinite alternate}
+#peeGeeLauncher.emotion-excited .peegee-launcher-mascot{animation:peeGeeCelebrate .72s ease-in-out infinite alternate}
 #peeGeeLauncher.emotion-happy .peegee-launcher-mascot{animation:peeGeeHappy 1.8s ease-in-out infinite}
 #peeGeeLauncher.emotion-concerned .peegee-launcher-mascot{animation:peeGeeConcerned 2.6s ease-in-out infinite}
 #peeGeeLauncher.emotion-sleeping .peegee-launcher-mascot{animation:peeGeeSleep 3.8s ease-in-out infinite}
@@ -5939,12 +5940,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     peeGeeVisibilityObserver.observe($("appSection"), {attributes:true,attributeFilter:["class"]});
     function peeGeeAssetForEmotion(emotion) {
       const key = ({
-        "Very Happy":"very-happy", "Happy":"happy", "Neutral":"focused",
+        "Very Happy":"very-happy", "Excited":"excited", "Happy":"happy", "Neutral":"focused",
         "Concerned":"concerned", "Sleeping":"sleeping", "Thinking":"thinking",
         "Confused":"confused", "Focused":"focused", "Surprised":"surprised"
       })[emotion] || "focused";
       const assets = {
         "very-happy":"assets/peegee_celebrating.gif",
+        "excited":"assets/peegee_excited.gif",
         "happy":"assets/peegee_happy.gif",
         "focused":"assets/peegee_focused.gif",
         "concerned":"assets/peegee_concerned.gif",
@@ -6145,6 +6147,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
         try{const result=await submitRequest("peeGeeChat",{payload:JSON.stringify({message:raw}),silent:true});const reply=result?.peeGeeChat?.reply;if(reply)return reply;return "I could not retrieve a verified TEAM RER record for that question. Please try again.";}catch(error){return "I could not retrieve TEAM RER records right now: "+(error.message||"request failed")+". Please try again.";}
       }
+      const peeGeeNoValidatedAnswerMessage = "I don't have a validated answer for that yet based on the TEAM RER records available to me. Please try rephrasing your question or ask about a specific vehicle, promotion, Price List entry, Credit Application summary, or internal procedure.";
+      function peeGeeHasValidatedAnswer(answer){
+        const text=String(answer||"").trim();
+        if(!text)return false;
+        return !/^(?:I could not retrieve a verified TEAM RER record|I could not retrieve TEAM RER records right now|I couldn't complete that request|I don't have a validated answer|I can currently report only|I can report aggregated team activity|No matching|No active, in-date promotion record|The current SRP Editor records provide|The application dashboard has not finished loading yet|Your activity summary is not loaded yet|Your account does not currently have access)/i.test(text)
+          && !/No matching active procedure or FAQ was found|No matching Credit Application History records were found|No active, in-date promotion record matched|No matching vehicle or Price List record was found/i.test(text);
+      }
       const soundToggle=document.createElement("button");
       soundToggle.type="button";
       soundToggle.id="peeGeeSoundToggle";
@@ -6215,15 +6224,33 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const responseAudioContext=preparePeeGeeAudioContext();
         addMessage(message,"user");input.value="";
         const thinking=showThinkingIndicator();
+        const responseDeadline=Date.now()+30000;
         setPeeGeeExpression("Thinking");
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         await new Promise(resolve=>setTimeout(resolve,520));
         let answer;
-        try{answer=await respond(message);}catch(error){answer="I couldn't complete that request. Please try again.";}
+        let responseTimeoutId=null;
+        try{
+          const timeoutPromise=new Promise(resolve=>{
+            responseTimeoutId=setTimeout(
+              ()=>resolve({timedOut:true}),
+              Math.max(0,responseDeadline-Date.now())
+            );
+          });
+          const response=await Promise.race([
+            respond(message).then(value=>({answer:value})),
+            timeoutPromise
+          ]);
+          answer=response.timedOut?peeGeeNoValidatedAnswerMessage:response.answer;
+        }catch(error){
+          answer="I couldn't complete that request. Please try again.";
+        }finally{
+          if(responseTimeoutId)clearTimeout(responseTimeoutId);
+        }
         thinking.remove();
         addMessage(answer,"assistant");
+        setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
-        if(!/opening/.test(answer))setPeeGeeExpression("Focused");
         form.dataset.processing="false";
         if(sendButton)sendButton.disabled=false;
       });
