@@ -6336,6 +6336,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
       ];
       function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;}
+      function peeGeeIsGeneralConversation(q){
+        return /^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$|^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$|^(?:who made you|who created you|who built you)$|^(?:are you human|are you a person|are you real|are you ai|are you an ai)$|^(?:how old are you|do you have an age)$|^(?:where are you from|where do you live|where are you)$|^(?:do you sleep|do you get tired)$|^(?:nice to meet you|glad to meet you)$|^(?:can i ask you something|can i ask a question)$|^(?:good night)$|^(?:bye|goodbye|see you|see you later|talk to you later)$|^(?:tell me a joke|make me laugh)$|^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q);
+      }
       function showPeeGeeAnswerFeedback(question,answer){
         const wrap=document.createElement("div");wrap.className="peegee-answer-feedback";
         const prompt=document.createElement("span");prompt.textContent="Have I answered your question correctly?";
@@ -6346,8 +6349,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           yes.disabled=true;no.disabled=true;
           try{
             await submitRequest("peeGeeAnswerFeedback",{payload:JSON.stringify({question,answer,feedback:value}),silent:true});
-            prompt.textContent=value==="yes"?"Thanks for confirming!":"Thanks. I've sent this question to the Super Admin for review.";
-            yes.classList.toggle("selected",value==="yes");no.classList.toggle("selected",value==="no");
+            wrap.remove();
+            addMessage(value==="yes"?"Thanks for confirming.":"Thanks. I've sent this question to the Super Admin for review.","assistant");
           }catch(error){prompt.textContent="Feedback could not be saved. Please try again.";yes.disabled=false;no.disabled=false;}
         };
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
@@ -6620,7 +6623,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }
         addMessage(answer,"assistant");
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
-        showPeeGeeAnswerFeedback(message,answer);
+        if(!peeGeeIsGeneralConversation(normalize(message)))showPeeGeeAnswerFeedback(message,answer);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
