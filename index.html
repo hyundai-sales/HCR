@@ -6761,6 +6761,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
          const request={...peeGeePdfWorkflow};
          peeGeePdfWorkflow.step="generating";
          hidePeeGeeVehicleSuggestions();
+         form.dataset.processing="true";
          setPeeGeeComposerLocked(true);
          const thinking=showThinkingIndicator();
          addMessage("I'm generating "+request.worksheet+" for "+(request.consultant||String(authorizedUser?.name||"your account"))+".","assistant");
