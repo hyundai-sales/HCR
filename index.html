@@ -6693,8 +6693,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
          if(!peeGeePdfWorkflow||peeGeePdfWorkflow.step!=="worksheet")return;
          peeGeePdfWorkflow.worksheet=choice.worksheet;
          addMessage(choice.label,"user");
-         if(["admin","super admin"].includes(normalizedSessionRole())){
+         if(["admin","super admin","superadmin"].includes(normalizedSessionRole())){
            peeGeePdfWorkflow.step="consultant";
+           form.dataset.processing="true";
+           setPeeGeeComposerLocked(true);
            addMessage("Whose Sales Consultant name should appear on this PDF? Start typing the consultant's name and select the matching suggestion.","assistant");
            input.placeholder="Type Sales Consultant name...";
            if(!peeGeePdfConsultants.length){
@@ -6708,6 +6710,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
              }catch(error){
                peeGeePdfWorkflow=null;
                input.placeholder="Ask PeeGee...";
+               form.dataset.processing="false";
+               setPeeGeeComposerLocked(false);
                addMessage("I couldn't load the active Sales Consultant list. Please try again.","assistant");
                return;
              }
@@ -6715,9 +6719,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            if(!peeGeePdfConsultants.length){
              peeGeePdfWorkflow=null;
              input.placeholder="Ask PeeGee...";
+             form.dataset.processing="false";
+             setPeeGeeComposerLocked(false);
              addMessage("There are no active Sales Consultants available to select.","assistant");
              return;
            }
+           form.dataset.processing="false";
+           setPeeGeeComposerLocked(false);
            input.focus();
            renderPeeGeePdfConsultantSuggestions();
            return;
