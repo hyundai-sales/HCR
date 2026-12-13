@@ -6656,7 +6656,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       function showPeeGeeAnswerFeedback(question,answer){
         const wrap=document.createElement("div");wrap.className="peegee-answer-feedback";
-        const prompt=document.createElement("span");prompt.textContent="Have I answered your question correctly?";
+        const prompt=document.createElement("span");prompt.textContent="Have I answered your question?";
         const yes=document.createElement("button");yes.type="button";yes.textContent="Yes";
         const no=document.createElement("button");no.type="button";no.textContent="No";
         const status=document.createElement("small");status.className="hidden";
@@ -7081,7 +7081,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         addMessage(answer,"assistant");
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
-        showPeeGeeAnswerFeedback(clarification.query,answer);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
