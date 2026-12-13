@@ -6864,9 +6864,77 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }
         return null;
       }
+      async function respondToVehicleQuotationActivityQuestion(raw,q){
+        const mentionsQuotation=/\\b(?:vehicle )?quotations?\\b|\\bquotation pdfs?\\b/.test(q);
+        if(!mentionsQuotation)return null;
+        const asksCount=/\\bhow many\\b/.test(q)||/\\bquotation count\\b/.test(q)||/\\bcount of (?:vehicle )?quotations?\\b/.test(q);
+        const asksConsultantBreakdown=/\\bwho\\b.*\\b(?:generated|created|made)\\b.*\\bquotations?\\b/.test(q)||/\\b(?:quotations?|quotation pdfs?)\\b.*\\b(?:by consultant|per consultant|by sales consultant)\\b/.test(q);
+        const asksTopConsultant=/\\b(?:most|top|highest|rank|ranking)\\b/.test(q)&&/\\b(?:generated|created|made|quotations?)\\b/.test(q);
+        const namedConsultantMatch=q.match(/\\bhow many\\b.*?\\b(?:vehicle )?quotations?\\b.*?\\b(?:did|has|have)\\s+(.+?)\\s+(?:generate|generated|create|created)\\b/);
+        if(!asksCount&&!asksConsultantBreakdown&&!asksTopConsultant&&!namedConsultantMatch)return null;
+
+        if(!["super admin","superadmin"].includes(normalizedSessionRole())){
+          return "Vehicle Quotation generation intelligence is available to SUPER ADMIN accounts only.";
+        }
+        let source;
+        try{
+          const result=await submitRequest("vehicleQuotationActivityGet",{silent:true});
+          source=result?.vehicleQuotationActivity;
+        }catch(error){
+          console.warn("PeeGee Vehicle Quotation activity lookup failed:",error);
+          return "I couldn't retrieve Vehicle Quotation generation activity just now. Please try again.";
+        }
+        if(!source||!Array.isArray(source.byConsultant)||!Number.isFinite(Number(source.total))){
+          return "The Vehicle Quotation activity report is not available right now. Please try again.";
+        }
+
+        const period=q.includes("today")?"today"
+          :/\\bthis month\\b|\\bcurrent month\\b/.test(q)?"thisMonth"
+          :/\\blast month\\b|\\bprevious month\\b/.test(q)?"lastMonth"
+          :/\\bthis year\\b|\\bcurrent year\\b/.test(q)?"thisYear"
+          :/\\blast 30 days\\b|\\bpast 30 days\\b/.test(q)?"last30Days":"total";
+        const periodLabel={total:"all available audit history",today:"today",thisMonth:"this month",lastMonth:"last month",thisYear:"this year",last30Days:"the last 30 days"}[period];
+        const periodCount=record=>Number(record?.[period]||0);
+        const count=periodCount(source);
+
+        if(namedConsultantMatch){
+          const target=String(namedConsultantMatch[1]||"").trim();
+          const normalizedTarget=target.toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\\s+/g," ").trim();
+          const matches=source.byConsultant.filter(record=>{
+            const name=String(record.name||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\\s+/g," ").trim();
+            return name===normalizedTarget||name.includes(normalizedTarget);
+          });
+          if(!matches.length)return "I couldn't match "+target+" to a consultant with a recorded successful Vehicle Quotation PDF generation.";
+          if(matches.length>1)return "I found multiple consultant matches for "+target+": "+matches.map(record=>record.name).join(", ")+". Please provide the full name.";
+          const person=matches[0];
+          return person.name+" generated "+periodCount(person)+" successful Vehicle Quotation PDF"+(periodCount(person)===1?"":"s")+" in "+periodLabel+". Repeat PDF generations are counted separately.";
+        }
+
+        if(asksTopConsultant||asksConsultantBreakdown){
+          const ranked=source.byConsultant.filter(record=>periodCount(record)>0)
+            .sort((a,b)=>periodCount(b)-periodCount(a)||String(a.name).localeCompare(String(b.name)));
+          if(!ranked.length)return "No successful Vehicle Quotation PDF generations are recorded for "+periodLabel+".";
+          if(asksTopConsultant){
+            const leader=ranked[0];
+            const tied=ranked.filter(record=>periodCount(record)===periodCount(leader));
+            return tied.length>1
+              ?"The highest quotation-generation count in "+periodLabel+" is a tie: "+tied.map(record=>record.name).join(", ")+" with "+periodCount(leader)+" each."
+              :leader.name+" generated the most Vehicle Quotation PDFs in "+periodLabel+", with "+periodCount(leader)+" successful generation"+(periodCount(leader)===1?"":"s")+".";
+          }
+          return "Successful Vehicle Quotation PDF generations by consultant in "+periodLabel+":\\n"+
+            ranked.map((record,index)=>(index+1)+". "+record.name+" — "+periodCount(record)).join("\\n");
+        }
+
+        if(!count)return "There are no successful Vehicle Quotation PDF generations recorded for "+periodLabel+".";
+        const totalLabel=period==="total"?" across all available audit history":" in "+periodLabel;
+        return "TEAM RER has recorded "+count+" successful Vehicle Quotation PDF generation"+(count===1?"":"s")+totalLabel+".\\nThis counts generated PDFs, not unique saved quotation records; generating the same quotation again counts as another PDF generation."+
+          (source.oldestGeneration?"\\nAudit coverage begins "+source.oldestGeneration+" (script timezone).":"");
+      }
       async function respond(raw){
         const q=normalize(raw);
         if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";
+        const quotationActivityAnswer=await respondToVehicleQuotationActivityQuestion(raw,q);
+        if(quotationActivityAnswer!==null)return quotationActivityAnswer;
         const userManagementAnswer=await respondToUserManagementQuestion(raw,q);
         if(userManagementAnswer!==null)return userManagementAnswer;
         if(/^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$/.test(q))return "I'm PeeGee, your TEAM RER Smart Assistant. I'm here to help you navigate the app and find verified TEAM RER information.";
