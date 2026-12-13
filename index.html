@@ -6535,12 +6535,30 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       if(chatHead)chatHead.appendChild(soundToggle);
       syncSoundToggle();
       let peeGeeSpeechSequence=0;
-      function speakPeeGeeReply(message){
-        if(!peeGeeSoundEnabled||!("speechSynthesis" in window)||!String(message||"").trim())return;
+      let peeGeeKokoroPromise=null;
+      let peeGeeKokoro=null;
+      let peeGeeKokoroAudio=null;
+      async function loadPeeGeeKokoro(){
+        if(peeGeeKokoro)return peeGeeKokoro;
+        if(!peeGeeKokoroPromise){
+          peeGeeKokoroPromise=(async()=>{
+            const {KokoroTTS}=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js");
+            const useWebGPU=!!(navigator.gpu);
+            const model=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",{
+              dtype:useWebGPU?"fp32":"q8",
+              device:useWebGPU?"webgpu":"wasm"
+            });
+            peeGeeKokoro=model;
+            return model;
+          })().catch(error=>{peeGeeKokoroPromise=null;throw error;});
+        }
+        return peeGeeKokoroPromise;
+      }
+      function speakPeeGeeBrowserFallback(message,sequence){
+        if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled||!("speechSynthesis" in window))return;
         const speech=window.speechSynthesis;
         speech.cancel();
-        const sequence=++peeGeeSpeechSequence;
-        const utterance=new SpeechSynthesisUtterance(String(message).replace(/\s+/g," ").trim());
+        const utterance=new SpeechSynthesisUtterance(message);
         utterance.lang="en-US";utterance.rate=.95;utterance.pitch=1.08;utterance.volume=1;
         const chooseVoice=()=>{
           if(sequence!==peeGeeSpeechSequence)return;
@@ -6551,6 +6569,24 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           speech.speak(utterance);
         };
         chooseVoice();
+      }
+      async function speakPeeGeeReply(message){
+        const clean=String(message||"").replace(/[*_#\`>]/g," ").replace(/\s+/g," ").trim();
+        if(!peeGeeSoundEnabled||!clean)return;
+        const sequence=++peeGeeSpeechSequence;
+        if("speechSynthesis" in window)window.speechSynthesis.cancel();
+        try{peeGeeKokoroAudio?.pause?.();}catch(_){}
+        try{
+          const engine=await loadPeeGeeKokoro();
+          if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled)return;
+          const audio=await engine.generate(clean,{voice:"af_heart",speed:.96});
+          if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled)return;
+          peeGeeKokoroAudio=audio;
+          await audio.play();
+        }catch(error){
+          console.warn("PeeGee neural voice unavailable; using device voice:",error);
+          speakPeeGeeBrowserFallback(clean,sequence);
+        }
       }
       function preparePeeGeeAudioContext(){
         if(!peeGeeSoundEnabled)return null;
