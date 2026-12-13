@@ -3795,6 +3795,7 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-chat{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;padding:12px;overflow:auto}
 .peegee-message{max-width:92%;padding:9px 11px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.08);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .peegee-message.user{align-self:flex-end;background:#0b5d99;border-color:#267db6}.peegee-message.assistant{align-self:flex-start}
+.peegee-message.assistant.is-typing::after{content:"▍";display:inline-block;margin-left:1px;color:#d8efff;animation:peeGeeTypingCaret .8s steps(1,end) infinite}@keyframes peeGeeTypingCaret{50%{opacity:0}}
 .peegee-chat-form{display:flex;gap:7px;padding:9px 11px 11px;border-top:1px solid rgba(255,255,255,.1)}
 #peeGeeInput{flex:1;min-width:0;min-height:40px;height:40px;padding:9px 11px;border:1px solid rgba(164,199,225,.3);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
 #peeGeeInput::placeholder{color:#a7bfd3}#peeGeeSend{width:42px;min-width:42px;min-height:40px;height:40px;padding:0;border-radius:10px;background:#1676b8;font-size:16px}
@@ -6399,7 +6400,40 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["activity logs","audit logs"],id:"auditTabBtn",name:"Activity Logs"},
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
       ];
-      function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;if(role==="assistant")speakPeeGeeReply(message);}
+      function typePeeGeeMessage(node,message){
+        const text=String(message??"");
+        if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){node.textContent=text;return;}
+        const characters=Array.from(text);
+        if(!characters.length)return;
+        const textNode=document.createTextNode("");
+        node.appendChild(textNode);
+        node.classList.add("is-typing");
+        node.setAttribute("aria-label",text);
+        node.setAttribute("aria-live","off");
+        let index=0;
+        const typeNext=()=>{
+          const character=characters[index++];
+          textNode.appendData(character);
+          if(log.scrollHeight-log.scrollTop-log.clientHeight<56)log.scrollTop=log.scrollHeight;
+          if(index>=characters.length){
+            node.classList.remove("is-typing");
+            node.removeAttribute("aria-live");
+            return;
+          }
+          const delay=/[.!?。！？]/.test(character)?130:/[,;:]/.test(character)?65:20;
+          window.setTimeout(typeNext,delay);
+        };
+        typeNext();
+      }
+      function addMessage(message,role){
+        const node=document.createElement("div");
+        node.className="peegee-message "+role;
+        if(role==="assistant")typePeeGeeMessage(node,message);
+        else node.textContent=message;
+        log.appendChild(node);
+        log.scrollTop=log.scrollHeight;
+        if(role==="assistant")speakPeeGeeReply(message);
+      }
       function peeGeeIsGeneralConversation(q){
         return /^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$|^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$|^(?:who made you|who created you|who built you)$|^(?:are you human|are you a person|are you real|are you ai|are you an ai)$|^(?:how old are you|do you have an age)$|^(?:where are you from|where do you live|where are you)$|^(?:do you sleep|do you get tired)$|^(?:nice to meet you|glad to meet you)$|^(?:can i ask you something|can i ask a question)$|^(?:good night)$|^(?:bye|goodbye|see you|see you later|talk to you later)$|^(?:tell me a joke|make me laugh)$|^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q);
       }
