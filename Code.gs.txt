@@ -1305,6 +1305,7 @@ function recordTeamRerAudit_(user, action, params, status, errorText) {
       appData: ['Workspace Opened', 'Workspace'],
       generate: ['Price List PDF Generated', 'Price List'],
       creditApplication: ['Credit Application PDF Generated', 'Credit Application'],
+      vehicleQuotationPdf: ['Vehicle Quotation PDF Generated', 'Vehicle Quotation'],
       cplBlankPdf: ['Blank CPL PDF Generated', 'CPL'],
       creditVariants: ['Vehicle Options Viewed', 'Credit Application'],
       promoInventoryGet: ['Promotions & Vehicle Info Viewed', 'Promos and Vehicle Info'],
@@ -2655,6 +2656,76 @@ function peeGeeChat_(user, payloadText) {
   return {reply:reply};
 }
 
+/**
+ * SUPER ADMIN-only aggregate of successful Vehicle Quotation PDF generations.
+ * These are generation events from the append-only audit log, not saved quotation records.
+ */
+function getVehicleQuotationActivity_(user) {
+  requireTeamRerSuperAdminAccess_(user);
+  const sheet = ensureTeamRerAuditSheet_();
+  const lastRow = sheet.getLastRow();
+  const now = new Date();
+  const timezone = Session.getScriptTimeZone();
+  const dayKey = Utilities.formatDate(now, timezone, 'yyyy-MM-dd');
+  const monthKey = dayKey.slice(0, 7);
+  const yearKey = dayKey.slice(0, 4);
+  const previousMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const previousMonthKey = Utilities.formatDate(previousMonthDate, timezone, 'yyyy-MM');
+  const last30DaysStart = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  const result = {
+    total: 0, today: 0, thisMonth: 0, lastMonth: 0, thisYear: 0, last30Days: 0,
+    byConsultant: [], oldestGeneration: '', latestGeneration: '',
+    source: 'TEAM RER Audit Log',
+    countedAs: 'Successful Vehicle Quotation PDF generations; repeat generations count separately.'
+  };
+  if (lastRow < 2) return result;
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, TEAM_RER_AUDIT_HEADERS_.length).getValues();
+  const consultants = new Map();
+  let oldest = null, latest = null;
+  rows.forEach(function(row) {
+    const action = String(row[4] || '').trim().toLowerCase();
+    const isQuotationGeneration = action === 'vehiclequotationpdf' ||
+      action === 'vehicle quotation pdf generated' || action === 'vehicle quotation pdf';
+    if (!isQuotationGeneration || String(row[7] || '').trim().toUpperCase() !== 'SUCCESS') return;
+
+    const timestamp = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    if (!timestamp || isNaN(timestamp.getTime())) return;
+    result.total++;
+    const timestampKey = Utilities.formatDate(timestamp, timezone, 'yyyy-MM-dd');
+    const timestampMonth = timestampKey.slice(0, 7);
+    const timestampYear = timestampKey.slice(0, 4);
+    if (timestampKey === dayKey) result.today++;
+    if (timestampMonth === monthKey) result.thisMonth++;
+    if (timestampMonth === previousMonthKey) result.lastMonth++;
+    if (timestampYear === yearKey) result.thisYear++;
+    if (timestamp.getTime() >= last30DaysStart && timestamp.getTime() <= now.getTime()) result.last30Days++;
+    if (!oldest || timestamp.getTime() < oldest.getTime()) oldest = timestamp;
+    if (!latest || timestamp.getTime() > latest.getTime()) latest = timestamp;
+
+    const email = String(row[2] || '').trim().toLowerCase();
+    const name = String(row[1] || '').trim() || 'Unnamed User';
+    const key = email || name.toLowerCase();
+    let consultant = consultants.get(key);
+    if (!consultant) {
+      consultant = {name:name,email:email,total:0,today:0,thisMonth:0,lastMonth:0,thisYear:0,last30Days:0};
+      consultants.set(key, consultant);
+    }
+    consultant.total++;
+    if (timestampKey === dayKey) consultant.today++;
+    if (timestampMonth === monthKey) consultant.thisMonth++;
+    if (timestampMonth === previousMonthKey) consultant.lastMonth++;
+    if (timestampYear === yearKey) consultant.thisYear++;
+    if (timestamp.getTime() >= last30DaysStart && timestamp.getTime() <= now.getTime()) consultant.last30Days++;
+  });
+  result.byConsultant = Array.from(consultants.values()).sort(function(a,b) {
+    return b.total-a.total || a.name.localeCompare(b.name);
+  });
+  if (oldest) result.oldestGeneration = Utilities.formatDate(oldest,timezone,'yyyy-MM-dd HH:mm:ss');
+  if (latest) result.latestGeneration = Utilities.formatDate(latest,timezone,'yyyy-MM-dd HH:mm:ss');
+  return result;
+}
+
 function getAuditLogs_(user, payloadText) {
   if (!isTeamRerAdminRole_(user.role)) {
     throw new Error('Team RER Admin Access Only.');
@@ -3874,6 +3945,8 @@ function doPost(e) {
       result = Object.assign(result, generatePdfForWeb_(user, params));
     } else if (params.action === 'vehicleQuotationPdf') {
       result.vehicleQuotationPdf = generateVehicleQuotationTemplatePdf_(user, params.payload);
+    } else if (params.action === 'vehicleQuotationActivityGet') {
+      result.vehicleQuotationActivity = getVehicleQuotationActivity_(user);
     } else if (params.action === 'vehicleQuotationConsultantsGet') {
       result.vehicleQuotationConsultants = getVehicleQuotationConsultants_(user);
     } else if (params.action === 'vehicleQuotationVehiclesGet') {
@@ -4007,7 +4080,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -4026,7 +4099,7 @@ function doPost(e) {
     if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
       try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
     }
-    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
+    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
     const errorResult = {
