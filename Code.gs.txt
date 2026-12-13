@@ -2102,10 +2102,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const uniqueAnswers = [...new Set(answers)].slice(0, 12);
   const uniqueSources = [...new Set(sources)].slice(0, 16);
   return {
-    reply: uniqueAnswers.join('\n\n') +
-      (uniqueSources.length
-        ? '\n\nI checked the current ' + [...new Set(uniqueSources.map(source => source.split(' · ')[0]))].join(', ') + ' records.'
-        : ''),
+    reply: uniqueAnswers.join('\n\n'),
     sources: uniqueSources
   };
 }
