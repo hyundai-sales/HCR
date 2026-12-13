@@ -1882,6 +1882,65 @@ function peeGeeFormatPromotionGroup_(group) {
   return lines.join('\n');
 }
 
+
+function peeGeeGroupCashDiscountRecords_(records) {
+  const groups = new Map();
+  const normalize = value => peeGeeNormalizeKnowledgeText_(value);
+  (Array.isArray(records) ? records : []).forEach(promotion => {
+    const key = JSON.stringify([
+      normalize(promotion.model), normalize(promotion.variant),
+      normalize(promotion.cashDiscount), normalize(promotion.validFrom),
+      normalize(promotion.validUntil)
+    ]);
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        model: promotion.model, variant: promotion.variant,
+        cashDiscount: promotion.cashDiscount, validFrom: promotion.validFrom,
+        validUntil: promotion.validUntil, banks: new Map(),
+        ids: new Set(), updatedAt: '', recordCount: 0
+      };
+      groups.set(key, group);
+    }
+    group.recordCount++;
+    (Array.isArray(promotion.applicableBanks) ? promotion.applicableBanks : []).forEach(bank => {
+      const raw = String(bank || '').trim();
+      const bankKey = normalize(raw);
+      if (!bankKey) return;
+      if (bankKey === 'all banks' || bankKey === 'all bank') {
+        group.banks.set('all banks', 'ALL BANKS');
+      } else if (!group.banks.has(bankKey)) {
+        group.banks.set(bankKey, raw);
+      }
+    });
+    if (promotion.id) group.ids.add(String(promotion.id).trim());
+    const updatedAt = String(promotion.updatedAt || '').trim();
+    if (updatedAt > group.updatedAt) group.updatedAt = updatedAt;
+  });
+  return Array.from(groups.values()).map(group => {
+    group.bankList = group.banks.has('all banks')
+      ? ['ALL BANKS']
+      : Array.from(group.banks.values()).sort((a, b) => a.localeCompare(b));
+    group.recordIds = Array.from(group.ids);
+    return group;
+  }).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+}
+
+function peeGeeFormatCashDiscountGroup_(group) {
+  const lines = [
+    '• Discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount),
+    '  Applies to: CASH purchases',
+    '  Participating banks: ' + (group.bankList.length
+      ? group.bankList.map(bank => bank === 'ALL BANKS' ? 'All banks' : bank).join(', ')
+      : 'Not specified')
+  ];
+  if (group.validFrom || group.validUntil) {
+    lines.push('  Validity: ' + (group.validFrom || 'start date not specified') +
+      ' through ' + (group.validUntil || 'end date not specified'));
+  }
+  return lines.join('\n');
+}
+
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let q = peeGeeNormalizeKnowledgeText_(message);
   let ss = null;
@@ -1931,7 +1990,9 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
   const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
   const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
-  const wantsPrice = /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
+  const asksCashDiscount = /\bcash\s+discount\b/.test(q);
+  // A cash-discount query is a promotion lookup, not a Price List discount request.
+  const wantsPrice = !asksCashDiscount && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
@@ -2055,7 +2116,10 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
     const cashOnly = /\bcash\b/.test(q) && !/\bbank\b/.test(q);
     const promos = promoRecords.filter(promotion => {
       if (!peeGeeIsCurrentPromotion_(promotion, timeZone)) return false;
-      if (cashOnly && !promotion.cashDiscount) return false;
+      if (asksCashDiscount) {
+        // Only records explicitly tagged CASH% are relevant to a cash-discount question.
+        if (!promotion.cashDiscount || peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment) !== 'cash') return false;
+      } else if (cashOnly && !promotion.cashDiscount) return false;
       if (requestedBanks.length) {
         const banks = (promotion.applicableBanks || []).map(bank => peeGeeNormalizeKnowledgeText_(bank));
         const appliesToAllBanks = banks.some(bank => bank === 'all banks' || bank === 'all bank');
@@ -2078,7 +2142,9 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       return true;
     });
 
-    const promotionGroups = peeGeeGroupPromotionRecords_(promos).slice(0, 8);
+    const promotionGroups = (asksCashDiscount
+      ? peeGeeGroupCashDiscountRecords_(promos)
+      : peeGeeGroupPromotionRecords_(promos)).slice(0, 8);
     if (promotionGroups.length) {
       const byVehicle = new Map();
       promotionGroups.forEach(group => {
@@ -2092,6 +2158,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       });
 
       byVehicle.forEach((groups, vehicleName) => {
+        if (asksCashDiscount) {
+          answers.push('Cash discount for ' + vehicleName + ':\n' +
+            groups.map(peeGeeFormatCashDiscountGroup_).join('\n\n'));
+          return;
+        }
         const discounts = groups.filter(group => !!group.cashDiscount);
         const downpayments = groups.filter(group => !group.cashDiscount && !!group.downpaymentOffer);
         const otherPromos = groups.filter(group => !group.cashDiscount && !group.downpaymentOffer);
