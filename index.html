@@ -6703,7 +6703,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
              try{
                if(!peeGeePdfConsultantPromise){
                  peeGeePdfConsultantPromise=submitRequest("vehicleQuotationConsultantsGet",{silent:true})
-                   .then(result=>Array.isArray(result?.vehicleQuotationConsultants)?result.peeGeePriceListConsultants:[])
+                   .then(result=>Array.isArray(result?.vehicleQuotationConsultants)?result.vehicleQuotationConsultants:[])
                    .finally(()=>{peeGeePdfConsultantPromise=null;});
                }
                peeGeePdfConsultants=await peeGeePdfConsultantPromise;
