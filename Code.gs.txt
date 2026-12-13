@@ -2364,14 +2364,6 @@ function peeGeeModuleGuideReply_(message) {
       'Ask for a module overview, a specific tab or workflow, or a live count / record summary. I only return data available to the signed-in account and never bypass module permissions.';
   }
 
-  const exactModuleDefinition = matches.some(item => item.module.aliases.some(alias => {
-    const name = peeGeeNormalizeKnowledgeText_(alias);
-    return q === 'what is ' + name || q === 'what is the ' + name ||
-      q === 'what is ' + name + ' module' || q === 'what is the ' + name + ' module';
-  }));
-  const asksForGuide = /\b(?:how (?:do|can) i|how to|explain|tell me about|what can i do (?:in|with|inside)|what does .{1,70} do|where can i find|what is included|which (?:tabs|submodules|features)|show me (?:the )?(?:tabs|features|steps)|what are (?:the )?(?:tabs|submodules|features|sections)|(?:tabs|submodules|features|steps|workflow) in)\b/.test(q) || exactModuleDefinition;
-  if (!asksForGuide) return null;
-
   const matches = [];
   PEEGEE_MODULE_GUIDE_.forEach(module => {
     module.aliases.forEach(alias => {
@@ -2383,6 +2375,15 @@ function peeGeeModuleGuideReply_(message) {
   });
   if (!matches.length) return null;
   matches.sort((a,b) => b.aliasLength - a.aliasLength);
+
+  const exactModuleDefinition = matches.some(item => item.module.aliases.some(alias => {
+    const name = peeGeeNormalizeKnowledgeText_(alias);
+    return q === 'what is ' + name || q === 'what is the ' + name ||
+      q === 'what is ' + name + ' module' || q === 'what is the ' + name + ' module';
+  }));
+  const asksForGuide = /\b(?:how (?:do|can) i|how to|explain|tell me about|what can i do (?:in|with|inside)|what does .{1,70} do|where can i find|what is included|which (?:tabs|submodules|features)|show me (?:the )?(?:tabs|features|steps)|what are (?:the )?(?:tabs|submodules|features|sections)|(?:tabs|submodules|features|steps|workflow) in)\b/.test(q) || exactModuleDefinition;
+  if (!asksForGuide) return null;
+
   const selected = matches[0].module;
   if (selected.name === 'Promos and Vehicle Info' && /\b(?:tabs|submodules|features|inside|contains)\b/.test(q)) {
     return selected.detail + '\n\nYou can ask about any of those six tabs by name.';
