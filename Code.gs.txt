@@ -1874,6 +1874,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
 
   const answers = [];
   const sources = [];
+  let procedureNoMatch = false;
   const fmtMoney = value => {
     const amount = Number(value);
     return Number.isFinite(amount) ? '₱' + amount.toLocaleString('en-PH', {maximumFractionDigits: 2}) : String(value || 'Not recorded');
@@ -2053,9 +2054,48 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           (item.record.updatedAt ? ' · updated ' + item.record.updatedAt : ''));
       });
     } else {
-      answers.push('No matching active procedure or FAQ was found. TEAM RER Knowledge is the source for these answers; records need Category, Title, and Content, with Status set to Active, Published, or Approved.');
-      sources.push('TEAM RER Knowledge · procedure and FAQ records');
+      procedureNoMatch = true;
     }
+  }
+
+  // General Smart Core lookup: search every active category when the
+  // specialized vehicle, promotion, credit, and procedure handlers do not match.
+  if (!answers.length) {
+    const generalRecords = peeGeeGetKnowledgeRecords_(ss || getTeamRerSpreadsheet_());
+    const generalTokens = [...new Set(peeGeeKnowledgeTokens_(q))];
+    if (generalTokens.length) {
+      const minimumMatches = generalTokens.length <= 2
+        ? generalTokens.length
+        : Math.max(2, Math.ceil(generalTokens.length * 0.6));
+      const matches = generalRecords.map(record => {
+        const title = peeGeeNormalizeKnowledgeText_(record.title);
+        const haystack = peeGeeNormalizeKnowledgeText_(
+          [record.category, record.title, record.content].join(' ')
+        );
+        const matchedTokens = generalTokens.filter(token => haystack.includes(token));
+        const titleMatches = generalTokens.filter(token => title.includes(token));
+        return {
+          record: record,
+          matchedCount: matchedTokens.length,
+          score: matchedTokens.length * 10 + titleMatches.length * 8 +
+            peeGeeKnowledgeRecordScore_(record, generalTokens)
+        };
+      }).filter(item => item.matchedCount >= minimumMatches)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      matches.forEach(item => {
+        answers.push(item.record.title + ': ' + item.record.content);
+        sources.push('TEAM RER Knowledge · ' + item.record.category +
+          ' · row ' + item.record.row +
+          (item.record.updatedAt ? ' · updated ' + item.record.updatedAt : ''));
+      });
+    }
+  }
+
+  if (!answers.length && procedureNoMatch) {
+    answers.push('No matching active procedure or FAQ was found. TEAM RER Knowledge is the source for these answers; records need Category, Title, and Content, with Status set to Active, Published, or Approved.');
+    sources.push('TEAM RER Knowledge · procedure and FAQ records');
   }
 
   if (!answers.length) return null;
