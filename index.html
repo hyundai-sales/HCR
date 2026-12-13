@@ -608,6 +608,15 @@
       visibility: visible;
       transition: opacity .25s ease, visibility .25s ease;
     }
+    #loadingOverlay.is-authenticating{background:radial-gradient(ellipse at center,#0a3155 0%,#061b30 62%,#03101e 100%)!important;overflow:hidden!important}
+    #loadingOverlay .auth-particle-stage{position:absolute;inset:0;display:none;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+    #loadingOverlay.is-authenticating .auth-particle-stage{display:flex}
+    #authParticleCanvas{display:block;width:100%;height:100%}
+    #loadingOverlay .auth-particle-status{position:absolute;left:16px;right:16px;bottom:calc(12vh + env(safe-area-inset-bottom,0px));color:rgba(225,242,255,.8);font-size:11px;font-weight:700;letter-spacing:.22em;text-align:center}
+    #loadingOverlay.is-authenticating .loading-content{display:none!important}
+    #loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{animation:hyundaiAuthLogoZoom .78s cubic-bezier(.18,.72,.22,1) forwards}
+    @keyframes hyundaiAuthLogoZoom{0%{transform:scale(1);opacity:1}45%{transform:scale(1.16);opacity:1;filter:brightness(1.35)}100%{transform:scale(2.25);opacity:0;filter:brightness(1.8)}}
+    @media(prefers-reduced-motion:reduce){#loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{animation-duration:.2s!important}}
     .loading-overlay.hidden {
       display: flex !important;
       opacity: 0;
@@ -3915,6 +3924,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
   <div class="seasonal-decor" aria-hidden="true"></div>
 
   <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" aria-hidden="false">
+    <div class="auth-particle-stage" aria-hidden="true"><canvas id="authParticleCanvas"></canvas><div class="auth-particle-status" id="authParticleStatus">SECURING YOUR SESSION</div></div>
     <div class="loading-content">
       <div class="loading-brand">
         <img class="loading-logo" src="https://cdn.simpleicons.org/hyundai/003B70" alt="Hyundai">
@@ -4978,6 +4988,46 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     };
 
     let loadingHideTimer = null;
+    let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null;
+    const authLogoImage=new Image();authLogoImage.crossOrigin="anonymous";authLogoImage.src="https://cdn.simpleicons.org/hyundai/FFFFFF";
+    const hyundaiAuthSound=new Audio("./assets/hyundai_sound.mp3");hyundaiAuthSound.preload="auto";hyundaiAuthSound.volume=.5;
+    function stopAuthParticleAnimation(){if(authParticleFrame)cancelAnimationFrame(authParticleFrame);authParticleFrame=0;if(authParticleResize)window.removeEventListener("resize",authParticleResize);authParticleResize=null;}
+    function startAuthParticleAnimation(){
+      const canvas=$("authParticleCanvas"),overlay=$("loadingOverlay");if(!canvas||!overlay)return;
+      stopAuthParticleAnimation();overlay.classList.add("is-authenticating");overlay.classList.remove("is-auth-success");$("authParticleStatus").textContent="SECURING YOUR SESSION";
+      const ctx=canvas.getContext("2d");if(!ctx)return;
+      const build=()=>{
+        const r=overlay.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=r.width,h=r.height;
+        canvas.width=Math.max(1,Math.floor(w*dpr));canvas.height=Math.max(1,Math.floor(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+        const source=document.createElement("canvas");source.width=300;source.height=190;const sx=source.getContext("2d",{willReadFrequently:true});sx.clearRect(0,0,300,190);
+        const make=()=>{
+          const scale=Math.min(230/authLogoImage.width,145/authLogoImage.height),dw=authLogoImage.width*scale,dh=authLogoImage.height*scale;sx.drawImage(authLogoImage,(300-dw)/2,(190-dh)/2,dw,dh);
+          let px=null;try{px=sx.getImageData(0,0,300,190).data}catch(_){}
+          const unit=Math.min(w/520,h/360);authParticleTargets=[];
+          if(px)for(let y=0;y<190;y+=3)for(let x=0;x<300;x+=3)if(px[(y*300+x)*4+3]>90)authParticleTargets.push({x:w/2+(x-150)*unit,y:h/2+(y-95)*unit});
+          if(!authParticleTargets.length)for(let y=-45;y<=45;y+=5)for(let x=-85;x<=85;x+=5)if(Math.abs(y)<48-Math.abs(x)*.28)authParticleTargets.push({x:w/2+x,y:h/2+y});
+          authParticles=authParticleTargets.map(t=>{const e=Math.floor(Math.random()*4),s=e===0?{x:Math.random()*w,y:-10}:e===1?{x:w+10,y:Math.random()*h}:e===2?{x:Math.random()*w,y:h+10}:{x:-10,y:Math.random()*h};return{x:s.x,y:s.y,sx:s.x,sy:s.y,tx:t.x,ty:t.y,size:.7+Math.random()*1.3,delay:Math.random()*.65,alpha:.4+Math.random()*.6,seed:Math.random()*6.28};});
+        };
+        if(authLogoImage.complete&&authLogoImage.naturalWidth)make();else authLogoImage.onload=make;
+      };
+      build();authParticleResize=build;window.addEventListener("resize",authParticleResize,{passive:true});
+      const start=performance.now();
+      const draw=now=>{
+        if(!overlay.classList.contains("is-authenticating"))return;
+        const elapsed=(now-start)/1000,w=overlay.clientWidth,h=overlay.clientHeight;ctx.clearRect(0,0,w,h);
+        for(const p of authParticles){const t=Math.max(0,Math.min(1,(elapsed-p.delay)/2.1)),ease=1-Math.pow(1-t,3);p.x=p.sx+(p.tx-p.sx)*ease+Math.sin(elapsed*2+p.seed)*(1-t)*7;p.y=p.sy+(p.ty-p.sy)*ease;ctx.globalAlpha=p.alpha*(.65+.35*Math.sin(elapsed*3+p.seed));ctx.fillStyle="#eaf7ff";ctx.shadowColor="#65b9f1";ctx.shadowBlur=5;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+        ctx.globalAlpha=1;ctx.shadowBlur=0;
+        if(elapsed>2.25){ctx.globalAlpha=.8;ctx.fillStyle="#fff";for(const p of authParticles)ctx.fillRect(p.tx,p.ty,p.size,p.size);ctx.globalAlpha=1;}
+        authParticleFrame=requestAnimationFrame(draw);
+      };
+      authParticleFrame=requestAnimationFrame(draw);
+    }
+    function finishAuthorizationLoading(){
+      const overlay=$("loadingOverlay");if(!overlay||!overlay.classList.contains("is-authenticating")){hideLoading();return;}
+      $("authParticleStatus").textContent="ACCESS VERIFIED";overlay.classList.add("is-auth-success");
+      try{hyundaiAuthSound.currentTime=0;hyundaiAuthSound.volume=.5;const p=hyundaiAuthSound.play();if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));}catch(e){console.warn("Hyundai sound playback:",e);}
+      if(loadingHideTimer)clearTimeout(loadingHideTimer);loadingHideTimer=window.setTimeout(()=>{stopAuthParticleAnimation();hideLoading();},820);
+    }
     function setLoadingProgress(percent, label) {
       const safePercent = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
       const fill = $("loadingProgressFill");
@@ -4994,6 +5044,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const overlay = $("loadingOverlay");
       if (!overlay) return;
       if (loadingHideTimer) { clearTimeout(loadingHideTimer); loadingHideTimer = null; }
+      const authLoading=/connecting securely to google|restoring your team rer session|checking your access/i.test(String(message||""));
+      if(authLoading)startAuthParticleAnimation();else{stopAuthParticleAnimation();overlay.classList.remove("is-authenticating","is-auth-success");}
       $("loadingMessage").textContent = message || "Preparing your document...";
       setLoadingProgress(8, "Preparing request");
       overlay.classList.remove("hidden");
@@ -5003,6 +5055,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     function hideLoading() {
       const overlay = $("loadingOverlay");
       if (!overlay) return;
+      stopAuthParticleAnimation();overlay.classList.remove("is-authenticating","is-auth-success");
       setLoadingProgress(100, "Request completed");
       if (loadingHideTimer) clearTimeout(loadingHideTimer);
       loadingHideTimer = window.setTimeout(() => {
@@ -6743,7 +6796,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       if (event.data.success) { if (pendingBridgeResolve) pendingBridgeResolve(responseData); } else { if (pendingBridgeReject) pendingBridgeReject(new Error(event.data.error || "Request failed.")); }
       pendingBridgeResolve = null; pendingBridgeReject = null;
-      if (pendingRequestShowsLoading) hideLoading();
+      if (pendingRequestShowsLoading && action !== "authorize") hideLoading();
       pendingRequestShowsLoading = true;
       pendingNonce = null;
       pendingAction = null;
@@ -6847,9 +6900,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 
       if (action === "authorize") {
         authorizationInProgress = false;
-        // Release the initial boot overlay after a successful first-time
-        // authorization as well as on cached-session refreshes.
-        hideLoading();
+        // Hold the formed Hyundai emblem through the successful authorization transition.
+        finishAuthorizationLoading();
         authorizedUser = event.data.user;
         cacheAuthorizedUser(authorizedUser);
         startTeamRerPresenceSession(currentUser, authorizedUser).catch(error => console.warn("TEAM RER presence startup:", error));
