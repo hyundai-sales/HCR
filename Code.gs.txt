@@ -1666,143 +1666,306 @@ function peeGeeBuildLocalReply_(message, activity) {
 }
 
 
-function peeGeeKnowledgeReply_(user, message) {
-  const q = String(message || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const tokens = q.split(/\\s+/).filter(t => t.length > 2 && !/^(the|and|for|with|what|which|how|does|this|that|from|about|current|latest|show|tell|give|please|have|has|are|is|can|you)$/.test(t));
-  const searchTerms = tokens.filter(t => !/^(promo|promos|promotion|promotions|cash|discount|bank|po|freebies|voucher|pms|lto|chattel|price|prices|srp|downpayment|dp|amortization|monthly|vehicle|model|variant|specification|specs|engine|transmission|color|stock|inventory|available|unit|arrival|credit|application|applications|history|saved|summary|summaries|record|records|count|counts|procedure|procedures|process|faq|policy|steps|workflow|how|to|do|i)$/.test(t));
-  const has = (value) => {
-    const text = String(value || '').toLowerCase();
-    return tokens.filter(t => text.includes(t)).length;
-  };
-  const fmtMoney = value => {
-    const n = Number(value);
-    return Number.isFinite(n) && n > 0 ? '₱' + n.toLocaleString('en-PH', {maximumFractionDigits:2}) : String(value || '');
-  };
-  const sources = [];
-  const answers = [];
-  const wantsCredit = /credit application|application histor|saved application|applications summary|application summary/.test(q);
-  const wantsPromo = /promo|promotion|cash discount|bank po|freebies|voucher|pms|lto|chattel/.test(q);
-  const wantsStock = /stock|inventory|available unit|arrival|color/.test(q);
-  const wantsPrice = /price|srp|discount|downpayment|dp|amortization|monthly/.test(q);
-  const wantsVehicle = /vehicle|model|variant|specification|specs|engine|transmission|color/.test(q) && !wantsCredit;
-  const wantsProcedure = /procedure|process|how do i|how to|faq|policy|steps|workflow/.test(q);
+function peeGeeNormalizeKnowledgeText_(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
 
-  if (wantsVehicle || wantsPrice || wantsPromo || wantsStock) {
-    const ss = getTeamRerSpreadsheet_();
-    const vehicles = getQuotationVehicles_(ss);
-    const promoData = getPromoInventoryData_();
-    const matches = vehicles.filter(v => {
-      const hay = [v.model, v.variant, v.vehicleType, (v.colors || []).join(' ')].join(' ').toLowerCase();
-      return !searchTerms.length || searchTerms.some(t => hay.includes(t));
-    });
-    if (matches.length) {
-      matches.slice(0, 6).forEach(v => {
-        const parts = [v.model + ' ' + v.variant];
-        if (wantsVehicle || wantsPrice) {
-          parts.push('SRP ' + fmtMoney(v.srp));
-          if (v.discount) parts.push('Price List discount ' + fmtMoney(v.discount));
-          if (v.hasDownpaymentOverride) parts.push('Price List downpayment ' + (v.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(v.downpaymentOverride)));
-          if (v.vehicleType) parts.push('Vehicle type ' + v.vehicleType);
-          if (v.colors && v.colors.length) parts.push('Recorded colors: ' + v.colors.join(', '));
-          sources.push('SRP Editor / Price List · ' + v.model + ' / ' + v.variant);
+function peeGeeKnowledgeTokens_(value) {
+  const stopWords = /^(a|an|the|and|or|for|with|what|which|who|whom|whose|when|where|why|how|does|do|did|is|are|was|were|be|been|being|this|that|these|those|from|about|current|currently|latest|show|tell|give|please|have|has|had|can|could|would|should|will|may|might|i|me|my|mine|we|us|our|you|your|yours|it|its|to|of|in|on|at|by|as|if|then|than|there|here|today|now|last|week|month|year|all|any|much|many|more|most|some|check|look|find|know|want|need|explain|information|info|details|detail|recorded|record|records)$/;
+  return peeGeeNormalizeKnowledgeText_(value).split(/\s+/).filter(token => token.length > 1 && !stopWords.test(token));
+}
+
+function peeGeeGetKnowledgeRecords_(ss) {
+  let sheet = ss.getSheetByName('TEAM RER Knowledge');
+  if (!sheet) {
+    sheet = ss.insertSheet('TEAM RER Knowledge');
+    sheet.getRange(1, 1, 1, 5).setValues([['Category', 'Title', 'Content', 'Status', 'Updated At']]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, 5).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+    return [];
+  }
+  if (sheet.getLastRow() < 2) return [];
+  const values = sheet.getDataRange().getDisplayValues();
+  const headers = (values[0] || []).map(value => String(value || '').trim().toLowerCase());
+  const categoryCol = headers.indexOf('category');
+  const titleCol = headers.indexOf('title');
+  const contentCol = headers.indexOf('content');
+  const statusCol = headers.indexOf('status');
+  const updatedCol = headers.indexOf('updated at');
+  if (titleCol < 0 || contentCol < 0) return [];
+
+  return values.slice(1).map((row, index) => ({
+    row: index + 2,
+    category: categoryCol >= 0 ? String(row[categoryCol] || '').trim() : 'General',
+    title: String(row[titleCol] || '').trim(),
+    content: String(row[contentCol] || '').trim(),
+    status: statusCol >= 0 ? String(row[statusCol] || '').trim() : 'Active',
+    updatedAt: updatedCol >= 0 ? String(row[updatedCol] || '').trim() : ''
+  })).filter(record => {
+    if (!record.title || !record.content) return false;
+    return !record.status || /^(active|published|approved)$/i.test(record.status);
+  });
+}
+
+function peeGeeKnowledgeRecordScore_(record, terms) {
+  if (!terms.length) return 1;
+  const title = peeGeeNormalizeKnowledgeText_(record.title);
+  const category = peeGeeNormalizeKnowledgeText_(record.category);
+  const content = peeGeeNormalizeKnowledgeText_(record.content);
+  return terms.reduce((score, term) => {
+    if (title.includes(term)) return score + 5;
+    if (category.includes(term)) return score + 3;
+    if (content.includes(term)) return score + 1;
+    return score;
+  }, 0);
+}
+
+function peeGeeDateKey_(value, timeZone) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  const date = new Date(raw);
+  return isNaN(date.getTime()) ? '' : Utilities.formatDate(date, timeZone, 'yyyy-MM-dd');
+}
+
+function peeGeeIsCurrentPromotion_(promotion, timeZone) {
+  if (!/^(active|published|approved)$/i.test(String(promotion.status || 'Active').trim())) return false;
+  const today = Utilities.formatDate(new Date(), timeZone, 'yyyy-MM-dd');
+  const from = peeGeeDateKey_(promotion.validFrom, timeZone);
+  const until = peeGeeDateKey_(promotion.validUntil, timeZone);
+  return (!from || from <= today) && (!until || until >= today);
+}
+
+function peeGeeKnowledgeReply_(user, message) {
+  const q = peeGeeNormalizeKnowledgeText_(message);
+  const tokens = peeGeeKnowledgeTokens_(q);
+  const excludedTerms = /^(promo|promos|promotion|promotions|cash|discount|bank|po|freebies|voucher|pms|lto|chattel|price|prices|srp|downpayment|dp|amortization|monthly|vehicle|vehicles|model|models|variant|variants|specification|specifications|specs|engine|transmission|color|colors|stock|inventory|available|unit|units|arrival|credit|app|apps|application|applications|history|saved|summary|summaries|procedure|procedures|process|faq|faqs|policy|policies|steps|workflow|workflows|how|to)$/;
+  const searchTerms = tokens.filter(token => !excludedTerms.test(token));
+  const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
+  const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
+  const wantsStock = /\b(?:stock|inventory|available\s+units?|units?\s+available|arrival|colors?)\b/.test(q);
+  const wantsPrice = /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
+  let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
+  const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
+
+  let ss = null;
+  let vehicles = [];
+  if (wantsVehicle || wantsPrice || wantsPromo || wantsStock || searchTerms.length) {
+    ss = getTeamRerSpreadsheet_();
+    vehicles = getQuotationVehicles_(ss);
+  }
+
+  const matchingVehicles = searchTerms.length
+    ? vehicles.filter(vehicle => {
+        const haystack = peeGeeNormalizeKnowledgeText_([
+          vehicle.model, vehicle.variant, vehicle.vehicleType, (vehicle.colors || []).join(' ')
+        ].join(' '));
+        return searchTerms.some(term => haystack.includes(term));
+      })
+    : vehicles.slice(0, 8);
+
+  const hasExplicitIntent = wantsCredit || wantsPromo || wantsStock || wantsPrice || wantsVehicle || wantsProcedure;
+  if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
+
+  const answers = [];
+  const sources = [];
+  const fmtMoney = value => {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? '₱' + amount.toLocaleString('en-PH', {maximumFractionDigits: 2}) : String(value || 'Not recorded');
+  };
+  const matchingVehicleKeys = matchingVehicles.map(vehicle =>
+    peeGeeNormalizeKnowledgeText_(vehicle.model + ' ' + vehicle.variant)
+  );
+
+  if (wantsVehicle || wantsPrice) {
+    if (matchingVehicles.length) {
+      matchingVehicles.slice(0, 8).forEach(vehicle => {
+        const details = [vehicle.model + ' ' + vehicle.variant, 'SRP ' + fmtMoney(vehicle.srp)];
+        if (Number(vehicle.discount) > 0) details.push('Price List discount ' + fmtMoney(vehicle.discount));
+        if (vehicle.hasDownpaymentOverride) {
+          details.push('Price List downpayment ' + (vehicle.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(vehicle.downpaymentOverride)));
         }
-        const relevantPromos = (promoData.promotions || []).filter(p => {
-          const active = String(p.status || 'Active').toLowerCase() === 'active';
-          const sameVehicle = String(p.model).toLowerCase() === String(v.model).toLowerCase() &&
-            String(p.variant).toLowerCase() === String(v.variant).toLowerCase();
-          const banks = (p.applicableBanks || []).join(' ');
-          return active && sameVehicle && (!tokens.some(t => /bdo|bpi|rcbc|bank|cash/.test(t)) || has(banks + ' ' + p.applicableDownpayment + ' ' + p.cashDiscount + ' ' + p.downpaymentOffer));
-        });
-        if (wantsPromo || wantsPrice) relevantPromos.slice(0, 4).forEach(p => {
-          const promoParts = ['Promo ' + (p.status || 'Active')];
-          if (p.cashDiscount) promoParts.push('Cash discount ' + p.cashDiscount);
-          if (p.downpaymentOffer) promoParts.push('Downpayment offer ' + p.downpaymentOffer);
-          if (p.fuelVoucher) promoParts.push('Fuel voucher ' + p.fuelVoucher);
-          if (p.freebies) promoParts.push('Freebies/inclusions ' + p.freebies);
-          if (p.applicableDownpayment) promoParts.push('DP ' + p.applicableDownpayment + '%');
-          if (p.applicableBanks && p.applicableBanks.length) promoParts.push('Banks ' + p.applicableBanks.join(', '));
-          if (p.validFrom || p.validUntil) promoParts.push('Validity ' + (p.validFrom || 'not specified') + ' to ' + (p.validUntil || 'not specified'));
-          parts.push(promoParts.join('; '));
-          sources.push('TEAM RER Promos · ' + (p.id || 'record') + (p.updatedAt ? ' · updated ' + p.updatedAt : ''));
-        });
-        if (wantsStock) {
-          const stock = (promoData.inventory || []).filter(x =>
-            String(x.model).toLowerCase() === String(v.model).toLowerCase() &&
-            String(x.variant).toLowerCase() === String(v.variant).toLowerCase());
-          stock.slice(0, 4).forEach(x => {
-            parts.push('Inventory: ' + [x.modelYear, x.color, x.stockStatus, 'Qty ' + x.quantity, x.expectedArrival ? 'Expected ' + x.expectedArrival : ''].filter(Boolean).join(' / '));
-            sources.push('TEAM RER Inventory · ' + (x.id || 'record') + (x.updatedAt ? ' · updated ' + x.updatedAt : ''));
-          });
-        }
-        answers.push(parts.join(' — '));
+        if (vehicle.vehicleType) details.push('Vehicle type ' + vehicle.vehicleType);
+        if (vehicle.colors && vehicle.colors.length) details.push('Recorded colors: ' + vehicle.colors.join(', '));
+        answers.push(details.join(' — '));
+        sources.push('SRP Editor / Price List · ' + vehicle.model + ' / ' + vehicle.variant);
       });
+    } else {
+      answers.push('No matching vehicle or Price List record was found in the current SRP Editor and Price List data.');
     }
-    if (wantsStock && !answers.length) {
-      (promoData.inventory || []).filter(x => tokens.some(t => [x.model,x.variant,x.color,x.stockStatus].join(' ').toLowerCase().includes(t))).slice(0,6).forEach(x => {
-        answers.push([x.model,x.variant,x.modelYear,x.color,x.stockStatus,'Quantity ' + x.quantity,x.expectedArrival ? 'Expected ' + x.expectedArrival : ''].filter(Boolean).join(' — '));
-        sources.push('TEAM RER Inventory · ' + (x.id || 'record') + (x.updatedAt ? ' · updated ' + x.updatedAt : ''));
+
+    if (wantsVehicle) {
+      const vehicleRecords = peeGeeGetKnowledgeRecords_(ss).filter(record =>
+        /vehicle|model|specification|specs/i.test(record.category)
+      ).map(record => ({record, score: peeGeeKnowledgeRecordScore_(record, searchTerms)}))
+        .filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+      vehicleRecords.forEach(item => {
+        answers.push(item.record.title + ': ' + item.record.content);
+        sources.push('TEAM RER Knowledge · row ' + item.record.row +
+          (item.record.updatedAt ? ' · updated ' + item.record.updatedAt : ''));
       });
+
+      if (!vehicleRecords.length && /\b(engine|transmission|horsepower|torque|seating|airbag|safety|infotainment|dimensions|features)\b/.test(q) && matchingVehicles.length) {
+        answers.push('The current SRP Editor records provide model, variant, SRP, vehicle type, and listed colors. They do not contain the requested detailed specification. Add a verified Vehicle or Specifications record to TEAM RER Knowledge to make that detail searchable.');
+      }
+    }
+  }
+
+  if (wantsPromo || wantsPrice) {
+    const promoData = getPromoInventoryData_();
+    const timeZone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
+    const requestedBanks = tokens.filter(token =>
+      /^(bdo|bpi|rcbc|metrobank|security|eastwest|chinabank|unionbank|pnb|aub|maybank|landbank|psbank|cimb|tonik|goftyme)$/.test(token)
+    );
+    const cashOnly = /\bcash\b/.test(q) && !/\bbank\b/.test(q);
+    const promos = (promoData.promotions || []).filter(promotion => {
+      if (!peeGeeIsCurrentPromotion_(promotion, timeZone)) return false;
+      if (cashOnly && !promotion.cashDiscount) return false;
+      if (requestedBanks.length) {
+        const banks = peeGeeNormalizeKnowledgeText_((promotion.applicableBanks || []).join(' '));
+        if (!requestedBanks.some(bank => banks.includes(peeGeeNormalizeKnowledgeText_(bank)))) return false;
+      }
+      if (matchingVehicleKeys.length && searchTerms.length) {
+        const sameVehicle = matchingVehicleKeys.some(key =>
+          key === peeGeeNormalizeKnowledgeText_(promotion.model + ' ' + promotion.variant)
+        );
+        if (!sameVehicle) return false;
+      } else if (searchTerms.length) {
+        const haystack = peeGeeNormalizeKnowledgeText_([
+          promotion.model, promotion.variant, promotion.promotionTitle, promotion.description,
+          promotion.cashDiscount, promotion.downpaymentOffer, (promotion.applicableBanks || []).join(' ')
+        ].join(' '));
+        if (!searchTerms.some(term => haystack.includes(term))) return false;
+      }
+      return true;
+    }).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 8);
+
+    if (wantsPromo) {
+      if (promos.length) {
+        promos.forEach(promotion => {
+          const parts = [
+            [promotion.model, promotion.variant].filter(Boolean).join(' / '),
+            promotion.promotionTitle || promotion.description || 'Promotion'
+          ];
+          if (promotion.cashDiscount) parts.push('Cash discount ' + promotion.cashDiscount);
+          if (promotion.downpaymentOffer) parts.push('Downpayment offer ' + promotion.downpaymentOffer);
+          if (promotion.fuelVoucher) parts.push('Fuel voucher ' + promotion.fuelVoucher);
+          if (promotion.freebies) parts.push('Freebies / inclusions ' + promotion.freebies);
+          if (promotion.applicableDownpayment) parts.push('Applicable DP ' + promotion.applicableDownpayment + '%');
+          if (promotion.applicableBanks && promotion.applicableBanks.length) parts.push('Partner banks ' + promotion.applicableBanks.join(', '));
+          if (promotion.validFrom || promotion.validUntil) {
+            parts.push('Validity ' + (promotion.validFrom || 'not specified') + ' to ' + (promotion.validUntil || 'not specified'));
+          }
+          answers.push(parts.filter(Boolean).join(' — '));
+          sources.push('TEAM RER Promos · ' + (promotion.id || 'active record') +
+            (promotion.updatedAt ? ' · updated ' + promotion.updatedAt : ''));
+        });
+      } else {
+        answers.push('No active, in-date promotion record matched that question in TEAM RER Promos.');
+        sources.push('TEAM RER Promos · current active records');
+      }
+    }
+  }
+
+  if (wantsStock) {
+    const promoData = getPromoInventoryData_();
+    const inventory = (promoData.inventory || []).filter(record => {
+      const haystack = peeGeeNormalizeKnowledgeText_([
+        record.model, record.variant, record.modelYear, record.color, record.stockStatus
+      ].join(' '));
+      if (!searchTerms.length) return true;
+      if (matchingVehicleKeys.length) {
+        return matchingVehicleKeys.some(key =>
+          key === peeGeeNormalizeKnowledgeText_(record.model + ' ' + record.variant)
+        );
+      }
+      return searchTerms.some(term => haystack.includes(term));
+    }).slice(0, 8);
+    if (inventory.length) {
+      inventory.forEach(record => {
+        answers.push([
+          [record.model, record.variant].filter(Boolean).join(' / '),
+          record.modelYear,
+          record.color,
+          record.stockStatus,
+          record.quantity !== '' ? 'Quantity ' + record.quantity : '',
+          record.expectedArrival ? 'Expected arrival ' + record.expectedArrival : ''
+        ].filter(Boolean).join(' — '));
+        sources.push('TEAM RER Inventory · ' + (record.id || 'inventory record') +
+          (record.updatedAt ? ' · updated ' + record.updatedAt : ''));
+      });
+    } else {
+      answers.push('No matching vehicle inventory record was found in TEAM RER Inventory.');
+      sources.push('TEAM RER Inventory · current records');
     }
   }
 
   if (wantsCredit) {
-    const records = getCreditHistoryList_(user, '');
-    const rows = (records.rows || []).filter(r => {
-      const hay = [r.vehicleModel,r.vehicleVariant,r.salesConsultant].join(' ').toLowerCase();
-      return !searchTerms.length || searchTerms.some(t => hay.includes(t));
+    const sheet = ensureCreditHistorySheets_().main;
+    const lastRow = sheet.getLastRow();
+    const data = lastRow >= 2
+      ? sheet.getRange(2, 1, lastRow - 1, CREDIT_HISTORY_HEADERS_.length).getValues()
+      : [];
+    const records = data.filter(row => {
+      if (!creditHistoryCanAccess_(user, row)) return false;
+      const haystack = peeGeeNormalizeKnowledgeText_([row[5], row[6], row[7]].join(' '));
+      return !searchTerms.length || searchTerms.some(term => haystack.includes(term));
     });
-    const grouped = {};
-    rows.forEach(r => {
-      const key = [r.vehicleModel || 'Unspecified model', r.vehicleVariant || 'Unspecified variant'].join(' / ');
-      if (!grouped[key]) grouped[key] = {count:0, latest:r.updatedAt || r.createdAt};
-      grouped[key].count++;
-      if (String(r.updatedAt || '') > String(grouped[key].latest || '')) grouped[key].latest = r.updatedAt;
-    });
-    const groups = Object.keys(grouped);
-    if (groups.length) {
-      answers.push('Authorized Credit Application records: ' + rows.length + ' accessible record(s). ' +
-        groups.slice(0,8).map(k => k + ': ' + grouped[k].count + ' record(s), latest update ' + (grouped[k].latest || 'not recorded')).join('; ') +
-        '. This is a record-count summary, not an approval or bank-status report.');
-      sources.push('Credit Application History · ' + rows.length + ' permission-filtered records');
-    } else answers.push('No matching Credit Application History records were found in the records your account is authorized to view.');
+    if (records.length) {
+      const grouped = {};
+      let latest = '';
+      records.forEach(row => {
+        const key = [row[6] || 'Unspecified model', row[7] || 'Unspecified variant'].join(' / ');
+        if (!grouped[key]) grouped[key] = 0;
+        grouped[key]++;
+        const updated = row[2] instanceof Date
+          ? Utilities.formatDate(row[2], Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm')
+          : String(row[2] || row[1] || '');
+        if (updated > latest) latest = updated;
+      });
+      answers.push('Authorized Credit Application History contains ' + records.length +
+        ' saved record(s). Breakdown: ' +
+        Object.keys(grouped).slice(0, 8).map(key => key + ': ' + grouped[key]).join('; ') +
+        '. Latest recorded update: ' + (latest || 'not recorded') +
+        '. This is a record summary only; it does not infer bank approval or disclose borrower financial details.');
+      sources.push('Credit Application History · ' + records.length + ' permission-filtered records');
+    } else {
+      answers.push('No matching Credit Application History records were found in the records your account is authorized to view.');
+      sources.push('Credit Application History · permission-filtered search');
+    }
   }
 
   if (wantsProcedure) {
-    const ss = getTeamRerSpreadsheet_();
-    const knowledgeSheet = ss.getSheetByName('TEAM RER Knowledge');
-    if (knowledgeSheet && knowledgeSheet.getLastRow() > 1) {
-      const values = knowledgeSheet.getDataRange().getDisplayValues();
-      const headers = (values[0] || []).map(v => String(v).trim().toLowerCase());
-      const titleCol = headers.indexOf('title');
-      const contentCol = headers.indexOf('content');
-      const categoryCol = headers.indexOf('category');
-      const statusCol = headers.indexOf('status');
-      const updatedCol = headers.indexOf('updated at');
-      if (titleCol >= 0 && contentCol >= 0) {
-        values.slice(1).forEach((row, i) => {
-          if (statusCol >= 0 && !/^(active|published|approved)$/i.test(String(row[statusCol] || 'active'))) return;
-          const title = String(row[titleCol] || '');
-          const content = String(row[contentCol] || '');
-          const category = categoryCol >= 0 ? String(row[categoryCol] || '') : '';
-          if (tokens.some(t => (title + ' ' + content + ' ' + category).toLowerCase().includes(t))) {
-            answers.push(title + ': ' + content);
-            sources.push('TEAM RER Knowledge · row ' + (i + 2) + (updatedCol >= 0 && row[updatedCol] ? ' · updated ' + row[updatedCol] : ''));
-          }
-        });
-      }
+    const knowledgeRecords = peeGeeGetKnowledgeRecords_(ss || getTeamRerSpreadsheet_());
+    const procedureRecords = knowledgeRecords.filter(record =>
+      /procedure|process|faq|policy|workflow|internal|how to/i.test(record.category)
+    ).map(record => ({record, score: peeGeeKnowledgeRecordScore_(record, searchTerms)}))
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
+    if (procedureRecords.length) {
+      procedureRecords.forEach(item => {
+        answers.push(item.record.title + ': ' + item.record.content);
+        sources.push('TEAM RER Knowledge · row ' + item.record.row +
+          (item.record.updatedAt ? ' · updated ' + item.record.updatedAt : ''));
+      });
+    } else {
+      answers.push('No matching active procedure or FAQ was found. TEAM RER Knowledge is the source for these answers; records need Category, Title, and Content, with Status set to Active, Published, or Approved.');
+      sources.push('TEAM RER Knowledge · procedure and FAQ records');
     }
-    if (!answers.length) answers.push('I could not find a verified procedure or FAQ record for that question. No procedure content is currently indexed in the TEAM RER Knowledge source.');
   }
 
   if (!answers.length) return null;
-  const uniqueAnswers = [...new Set(answers)].slice(0,8);
-  const uniqueSources = [...new Set(sources)].slice(0,12);
+  const uniqueAnswers = [...new Set(answers)].slice(0, 12);
+  const uniqueSources = [...new Set(sources)].slice(0, 16);
   return {
-    reply: uniqueAnswers.join('\n\n') + (uniqueSources.length ? '\n\nSources:\n• ' + uniqueSources.join('\n• ') : '\n\nSource records were not available for this query.'),
+    reply: uniqueAnswers.join('\n\n') +
+      (uniqueSources.length ? '\n\nSources:\n• ' + uniqueSources.join('\n• ') : ''),
     sources: uniqueSources
   };
 }
-
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -1827,7 +1990,8 @@ function peeGeeChat_(user, payloadText) {
   ).slice(-18) : [];
   messages.push({role:'user',content:message});
 
-  const knowledge = peeGeeKnowledgeReply_(user, message);\n  const reply = knowledge ? knowledge.reply : peeGeeBuildLocalReply_(message, activity);
+  const knowledge = peeGeeKnowledgeReply_(user, message);
+  const reply = knowledge ? knowledge.reply : peeGeeBuildLocalReply_(message, activity);
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
 
@@ -3787,7 +3951,7 @@ function readPromoInventoryRows_(sheet, type, expectedHeaders) {
     if (type === 'promotion') {
       return {
         id: record['Record ID'], model: record.Model, variant: record.Variant,
-        description: record.Description,
+        promotionTitle: record['Promotion Title'], description: record.Description,
         downpaymentOffer: record['Downpayment Offer'],
         cashDiscount: record['Cash Discount'], fuelVoucher: record['Fuel Voucher'],
         freebies: record['Freebies / Inclusions'], validFrom: record['Valid From'],
