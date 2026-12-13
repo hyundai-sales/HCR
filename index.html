@@ -6392,7 +6392,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["activity logs","audit logs"],id:"auditTabBtn",name:"Activity Logs"},
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
       ];
-      function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;}
+      function addMessage(message,role){const node=document.createElement("div");node.className="peegee-message "+role;node.textContent=message;log.appendChild(node);log.scrollTop=log.scrollHeight;if(role==="assistant")speakPeeGeeReply(message);}
       function peeGeeIsGeneralConversation(q){
         return /^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$|^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$|^(?:who made you|who created you|who built you)$|^(?:are you human|are you a person|are you real|are you ai|are you an ai)$|^(?:how old are you|do you have an age)$|^(?:where are you from|where do you live|where are you)$|^(?:do you sleep|do you get tired)$|^(?:nice to meet you|glad to meet you)$|^(?:can i ask you something|can i ask a question)$|^(?:good night)$|^(?:bye|goodbye|see you|see you later|talk to you later)$|^(?:tell me a joke|make me laugh)$|^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q);
       }
@@ -6510,24 +6510,43 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       soundToggle.type="button";
       soundToggle.id="peeGeeSoundToggle";
       soundToggle.className="peegee-sound-toggle";
-      soundToggle.setAttribute("aria-label","Turn PeeGee response sound off");
-      soundToggle.textContent="♪ Sound On";
+      soundToggle.setAttribute("aria-label","Turn PeeGee voice off");
+      soundToggle.textContent="♫ Voice On";
       const soundEnabledKey="teamrerPeeGeeSoundEnabled";
       let peeGeeSoundEnabled=true;
       try{peeGeeSoundEnabled=localStorage.getItem(soundEnabledKey)!=="false";}catch(_){}
       function syncSoundToggle(){
-        soundToggle.textContent=peeGeeSoundEnabled?"♪ Sound On":"♪ Sound Off";
-        soundToggle.setAttribute("aria-label",peeGeeSoundEnabled?"Turn PeeGee response sound off":"Turn PeeGee response sound on");
+        soundToggle.textContent=peeGeeSoundEnabled?"♫ Voice On":"♫ Voice Off";
+        soundToggle.setAttribute("aria-label",peeGeeSoundEnabled?"Turn PeeGee voice off":"Turn PeeGee voice on");
         soundToggle.setAttribute("aria-pressed",peeGeeSoundEnabled?"true":"false");
       }
       soundToggle.addEventListener("click",()=>{
         peeGeeSoundEnabled=!peeGeeSoundEnabled;
+        if(!peeGeeSoundEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
         try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
         syncSoundToggle();
       });
       const chatHead=panel.querySelector(".peegee-head");
       if(chatHead)chatHead.appendChild(soundToggle);
       syncSoundToggle();
+      let peeGeeSpeechSequence=0;
+      function speakPeeGeeReply(message){
+        if(!peeGeeSoundEnabled||!("speechSynthesis" in window)||!String(message||"").trim())return;
+        const speech=window.speechSynthesis;
+        speech.cancel();
+        const sequence=++peeGeeSpeechSequence;
+        const utterance=new SpeechSynthesisUtterance(String(message).replace(/\s+/g," ").trim());
+        utterance.lang="en-US";utterance.rate=.95;utterance.pitch=1.08;utterance.volume=1;
+        const chooseVoice=()=>{
+          if(sequence!==peeGeeSpeechSequence)return;
+          const voices=speech.getVoices();
+          const english=voices.filter(voice=>/^en(?:-|_)/i.test(voice.lang||""));
+          const preferred=english.find(voice=>/female|samantha|jenny|aria|ava|zira|google us english/i.test(voice.name||""))||english.find(voice=>/^en-US/i.test(voice.lang||""))||english[0];
+          if(preferred)utterance.voice=preferred;
+          speech.speak(utterance);
+        };
+        chooseVoice();
+      }
       function preparePeeGeeAudioContext(){
         if(!peeGeeSoundEnabled)return null;
         try{
@@ -6653,6 +6672,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         event.preventDefault();
         const message=input.value.trim();
         if(!message||form.dataset.processing==="true"||pendingPeeGeeClarification)return;
+        if("speechSynthesis" in window)window.speechSynthesis.cancel();
         form.dataset.processing="true";
         setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
