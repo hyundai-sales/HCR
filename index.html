@@ -3835,6 +3835,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
   border:1px solid rgba(190,220,242,.35)!important;border-radius:9px!important;
   background:rgba(255,255,255,.11)!important;color:#eff8ff!important;font-size:10px!important;font-weight:700!important;
 }
+#peeGeePanel .peegee-voice-status{display:flex;align-items:center;gap:9px;min-height:26px;padding:5px 13px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(8,28,48,.88);color:#aac6dc;font-size:10px;line-height:1.3}
+#peeGeePanel .peegee-voice-status[data-state="ready"]{color:#a7e8c0}
+#peeGeePanel .peegee-voice-status[data-state="fallback"]{color:#ffd59a}
+#peeGeePanel .peegee-voice-status-label{flex:1;min-width:0}
+#peeGeePanel .peegee-voice-progress{display:block;width:66px;height:4px;flex:0 0 66px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.14)}
+#peeGeePanel .peegee-voice-progress[hidden]{display:none!important}
+#peeGeePanel .peegee-voice-progress span{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#36a5e8,#a4e2ff);transition:width .2s ease}
 #peeGeePanel .peegee-thinking{display:flex;align-items:center;gap:6px;min-width:54px;min-height:34px}
 #peeGeePanel .peegee-thinking span{display:block;width:7px;height:7px;border-radius:50%;background:#bfe5ff;animation:peeGeeThinkingBounce .72s ease-in-out infinite}
 #peeGeePanel .peegee-thinking span:nth-child(2){animation-delay:.12s}
@@ -6537,6 +6544,29 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       });
       const chatHead=panel.querySelector(".peegee-head");
       if(chatHead)chatHead.appendChild(soundToggle);
+      const voiceStatus=document.createElement("div");
+      voiceStatus.className="peegee-voice-status";
+      voiceStatus.setAttribute("role","status");
+      voiceStatus.setAttribute("aria-live","polite");
+      voiceStatus.dataset.state="idle";
+      const voiceStatusLabel=document.createElement("span");
+      voiceStatusLabel.className="peegee-voice-status-label";
+      const voiceStatusProgress=document.createElement("span");
+      voiceStatusProgress.className="peegee-voice-progress";
+      voiceStatusProgress.setAttribute("aria-hidden","true");
+      const voiceStatusProgressBar=document.createElement("span");
+      voiceStatusProgress.appendChild(voiceStatusProgressBar);
+      voiceStatus.append(voiceStatusLabel,voiceStatusProgress);
+      const peeGeeChatMessages=panel.querySelector(".peegee-chat");
+      if(peeGeeChatMessages)peeGeeChatMessages.insertAdjacentElement("beforebegin",voiceStatus);
+      function setPeeGeeVoiceStatus(message,progress=null,state="loading"){
+        voiceStatusLabel.textContent=message;
+        voiceStatus.dataset.state=state;
+        const hasProgress=progress!==null&&Number.isFinite(Number(progress));
+        voiceStatusProgress.hidden=!hasProgress;
+        if(hasProgress)voiceStatusProgressBar.style.width=Math.max(0,Math.min(100,Number(progress)))+"%";
+      }
+      setPeeGeeVoiceStatus("PeeGee voice loads on its first reply.",null,"idle");
       syncSoundToggle();
       let peeGeeSpeechSequence=0;
       let peeGeeKokoroPromise=null;
@@ -6566,9 +6596,24 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
             let lastError=null;
             for(const configuration of configurations){
               try{
+                setPeeGeeVoiceStatus("Preparing neural voice ("+configuration.device.toUpperCase()+")…",null,"loading");
+                configuration.progress_callback=progress=>{
+                  if(!progress)return;
+                  const percent=Number(progress.progress);
+                  if(progress.status==="progress_total"&&Number.isFinite(percent)){
+                    setPeeGeeVoiceStatus("Downloading PeeGee voice · "+Math.round(percent)+"%",percent,"loading");
+                  }else if(progress.status==="progress"&&Number.isFinite(percent)){
+                    setPeeGeeVoiceStatus("Downloading voice file · "+Math.round(percent)+"%",percent,"loading");
+                  }else if(progress.status==="initiate"||progress.status==="download"){
+                    setPeeGeeVoiceStatus("Downloading PeeGee voice files…",null,"loading");
+                  }else if(progress.status==="done"){
+                    setPeeGeeVoiceStatus("Voice files downloaded. Preparing engine…",100,"loading");
+                  }
+                };
                 const model=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",configuration);
                 peeGeeKokoro=model;
                 peeGeeKokoroDevice=configuration.device;
+                setPeeGeeVoiceStatus("PeeGee neural voice ready ✓",100,"ready");
                 return model;
               }catch(error){
                 lastError=error;
@@ -6634,6 +6679,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           source.start(0);
         }catch(error){
           console.warn("PeeGee neural voice unavailable; using device voice:",error);
+          setPeeGeeVoiceStatus("Neural voice unavailable — using device voice.",null,"fallback");
           speakPeeGeeBrowserFallback(clean,sequence);
         }
       }
