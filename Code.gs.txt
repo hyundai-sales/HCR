@@ -1789,7 +1789,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
-  if (!vehicles.length && (wantsVehicle || wantsPrice || wantsPromo || searchTerms.length)) {
+  if (!vehicles.length && (wantsVehicle || wantsPrice || wantsPromo)) {
     ss = ss || getTeamRerSpreadsheet_();
     vehicles = getQuotationVehicles_(ss);
   }
