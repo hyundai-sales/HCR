@@ -3929,6 +3929,14 @@ function doPost(e) {
     const user = authorizeTeamRerUser_(params.idToken);
     if (serverDiag) teamRerServerDiagMark_('authorizationMs', authStartedAt);
     auditUser = user;
+    const peeGeeOnlyActions = [
+      'peeGeeGet', 'peeGeeChat', 'peeGeeAnswerFeedback', 'peeGeeKnowledgeGapLog',
+      'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
+      'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive'
+    ];
+    if (peeGeeOnlyActions.indexOf(String(params.action || '')) !== -1) {
+      requireTeamRerSuperAdminAccess_(user);
+    }
     let result = { success: true, user: user, nonce: nonce };
     const handlerStartedAt = Date.now();
 
