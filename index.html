@@ -6453,6 +6453,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       function setPeeGeeComposerLocked(locked){
         input.disabled=locked;
+        if(locked)input.blur();
         const sendButton=$("peeGeeSend");
         if(sendButton)sendButton.disabled=locked;
         input.setAttribute("aria-disabled",locked?"true":"false");
@@ -6497,6 +6498,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           return;
         }
         addMessage("Yes","user");
+        const responseAudioContext=preparePeeGeeAudioContext();
         const thinking=showThinkingIndicator();
         setPeeGeeExpression("Thinking");
         let answer=peeGeeNoValidatedAnswerMessage;
@@ -6508,6 +6510,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         addMessage(answer,"assistant");
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
+        playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
         setPeeGeeComposerLocked(false);
       }
@@ -6535,6 +6538,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           const clarification=peeGeeBuildClarification(message);
           if(clarification){
             showPeeGeeClarification(clarification);
+            playPeeGeeResponseSound(responseAudioContext);
             return;
           }
           answer=peeGeeNoValidatedAnswerMessage;
