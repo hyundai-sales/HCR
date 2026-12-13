@@ -6527,7 +6527,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       soundToggle.addEventListener("click",()=>{
         peeGeeSoundEnabled=!peeGeeSoundEnabled;
-        if(!peeGeeSoundEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
+        if(!peeGeeSoundEnabled){
+          peeGeeSpeechSequence++;
+          if("speechSynthesis" in window)window.speechSynthesis.cancel();
+          try{peeGeeKokoroAudio?.pause?.();}catch(_){}
+        }
         try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
         syncSoundToggle();
       });
