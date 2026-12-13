@@ -2068,6 +2068,7 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const priorText = (Array.isArray(priorMessages) ? priorMessages : [])
     .filter(item => item && item.role === 'user')
     .slice(-6).map(item => String(item.content || '')).join(' ');
+  const isFollowUp = /^(and|what about|how about|also)\b/.test(lower);
   const asksForCount = /\b(how many|count|counts|total|number of|generated|created|made|produce|produced)\b/.test(lower) ||
     (/^(and|what about|how about|also)\b/.test(lower) && /\b(how many|count|counts|total|number of|generated|created)\b/i.test(priorText));
   const mentionsMetric = /\b(application|applications|credit app|credit apps|quotation|quotations|vehicle quote|vehicle quotes|price list|amortization|pdfs?)\b/.test(lower);
@@ -2095,7 +2096,7 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
       : context.managerType === 'super-admin' || item.role === 'user'
   ));
 
-  const searchText = (' ' + (question + ' ' + priorText).toLowerCase().replace(/[^a-z0-9@ ]+/g, ' ') + ' ');
+  const searchText = (' ' + (question + (isFollowUp ? ' ' + priorText : '')).toLowerCase().replace(/[^a-z0-9@ ]+/g, ' ') + ' ');
   const explicitlySelf = /\b(i|me|my|mine)\b/.test(lower) && !/\b(team|everyone|all users|each user)\b/.test(lower);
   let target = null;
   if (context.mode === 'individual' || explicitlySelf) {
@@ -2111,7 +2112,7 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
     else if (matches.length > 1) return 'I found more than one matching team member. Please use the person’s full name so I can report the correct records.';
   }
 
-  const periodText = lower + ' ' + priorText.toLowerCase();
+  const periodText = lower + (isFollowUp ? ' ' + priorText.toLowerCase() : '');
   const now = new Date();
   const tz = Session.getScriptTimeZone();
   const todayKey = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
