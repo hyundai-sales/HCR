@@ -3842,6 +3842,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 #peeGeeInsights.is-collapsed>:not(.peegee-intel-heading){display:none!important}
 #peeGeeInsights .peegee-intel-heading:focus-visible{outline:2px solid #70c5ff;outline-offset:3px;border-radius:7px}
 </style>
+
+<style id="teamrer-peegee-clarification-confirmation-v1">
+#peeGeePanel .peegee-clarification-choices{display:flex;align-self:flex-start;gap:9px;margin:-2px 0 5px 2px}
+#peeGeePanel .peegee-clarification-choices button{width:auto;min-width:82px;min-height:36px;margin:0;padding:8px 17px;border:1px solid rgba(153,211,247,.45);border-radius:10px;font-size:12px;font-weight:800}
+#peeGeePanel .peegee-clarification-yes{background:linear-gradient(145deg,#168bca,#07558f);color:#fff}
+#peeGeePanel .peegee-clarification-no{background:rgba(255,255,255,.1);color:#e8f5ff}
+#peeGeePanel #peeGeeInput:disabled{opacity:.48;cursor:not-allowed}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -6426,47 +6434,121 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         log.appendChild(node);log.scrollTop=log.scrollHeight;
         return node;
       }
+      let pendingPeeGeeClarification=null;
+      function peeGeeBuildClarification(raw){
+        const q=normalize(raw);
+        let topic="";
+        if(/credit application|\bapplications?\b|\bapplicant\b/.test(q))topic="Credit Application records or application activity";
+        else if(/vehicle quotation|\bquotations?\b|\bquotes?\b|amortization/.test(q))topic="Vehicle Quotation records or quotation activity";
+        else if(/\bpromos?\b|promotions|freebies|discount|bank po/.test(q))topic="current vehicle promotions";
+        else if(/price list|\bprice\b|\bsrp\b|downpayment|monthly payment/.test(q))topic="vehicle pricing, downpayment, or monthly payment information";
+        else if(/vehicle|model|variant|engine|features?|specifications?/.test(q))topic="vehicle information";
+        else if(/procedure|faq|process|instructions?|how do i|steps/.test(q))topic="TEAM RER procedures or app instructions";
+        else if(/activity|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="your authorized TEAM RER activity records";
+        if(!topic)return null;
+        return {
+          prompt:"Just to make sure I understood correctly: are you asking about "+topic+"?",
+          query:raw
+        };
+      }
+      function setPeeGeeComposerLocked(locked){
+        input.disabled=locked;
+        if(locked)input.blur();
+        const sendButton=$("peeGeeSend");
+        if(sendButton)sendButton.disabled=locked;
+        input.setAttribute("aria-disabled",locked?"true":"false");
+      }
+      function showPeeGeeClarification(clarification){
+        pendingPeeGeeClarification=clarification;
+        addMessage(clarification.prompt,"assistant");
+        const choices=document.createElement("div");
+        choices.className="peegee-clarification-choices";
+        choices.setAttribute("role","group");
+        choices.setAttribute("aria-label","Confirm PeeGee's understanding");
+        const yes=document.createElement("button");
+        yes.type="button";yes.className="peegee-clarification-yes";yes.textContent="Yes";
+        const no=document.createElement("button");
+        no.type="button";no.className="peegee-clarification-no";no.textContent="No";
+        choices.append(yes,no);log.appendChild(choices);log.scrollTop=log.scrollHeight;
+        setPeeGeeComposerLocked(true);
+        form.dataset.processing="true";
+        yes.addEventListener("click",()=>resolvePeeGeeClarification(true,choices));
+        no.addEventListener("click",()=>resolvePeeGeeClarification(false,choices));
+      }
+      async function getPeeGeeAnswerWithTimeout(message){
+        let timeoutId=null;
+        try{
+          const result=await Promise.race([
+            respond(message).then(answer=>({answer})),
+            new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({timedOut:true}),30000);})
+          ]);
+          return result.timedOut?{timedOut:true,answer:peeGeeNoValidatedAnswerMessage}:{timedOut:false,answer:result.answer};
+        }finally{if(timeoutId)clearTimeout(timeoutId);}
+      }
+      async function resolvePeeGeeClarification(confirmed,choices){
+        if(!pendingPeeGeeClarification)return;
+        const clarification=pendingPeeGeeClarification;
+        pendingPeeGeeClarification=null;
+        choices.remove();
+        if(!confirmed){
+          addMessage(peeGeeNoValidatedAnswerMessage,"assistant");
+          setPeeGeeExpression("Concerned");
+          form.dataset.processing="false";
+          setPeeGeeComposerLocked(false);
+          return;
+        }
+        addMessage("Yes","user");
+        const responseAudioContext=preparePeeGeeAudioContext();
+        const thinking=showThinkingIndicator();
+        setPeeGeeExpression("Thinking");
+        let answer=peeGeeNoValidatedAnswerMessage;
+        try{
+          const result=await getPeeGeeAnswerWithTimeout(clarification.query);
+          answer=result.timedOut||!peeGeeHasValidatedAnswer(result.answer)
+            ?peeGeeNoValidatedAnswerMessage:result.answer;
+        }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
+        finally{if(thinking&&thinking.parentNode)thinking.remove();}
+        addMessage(answer,"assistant");
+        setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
+        playPeeGeeResponseSound(responseAudioContext);
+        form.dataset.processing="false";
+        setPeeGeeComposerLocked(false);
+      }
       form.addEventListener("submit",async event=>{
         event.preventDefault();
         const message=input.value.trim();
-        if(!message||form.dataset.processing==="true")return;
+        if(!message||form.dataset.processing==="true"||pendingPeeGeeClarification)return;
         form.dataset.processing="true";
-        const sendButton=$("peeGeeSend");
-        if(sendButton)sendButton.disabled=true;
+        setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
         addMessage(message,"user");input.value="";
         const thinking=showThinkingIndicator();
-        const responseDeadline=Date.now()+30000;
         setPeeGeeExpression("Thinking");
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         await new Promise(resolve=>setTimeout(resolve,520));
-        let answer;
-        let responseTimeoutId=null;
+        let answer=peeGeeNoValidatedAnswerMessage;
+        let timedOut=false;
         try{
-          const timeoutPromise=new Promise(resolve=>{
-            responseTimeoutId=setTimeout(
-              ()=>resolve({timedOut:true}),
-              Math.max(0,responseDeadline-Date.now())
-            );
-          });
-          const response=await Promise.race([
-            respond(message).then(value=>({answer:value})),
-            timeoutPromise
-          ]);
-          answer=response.timedOut?peeGeeNoValidatedAnswerMessage:response.answer;
-        }catch(error){
-          answer="I couldn't complete that request. Please try again.";
-        }finally{
-          if(responseTimeoutId)clearTimeout(responseTimeoutId);
-          if(thinking&&thinking.parentNode)thinking.remove();
-          form.dataset.processing="false";
-          if(sendButton)sendButton.disabled=false;
+          const result=await getPeeGeeAnswerWithTimeout(message);
+          timedOut=result.timedOut;
+          answer=result.answer;
+        }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
+        finally{if(thinking&&thinking.parentNode)thinking.remove();}
+        if(!timedOut&&!peeGeeHasValidatedAnswer(answer)){
+          const clarification=peeGeeBuildClarification(message);
+          if(clarification){
+            showPeeGeeClarification(clarification);
+            playPeeGeeResponseSound(responseAudioContext);
+            return;
+          }
+          answer=peeGeeNoValidatedAnswerMessage;
         }
         addMessage(answer,"assistant");
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
-      });
-    })();
+        form.dataset.processing="false";
+        setPeeGeeComposerLocked(false);
+      });    })();
 
     function showLoginError(message) {
       $("loginSection").classList.remove("hidden");
