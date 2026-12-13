@@ -4990,7 +4990,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     let loadingHideTimer = null;
     let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null,authParticleStartedAt=0;
     const authLogoImage=new Image();authLogoImage.crossOrigin="anonymous";authLogoImage.src="https://cdn.simpleicons.org/hyundai/FFFFFF";
-    const hyundaiAuthSound=new Audio("./assets/hyundai_sound.mp3");hyundaiAuthSound.preload="auto";hyundaiAuthSound.volume=.5;
+    const hyundaiAuthSound=new Audio("./assets/hyundai_sound.mp3");hyundaiAuthSound.preload="auto";hyundaiAuthSound.volume=.25;
     function stopAuthParticleAnimation(){if(authParticleFrame)cancelAnimationFrame(authParticleFrame);authParticleFrame=0;if(authParticleResize)window.removeEventListener("resize",authParticleResize);authParticleResize=null;}
     function startAuthParticleAnimation(){
       const canvas=$("authParticleCanvas"),overlay=$("loadingOverlay");if(!canvas||!overlay)return;
@@ -5028,7 +5028,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const wait=Math.max(0,2600-(performance.now()-authParticleStartedAt));
       loadingHideTimer=window.setTimeout(()=>{
         $("authParticleStatus").textContent="ACCESS VERIFIED";overlay.classList.add("is-auth-success");
-        try{hyundaiAuthSound.currentTime=0;hyundaiAuthSound.volume=.5;const p=hyundaiAuthSound.play();if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));}catch(e){console.warn("Hyundai sound playback:",e);}
+        try{hyundaiAuthSound.currentTime=0;hyundaiAuthSound.volume=.25;const p=hyundaiAuthSound.play();if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));}catch(e){console.warn("Hyundai sound playback:",e);}
         loadingHideTimer=window.setTimeout(()=>{stopAuthParticleAnimation();hideLoading();},820);
       },wait);
     }
