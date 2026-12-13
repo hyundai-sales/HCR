@@ -6663,25 +6663,20 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.5l-5.05 5.05A1.5 1.5 0 0 1 9 18.12Z"
         ]);
         const buttons=[yes,no];
-        const status=document.createElement("small");status.className="peegee-feedback-status hidden";status.setAttribute("aria-live","polite");
-        const send=async value=>{
-          buttons.forEach(button=>button.disabled=true);
-          try{
-            await submitRequest("peeGeeAnswerFeedback",{payload:JSON.stringify({question,answer,feedback:value}),silent:true});
-            buttons.forEach(button=>{
-              const selected=button===(value==="yes"?yes:no);
-              button.classList.toggle("selected",selected);
-              button.setAttribute("aria-pressed",String(selected));
-            });
-            wrap.dataset.submitted="true";
-          }catch(error){
-            status.textContent="Couldn't save feedback. Please try again.";
-            status.classList.remove("hidden");
-            buttons.forEach(button=>button.disabled=false);
-          }
+        const send=value=>{
+          const selectedButton=value==="yes"?yes:no;
+          buttons.forEach(button=>{
+            const selected=button===selectedButton;
+            button.classList.toggle("selected",selected);
+            button.setAttribute("aria-pressed",String(selected));
+            button.disabled=true;
+          });
+          wrap.dataset.submitted="true";
+          // Persist feedback asynchronously; never delay or interrupt the visual response.
+          void submitRequest("peeGeeAnswerFeedback",{payload:JSON.stringify({question,answer,feedback:value}),silent:true}).catch(()=>{});
         };
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
-        wrap.append(yes,no,status);
+        wrap.append(yes,no);
         if(responseNode){
           responseNode.classList.add("has-feedback");
           responseNode.appendChild(wrap);
