@@ -6647,8 +6647,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           setPeeGeeVoiceStatus("PeeGee neural voice ready ✓",100,"ready");
           source.start(0);
         }catch(error){
-          console.warn("PeeGee neural voice unavailable; using device voice:",error);
-          setPeeGeeVoiceStatus("Neural voice unavailable — using device voice.",null,"fallback");
+          const reason=String(error?.message||error||"Unknown Kokoro error").replace(/\s+/g," ").trim().slice(0,150);
+          console.error("PeeGee Kokoro playback failed:",error);
+          setPeeGeeVoiceStatus("Kokoro unavailable: "+reason+" · using device voice.",null,"fallback");
           speakPeeGeeBrowserFallback(clean,sequence);
         }
       }
