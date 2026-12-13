@@ -28531,3 +28531,195 @@ body > #peeGeePanel.is-closing {
   }
 }
 </style>
+
+<style id="teamrer-peegee-ui-compact-polish-v1">
+/* PeeGee chat feedback: compact, balanced Yes/No controls. */
+@media screen {
+  #peeGeePanel .peegee-answer-feedback {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:center!important;
+    gap:8px!important;
+    width:min(100%,420px)!important;
+    max-width:92%!important;
+    box-sizing:border-box!important;
+    padding:9px 10px!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > span:first-child {
+    grid-column:1/-1!important;
+    line-height:1.35!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:36px!important;
+    height:36px!important;
+    max-height:36px!important;
+    margin:0!important;
+    padding:6px 10px!important;
+    border-radius:10px!important;
+    font-size:12px!important;
+    line-height:1.15!important;
+    box-sizing:border-box!important;
+  }
+
+  /* Knowledge Management title: same glass pill and 8px header offset as the other modules. */
+  body:has(#appSection #peeGeeKnowledgePage:not(.hidden))
+  #appSection #peeGeeKnowledgePage > .section-title {
+    position:fixed!important;
+    top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+    left:50%!important;
+    right:auto!important;
+    z-index:1401!important;
+    display:block!important;
+    width:max-content!important;
+    max-width:calc(100vw - 28px)!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:9px 18px!important;
+    border:1px solid rgba(125,190,242,.62)!important;
+    border-radius:999px!important;
+    background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
+    color:#edf8ff!important;
+    -webkit-text-fill-color:#edf8ff!important;
+    font-family:inherit!important;
+    font-size:clamp(16px,2.7vw,20px)!important;
+    font-weight:750!important;
+    letter-spacing:.015em!important;
+    line-height:1.3!important;
+    text-align:center!important;
+    text-decoration:none!important;
+    text-shadow:0 1px 8px rgba(0,0,0,.25)!important;
+    box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
+    -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+    backdrop-filter:blur(18px) saturate(160%)!important;
+    transform:translateX(-50%)!important;
+  }
+
+  /* Three clear status tiles with consistent spacing and hierarchy. */
+  #appSection #peeGeeKnowledgePage .peegee-km-overview {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:9px!important;
+    margin:12px 0 18px!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview > div {
+    display:flex!important;
+    min-width:0!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:6px!important;
+    padding:13px 6px!important;
+    border:1px solid rgba(153,195,228,.28)!important;
+    border-radius:14px!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(7,44,76,.28))!important;
+    text-align:center!important;
+    box-sizing:border-box!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview > div:nth-child(1) {
+    border-color:rgba(239,190,105,.42)!important;
+    background:linear-gradient(145deg,rgba(210,151,51,.18),rgba(7,44,76,.25))!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview > div:nth-child(2) {
+    border-color:rgba(112,190,244,.42)!important;
+    background:linear-gradient(145deg,rgba(42,133,197,.2),rgba(7,44,76,.25))!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview > div:nth-child(3) {
+    border-color:rgba(105,214,165,.42)!important;
+    background:linear-gradient(145deg,rgba(36,153,105,.2),rgba(7,44,76,.25))!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview strong {
+    display:block!important;
+    color:#fff!important;
+    font-size:clamp(20px,5vw,24px)!important;
+    font-weight:800!important;
+    line-height:1!important;
+    font-variant-numeric:tabular-nums!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview span {
+    display:block!important;
+    color:#d7e9f8!important;
+    font-size:clamp(8px,2.5vw,10px)!important;
+    font-weight:800!important;
+    letter-spacing:.07em!important;
+    line-height:1.2!important;
+    white-space:nowrap!important;
+  }
+
+  /* Search, Refresh, and status filters: compact controls with intentional gaps. */
+  #appSection #peeGeeKnowledgePage .peegee-km-toolbar {
+    display:flex!important;
+    flex-direction:column!important;
+    gap:10px!important;
+    margin:14px 0 14px!important;
+  }
+  #appSection #peeGeeKnowledgePage #refreshPeeGeeGapsBtn {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-height:44px!important;
+    height:44px!important;
+    max-height:44px!important;
+    margin:0!important;
+    padding:8px 14px!important;
+    border-radius:14px!important;
+    font-size:13px!important;
+    font-weight:700!important;
+    line-height:1.2!important;
+    box-sizing:border-box!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-tabs {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+    margin:14px 0 18px!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-tabs > button {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:46px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:8px 9px!important;
+    border:1px solid rgba(144,205,255,.42)!important;
+    border-radius:14px!important;
+    background:linear-gradient(145deg,rgba(185,224,255,.14),rgba(28,105,170,.24) 48%,rgba(4,30,56,.48))!important;
+    color:#eaf6ff!important;
+    font-size:12px!important;
+    font-weight:700!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    white-space:normal!important;
+    box-sizing:border-box!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-tabs > button.active {
+    border-color:rgba(128,200,248,.82)!important;
+    background:linear-gradient(145deg,#1479b7,#07528b)!important;
+    color:#fff!important;
+    box-shadow:0 5px 15px rgba(0,28,56,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;
+  }
+}
+
+@media screen and (max-width:560px) {
+  body:has(#appSection #peeGeeKnowledgePage:not(.hidden))
+  #appSection #peeGeeKnowledgePage > .section-title {
+    padding:8px 14px!important;
+    font-size:16px!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview {
+    gap:7px!important;
+  }
+  #appSection #peeGeeKnowledgePage .peegee-km-overview > div {
+    padding:11px 4px!important;
+  }
+}
+</style>
