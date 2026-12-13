@@ -6562,15 +6562,16 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const responseAudioContext=preparePeeGeeAudioContext();
         const thinking=showThinkingIndicator();
         setPeeGeeExpression("Thinking");
-        let answer=peeGeeNoValidatedAnswerMessage;
+        let answer=peeGeeNoValidatedAnswerMessage,timedOut=false;
         try{
           const result=await getPeeGeeAnswerWithTimeout(clarification.query);
-          answer=result.timedOut||!peeGeeHasValidatedAnswer(result.answer)
+          timedOut=result.timedOut===true;
+          answer=timedOut||!peeGeeHasValidatedAnswer(result.answer)
             ?peeGeeNoValidatedAnswerMessage:result.answer;
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         addMessage(answer,"assistant");
-        if(result?.timedOut)logPeeGeeTimeout(clarification.query);
+        if(timedOut)logPeeGeeTimeout(clarification.query);
         showPeeGeeAnswerFeedback(clarification.query,answer);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
@@ -12739,6 +12740,9 @@ body > #peeGeePanel.is-closing {
 </style>
 
 <style id="teamrer-peegee-knowledge-management-v1">
+#peeGeeKnowledgePage{position:relative;box-sizing:border-box;margin:34px 0 26px;padding:44px clamp(14px,2.6vw,26px) 26px;border:1.5px solid rgba(76,151,218,.78);border-radius:27px;background:linear-gradient(145deg,rgba(7,31,57,.82),rgba(5,23,44,.72));box-shadow:0 14px 36px rgba(0,15,34,.22),inset 0 1px 0 rgba(176,216,255,.13);-webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%)}
+#peeGeeKnowledgePage>.section-title{position:absolute;top:-21px;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:calc(100% - 28px);margin:0;padding:8px 22px;border:1px solid rgba(126,190,238,.55);border-radius:99px;background:linear-gradient(145deg,#0c4b7d,#082e50);color:#fff;font-size:18px;text-align:center;box-shadow:0 7px 18px rgba(0,0,0,.24)}
+@media(max-width:560px){#peeGeeKnowledgePage{margin:30px 0 22px;padding:40px 12px 20px;border-radius:22px}#peeGeeKnowledgePage>.section-title{top:-19px;padding:7px 16px;font-size:16px}}
 #appSection #appNav #peeGeeKnowledgeTabBtn .nav-icon{background:linear-gradient(145deg,#c5b7ff,#8062d7 55%,#4d3b9d)!important;color:#fff!important}
 #peeGeeKnowledgePendingBadge{margin-left:auto;align-self:flex-start;min-width:23px;padding:4px 7px;border-radius:99px;background:#c23c52;color:#fff;font-size:10px;font-weight:800;text-align:center}
 .peegee-km-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
