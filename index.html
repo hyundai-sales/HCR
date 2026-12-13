@@ -6622,11 +6622,21 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["quotation","quote","amortization","monthly payment"],id:"quoteTabBtn",name:"Vehicle Quotation"},
         {keys:["credit application history","application history","saved applications","history"],id:"creditHistoryTabBtn",name:"Credit Application History"},
         {keys:["credit application","new application","financing application"],id:"creditTabBtn",name:"Credit Application"},
-        {keys:["promo","promotions","vehicle info","stock","srp","bank po"],id:"promoTabBtn",name:"Promos and Vehicle Info"},
+        {keys:["promo","promotions","vehicle info","stock","srp","bank po","vehicle availability","inventory","partner banks","banig","management promo"],id:"promoTabBtn",name:"Promos and Vehicle Info"},
         {keys:["organizational chart","org chart","team structure"],id:"orgChartTabBtn",name:"Organizational Chart"},
         {keys:["user management","manage users","users"],id:"userManagementTabBtn",name:"User Management"},
         {keys:["activity logs","audit logs"],id:"auditTabBtn",name:"Activity Logs"},
+        {keys:["peegee knowledge management","knowledge management","knowledge gaps"],id:"peeGeeKnowledgeTabBtn",name:"PeeGee Knowledge Management"},
         {keys:["client probing","cpl"],id:"cplTabBtn",name:"Client Probing Log"}
+      ];
+      const nestedRoutes=[
+        {keys:["vehicle availability","inventory tab","stock tab"],parent:"promoTabBtn",id:"promoStockTab",name:"Vehicle Availability"},
+        {keys:["srp editor"],parent:"promoTabBtn",id:"promoSrpTab",name:"SRP Editor"},
+        {keys:["partner banks","bank partners"],parent:"promoTabBtn",id:"promoBanksTab",name:"Partner Banks"},
+        {keys:["banig","promo image archive"],parent:"promoTabBtn",id:"promoBanigTab",name:"BANIG"},
+        {keys:["management promo","management promo import","promo import"],parent:"promoTabBtn",id:"promoMptTab",name:"Management Promo"},
+        {keys:["cpl add","add cpl","add client probing","add client"],parent:"cplTabBtn",id:"cplModeAddBtn",name:"Client Probing Log · ADD"},
+        {keys:["cpl generate","generate cpl","monthly cpl","retrieve monthly cpl"],parent:"cplTabBtn",id:"cplModeGenerateBtn",name:"Client Probing Log · GENERATE"}
       ];
       function typePeeGeeMessage(node,message){
         node.textContent=String(message??"");
@@ -6963,16 +6973,29 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(/^(?:bye|goodbye|see you|see you later|talk to you later)$/.test(q))return "See you later! I'll be here when you need help.";
         if(/^(?:tell me a joke|make me laugh)$/.test(q))return "Why did the car bring a map? It didn't want to take a wrong turn. 😄";
         if(/^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q))return "Hello! I can help you navigate TEAM RER, explain its tools, and summarize data already loaded in your dashboard.";
-        if(/help|what can you do|commands|how to use/.test(q))return "I can open your authorized modules and look up verified vehicle information, current promotions, Price List values, permission-filtered Credit Application summaries, Super Admin-only Vehicle Quotation PDF generation reports, and indexed TEAM RER procedures or FAQs.";
+        if(/help|what can you do|commands|how to use/.test(q))return "Ask me about the Main Dashboard; Price List and its PDF worksheets; Vehicle Quotation; Credit Application and Credit Application History; Promos and Vehicle Info (Promotions, Vehicle Availability, SRP Editor, Partner Banks, BANIG and Management Promo); Activity Logs; Organizational Chart; User Management; Client Probing Log; and PeeGee Knowledge Management. I can explain workflows, navigate to accessible sections, and retrieve verified live summaries. User Management intelligence and PeeGee Knowledge Management remain SUPER ADMIN-only.";
         if(/dashboard|application count|how many applications|applications submitted/.test(q)){const count=$("applicationsDashboardCount")?.textContent?.trim(),period=$("applicationsDashboardPeriodLabel")?.textContent?.trim()||"selected period",range=$("applicationsDashboardDateRange")?.textContent?.trim();return count&&count!=="—"?"Your dashboard currently shows "+count+" applications submitted for "+period.toLowerCase()+". "+(range||""):"The application dashboard has not finished loading yet. Ask me again once its total appears.";}
         if(/performance|my score|achievement|activity summary|my activities/.test(q)){if(peeGeeData){const summary=peeGeeData.summary||{};return "Your PeeGee activity summary: "+(summary.current7??"—")+" qualifying activities in the last 7 days. "+(peeGeeData.scoreLabel?peeGeeData.scoreLabel+": "+peeGeeData.score+"/100. ":"")+(Array.isArray(peeGeeData.milestones)&&peeGeeData.milestones.length?"Achievements: "+peeGeeData.milestones.slice(0,4).join("; "):"No achievement details are currently available.");}return "Your activity summary is not loaded yet. Return to the Main Menu and let PeeGee finish refreshing.";}
         const wantsNavigation=/\b(open|go to|navigate to|take me to|launch)\b/.test(q);
+        const nestedRoute=wantsNavigation?nestedRoutes.find(item=>item.keys.some(key=>q.includes(key))):null;
+        if(nestedRoute){
+          const parent=$(nestedRoute.parent);
+          if(!parent||parent.classList.contains("hidden")||parent.disabled)return "Your account does not currently have access to "+nestedRoute.name+". I won't bypass the app's access controls.";
+          parent.click();
+          setTimeout(()=>{
+            const child=$(nestedRoute.id);
+            if(child&&!child.classList.contains("hidden")&&!child.disabled)child.click();
+            syncModuleCompanion();
+            if(document.body.classList.contains("peegee-module-mode"))closeChat();
+          },360);
+          return "Opening "+nestedRoute.name+".";
+        }
         const route=wantsNavigation?routes.find(item=>item.keys.some(key=>q.includes(key))):null;
         if(route){const button=$(route.id);if(!button||button.classList.contains("hidden")||button.disabled)return "Your account does not currently have access to "+route.name+". I won't bypass the app's access controls.";button.click();setTimeout(()=>{syncModuleCompanion();if(document.body.classList.contains("peegee-module-mode"))closeChat();},220);return "Opening "+route.name+".";}
         if(/thank you|thanks/.test(q))return "You're welcome! What would you like to do next?";
         try{const result=await submitRequest("peeGeeChat",{payload:JSON.stringify({message:raw}),silent:true});const reply=result?.peeGeeChat?.reply;if(reply)return reply;return "I could not retrieve a verified TEAM RER record for that question. Please try again.";}catch(error){return "I could not retrieve TEAM RER records right now: "+(error.message||"request failed")+". Please try again.";}
       }
-      const peeGeeNoValidatedAnswerMessage = "I don't have a validated answer for that yet based on the TEAM RER records available to me. Please try rephrasing your question or ask about a specific vehicle, promotion, Price List entry, Credit Application summary, or internal procedure.";
+      const peeGeeNoValidatedAnswerMessage = "I don't have a validated answer for that yet based on the TEAM RER records available to me. Please try rephrasing your question or ask about the Main Dashboard, Price List, Vehicle Quotation, Credit Application and History, Promotions and Vehicle Info, Activity Logs, Organizational Chart, User Management, Client Probing Log, or PeeGee Knowledge Management.";
       function peeGeeCleanReply(answer){
         return String(answer||"").split(/\n+/).filter(line=>
           !/^\s*(?:I checked the current|I checked|I searched (?:the )?(?:TEAM RER|current)|Based on (?:the )?(?:available )?(?:TEAM RER )?(?:knowledge|system|database|records)|According to (?:the )?(?:system|TEAM RER) records|I found the following information)\b/i.test(line)
@@ -6982,7 +7005,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const text=String(answer||"").trim();
         if(!text)return false;
         return !/^(?:I could not retrieve a verified TEAM RER record|I could not retrieve TEAM RER records right now|I couldn't complete that request|I couldn't retrieve Vehicle Quotation generation activity|I don't have a validated answer|I can currently report only|I can report aggregated team activity|No matching|No active, in-date promotion record|The current SRP Editor records provide|The application dashboard has not finished loading yet|Your activity summary is not loaded yet|Your account does not currently have access)/i.test(text)
-          && !/No matching active procedure or FAQ was found|No matching Credit Application History records were found|No active, in-date promotion record matched|No matching vehicle or Price List record was found/i.test(text);
+          && !/No matching active procedure or FAQ was found|No matching Credit Application History records were found|No active, in-date promotion record matched|No matching vehicle or Price List record was found|could not be (?:read|summarized) right now|could not be read from the current records|could not be summarized right now/i.test(text);
       }
       const soundToggle=document.createElement("button");
       soundToggle.type="button";
@@ -7221,13 +7244,23 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       function peeGeeBuildClarification(raw){
         const q=normalize(raw);
         let topic="";
-        if(/credit application|\bapplications?\b|\bapplicant\b/.test(q))topic="Credit Application records or application activity";
+        if(/peegee knowledge|knowledge gaps|unanswered questions/.test(q))topic="PeeGee Knowledge Management queue and approved answers";
+        else if(/user management|\busers?\b|accounts|online|last active|last sign/.test(q))topic="Super Admin-only User Management records and presence";
+        else if(/activity logs|audit logs/.test(q))topic="Activity Logs and audit events";
+        else if(/organizational chart|org chart|reporting structure/.test(q))topic="Organizational Chart positions and reporting relationships";
+        else if(/client probing|\bcpl\b/.test(q))topic="Client Probing Log forms, entries, or monthly reports";
+        else if(/\bbanig\b|promo image archive/.test(q))topic="BANIG original promo image archive";
+        else if(/vehicle availability|inventory|stock status|expected arrival/.test(q))topic="Vehicle Availability stock records";
+        else if(/partner banks|bank partners|bank directory/.test(q))topic="Partner Banks list and status";
+        else if(/management promo|promo import/.test(q))topic="Management Promo import and apply workflow";
+        else if(/credit application history|saved applications|application history/.test(q))topic="Credit Application History records";
+        else if(/credit application|\bapplications?\b|\bapplicant\b/.test(q))topic="Credit Application records or application activity";
         else if(/vehicle quotation|\bquotations?\b|\bquotes?\b|amortization/.test(q))topic="Vehicle Quotation records or quotation activity";
         else if(/\bpromos?\b|promotions|freebies|discount|bank po/.test(q))topic="current vehicle promotions";
         else if(/price list|\bprice\b|\bsrp\b|downpayment|monthly payment/.test(q))topic="vehicle pricing, downpayment, or monthly payment information";
         else if(/vehicle|model|variant|engine|features?|specifications?/.test(q))topic="vehicle information";
         else if(/procedure|faq|process|instructions?|how do i|steps/.test(q))topic="TEAM RER procedures or app instructions";
-        else if(/active|online|activity|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="authorized TEAM RER User Management and activity records";
+        else if(/active|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="authorized TEAM RER module records and activity";
         if(!topic)return null;
         return {
           prompt:"Just to make sure I understood correctly: are you asking about "+topic+"?",
