@@ -78,9 +78,11 @@ async function generateSpeech(id, text) {
       self.postMessage({ type: "cancelled", id });
       return;
     }
-    const source = audio?.data;
+    // kokoro-js exposes PCM samples as audio.audio (sampling_rate).
+    // Keep audio.data as a compatibility fallback for older builds.
+    const source = audio?.audio ?? audio?.data;
     if (!(source instanceof Float32Array) || !source.length) {
-      throw new Error("Kokoro returned an empty audio buffer.");
+      throw new Error("Kokoro returned an empty or unsupported audio buffer.");
     }
     const samples = source.slice();
     self.postMessage(
