@@ -1888,7 +1888,7 @@ function peeGeeGroupCashDiscountRecords_(records) {
   const normalize = value => peeGeeNormalizeKnowledgeText_(value);
   (Array.isArray(records) ? records : []).forEach(promotion => {
     const key = JSON.stringify([
-      normalize(promotion.model), normalize(promotion.variant),
+      normalize([promotion.model, promotion.variant].filter(Boolean).join(' ')),
       normalize(promotion.cashDiscount), normalize(promotion.validFrom),
       normalize(promotion.validUntil)
     ]);
@@ -1989,9 +1989,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
   const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
   const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
-  const asksCashDiscount = /\bcash\s+(?:discount|promotion)\b/.test(q);
+  const asksCashDiscount = /\bcash\s+(?:(?:promotion)\s+)?discount\b|\bcash\s+promotion\b/.test(q);
+  const asksBankPODiscount = /\bbank\s*p\.?\s*o\.?\s+(?:(?:promotion)\s+)?discount\b|\bbank\s*p\.?\s*o\.?\s+promotion\b/.test(q);
+  const asksPromotionDiscount = asksCashDiscount || asksBankPODiscount;
   // A cash-discount query is a promotion lookup, not a Price List discount request.
-  const wantsPrice = !asksCashDiscount && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
+  const wantsPrice = !asksPromotionDiscount && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
@@ -2047,6 +2049,12 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         '3. BANK P.O. promotion discount\n\n' +
         'Reply with the option or its name.'
     };
+  }
+
+  const asksForAllVehicles = /\b(?:all|every|each|across)\b.{0,24}\b(?:models|vehicles|variants|units)\b|\b(?:models|vehicles|variants)\b.{0,24}\b(?:all|every|each)\b/.test(q);
+  if ((asksCashDiscount || asksBankPODiscount) && !matchingVehicles.length && !asksForAllVehicles) {
+    return {reply:'Which vehicle model and variant would you like me to check the ' +
+      (asksCashDiscount ? 'cash promotion discount' : 'BANK P.O. promotion discount') + ' for?'};
   }
 
   const hasExplicitIntent = wantsCredit || wantsPromo || wantsPrice || wantsVehicle || wantsProcedure;
@@ -2132,6 +2140,8 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       if (asksCashDiscount) {
         // Only records explicitly tagged CASH% are relevant to a cash-discount question.
         if (!promotion.cashDiscount || peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment) !== 'cash') return false;
+      } else if (asksBankPODiscount) {
+        if (!promotion.cashDiscount || peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment) !== 'bank po') return false;
       } else if (cashOnly && !promotion.cashDiscount) return false;
       if (requestedBanks.length) {
         const banks = (promotion.applicableBanks || []).map(bank => peeGeeNormalizeKnowledgeText_(bank));
@@ -2605,7 +2615,27 @@ function peeGeeChat_(user, payloadText) {
   ).slice(-18) : [];
   messages.push({role:'user',content:message});
 
-  const knowledge = peeGeeKnowledgeReply_(user, message, messages.slice(0, -1));
+  // Resolve a user's short answer against PeeGee's immediately preceding clarification.
+  // Keep the raw reply in the transcript, but send the complete intent to retrieval.
+  let effectiveMessage = message;
+  const lastAssistantIndex = messages.map(item => item.role).lastIndexOf('assistant');
+  const pendingAssistant = lastAssistantIndex >= 0 ? messages[lastAssistantIndex].content : '';
+  const pendingUser = lastAssistantIndex >= 0
+    ? messages.slice(0, lastAssistantIndex).slice().reverse().find(item => item.role === 'user')
+    : null;
+  const choice = peeGeeNormalizeKnowledgeText_(message);
+  if (pendingUser && /which discount would you like to check/i.test(pendingAssistant)) {
+    const selectedType =
+      /^(?:1|price list(?: discount)?)$/.test(choice) ? 'Price List discount' :
+      /^(?:2|cash(?: promotion)?(?: discount)?|cash promotion discount)$/.test(choice) ? 'cash discount' :
+      /^(?:3|bank p o(?: promotion)?(?: discount)?|bank po(?: promotion)?(?: discount)?)$/.test(choice) ? 'BANK P.O. discount' : '';
+    if (selectedType) effectiveMessage = pendingUser.content + ' ' + selectedType;
+  } else if (pendingUser && /which vehicle (?:model|and variant)|which vehicle are you referring to/i.test(pendingAssistant)) {
+    // User supplied the missing vehicle. Rebuild the original question with it.
+    effectiveMessage = pendingUser.content + ' ' + message;
+  }
+
+  const knowledge = peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   // Activity scoring scans the audit log and is only needed for activity questions.
   // Do not perform that work before replying to ordinary knowledge lookups.
   const activityReply = knowledge ? null : peeGeeActivityQueryReply_(user, message, messages.slice(0, -1));
