@@ -4250,6 +4250,8 @@ function doPost(e) {
       result = Object.assign(result, generatePriceListTemplatePreviewForWeb_(user, params));
     } else if (params.action === 'priceListPdfProgressGet') {
       result.priceListPdfProgress = getPriceListPdfProgress_(user, params.progressRequestId);
+    } else if (params.action === 'peeGeePriceListConsultantsGet') {
+      result.peeGeePriceListConsultants = getPeeGeePriceListConsultants_(user);
     } else if (params.action === 'generate') {
       result = Object.assign(result, generatePdfForWeb_(user, params));
     } else if (params.action === 'vehicleQuotationPdf') {
@@ -4389,7 +4391,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -5511,6 +5513,25 @@ function generatePriceListTemplatePreviewForWeb_(user, params) {
   return preview;
 }
 
+function getPeeGeePriceListConsultants_(user) {
+  requireTeamRerAdminAccess_(user);
+  const info = getTeamRerUsersSheet_();
+  const nameIndex = info.normalized.indexOf('name');
+  const roleIndex = info.normalized.indexOf('role');
+  const activeIndex = info.normalized.indexOf('active');
+  const lastRow = info.sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const rows = info.sheet.getRange(2, 1, lastRow - 1, info.headers.length).getDisplayValues();
+  return rows.map(row => ({
+    name: String(row[nameIndex] || '').trim(),
+    role: normalizeTeamRerRole_(row[roleIndex]),
+    active: String(row[activeIndex] || '').trim().toLowerCase() === 'true'
+  })).filter(record => record.name && record.active && record.role === 'user')
+    .map(record => ({name:record.name}))
+    .sort((a,b) => a.name.localeCompare(b.name));
+}
+
+
 function generatePdfForWeb_(user, params) {
   // Timing-only diagnostics for Price List PDF baseline. No print settings,
   // worksheet rules, formulas, or output formatting are changed.
@@ -5531,7 +5552,7 @@ function generatePdfForWeb_(user, params) {
   let consultant = isAdmin ? String(params.consultant || '').trim() : String(user.name || '').trim();
   if (!consultant) throw new Error('Please select a sales consultant.');
   if (isAdmin) {
-    const activeConsultants = getVehicleQuotationConsultants_(user);
+    const activeConsultants = getPeeGeePriceListConsultants_(user);
     const selectedConsultant = activeConsultants.find(item => String(item.name || '').trim().toLowerCase() === consultant.toLowerCase());
     if (!selectedConsultant) throw new Error('Select an active Sales Consultant from the suggestions.');
     consultant = selectedConsultant.name;
