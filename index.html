@@ -6082,8 +6082,22 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const summary = data.summary || {};
       const heading = document.createElement("div");
       heading.className = "peegee-intel-heading";
+      heading.setAttribute("role","button");
+      heading.setAttribute("tabindex","0");
+      heading.setAttribute("aria-expanded","false");
       const headingText = document.createElement("strong");
       headingText.textContent = "Personal Sales Intelligence";
+      const toggleInsights = () => {
+        const expanded = host.classList.toggle("is-expanded");
+        host.classList.toggle("is-collapsed",!expanded);
+        heading.setAttribute("aria-expanded",String(expanded));
+      };
+      heading.addEventListener("click",toggleInsights);
+      heading.addEventListener("keydown",event => {
+        if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleInsights();}
+      });
+      host.classList.add("is-collapsed");
+      host.classList.remove("is-expanded");
       const period = document.createElement("small");
       period.textContent = "LAST 7 DAYS";
       heading.append(headingText, period);
@@ -6096,7 +6110,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           alerts.disabled = Notification.permission !== "default";
         };
         syncAlertButton();
-        alerts.addEventListener("click", async () => {
+        alerts.addEventListener("click", async event => {
+          event.stopPropagation();
           try { await Notification.requestPermission(); syncAlertButton(); }
           catch (_) { alerts.textContent = "Unavailable"; alerts.disabled = true; }
         });
@@ -6293,6 +6308,19 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         peeGeeCloseFallback=setTimeout(finish,340);
       }
       launcher.addEventListener("click",openChat);
+      input.addEventListener("focus",()=>collapsePeeGeeInsights());
+      function collapsePeeGeeInsights(){
+        const insights=$("peeGeeInsights");
+        const heading=insights?.querySelector(".peegee-intel-heading");
+        if(!insights)return;
+        insights.classList.add("is-collapsed");
+        insights.classList.remove("is-expanded");
+        heading?.setAttribute("aria-expanded","false");
+      }
+      panel.addEventListener("pointerdown",event=>{
+        const insights=$("peeGeeInsights");
+        if(insights&&!insights.contains(event.target))collapsePeeGeeInsights();
+      });
       document.addEventListener("pointerdown",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!launcher.contains(event.target))closeChat();});
       document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
@@ -12464,6 +12492,15 @@ body > #peeGeePanel.is-closing {
 @media(prefers-reduced-motion:reduce) {
   body > #peeGeePanel.is-opening,body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
 }
+</style>
+
+<style id="teamrer-peegee-personal-intelligence-collapse-v1">
+#peeGeeInsights.is-collapsed{flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+#peeGeeInsights .peegee-intel-heading{cursor:pointer!important;user-select:none!important}
+#peeGeeInsights .peegee-intel-heading:after{content:"⌄";margin-left:auto;color:#c7e8ff;font-size:17px;line-height:1;transition:transform .18s ease}
+#peeGeeInsights.is-expanded .peegee-intel-heading:after{transform:rotate(180deg)}
+#peeGeeInsights.is-collapsed>:not(.peegee-intel-heading){display:none!important}
+#peeGeeInsights .peegee-intel-heading:focus-visible{outline:2px solid #70c5ff;outline-offset:3px;border-radius:7px}
 </style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
