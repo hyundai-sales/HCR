@@ -2020,7 +2020,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       const asksCreditCountOnly = /\\b(?:how many|number of|count of|total number of)\\b/.test(q) &&
         !/\\b(?:breakdown|which vehicles|what vehicles|list|latest|when|details|show)\\b/.test(q);
       if (asksCreditCountOnly) {
-        const requestedName = searchTerms.filter(term => !/^(?:credit|application|applications|saved|how|many|does|do|has|have|emelyn)$/.test(term));
+        const requestedName = searchTerms.filter(term => !/^(?:credit|application|applications|saved|how|many|does|do|has|have)$/.test(term));
         const name = requestedName.length ? requestedName.join(' ') : '';
         answers.push((name ? name.charAt(0).toUpperCase() + name.slice(1) + ' has ' : 'There are ') +
           records.length + ' saved credit application' + (records.length === 1 ? '' : 's') + '.');
