@@ -6574,6 +6574,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       let peeGeeKokoroRequestId=0;
       const peeGeeKokoroPending=new Map();
       let peeGeeKokoroAudio=null;
+      let peeGeeAudioContext=null;
       function stopPeeGeeKokoroAudio(){
         try{
           if(typeof peeGeeKokoroAudio?.stop==="function")peeGeeKokoroAudio.stop();
@@ -6614,6 +6615,34 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         worker.onmessageerror=()=>failWorker({message:"The Kokoro worker returned an unreadable message."});
         peeGeeKokoroWorker=worker;
         return worker;
+      }
+      function speakPeeGeeBrowserFallback(message,sequence){
+        const synthesis=window.speechSynthesis;
+        if(!peeGeeSoundEnabled||sequence!==peeGeeSpeechSequence)return;
+        if(!synthesis||typeof window.SpeechSynthesisUtterance!=="function"){
+          setPeeGeeVoiceStatus("Device speech is unavailable on this browser.",null,"error");
+          return;
+        }
+        try{
+          synthesis.cancel();
+          const utterance=new window.SpeechSynthesisUtterance(String(message||""));
+          utterance.lang="en-US";
+          utterance.rate=.96;
+          utterance.pitch=1;
+          utterance.volume=1;
+          utterance.onstart=()=>{
+            if(sequence===peeGeeSpeechSequence&&peeGeeSoundEnabled)setPeeGeeVoiceStatus("Using device voice…",null,"fallback");
+          };
+          utterance.onend=()=>{
+            if(sequence===peeGeeSpeechSequence)setPeeGeeVoiceStatus("Device voice finished.",null,"idle");
+          };
+          utterance.onerror=event=>{
+            if(sequence===peeGeeSpeechSequence)setPeeGeeVoiceStatus("Device voice failed: "+String(event?.error||"playback failed")+".",null,"error");
+          };
+          synthesis.speak(utterance);
+        }catch(error){
+          if(sequence===peeGeeSpeechSequence)setPeeGeeVoiceStatus("Device voice failed: "+String(error?.message||error||"unknown error")+".",null,"error");
+        }
       }
       async function speakPeeGeeReply(message){
         const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\s+/g," ").trim();
