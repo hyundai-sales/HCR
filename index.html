@@ -11327,7 +11327,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         card.append(top,meta,open);host.appendChild(card);
       });
     }
-    function openPeeGeeGapEditor(row){
+    async function openPeeGeeGapEditor(row){
       peeGeeGapSelected=row;$("peeGeeGapEditor").classList.remove("hidden");
       $("peeGeeGapEditorTitle").textContent=row.status==="Resolved"?"Resolved Knowledge Record":"Review Knowledge Gap";
       $("peeGeeGapQuestion").textContent=row.question;$("peeGeeGapPreviousAnswer").textContent=row.answer||"No answer was returned.";
@@ -11336,6 +11336,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       $("savePeeGeeGapAnswerBtn").disabled=peeGeeGapView==="resolved";
       $("archivePeeGeeGapBtn").textContent=peeGeeGapView==="resolved"?"Archive Record":"Delete / Archive";
       $("peeGeeGapEditor").scrollIntoView({behavior:"smooth",block:"start"});
+      if(peeGeeGapView==="active"&&row.status==="Pending"){
+        try{
+          await submitRequest("peeGeeKnowledgeGapStatus",{payload:JSON.stringify({id:row.id,status:"In Progress"}),silent:true});
+          row.status="In Progress";renderPeeGeeKnowledgeGaps();
+        }catch(error){console.warn("PeeGee knowledge-gap status update failed:",error);}
+      }
     }
     async function loadPeeGeeKnowledgeGaps(){
       if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
@@ -11353,6 +11359,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }catch(error){setMessage($("peeGeeGapMessage"),error.message,"error");}
       finally{$("peeGeeGapList").setAttribute("aria-busy","false");}
     }
+    document.addEventListener("click",event=>{
+      const target=event.target.closest("#pdfTabBtn,#quoteTabBtn,#creditTabBtn,#creditHistoryTabBtn,#promoTabBtn,#auditTabBtn,#userManagementTabBtn,#orgChartTabBtn,#cplTabBtn");
+      if(target)$("peeGeeKnowledgePage").classList.add("hidden");
+    },true);
     $("peeGeeKnowledgeTabBtn").addEventListener("click",()=>{
       if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
       runPageTransition("Opening PeeGee Knowledge Management...",()=>{
