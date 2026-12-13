@@ -5837,10 +5837,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       idleCheckTimer = window.setInterval(checkIdleTimeout, 15000);
     }
 
-    // Any meaningful interaction keeps the shared session alive.
-    ["pointerdown", "keydown", "input", "change", "scroll", "touchstart", "click"]
+    // Capture user activity before module/chat handlers can stop propagation.
+    // Include focus and pre-input events so mobile keyboard interaction reliably
+    // refreshes the same idle timestamp used by the five-minute admin lock.
+    ["pointerdown", "keydown", "beforeinput", "input", "change", "focusin", "scroll", "touchstart", "click"]
       .forEach(eventName => {
-        window.addEventListener(eventName, recordUserActivity, { passive: true });
+        window.addEventListener(eventName, recordUserActivity, { capture: true, passive: true });
       });
 
     window.addEventListener("storage", event => {
