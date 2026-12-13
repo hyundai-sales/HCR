@@ -5528,8 +5528,14 @@ function generatePdfForWeb_(user, params) {
   const control = ss.getSheetByName(PRINT_CONFIG.controlSheet);
   if (!control) throw new Error('SRP Editor tab not found.');
   const isAdmin = isTeamRerAdminRole_(user.role);
-  const consultant = isAdmin ? String(params.consultant || '').trim() : user.name;
+  let consultant = isAdmin ? String(params.consultant || '').trim() : String(user.name || '').trim();
   if (!consultant) throw new Error('Please select a sales consultant.');
+  if (isAdmin) {
+    const activeConsultants = getVehicleQuotationConsultants_(user);
+    const selectedConsultant = activeConsultants.find(item => String(item.name || '').trim().toLowerCase() === consultant.toLowerCase());
+    if (!selectedConsultant) throw new Error('Select an active Sales Consultant from the suggestions.');
+    consultant = selectedConsultant.name;
+  }
 
   let priceListPromoContext = null;
   // Only the landscape Price List has the Discount and Downpayment columns
