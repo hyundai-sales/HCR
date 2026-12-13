@@ -168,7 +168,7 @@ async function loadEngine() {
             } else if (progress.status === "initiate" || progress.status === "download") {
               postProgress(cachedModelWeightsPresent ? "Loading saved PeeGee voice files…" : "Downloading PeeGee voice files for first use…");
             } else if (progress.status === "done") {
-              postProgress("Voice files downloaded. Preparing engine…", 100);
+              postProgress("Voice files ready. Preparing engine…", 100);
             }
           };
           const model = await KokoroTTS.from_pretrained(MODEL_ID, configuration);
