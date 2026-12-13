@@ -1780,14 +1780,17 @@ function peeGeeKnowledgeReply_(user, message) {
   if (wantsVehicle || wantsPrice) {
     if (matchingVehicles.length) {
       matchingVehicles.slice(0, 8).forEach(vehicle => {
-        const details = [vehicle.model + ' ' + vehicle.variant, 'SRP ' + fmtMoney(vehicle.srp)];
-        if (Number(vehicle.discount) > 0) details.push('Price List discount ' + fmtMoney(vehicle.discount));
+        const vehicleName = [vehicle.model, vehicle.variant].filter(Boolean).join(' ');
+        let reply = vehicleName + ' is currently listed at ' + fmtMoney(vehicle.srp) + '.';
+        if (Number(vehicle.discount) > 0) reply += ' The current Price List discount is ' + fmtMoney(vehicle.discount) + '.';
         if (vehicle.hasDownpaymentOverride) {
-          details.push('Price List downpayment ' + (vehicle.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(vehicle.downpaymentOverride)));
+          reply += vehicle.downpaymentIsZeroDp
+            ? ' The recorded downpayment offer is ZERO DP.'
+            : ' The recorded downpayment is ' + fmtMoney(vehicle.downpaymentOverride) + '.';
         }
-        if (vehicle.vehicleType) details.push('Vehicle type ' + vehicle.vehicleType);
-        if (vehicle.colors && vehicle.colors.length) details.push('Recorded colors: ' + vehicle.colors.join(', '));
-        answers.push(details.join(' — '));
+        if (vehicle.vehicleType) reply += ' It is classified as a ' + vehicle.vehicleType + '.';
+        if (vehicle.colors && vehicle.colors.length) reply += ' Recorded available colors: ' + vehicle.colors.join(', ') + '.';
+        answers.push(reply);
         sources.push('SRP Editor / Price List · ' + vehicle.model + ' / ' + vehicle.variant);
       });
     } else {
@@ -1845,20 +1848,19 @@ function peeGeeKnowledgeReply_(user, message) {
     if (wantsPromo) {
       if (promos.length) {
         promos.forEach(promotion => {
-          const parts = [
-            [promotion.model, promotion.variant].filter(Boolean).join(' / '),
-            promotion.promotionTitle || promotion.description || 'Promotion'
-          ];
-          if (promotion.cashDiscount) parts.push('Cash discount ' + promotion.cashDiscount);
-          if (promotion.downpaymentOffer) parts.push('Downpayment offer ' + promotion.downpaymentOffer);
-          if (promotion.fuelVoucher) parts.push('Fuel voucher ' + promotion.fuelVoucher);
-          if (promotion.freebies) parts.push('Freebies / inclusions ' + promotion.freebies);
-          if (promotion.applicableDownpayment) parts.push('Applicable DP ' + promotion.applicableDownpayment + '%');
-          if (promotion.applicableBanks && promotion.applicableBanks.length) parts.push('Partner banks ' + promotion.applicableBanks.join(', '));
+          const vehicleName = [promotion.model, promotion.variant].filter(Boolean).join(' ');
+          let reply = 'For ' + (vehicleName || 'this vehicle') + ', the current promotion is ' +
+            (promotion.promotionTitle || promotion.description || 'available') + '.';
+          if (promotion.cashDiscount) reply += ' The cash discount is ' + promotion.cashDiscount + '.';
+          if (promotion.downpaymentOffer) reply += ' The downpayment offer is ' + promotion.downpaymentOffer + '.';
+          if (promotion.fuelVoucher) reply += ' It includes a fuel voucher worth ' + promotion.fuelVoucher + '.';
+          if (promotion.freebies) reply += ' Included freebies are ' + promotion.freebies + '.';
+          if (promotion.applicableDownpayment) reply += ' The applicable downpayment rate is ' + promotion.applicableDownpayment + '%.';
+          if (promotion.applicableBanks && promotion.applicableBanks.length) reply += ' Participating banks: ' + promotion.applicableBanks.join(', ') + '.';
           if (promotion.validFrom || promotion.validUntil) {
-            parts.push('Validity ' + (promotion.validFrom || 'not specified') + ' to ' + (promotion.validUntil || 'not specified'));
+            reply += ' Validity: ' + (promotion.validFrom || 'start date not specified') + ' through ' + (promotion.validUntil || 'end date not specified') + '.';
           }
-          answers.push(parts.filter(Boolean).join(' — '));
+          answers.push(reply);
           sources.push('TEAM RER Promos · ' + (promotion.id || 'active record') +
             (promotion.updatedAt ? ' · updated ' + promotion.updatedAt : ''));
         });
@@ -1885,14 +1887,12 @@ function peeGeeKnowledgeReply_(user, message) {
     }).slice(0, 8);
     if (inventory.length) {
       inventory.forEach(record => {
-        answers.push([
-          [record.model, record.variant].filter(Boolean).join(' / '),
-          record.modelYear,
-          record.color,
-          record.stockStatus,
-          record.quantity !== '' ? 'Quantity ' + record.quantity : '',
-          record.expectedArrival ? 'Expected arrival ' + record.expectedArrival : ''
-        ].filter(Boolean).join(' — '));
+        const vehicleName = [record.model, record.variant].filter(Boolean).join(' ');
+        let reply = 'For ' + (vehicleName || 'the requested vehicle') + ', the inventory record shows ' +
+          [record.modelYear, record.color, record.stockStatus].filter(Boolean).join(', ') + '.';
+        if (record.quantity !== '') reply += ' Recorded quantity: ' + record.quantity + '.';
+        if (record.expectedArrival) reply += ' Expected arrival: ' + record.expectedArrival + '.';
+        answers.push(reply);
         sources.push('TEAM RER Inventory · ' + (record.id || 'inventory record') +
           (record.updatedAt ? ' · updated ' + record.updatedAt : ''));
       });
@@ -1962,7 +1962,9 @@ function peeGeeKnowledgeReply_(user, message) {
   const uniqueSources = [...new Set(sources)].slice(0, 16);
   return {
     reply: uniqueAnswers.join('\n\n') +
-      (uniqueSources.length ? '\n\nSources:\n• ' + uniqueSources.join('\n• ') : ''),
+      (uniqueSources.length
+        ? '\n\nI checked the current ' + [...new Set(uniqueSources.map(source => source.split(' · ')[0]))].join(', ') + ' records.'
+        : ''),
     sources: uniqueSources
   };
 }
