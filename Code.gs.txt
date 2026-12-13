@@ -2085,7 +2085,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         .slice(0, 5);
 
       matches.forEach(item => {
-        answers.push(item.record.title + ': ' + item.record.content);
+        answers.push(item.record.content);
         sources.push('TEAM RER Knowledge · ' + item.record.category +
           ' · row ' + item.record.row +
           (item.record.updatedAt ? ' · updated ' + item.record.updatedAt : ''));
