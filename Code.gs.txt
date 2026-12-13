@@ -2017,8 +2017,8 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           : String(row[2] || row[1] || '');
         if (updated > latest) latest = updated;
       });
-      const asksCreditCountOnly = /\\b(?:how many|number of|count of|total number of)\\b/.test(q) &&
-        !/\\b(?:breakdown|which vehicles|what vehicles|list|latest|when|details|show)\\b/.test(q);
+      const asksCreditCountOnly = /\b(?:how many|number of|count of|total number of)\b/.test(q) &&
+        !/\b(?:breakdown|which vehicles|what vehicles|list|latest|when|details|show)\b/.test(q);
       if (asksCreditCountOnly) {
         const requestedName = searchTerms.filter(term => !/^(?:credit|application|applications|saved|how|many|does|do|has|have)$/.test(term));
         const name = requestedName.length ? requestedName.join(' ') : '';
