@@ -6748,11 +6748,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       async function respondToUserManagementQuestion(raw,q){
         const asksOnlineCount=/\bhow many\b.*\bonline\b/.test(q)||/\bonline count\b/.test(q)||/\bnumber of (?:users|team members|people|sales consultants)\b.*\bonline\b/.test(q);
         const asksOnlineList=/\bwho (?:is|are|s) (?:currently )?online\b/.test(q)||/\b(?:list|show|name) .*\bonline users?\b/.test(q)||/^(?:is anyone|is someone|is everybody|is everyone) (?:currently )?online$/.test(q);
+        const asksActiveCount=/\bhow many\b.*\bactive\b.*\b(?:users?|accounts?|team members?|sales consultants?)\b/.test(q)||/\bhow many\b.*\b(?:users?|accounts?|team members?|sales consultants?)\b.*\bactive\b/.test(q)||/\bactive (?:user|account) count\b/.test(q);
+        const asksActiveList=/\bwho (?:are|is) (?:the )?active (?:users?|accounts?|team members?|sales consultants?)\b/.test(q)||/\b(?:list|show) (?:the )?active (?:users?|accounts?|team members?|sales consultants?)\b/.test(q);
         const asksNoRecent=/\b(?:who|which (?:users|consultants|team members|sales consultants))\b.*\b(?:have not|has not|haven t|hasn t|not)\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|active)\b/.test(q)||/\b(?:inactive|no activity)\b.*\b(?:users|consultants|team members)\b/.test(q);
         const asksRecent=/\bwho\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|login)\b.*\b(?:recently|latest|last|today|yesterday)\b/.test(q)||/\blast (?:\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\b/.test(q)||/\brecent (?:sign ins|logins|activity)\b/.test(q);
         const personOnlineMatch=q.match(/(?:^|\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\b)/);
         const personLastMatch=q.match(/(?:when did|when was) (.+?) last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity)/)||q.match(/^last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity) (?:for|of) (.+)$/);
-        const isUserManagementQuestion=asksOnlineCount||asksOnlineList||asksNoRecent||asksRecent||!!personOnlineMatch||!!personLastMatch;
+        const isUserManagementQuestion=asksOnlineCount||asksOnlineList||asksActiveCount||asksActiveList||asksNoRecent||asksRecent||!!personOnlineMatch||!!personLastMatch;
         if(!isUserManagementQuestion)return null;
 
         // The server endpoint independently enforces the Users-sheet Super Admin role.
@@ -6802,6 +6804,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           if(!online.length)return summary+" I couldn't match the online account identities to the current Users records.";
           const matchNote=online.length===onlineCount?"":" I can match "+online.length+" of those accounts to names in the current Users records.";
           return summary+matchNote+"\nCurrently online:\n"+online.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\n");
+        }
+        if(asksActiveCount||asksActiveList){
+          const active=records.filter(record=>record.active).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
+          if(asksActiveCount)return "User Management currently lists "+active.length+" active account"+(active.length===1?"":"s")+" out of "+records.length+" registered account"+(records.length===1?"":"s")+".";
+          if(!active.length)return "User Management currently has no active accounts.";
+          return "User Management currently lists "+active.length+" active accounts:\n"+active.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\n");
         }
 
         const cleanPersonName=value=>String(value||"")
@@ -7138,7 +7146,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         else if(/price list|\bprice\b|\bsrp\b|downpayment|monthly payment/.test(q))topic="vehicle pricing, downpayment, or monthly payment information";
         else if(/vehicle|model|variant|engine|features?|specifications?/.test(q))topic="vehicle information";
         else if(/procedure|faq|process|instructions?|how do i|steps/.test(q))topic="TEAM RER procedures or app instructions";
-        else if(/activity|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="your authorized TEAM RER activity records";
+        else if(/active|online|activity|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="authorized TEAM RER User Management and activity records";
         if(!topic)return null;
         return {
           prompt:"Just to make sure I understood correctly: are you asking about "+topic+"?",
