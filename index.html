@@ -6650,6 +6650,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         log.appendChild(node);
         log.scrollTop=log.scrollHeight;
         if(role==="assistant")speakPeeGeeReply(message);
+        return node;
       }
       function peeGeeIsGeneralConversation(q){
         return /^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$|^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$|^(?:who made you|who created you|who built you)$|^(?:are you human|are you a person|are you real|are you ai|are you an ai)$|^(?:how old are you|do you have an age)$|^(?:where are you from|where do you live|where are you)$|^(?:do you sleep|do you get tired)$|^(?:nice to meet you|glad to meet you)$|^(?:can i ask you something|can i ask a question)$|^(?:good night)$|^(?:bye|goodbye|see you|see you later|talk to you later)$|^(?:tell me a joke|make me laugh)$|^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q);
@@ -6663,22 +6664,52 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const multipleBullets=(text.match(/(?:^|\n)\s*[-•]\s+\S+/gm)||[]).length>=2;
         return asksToChoose&&(numberedChoices||multipleBullets||/\breply with the option\b/i.test(text));
       }
-      function showPeeGeeAnswerFeedback(question,answer){
+      function showPeeGeeAnswerFeedback(question,answer,responseNode){
         const wrap=document.createElement("div");wrap.className="peegee-answer-feedback";
-        const prompt=document.createElement("span");prompt.textContent="Have I answered your question?";
-        const yes=document.createElement("button");yes.type="button";yes.textContent="Yes";
-        const no=document.createElement("button");no.type="button";no.textContent="No";
-        const status=document.createElement("small");status.className="hidden";
+        wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Rate PeeGee's answer");
+        const makeButton=(value,label,paths)=>{
+          const button=document.createElement("button");button.type="button";
+          button.className="peegee-feedback-button peegee-feedback-"+(value==="yes"?"up":"down");
+          button.setAttribute("aria-label",label);button.setAttribute("aria-pressed","false");button.title=label;
+          const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+          svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+          paths.forEach(d=>{const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d",d);svg.appendChild(path);});
+          button.appendChild(svg);
+          return button;
+        };
+        const yes=makeButton("yes","Helpful",[
+          "M7 10v12",
+          "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.5l5.05-5.05A1.5 1.5 0 0 1 15 5.88Z"
+        ]);
+        const no=makeButton("no","Not helpful",[
+          "M17 14V2",
+          "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.5l-5.05 5.05A1.5 1.5 0 0 1 9 18.12Z"
+        ]);
+        const buttons=[yes,no];
+        const status=document.createElement("small");status.className="peegee-feedback-status hidden";status.setAttribute("aria-live","polite");
         const send=async value=>{
-          yes.disabled=true;no.disabled=true;
+          buttons.forEach(button=>button.disabled=true);
           try{
             await submitRequest("peeGeeAnswerFeedback",{payload:JSON.stringify({question,answer,feedback:value}),silent:true});
-            wrap.remove();
-            addMessage(value==="yes"?"Thanks for confirming.":"Thanks. I've sent this question to the Super Admin for review.","assistant");
-          }catch(error){prompt.textContent="Feedback could not be saved. Please try again.";yes.disabled=false;no.disabled=false;}
+            buttons.forEach(button=>{
+              const selected=button===(value==="yes"?yes:no);
+              button.classList.toggle("selected",selected);
+              button.setAttribute("aria-pressed",String(selected));
+            });
+            wrap.dataset.submitted="true";
+          }catch(error){
+            status.textContent="Couldn't save feedback. Please try again.";
+            status.classList.remove("hidden");
+            buttons.forEach(button=>button.disabled=false);
+          }
         };
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
-        wrap.append(prompt,yes,no,status);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
+        wrap.append(yes,no,status);
+        if(responseNode){
+          responseNode.classList.add("has-feedback");
+          responseNode.appendChild(wrap);
+        }else log.appendChild(wrap);
+        log.scrollTop=log.scrollHeight;
       }
       function logPeeGeeGap(question,answer,reason){
         submitRequest("peeGeeKnowledgeGapLog",{payload:JSON.stringify({question,answer:answer||peeGeeNoValidatedAnswerMessage,reason}),silent:true}).catch(error=>console.warn("PeeGee knowledge gap could not be logged:",error));
@@ -7088,8 +7119,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
             ?peeGeeNoValidatedAnswerMessage:result.answer;
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
-        addMessage(answer,"assistant");
+        const answerNode=addMessage(answer,"assistant");
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
+        if(!peeGeeIsGeneralConversation(normalize(clarification.query))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(clarification.query,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
@@ -7127,9 +7159,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
           answer=peeGeeNoValidatedAnswerMessage;
         }
-        addMessage(answer,"assistant");
+        const answerNode=addMessage(answer,"assistant");
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
-        if(!peeGeeIsGeneralConversation(normalize(message))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(message,answer);
+        if(!peeGeeIsGeneralConversation(normalize(message))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(message,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
@@ -29041,38 +29073,85 @@ body > #peeGeePanel.is-closing {
 </style>
 
 <style id="teamrer-peegee-ui-compact-polish-v1">
-/* PeeGee chat feedback: compact, balanced Yes/No controls. */
-@media screen {
+/* PeeGee feedback icons sit inside the answer bubble's lower-right corner. */
+  #peeGeePanel .peegee-message.assistant.has-feedback {
+    position:relative!important;
+    min-width:82px!important;
+    padding-bottom:42px!important;
+  }
   #peeGeePanel .peegee-answer-feedback {
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    align-items:center!important;
-    gap:8px!important;
-    width:min(100%,420px)!important;
-    max-width:92%!important;
-    box-sizing:border-box!important;
-    padding:9px 10px!important;
-  }
-  #peeGeePanel .peegee-answer-feedback > span:first-child {
-    grid-column:1/-1!important;
-    line-height:1.35!important;
-  }
-  #peeGeePanel .peegee-answer-feedback > button {
+    position:absolute!important;
+    right:6px!important;
+    bottom:5px!important;
     display:flex!important;
     align-items:center!important;
-    justify-content:center!important;
-    width:100%!important;
-    min-width:0!important;
+    justify-content:flex-end!important;
+    gap:3px!important;
+    width:auto!important;
     max-width:none!important;
-    min-height:36px!important;
-    height:36px!important;
-    max-height:36px!important;
     margin:0!important;
-    padding:6px 10px!important;
-    border-radius:10px!important;
-    font-size:12px!important;
-    line-height:1.15!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
     box-sizing:border-box!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button {
+    display:grid!important;
+    place-items:center!important;
+    width:29px!important;
+    min-width:29px!important;
+    max-width:29px!important;
+    height:29px!important;
+    min-height:29px!important;
+    max-height:29px!important;
+    margin:0!important;
+    padding:6px!important;
+    border:1px solid transparent!important;
+    border-radius:9px!important;
+    background:transparent!important;
+    color:rgba(218,237,251,.54)!important;
+    opacity:.72!important;
+    box-shadow:none!important;
+    cursor:pointer!important;
+    transition:color .16s ease,background .16s ease,border-color .16s ease,opacity .16s ease!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button svg {
+    display:block!important;
+    width:17px!important;
+    height:17px!important;
+    fill:none!important;
+    stroke:currentColor!important;
+    stroke-width:1.8!important;
+    stroke-linecap:round!important;
+    stroke-linejoin:round!important;
+    pointer-events:none!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button:hover,
+  #peeGeePanel .peegee-answer-feedback > button:focus-visible {
+    color:#e8f7ff!important;
+    opacity:1!important;
+    background:rgba(116,190,237,.13)!important;
+    border-color:rgba(151,211,248,.25)!important;
+    outline:none!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button.selected {
+    color:#9edcff!important;
+    opacity:1!important;
+    background:rgba(28,126,190,.22)!important;
+    border-color:rgba(108,190,240,.42)!important;
+  }
+  #peeGeePanel .peegee-answer-feedback > button:disabled:not(.selected) {
+    opacity:.3!important;
+    cursor:default!important;
+  }
+  #peeGeePanel .peegee-feedback-status:not(.hidden) {
+    position:absolute!important;
+    right:0!important;
+    bottom:-17px!important;
+    color:#ffc5c5!important;
+    font-size:9px!important;
+    white-space:nowrap!important;
   }
 
   /* Knowledge Management title: same glass pill and 8px header offset as the other modules. */
