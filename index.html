@@ -6112,7 +6112,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     }
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
-      const peeGeeRoleAllowed = peeGeeAuthorizationVerified && ["super admin","superadmin"].includes(normalizedSessionRole());
+      const peeGeeRoleAllowed = peeGeeAuthorizationVerified && !!authorizedUser;
       const onMainMenu = peeGeeRoleAllowed && !!authorizedUser && $("appSection") && !$("appSection").classList.contains("hidden") && $("appNav") && !$("appNav").classList.contains("hidden");
       if (widget) {
         widget.classList.toggle("hidden", !onMainMenu);
@@ -6702,8 +6702,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            if(!peeGeePdfConsultants.length){
              try{
                if(!peeGeePdfConsultantPromise){
-                 peeGeePdfConsultantPromise=submitRequest("vehicleQuotationConsultantsGet",{silent:true})
-                   .then(result=>Array.isArray(result?.vehicleQuotationConsultants)?result.vehicleQuotationConsultants:[])
+                 peeGeePdfConsultantPromise=submitRequest("peeGeePriceListConsultantsGet",{silent:true})
+                   .then(result=>Array.isArray(result?.peeGeePriceListConsultants)?result.peeGeePriceListConsultants:[])
                    .finally(()=>{peeGeePdfConsultantPromise=null;});
                }
                peeGeePdfConsultants=await peeGeePdfConsultantPromise;
@@ -7515,6 +7515,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         addMessage(message,"user");input.value="";
         if(isPeeGeePriceListPdfIntent(message)){
           await beginPeeGeePriceListPdfWorkflow();
+          form.dataset.processing="false";
+          setPeeGeeComposerLocked(false);
+          return;
+        }
+        if(!["super admin","superadmin"].includes(normalizedSessionRole())){
+          addMessage("I can generate Price List PDFs for you. Other PeeGee intelligence remains available to SUPER ADMIN accounts only.","assistant");
           form.dataset.processing="false";
           setPeeGeeComposerLocked(false);
           return;
