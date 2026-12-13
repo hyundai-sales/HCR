@@ -17752,19 +17752,7 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   accent-color:#0875bd;
 }
 </style>
-<style id="teamrer-peegee-keyboard-viewport-v1">
-/* Resize the mobile chat panel to the visible area above the Android keyboard. */
-@media(max-width:480px){
-  body.peegee-keyboard-open > #peeGeePanel:not([hidden]){
-    height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
-    max-height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
-    min-height:0!important;
-  }
-  body.peegee-keyboard-open > #peeGeePanel .peegee-chat-form{
-    flex:0 0 auto!important;
-  }
-}
-</style>
+
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
@@ -28008,5 +27996,18 @@ body > #peeGeePanel.is-closing {
 @media(prefers-reduced-motion:reduce) {
   body > #peeGeePanel.is-opening,
   body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
+}
+</style>
+<style id="teamrer-peegee-keyboard-viewport-v1">
+/* Resize the mobile chat panel to the visible area above the Android keyboard. */
+@media(max-width:480px){
+  body.peegee-keyboard-open > #peeGeePanel:not([hidden]){
+    height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
+    max-height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
+    min-height:0!important;
+  }
+  body.peegee-keyboard-open > #peeGeePanel .peegee-chat-form{
+    flex:0 0 auto!important;
+  }
 }
 </style>
