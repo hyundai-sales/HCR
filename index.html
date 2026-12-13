@@ -6745,9 +6745,111 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       document.addEventListener("pointerdown",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!launcher.contains(event.target))closeChat();});
       document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
+      async function respondToUserManagementQuestion(raw,q){
+        const asksOnlineCount=/\\bhow many\\b.*\\bonline\\b/.test(q)||/\\bonline count\\b/.test(q)||/\\bnumber of (?:users|team members|people|sales consultants)\\b.*\\bonline\\b/.test(q);
+        const asksOnlineList=/\\bwho (?:is|are|s) (?:currently )?online\\b/.test(q)||/\\b(?:list|show|name) .*\\bonline users?\\b/.test(q)||/^(?:is anyone|is someone|is everybody|is everyone) (?:currently )?online$/.test(q);
+        const asksNoRecent=/\\bwho\\b.*\\b(?:have not|has not|haven t|hasn t|not)\\b.*\\b(?:sign(?:ed)? in|log(?:ged)? in|active)\\b/.test(q)||/\\bwhich (?:users|consultants|team members)\\b.*\\b(?:inactive|no activity)\\b/.test(q);
+        const asksRecent=/\\bwho\\b.*\\b(?:sign(?:ed)? in|log(?:ged)? in|login)\\b.*\\b(?:recently|latest|last|today|yesterday)\\b/.test(q)||/\\blast (?:\\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\\b/.test(q)||/\\brecent (?:sign ins|logins|activity)\\b/.test(q);
+        const personOnlineMatch=q.match(/(?:^|\\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\\b)/);
+        const personLastMatch=q.match(/(?:when did|when was) (.+?) last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity)/)||q.match(/^last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity) (?:for|of) (.+)$/);
+        const isUserManagementQuestion=asksOnlineCount||asksOnlineList||asksNoRecent||asksRecent||!!personOnlineMatch||!!personLastMatch;
+        if(!isUserManagementQuestion)return null;
+
+        // The server endpoint independently enforces the Users-sheet Super Admin role.
+        // Keep the client guard equally strict; "Super R Admin" is not a Users-sheet Super Admin.
+        if(!["super admin","superadmin"].includes(normalizedSessionRole())){
+          return "User Management intelligence is available to SUPER ADMIN accounts only.";
+        }
+
+        let source;
+        try{
+          const result=await submitRequest("userManagementGet",{silent:true});
+          source=result?.userManagement;
+        }catch(error){
+          console.warn("PeeGee User Management lookup failed:",error);
+          return "I couldn't retrieve the latest User Management records just now. Please try again.";
+        }
+        if(!source||!Array.isArray(source.headers)||!Array.isArray(source.rows)){
+          return "The User Management records are not available right now. Please try again.";
+        }
+        userManagementData=source;
+
+        const column=name=>source.headers.find(header=>String(header||"").trim().toLowerCase()===name);
+        const nameKey=column("name"),emailKey=column("email address"),roleKey=column("role"),activeKey=column("active");
+        if(!nameKey||!emailKey||!activeKey){
+          return "The User Management records are missing a required account field, so I can't provide a reliable answer.";
+        }
+        const records=source.rows.map(record=>{
+          const values=record?.values||{};
+          const email=String(values[emailKey]||"").trim();
+          const normalizedEmail=email.toLowerCase();
+          const rawActive=String(values[activeKey]??"").trim().toLowerCase();
+          return {
+            name:String(values[nameKey]||"Unnamed User").trim(),
+            email:normalizedEmail,
+            role:String(values[roleKey]||"User").trim(),
+            active:["true","yes","1","active"].includes(rawActive),
+            online:!!normalizedEmail&&teamRerOnlineEmails.has(normalizedEmail),
+            lastActive:normalizedEmail?(teamRerLastActiveByEmail.get(normalizedEmail)||0):0
+          };
+        }).filter(record=>record.email);
+
+        if(asksOnlineCount||asksOnlineList){
+          const online=records.filter(record=>record.online).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
+          if(!online.length)return "There are currently no registered TEAM RER accounts showing as online.";
+          return "There are "+online.length+" TEAM RER accounts currently online:\\n"+online.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\\n");
+        }
+
+        const cleanPersonName=value=>String(value||"")
+          .replace(/^(?:the )?(?:sales consultant|consultant|team member|user|account)(?: named)? /,"")
+          .replace(/\\b(?:please|right now|currently)\\b/g," ")
+          .replace(/\\s+/g," ").trim();
+        const normalizePersonName=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\\s+/g," ").trim();
+        const findPerson=value=>{
+          const needle=normalizePersonName(cleanPersonName(value));
+          if(!needle)return [];
+          const exact=records.filter(record=>normalizePersonName(record.name)===needle||record.email===needle);
+          return exact.length?exact:records.filter(record=>normalizePersonName(record.name).includes(needle)||record.email.includes(needle));
+        };
+        const renderAmbiguous=matches=>"I found more than one matching account:\\n"+matches.slice(0,8).map(record=>"- "+record.name+" — "+record.role).join("\\n")+"\\nWhich person did you mean?";
+
+        if(personOnlineMatch||personLastMatch){
+          const target=cleanPersonName((personOnlineMatch||personLastMatch)[1]);
+          const matches=findPerson(target);
+          if(!matches.length)return "I couldn't find a matching account for "+target+" in User Management.";
+          if(matches.length>1)return renderAmbiguous(matches);
+          const person=matches[0];
+          const onlineText=person.online?"currently online":"currently offline";
+          const activeText=person.active?"active account":"inactive account";
+          if(personOnlineMatch)return person.name+" is "+onlineText+" ("+activeText+").";
+          if(!person.lastActive)return person.name+" has no last-active timestamp recorded yet. The tracker does not provide a separate sign-in timestamp.";
+          return person.name+"'s latest recorded activity was "+formatTeamRerLastActive(person.lastActive)+" Philippine Time. "+(person.online?"The account is currently online. ":"The account is currently offline. ")+"The current tracker records last activity, not a separate, immutable sign-in event.";
+        }
+
+        if(asksRecent){
+          const numberMatch=q.match(/\\blast (\\d+) users?\\b/);
+          const wordCountMatch=q.match(/\\blast (two|three|four|five|six|seven|eight|nine|ten) users?\\b/);
+          const wordCounts={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+          const limit=Math.min(20,Math.max(1,Number(numberMatch?.[1])||wordCounts[wordCountMatch?.[1]]||5));
+          const latest=records.filter(record=>record.active&&record.lastActive>0).sort((a,b)=>b.lastActive-a.lastActive).slice(0,limit);
+          if(!latest.length)return "There are no recorded last-active timestamps for active accounts yet.";
+          return "Here are the "+latest.length+" most recently active team members:\\n"+latest.map((record,index)=>(index+1)+". "+record.name+" — "+formatTeamRerLastActive(record.lastActive)+" PHT").join("\\n")+"\\nThese are last-active timestamps, not verified sign-in times.";
+        }
+
+        if(asksNoRecent){
+          const daysMatch=q.match(/\\b(\\d{1,3}) days?\\b/);
+          const days=Math.min(365,Math.max(1,Number(daysMatch?.[1])||7));
+          const cutoff=Date.now()-days*86400000;
+          const inactive=records.filter(record=>record.active&&(!record.lastActive||record.lastActive<cutoff))
+            .sort((a,b)=>(a.lastActive||0)-(b.lastActive||0));
+          if(!inactive.length)return "All active accounts have a recorded last-active timestamp within the last "+days+" days.";
+          return "These "+inactive.length+" active accounts have no recorded activity within the last "+days+" days:\\n"+inactive.map((record,index)=>(index+1)+". "+record.name+" — "+(record.lastActive?formatTeamRerLastActive(record.lastActive)+" PHT":"No timestamp recorded")).join("\\n")+"\\nThis is based on last-active data, not a dedicated sign-in history.";
+        }
+        return null;
+      }
       async function respond(raw){
         const q=normalize(raw);
-        if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";
+        if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";\n        const userManagementAnswer=await respondToUserManagementQuestion(raw,q);\n        if(userManagementAnswer!==null)return userManagementAnswer;
         if(/^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$/.test(q))return "I'm PeeGee, your TEAM RER Smart Assistant. I'm here to help you navigate the app and find verified TEAM RER information.";
         if(/^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$/.test(q))return "I'm doing great, thanks for asking! I'm ready to help with whatever you need.";
         if(/^(?:who made you|who created you|who built you)$/.test(q))return "I was created as the Smart Assistant for the TEAM RER Hyundai App, to help the team navigate the app and access verified information.";
