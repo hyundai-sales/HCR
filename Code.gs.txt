@@ -1741,6 +1741,7 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let ss = null;
   let vehicles = [];
   let followUpVehicleContext = '';
+  let followUpVehicleKey = '';
   const isVehicleFollowUp =
     /\b(?:it|its|that|this|those|these|same)\b/.test(q) &&
     /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\b/.test(q);
@@ -1772,8 +1773,8 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       });
       const selected = exactPriorVariants.length ? exactPriorVariants[0] : familyVehicles[0];
       if (selected) {
-        followUpVehicleContext = [selected.model, exactPriorVariants.length ? selected.variant : '']
-          .filter(Boolean).join(' ');
+        followUpVehicleContext = [selected.model, selected.variant].filter(Boolean).join(' ');
+        followUpVehicleKey = peeGeeNormalizeKnowledgeText_(followUpVehicleContext);
       }
     }
     if (followUpVehicleContext) q = (q + ' ' + followUpVehicleContext).trim();
@@ -1812,18 +1813,22 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       ))
     : [];
   const exactVariantMatches = namedModelMatches.filter(vehicle => wordsPresent(vehicle.variant));
-  const matchingVehicles = explicitModelNames.length
-    ? (exactVariantMatches.length ? exactVariantMatches : namedModelMatches)
-    : searchTerms.length
-      ? vehicles.filter(vehicle => {
-          const haystack = peeGeeNormalizeKnowledgeText_([
-            vehicle.model, vehicle.variant, vehicle.vehicleType, (vehicle.colors || []).join(' ')
-          ].join(' '));
-          return searchTerms.length >= 2
-            ? searchTerms.every(term => haystack.includes(term))
-            : searchTerms.some(term => haystack.includes(term));
-        })
-      : [];
+  const matchingVehicles = followUpVehicleKey
+    ? vehicles.filter(vehicle =>
+        peeGeeNormalizeKnowledgeText_([vehicle.model, vehicle.variant].filter(Boolean).join(' ')) === followUpVehicleKey
+      )
+    : explicitModelNames.length
+      ? (exactVariantMatches.length ? exactVariantMatches : namedModelMatches)
+      : searchTerms.length
+        ? vehicles.filter(vehicle => {
+            const haystack = peeGeeNormalizeKnowledgeText_([
+              vehicle.model, vehicle.variant, vehicle.vehicleType, (vehicle.colors || []).join(' ')
+            ].join(' '));
+            return searchTerms.length >= 2
+              ? searchTerms.every(term => haystack.includes(term))
+              : searchTerms.some(term => haystack.includes(term));
+          })
+        : [];
 
   const hasExplicitIntent = wantsCredit || wantsPromo || wantsStock || wantsPrice || wantsVehicle || wantsProcedure;
   if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
