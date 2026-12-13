@@ -6106,10 +6106,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         widget.classList.toggle("hidden", !onMainMenu);
         widget.hidden = !onMainMenu;
         widget.setAttribute("aria-hidden", onMainMenu ? "false" : "true");
-        if (!onMainMenu) {
+        if (!peeGeeRoleAllowed) {
           const panel = $("peeGeePanel");
+          const backdrop = $("peeGeeBackdrop");
           if (panel) panel.hidden = true;
-        } else {
+          if (backdrop) backdrop.hidden = true;
+          document.body.classList.remove("peegee-chat-open");
+        } else if (onMainMenu) {
           requestAnimationFrame(positionPeeGee);
         }
       }
@@ -6885,7 +6888,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         input.focus({preventScroll:true});
       }
       function closeChat(){
-        if(panel.hidden||panel.classList.contains("is-closing"))return;
+        if(panel.hidden){
+          backdrop.hidden=true;
+          document.body.classList.remove("peegee-chat-open");
+          return;
+        }
+        if(panel.classList.contains("is-closing"))return;
         collapsePeeGeeInsights();
         panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
         const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;document.body.classList.remove("peegee-chat-open");launcher.focus({preventScroll:true});};
