@@ -6558,7 +6558,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           peeGeeKokoroPromise=(async()=>{
             const {KokoroTTS}=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js");
             const configurations=[];
-            if(!peeGeeKokoroForceWasm&&navigator.gpu&&typeof navigator.gpu.requestAdapter==="function"){
+            const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");
+            if(!peeGeeKokoroForceWasm&&!isMobileDevice&&navigator.gpu&&typeof navigator.gpu.requestAdapter==="function"){
               try{if(await navigator.gpu.requestAdapter())configurations.push({device:"webgpu",dtype:"fp32"});}catch(error){console.debug("PeeGee WebGPU adapter unavailable; trying WASM.",error);}
             }
             configurations.push({device:"wasm",dtype:"q8"});
