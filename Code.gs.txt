@@ -1755,14 +1755,31 @@ function peeGeeKnowledgeReply_(user, message) {
     vehicles = getQuotationVehicles_(ss);
   }
 
-  const matchingVehicles = searchTerms.length
-    ? vehicles.filter(vehicle => {
-        const haystack = peeGeeNormalizeKnowledgeText_([
-          vehicle.model, vehicle.variant, vehicle.vehicleType, (vehicle.colors || []).join(' ')
-        ].join(' '));
-        return searchTerms.some(term => haystack.includes(term));
-      })
-    : vehicles.slice(0, 8);
+  // Prefer an explicitly named model/variant before any broad keyword matching.
+  // This prevents shared tokens such as "1.5", "GL", or "Plus" from returning
+  // unrelated vehicles (for example, Venue when the user asked for Stargazer).
+  const namedModelMatches = vehicles.filter(vehicle => {
+    const modelKey = peeGeeNormalizeKnowledgeText_(vehicle.model);
+    return modelKey && q.includes(modelKey);
+  });
+  const exactVariantMatches = namedModelMatches.filter(vehicle => {
+    const variantKey = peeGeeNormalizeKnowledgeText_(vehicle.variant);
+    return variantKey && q.includes(variantKey);
+  });
+  const matchingVehicles = exactVariantMatches.length
+    ? exactVariantMatches
+    : namedModelMatches.length
+      ? namedModelMatches
+      : searchTerms.length
+        ? vehicles.filter(vehicle => {
+            const haystack = peeGeeNormalizeKnowledgeText_([
+              vehicle.model, vehicle.variant, vehicle.vehicleType, (vehicle.colors || []).join(' ')
+            ].join(' '));
+            return searchTerms.length >= 2
+              ? searchTerms.every(term => haystack.includes(term))
+              : searchTerms.some(term => haystack.includes(term));
+          })
+        : vehicles.slice(0, 8);
 
   const hasExplicitIntent = wantsCredit || wantsPromo || wantsStock || wantsPrice || wantsVehicle || wantsProcedure;
   if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
