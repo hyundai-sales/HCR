@@ -1844,19 +1844,35 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   );
 
   if (wantsVehicle || wantsPrice) {
+    // Answer only the vehicle attributes explicitly requested. Use the
+    // complete record only for broad, open-ended vehicle questions.
+    const asksSrp = /\\b(?:srp|price|cost|how much)\\b/.test(q);
+    const asksDiscount = /\\bdiscount\\b/.test(q);
+    const asksDownpayment = /\\b(?:downpayment|down payment|dp|cash out)\\b/.test(q);
+    const asksColors = /\\bcolou?rs?\\b/.test(q);
+    const asksVehicleType = /\\b(?:vehicle type|body type|classification)\\b/.test(q);
+    const asksSpecificAttribute = asksSrp || asksDiscount || asksDownpayment || asksColors || asksVehicleType;
+
     if (matchingVehicles.length) {
       matchingVehicles.slice(0, 8).forEach(vehicle => {
         const vehicleName = [vehicle.model, vehicle.variant].filter(Boolean).join(' ');
-        let reply = vehicleName + ' is currently listed at ' + fmtMoney(vehicle.srp) + '.';
-        if (Number(vehicle.discount) > 0) reply += ' The current Price List discount is ' + fmtMoney(vehicle.discount) + '.';
-        if (vehicle.hasDownpaymentOverride) {
-          reply += vehicle.downpaymentIsZeroDp
-            ? ' The recorded downpayment offer is ZERO DP.'
-            : ' The recorded downpayment is ' + fmtMoney(vehicle.downpaymentOverride) + '.';
+        const details = [];
+        if (!asksSpecificAttribute || asksSrp) details.push('SRP: ' + fmtMoney(vehicle.srp));
+        if (!asksSpecificAttribute || asksDiscount) {
+          details.push('Price List discount: ' + (Number(vehicle.discount) > 0 ? fmtMoney(vehicle.discount) : 'no discount recorded'));
         }
-        if (vehicle.vehicleType) reply += ' It is classified as a ' + vehicle.vehicleType + '.';
-        if (vehicle.colors && vehicle.colors.length) reply += ' Recorded available colors: ' + vehicle.colors.join(', ') + '.';
-        answers.push(reply);
+        if (!asksSpecificAttribute || asksDownpayment) {
+          if (vehicle.hasDownpaymentOverride) {
+            details.push('Downpayment: ' + (vehicle.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(vehicle.downpaymentOverride)));
+          } else {
+            details.push('No separate downpayment offer is recorded in the Price List.');
+          }
+        }
+        if ((!asksSpecificAttribute || asksVehicleType) && vehicle.vehicleType) details.push('Vehicle type: ' + vehicle.vehicleType);
+        if ((!asksSpecificAttribute || asksColors) && vehicle.colors && vehicle.colors.length) {
+          details.push('Available colors: ' + vehicle.colors.join(', '));
+        }
+        answers.push(vehicleName + ' — ' + details.join('. ') + '.');
         sources.push('SRP Editor / Price List · ' + vehicle.model + ' / ' + vehicle.variant);
       });
     } else {
