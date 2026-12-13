@@ -6576,11 +6576,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         });
       }
       input.addEventListener("focus",()=>{
+        if(peeGeePdfWorkflow?.step==="consultant"){renderPeeGeePdfConsultantSuggestions();return;}
         ensurePeeGeeVehicleCatalog().then(()=>{
           if(input.value.trim()&&!peeGeeVehicleSelection)showPeeGeeVehicleModels(input.value);
         });
       });
       input.addEventListener("input",()=>{
+        if(peeGeePdfWorkflow?.step==="consultant"){renderPeeGeePdfConsultantSuggestions();return;}
         peeGeeVehicleSelection=null;
         refreshPeeGeeVehicleSuggestions();
       });
@@ -6652,7 +6654,150 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(role==="assistant")speakPeeGeeReply(message);
         return node;
       }
-      function peeGeeIsGeneralConversation(q){
+             let peeGeePdfWorkflow=null;
+       let peeGeePdfConsultants=[];
+       let peeGeePdfConsultantPromise=null;
+       const peeGeePdfChoices=[
+         {label:"Price List (Landscape)",worksheet:"Price List"},
+         {label:"Price List (Portrait)",worksheet:"Price List (Portrait)"},
+         {label:"Amortization (Portrait)",worksheet:"Amortization (Portrait)"}
+       ];
+       function isPeeGeePriceListPdfIntent(message){
+         const q=normalize(String(message||""));
+         return /\b(?:generate|create|make|prepare|print|download)\b/.test(q)&&
+           /\b(?:price list|pricelist|amortization)\b/.test(q)&&
+           /\b(?:pdf|file|document)\b/.test(q);
+       }
+       function addPeeGeePdfChoiceButtons(){
+         const choices=document.createElement("div");
+         choices.className="peegee-clarification-choices peegee-pdf-choices";
+         choices.setAttribute("role","group");
+         choices.setAttribute("aria-label","Choose Price List PDF type");
+         peeGeePdfChoices.forEach(choice=>{
+           const button=document.createElement("button");
+           button.type="button";
+           button.className="peegee-clarification-yes";
+           button.textContent=choice.label;
+           button.addEventListener("click",()=>selectPeeGeePdfWorksheet(choice));
+           choices.appendChild(button);
+         });
+         log.appendChild(choices);
+         log.scrollTop=log.scrollHeight;
+       }
+       async function beginPeeGeePriceListPdfWorkflow(){
+         peeGeePdfWorkflow={step:"worksheet",worksheet:"",consultant:""};
+         addMessage("Which PDF would you like me to generate?","assistant");
+         addPeeGeePdfChoiceButtons();
+       }
+       async function selectPeeGeePdfWorksheet(choice){
+         if(!peeGeePdfWorkflow||peeGeePdfWorkflow.step!=="worksheet")return;
+         peeGeePdfWorkflow.worksheet=choice.worksheet;
+         addMessage(choice.label,"user");
+         if(["admin","super admin"].includes(normalizedSessionRole())){
+           peeGeePdfWorkflow.step="consultant";
+           addMessage("Whose Sales Consultant name should appear on this PDF? Start typing the consultant's name and select the matching suggestion.","assistant");
+           input.placeholder="Type Sales Consultant name...";
+           if(!peeGeePdfConsultants.length){
+             try{
+               if(!peeGeePdfConsultantPromise){
+                 peeGeePdfConsultantPromise=submitRequest("vehicleQuotationConsultantsGet",{silent:true})
+                   .then(result=>Array.isArray(result?.vehicleQuotationConsultants)?result.vehicleQuotationConsultants:[])
+                   .finally(()=>{peeGeePdfConsultantPromise=null;});
+               }
+               peeGeePdfConsultants=await peeGeePdfConsultantPromise;
+             }catch(error){
+               peeGeePdfWorkflow=null;
+               input.placeholder="Ask PeeGee...";
+               addMessage("I couldn't load the active Sales Consultant list. Please try again.","assistant");
+               return;
+             }
+           }
+           if(!peeGeePdfConsultants.length){
+             peeGeePdfWorkflow=null;
+             input.placeholder="Ask PeeGee...";
+             addMessage("There are no active Sales Consultants available to select.","assistant");
+             return;
+           }
+           input.focus();
+           renderPeeGeePdfConsultantSuggestions();
+           return;
+         }
+         generatePeeGeePriceListPdf();
+       }
+       function renderPeeGeePdfConsultantSuggestions(){
+         if(!peeGeePdfWorkflow||peeGeePdfWorkflow.step!=="consultant")return;
+         const query=normalize(input.value);
+         const matches=peeGeePdfConsultants
+           .filter(person=>normalize(person.name).includes(query))
+           .sort((a,b)=>{
+             const an=normalize(a.name),bn=normalize(b.name);
+             return Number(!an.startsWith(query))-Number(!bn.startsWith(query))||a.name.localeCompare(b.name);
+           }).slice(0,8);
+         renderPeeGeeVehicleSuggestionList("SALES CONSULTANTS",matches.map(person=>({
+           label:person.name,
+           detail:"Sales Consultant",
+           select:()=>selectPeeGeePdfConsultant(person)
+         })));
+       }
+       async function selectPeeGeePdfConsultant(person){
+         if(!peeGeePdfWorkflow||peeGeePdfWorkflow.step!=="consultant")return;
+         peeGeePdfWorkflow.consultant=String(person.name||"").trim();
+         hidePeeGeeVehicleSuggestions();
+         addMessage(peeGeePdfWorkflow.consultant,"user");
+         input.value="";
+         input.placeholder="Ask PeeGee...";
+         await generatePeeGeePriceListPdf();
+       }
+       async function generatePeeGeePriceListPdf(){
+         if(!peeGeePdfWorkflow||!peeGeePdfWorkflow.worksheet)return;
+         const request={...peeGeePdfWorkflow};
+         peeGeePdfWorkflow.step="generating";
+         hidePeeGeeVehicleSuggestions();
+         setPeeGeeComposerLocked(true);
+         const thinking=showThinkingIndicator();
+         addMessage("I'm generating "+request.worksheet+" for "+(request.consultant||String(authorizedUser?.name||"your account"))+".","assistant");
+         try{
+           const result=await submitRequest("generate",{
+             worksheet:request.worksheet,
+             downpayment:"20",
+             bank:"BDO",
+             consultant:request.consultant,
+             silent:true
+           });
+           const base64=String(result?.pdfBase64||"").replace(/\s/g,"");
+           if(!base64)throw new Error(result?.error||"The PDF generator returned no file data.");
+           const binary=atob(base64);
+           const bytes=new Uint8Array(binary.length);
+           for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+           const blob=new Blob([bytes],{type:"application/pdf"});
+           const url=URL.createObjectURL(blob);
+           const fileName=String(result.fileName||(
+             request.worksheet==="Price List"?"PriceListPDF.pdf":
+             request.worksheet==="Price List (Portrait)"?"PriceList(portrait).pdf":"Amortization(portrait).pdf"
+           ));
+           const answer=addMessage("Your "+request.worksheet+" PDF is ready.","assistant");
+           const download=document.createElement("a");
+           download.className="peegee-pdf-download";
+           download.href=url;
+           download.download=fileName;
+           download.textContent="Download PDF";
+           download.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:10px 0 2px;padding:10px 15px;border-radius:11px;background:linear-gradient(145deg,#168bd0,#07558e);color:#fff;font-weight:750;font-size:12px;text-decoration:none";
+           answer.appendChild(download);
+           log.scrollTop=log.scrollHeight;
+           setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+           setPeeGeeExpression("Excited");
+         }catch(error){
+           addMessage("I couldn't generate the PDF: "+(error.message||"Please try again."),"assistant");
+           setPeeGeeExpression("Concerned");
+         }finally{
+           if(thinking&&thinking.parentNode)thinking.remove();
+           peeGeePdfWorkflow=null;
+           input.placeholder="Ask PeeGee...";
+           form.dataset.processing="false";
+           setPeeGeeComposerLocked(false);
+         }
+       }
+       function peeGeeIsGeneralConversation(q){
         return /^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$|^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$|^(?:who made you|who created you|who built you)$|^(?:are you human|are you a person|are you real|are you ai|are you an ai)$|^(?:how old are you|do you have an age)$|^(?:where are you from|where do you live|where are you)$|^(?:do you sleep|do you get tired)$|^(?:nice to meet you|glad to meet you)$|^(?:can i ask you something|can i ask a question)$|^(?:good night)$|^(?:bye|goodbye|see you|see you later|talk to you later)$|^(?:tell me a joke|make me laugh)$|^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q);
       }
       function peeGeeIsClarificationReply(answer){
@@ -7339,6 +7484,19 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         event.preventDefault();
         const message=input.value.trim();
         if(!message||form.dataset.processing==="true"||pendingPeeGeeClarification)return;
+        if(peeGeePdfWorkflow?.step==="consultant"){
+          const exact=peeGeePdfConsultants.filter(person=>normalize(person.name)===normalize(message));
+          if(exact.length===1){
+            form.dataset.processing="true";
+            setPeeGeeComposerLocked(true);
+            addMessage(message,"user");input.value="";
+            await selectPeeGeePdfConsultant(exact[0]);
+          }else{
+            addMessage("Please choose a Sales Consultant from the suggestions so I use the correct account name.","assistant");
+            renderPeeGeePdfConsultantSuggestions();
+          }
+          return;
+        }
         peeGeeSpeechSequence++;
         stopPeeGeeSpeech();
         form.dataset.processing="true";
@@ -7346,6 +7504,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const responseAudioContext=preparePeeGeeAudioContext();
         playPeeGeeSendChime(responseAudioContext);
         addMessage(message,"user");input.value="";
+        if(isPeeGeePriceListPdfIntent(message)){
+          await beginPeeGeePriceListPdfWorkflow();
+          form.dataset.processing="false";
+          setPeeGeeComposerLocked(false);
+          return;
+        }
         const thinking=showThinkingIndicator();
         setPeeGeeExpression("Thinking");
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
