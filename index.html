@@ -3833,6 +3833,15 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 @keyframes peeGeeThinkingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
 @media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-thinking span{animation:none;opacity:1}}
 </style>
+<style id="teamrer-peegee-personal-intelligence-collapse-v1">
+#peeGeeInsights.is-collapsed{flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+#peeGeeInsights .peegee-intel-heading{cursor:pointer!important;user-select:none!important}
+#peeGeeInsights .peegee-intel-heading:after{content:"⌄";margin-left:auto;color:#c7e8ff;font-size:17px;line-height:1;transition:transform .18s ease}
+#peeGeeInsights.is-expanded .peegee-intel-heading:after{transform:rotate(180deg)}
+#peeGeeInsights.is-collapsed .peegee-intel-heading{margin-bottom:0!important}
+#peeGeeInsights.is-collapsed>:not(.peegee-intel-heading){display:none!important}
+#peeGeeInsights .peegee-intel-heading:focus-visible{outline:2px solid #70c5ff;outline-offset:3px;border-radius:7px}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -6302,6 +6311,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       function closeChat(){
         if(panel.hidden||panel.classList.contains("is-closing"))return;
+        collapsePeeGeeInsights();
         panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
         const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;document.body.classList.remove("peegee-chat-open");launcher.focus({preventScroll:true});};
         panel.addEventListener("animationend",function onClose(event){if(event.target!==panel)return;panel.removeEventListener("animationend",onClose);if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}finish();});
@@ -12494,14 +12504,6 @@ body > #peeGeePanel.is-closing {
 }
 </style>
 
-<style id="teamrer-peegee-personal-intelligence-collapse-v1">
-#peeGeeInsights.is-collapsed{flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-#peeGeeInsights .peegee-intel-heading{cursor:pointer!important;user-select:none!important}
-#peeGeeInsights .peegee-intel-heading:after{content:"⌄";margin-left:auto;color:#c7e8ff;font-size:17px;line-height:1;transition:transform .18s ease}
-#peeGeeInsights.is-expanded .peegee-intel-heading:after{transform:rotate(180deg)}
-#peeGeeInsights.is-collapsed>:not(.peegee-intel-heading){display:none!important}
-#peeGeeInsights .peegee-intel-heading:focus-visible{outline:2px solid #70c5ff;outline-offset:3px;border-radius:7px}
-</style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
