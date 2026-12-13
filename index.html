@@ -3827,20 +3827,6 @@ body > #peeGeeBackdrop{
 body > #peeGeeBackdrop[hidden]{display:none!important}
 </style>
 <style id="teamrer-peegee-thinking-sound-v1">
-#peeGeePanel .peegee-head{position:relative}
-#peeGeePanel .peegee-sound-toggle{
-  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;
-  width:auto!important;min-width:74px;min-height:32px;height:32px;margin:0!important;padding:5px 8px!important;
-  border:1px solid rgba(190,220,242,.35)!important;border-radius:9px!important;
-  background:rgba(255,255,255,.11)!important;color:#eff8ff!important;font-size:10px!important;font-weight:700!important;
-}
-#peeGeePanel .peegee-voice-status{display:flex;align-items:center;gap:9px;min-height:26px;padding:5px 13px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(8,28,48,.88);color:#aac6dc;font-size:10px;line-height:1.3}
-#peeGeePanel .peegee-voice-status[data-state="ready"]{color:#a7e8c0}
-#peeGeePanel .peegee-voice-status[data-state="fallback"]{color:#ffd59a}
-#peeGeePanel .peegee-voice-status-label{flex:1;min-width:0}
-#peeGeePanel .peegee-voice-progress{display:block;width:66px;height:4px;flex:0 0 66px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.14)}
-#peeGeePanel .peegee-voice-progress[hidden]{display:none!important}
-#peeGeePanel .peegee-voice-progress span{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#36a5e8,#a4e2ff);transition:width .2s ease}
 #peeGeePanel .peegee-thinking{display:flex;align-items:center;gap:6px;min-width:54px;min-height:34px}
 #peeGeePanel .peegee-thinking span{display:block;width:7px;height:7px;border-radius:50%;background:#bfe5ff;animation:peeGeeThinkingBounce .72s ease-in-out infinite}
 #peeGeePanel .peegee-thinking span:nth-child(2){animation-delay:.12s}
@@ -6653,7 +6639,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         else node.textContent=message;
         log.appendChild(node);
         log.scrollTop=log.scrollHeight;
-        if(role==="assistant")speakPeeGeeReply(message);
         return node;
       }
              let peeGeePdfWorkflow=null;
@@ -6897,7 +6882,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
         backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
-        if(peeGeeSoundEnabled)refreshPeeGeeVoices();
         input.focus({preventScroll:true});
       }
       function closeChat(){
@@ -7165,183 +7149,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         return !/^(?:I could not retrieve a verified TEAM RER record|I could not retrieve TEAM RER records right now|I couldn't complete that request|I couldn't retrieve Vehicle Quotation generation activity|I don't have a validated answer|I can currently report only|I can report aggregated team activity|No matching|No active, in-date promotion record|The current SRP Editor records provide|The application dashboard has not finished loading yet|Your activity summary is not loaded yet|Your account does not currently have access)/i.test(text)
           && !/No matching active procedure or FAQ was found|No matching Credit Application History records were found|No active, in-date promotion record matched|No matching vehicle or Price List record was found|could not be (?:read|summarized) right now|could not be read from the current records|could not be summarized right now/i.test(text);
       }
-      const soundToggle=document.createElement("button");
-      soundToggle.type="button";
-      soundToggle.id="peeGeeSoundToggle";
-      soundToggle.className="peegee-sound-toggle";
-      soundToggle.setAttribute("aria-label","Turn PeeGee voice off");
-      soundToggle.textContent="♫ Voice On";
-      const soundEnabledKey="teamrerPeeGeeSoundEnabled";
-      let peeGeeSoundEnabled=true;
-      try{peeGeeSoundEnabled=localStorage.getItem(soundEnabledKey)!=="false";}catch(_){}
-      function syncSoundToggle(){
-        soundToggle.textContent=peeGeeSoundEnabled?"♫ Voice On":"♫ Voice Off";
-        soundToggle.setAttribute("aria-label",peeGeeSoundEnabled?"Turn PeeGee voice off":"Turn PeeGee voice on");
-        soundToggle.setAttribute("aria-pressed",peeGeeSoundEnabled?"true":"false");
-      }
-      soundToggle.addEventListener("click",()=>{
-        peeGeeSoundEnabled=!peeGeeSoundEnabled;
-        if(!peeGeeSoundEnabled){
-          peeGeeSpeechSequence++;
-          stopPeeGeeSpeech();
-          setPeeGeeVoiceStatus("Voice is off.",null,"idle");
-        }else{
-          refreshPeeGeeVoices();
-        }
-        try{localStorage.setItem(soundEnabledKey,String(peeGeeSoundEnabled));}catch(_){}
-        syncSoundToggle();
-      });
-      const chatHead=panel.querySelector(".peegee-head");
-      if(chatHead)chatHead.appendChild(soundToggle);
-      const voiceStatus=document.createElement("div");
-      voiceStatus.className="peegee-voice-status";
-      voiceStatus.setAttribute("role","status");
-      voiceStatus.setAttribute("aria-live","polite");
-      voiceStatus.dataset.state="idle";
-      const voiceStatusLabel=document.createElement("span");
-      voiceStatusLabel.className="peegee-voice-status-label";
-      const voiceStatusProgress=document.createElement("span");
-      voiceStatusProgress.className="peegee-voice-progress";
-      voiceStatusProgress.setAttribute("aria-hidden","true");
-      const voiceStatusProgressBar=document.createElement("span");
-      voiceStatusProgress.appendChild(voiceStatusProgressBar);
-      voiceStatus.append(voiceStatusLabel,voiceStatusProgress);
-      const peeGeeChatMessages=panel.querySelector(".peegee-chat");
-      if(peeGeeChatMessages)peeGeeChatMessages.insertAdjacentElement("beforebegin",voiceStatus);
-      function setPeeGeeVoiceStatus(message,progress=null,state="loading"){
-        voiceStatusLabel.textContent=message;
-        voiceStatus.dataset.state=state;
-        const hasProgress=progress!==null&&Number.isFinite(Number(progress));
-        voiceStatusProgress.hidden=!hasProgress;
-        if(hasProgress)voiceStatusProgressBar.style.width=Math.max(0,Math.min(100,Number(progress)))+"%";
-      }
-      setPeeGeeVoiceStatus("Checking available device voice…",null,"loading");
-      syncSoundToggle();
-      let peeGeeSpeechSequence=0;
       let peeGeeAudioContext=null;
-      const peeGeeSpeechSynthesis=window.speechSynthesis||null;
-
-      // Remove the previous neural-voice model cache; the device speech engine needs no model files.
-      try{
-        if(window.caches&&typeof window.caches.delete==="function"){
-          window.caches.delete("transformers-cache").catch(error=>console.debug("Legacy voice cache cleanup skipped:",error));
-        }
-      }catch(error){console.debug("Legacy voice cache cleanup skipped:",error);}
-
-      function isPeeGeeIOSDevice(){
-        return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")||
-          (navigator.platform==="MacIntel"&&Number(navigator.maxTouchPoints)>1);
-      }
-      function selectPeeGeeSpeechVoice(){
-        if(!peeGeeSpeechSynthesis)return null;
-        const voices=peeGeeSpeechSynthesis.getVoices()||[];
-        if(!voices.length)return null;
-        const english=voices.filter(voice=>/^en(?:-|_)/i.test(String(voice.lang||"")));
-        const candidates=english.length?english:voices;
-        const ios=isPeeGeeIOSDevice();
-        const android=/Android/i.test(navigator.userAgent||"");
-        const femaleName=/female|woman|samantha|ava|allison|susan|jenny|aria|emma|serena|zira|salli|ivy|kendra|kimberly|joanna/i;
-        return candidates.slice().sort((a,b)=>{
-          const score=voice=>{
-            const name=String(voice.name||"");
-            const lang=String(voice.lang||"").replace("_","-").toLowerCase();
-            let value=lang==="en-us"?100:lang.startsWith("en-")?75:lang==="en"?65:0;
-            if(ios){
-              if(/samantha/i.test(name))value+=150;
-              if(/enhanced|premium/i.test(name))value+=30;
-              if(/\bava\b/i.test(name))value+=50;
-            }else if(android){
-              if(/google/i.test(name))value+=150;
-              if(/natural|enhanced|premium/i.test(name))value+=30;
-            }
-            if(femaleName.test(name))value+=45;
-            if(voice.default)value+=8;
-            return value;
-          };
-          return score(b)-score(a);
-        })[0]||null;
-      }
-      function refreshPeeGeeVoices(){
-        if(!peeGeeSoundEnabled)return;
-        if(!peeGeeSpeechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
-          setPeeGeeVoiceStatus("Device speech is unavailable in this browser.",null,"error");
-          return;
-        }
-        const voices=peeGeeSpeechSynthesis.getVoices()||[];
-        if(!voices.length){
-          setPeeGeeVoiceStatus("Waiting for device voices…",null,"loading");
-          return;
-        }
-        const voice=selectPeeGeeSpeechVoice();
-        setPeeGeeVoiceStatus("Ready · "+(voice?.name||"device default voice"),null,"ready");
-      }
-      function stopPeeGeeSpeech(){
-        try{peeGeeSpeechSynthesis?.cancel();}catch(_){}
-      }
-      if(peeGeeSpeechSynthesis&&typeof peeGeeSpeechSynthesis.addEventListener==="function"){
-        peeGeeSpeechSynthesis.addEventListener("voiceschanged",refreshPeeGeeVoices);
-      }
-      refreshPeeGeeVoices();
-
-      function splitPeeGeeSpeechChunks(message){
-        const sentences=String(message||"").match(/[^.!?。！？]+[.!?。！？]+|[^.!?。！？]+$/g)||[String(message||"")];
-        const chunks=[];
-        sentences.forEach(sentence=>{
-          let part="";
-          String(sentence).trim().split(/\s+/).forEach(word=>{
-            const candidate=part?part+" "+word:word;
-            if(part&&candidate.length>160){chunks.push(part);part=word;}
-            else part=candidate;
-          });
-          if(part)chunks.push(part);
-        });
-        return chunks;
-      }
-      function speakPeeGeeReply(message){
-        const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\s+/g," ").trim();
-        if(!peeGeeSoundEnabled||!clean)return;
-        if(!peeGeeSpeechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
-          setPeeGeeVoiceStatus("Device speech is unavailable in this browser.",null,"error");
-          return;
-        }
-        const chunks=splitPeeGeeSpeechChunks(clean);
-        if(!chunks.length)return;
-        const sequence=++peeGeeSpeechSequence;
-        const voice=selectPeeGeeSpeechVoice();
-        try{
-          peeGeeSpeechSynthesis.cancel();
-          chunks.forEach((chunk,index)=>{
-            const utterance=new window.SpeechSynthesisUtterance(chunk);
-            if(voice)utterance.voice=voice;
-            utterance.lang=voice?.lang||"en-US";
-            utterance.rate=.95;
-            utterance.pitch=1;
-            utterance.volume=1;
-            utterance.onstart=()=>{
-              if(sequence===peeGeeSpeechSequence&&peeGeeSoundEnabled){
-                setPeeGeeVoiceStatus("Speaking · "+(voice?.name||"device voice"),null,"speaking");
-              }
-            };
-            utterance.onend=()=>{
-              if(index===chunks.length-1&&sequence===peeGeeSpeechSequence&&peeGeeSoundEnabled){
-                setPeeGeeVoiceStatus("Ready · "+(voice?.name||"device default voice"),null,"ready");
-              }
-            };
-            utterance.onerror=event=>{
-              if(sequence!==peeGeeSpeechSequence||!peeGeeSoundEnabled)return;
-              if(event?.error==="canceled"||event?.error==="interrupted")return;
-              setPeeGeeVoiceStatus("Device voice failed: "+String(event?.error||"playback failed")+".",null,"error");
-            };
-            peeGeeSpeechSynthesis.speak(utterance);
-          });
-        }catch(error){
-          if(sequence===peeGeeSpeechSequence){
-            setPeeGeeVoiceStatus("Device voice failed: "+String(error?.message||error||"unknown error")+".",null,"error");
-          }
-        }
-      }
       function preparePeeGeeAudioContext(){
-        if(!peeGeeSoundEnabled)return null;
         try{
           const AudioContextClass=window.AudioContext||window.webkitAudioContext;
           if(!AudioContextClass)return null;
@@ -7351,7 +7160,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }catch(error){console.debug("PeeGee audio unavailable:",error);return null;}
       }
       function playPeeGeeSendChime(context){
-        if(!peeGeeSoundEnabled||!context)return;
+        if(!context)return;
         try{
           const master=context.createGain();
           master.gain.setValueAtTime(.25,context.currentTime);
@@ -7371,7 +7180,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }catch(error){console.debug("PeeGee send chime unavailable:",error);try{context.close();}catch(_){}}
       }
       function playPeeGeeResponseSound(context){
-        if(!peeGeeSoundEnabled||!context)return;
+        if(!context)return;
         try{
           const master=context.createGain();
           master.gain.setValueAtTime(.75,context.currentTime);
@@ -7509,8 +7318,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
           return;
         }
-        peeGeeSpeechSequence++;
-        stopPeeGeeSpeech();
         form.dataset.processing="true";
         setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
