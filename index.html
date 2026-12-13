@@ -5966,7 +5966,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       launcher.setAttribute("aria-label","PeeGee — " + (emotion || "Focused"));
       const currentPath = new URL(image.src,location.href).pathname;
       if (!currentPath.endsWith("/" + asset)) image.src = asset;
-      const headerMascot = panel.querySelector(".peegee-avatar img");
+      const headerMascot = $("peeGeePanel")?.querySelector(".peegee-avatar img");
       if (headerMascot) {
         const headerPath = new URL(headerMascot.src,location.href).pathname;
         if (!headerPath.endsWith("/" + asset)) headerMascot.src = asset;
