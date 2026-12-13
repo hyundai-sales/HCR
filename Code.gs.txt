@@ -1736,8 +1736,49 @@ function peeGeeIsCurrentPromotion_(promotion, timeZone) {
   return (!from || from <= today) && (!until || until >= today);
 }
 
-function peeGeeKnowledgeReply_(user, message) {
-  const q = peeGeeNormalizeKnowledgeText_(message);
+function peeGeeKnowledgeReply_(user, message, conversationMessages) {
+  let q = peeGeeNormalizeKnowledgeText_(message);
+  let ss = null;
+  let vehicles = [];
+  let followUpVehicleContext = '';
+  const isVehicleFollowUp =
+    /\\b(?:it|its|that|this|those|these|same)\\b/.test(q) &&
+    /\\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly|color|colors|variant|model|features|specifications?)\\b/.test(q);
+
+  // Resolve short follow-ups such as "what is its discount?" from the most
+  // recent user message that explicitly identified a vehicle in this chat.
+  if (isVehicleFollowUp && Array.isArray(conversationMessages)) {
+    ss = getTeamRerSpreadsheet_();
+    vehicles = getQuotationVehicles_(ss);
+    const priorMessages = conversationMessages.filter(item =>
+      item && item.role === 'user' && typeof item.content === 'string'
+    );
+    for (let i = priorMessages.length - 1; i >= 0 && !followUpVehicleContext; i--) {
+      const priorWords = new Set(peeGeeNormalizeKnowledgeText_(priorMessages[i].content).split(/\\s+/).filter(Boolean));
+      const modelNames = [...new Set(vehicles.map(vehicle => String(vehicle.model || '').trim()).filter(Boolean))]
+        .filter(model => {
+          const words = peeGeeNormalizeKnowledgeText_(model).split(/\\s+/).filter(Boolean);
+          return words.length && words.every(word => priorWords.has(word));
+        })
+        .sort((a, b) => peeGeeNormalizeKnowledgeText_(b).length - peeGeeNormalizeKnowledgeText_(a).length);
+      if (!modelNames.length) continue;
+      const selectedModel = modelNames[0];
+      const familyVehicles = vehicles.filter(vehicle =>
+        peeGeeNormalizeKnowledgeText_(vehicle.model) === peeGeeNormalizeKnowledgeText_(selectedModel)
+      );
+      const exactPriorVariants = familyVehicles.filter(vehicle => {
+        const words = peeGeeNormalizeKnowledgeText_(vehicle.variant).split(/\\s+/).filter(Boolean);
+        return words.length && words.every(word => priorWords.has(word));
+      });
+      const selected = exactPriorVariants.length ? exactPriorVariants[0] : familyVehicles[0];
+      if (selected) {
+        followUpVehicleContext = [selected.model, exactPriorVariants.length ? selected.variant : '']
+          .filter(Boolean).join(' ');
+      }
+    }
+    if (followUpVehicleContext) q = (q + ' ' + followUpVehicleContext).trim();
+  }
+
   const tokens = peeGeeKnowledgeTokens_(q);
   const excludedTerms = /^(promo|promos|promotion|promotions|cash|discount|bank|po|freebies|voucher|pms|lto|chattel|price|prices|srp|downpayment|dp|amortization|monthly|vehicle|vehicles|model|models|variant|variants|specification|specifications|specs|engine|transmission|color|colors|stock|inventory|available|unit|units|arrival|credit|app|apps|application|applications|history|saved|summary|summaries|procedure|procedures|process|faq|faqs|policy|policies|steps|workflow|workflows|how|to)$/;
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
@@ -1748,10 +1789,8 @@ function peeGeeKnowledgeReply_(user, message) {
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
-  let ss = null;
-  let vehicles = [];
-  if (wantsVehicle || wantsPrice || wantsPromo || wantsStock || searchTerms.length) {
-    ss = getTeamRerSpreadsheet_();
+  if (!vehicles.length && (wantsVehicle || wantsPrice || wantsPromo || wantsStock || searchTerms.length)) {
+    ss = ss || getTeamRerSpreadsheet_();
     vehicles = getQuotationVehicles_(ss);
   }
 
@@ -1784,7 +1823,7 @@ function peeGeeKnowledgeReply_(user, message) {
             ? searchTerms.every(term => haystack.includes(term))
             : searchTerms.some(term => haystack.includes(term));
         })
-      : vehicles.slice(0, 8);
+      : [];
 
   const hasExplicitIntent = wantsCredit || wantsPromo || wantsStock || wantsPrice || wantsVehicle || wantsProcedure;
   if (!hasExplicitIntent && matchingVehicles.length) wantsVehicle = true;
@@ -1816,7 +1855,9 @@ function peeGeeKnowledgeReply_(user, message) {
         sources.push('SRP Editor / Price List · ' + vehicle.model + ' / ' + vehicle.variant);
       });
     } else {
-      answers.push('No matching vehicle or Price List record was found in the current SRP Editor and Price List data.');
+      answers.push(isVehicleFollowUp && !followUpVehicleContext
+        ? 'Which vehicle model and variant are you referring to? I could not identify a vehicle from the earlier messages in this chat.'
+        : 'No matching vehicle or Price List record was found in the current SRP Editor and Price List data.');
     }
 
     if (wantsVehicle) {
@@ -2014,7 +2055,7 @@ function peeGeeChat_(user, payloadText) {
   ).slice(-18) : [];
   messages.push({role:'user',content:message});
 
-  const knowledge = peeGeeKnowledgeReply_(user, message);
+  const knowledge = peeGeeKnowledgeReply_(user, message, messages.slice(0, -1));
   const reply = knowledge ? knowledge.reply : peeGeeBuildLocalReply_(message, activity);
   messages.push({role:'assistant',content:reply});
   messages = messages.slice(-20);
