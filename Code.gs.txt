@@ -1846,11 +1846,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   if (wantsVehicle || wantsPrice) {
     // Answer only the vehicle attributes explicitly requested. Use the
     // complete record only for broad, open-ended vehicle questions.
-    const asksSrp = /\\b(?:srp|price|cost|how much)\\b/.test(q);
-    const asksDiscount = /\\bdiscount\\b/.test(q);
-    const asksDownpayment = /\\b(?:downpayment|down payment|dp|cash out)\\b/.test(q);
-    const asksColors = /\\bcolou?rs?\\b/.test(q);
-    const asksVehicleType = /\\b(?:vehicle type|body type|classification)\\b/.test(q);
+    const asksSrp = /\b(?:srp|price|cost|how much)\b/.test(q);
+    const asksDiscount = /\bdiscount\b/.test(q);
+    const asksDownpayment = /\b(?:downpayment|down payment|dp|cash out)\b/.test(q);
+    const asksColors = /\bcolou?rs?\b/.test(q);
+    const asksVehicleType = /\b(?:vehicle type|body type|classification)\b/.test(q);
     const asksSpecificAttribute = asksSrp || asksDiscount || asksDownpayment || asksColors || asksVehicleType;
 
     if (matchingVehicles.length) {
