@@ -6672,11 +6672,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       refreshPeeGeeVoices();
 
       function splitPeeGeeSpeechChunks(message){
-        const sentences=String(message||"").match(/[^.!?。！？]+[.!?。！？]+["'”’)\\]]*|[^.!?。！？]+$/g)||[String(message||"")];
+        const sentences=String(message||"").match(/[^.!?。！？]+[.!?。！？]+|[^.!?。！？]+$/g)||[String(message||"")];
         const chunks=[];
         sentences.forEach(sentence=>{
           let part="";
-          String(sentence).trim().split(/\\s+/).forEach(word=>{
+          String(sentence).trim().split(/\s+/).forEach(word=>{
             const candidate=part?part+" "+word:word;
             if(part&&candidate.length>160){chunks.push(part);part=word;}
             else part=candidate;
@@ -6686,7 +6686,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         return chunks;
       }
       function speakPeeGeeReply(message){
-        const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\\s+/g," ").trim();
+        const clean=String(message||"").replace(/[*_#>]/g," ").replaceAll(String.fromCharCode(96)," ").replace(/\s+/g," ").trim();
         if(!peeGeeSoundEnabled||!clean)return;
         if(!peeGeeSpeechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
           setPeeGeeVoiceStatus("Device speech is unavailable in this browser.",null,"error");
