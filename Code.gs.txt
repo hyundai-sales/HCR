@@ -2295,6 +2295,19 @@ function peeGeeGetKnowledgeSheetForWrite_() {
   return sheet;
 }
 
+function setPeeGeeKnowledgeGapStatus_(user,payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  let payload={};try{payload=JSON.parse(String(payloadText||'{}'));}catch(_){throw new Error('Invalid status update.');}
+  const id=String(payload.id||'').trim(),status=String(payload.status||'').trim();
+  if(!id || !['Pending','In Progress'].includes(status)) throw new Error('Select a valid knowledge-gap status.');
+  const sheet=peeGeeKnowledgeGapSheet_(),last=sheet.getLastRow();
+  if(last<2) throw new Error('Knowledge gap record was not found.');
+  const ids=sheet.getRange(2,1,last-1,1).getDisplayValues().flat(),index=ids.findIndex(value=>String(value)===id);
+  if(index<0) throw new Error('Knowledge gap record was not found.');
+  sheet.getRange(index+2,9).setValue(status);
+  return {success:true,status:status};
+}
+
 function archivePeeGeeKnowledgeGap_(user, payloadText) {
   requireTeamRerSuperAdminAccess_(user);
   let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid archive request.'); }
@@ -3643,6 +3656,8 @@ function doPost(e) {
       result.peeGeeKnowledgeGaps = getPeeGeeKnowledgeGaps_(user);
     } else if (params.action === 'peeGeeKnowledgeGapSave') {
       result.peeGeeKnowledgeGapSave = savePeeGeeKnowledgeGap_(user, params.payload);
+    } else if (params.action === 'peeGeeKnowledgeGapStatus') {
+      result.peeGeeKnowledgeGapStatus = setPeeGeeKnowledgeGapStatus_(user, params.payload);
     } else if (params.action === 'peeGeeKnowledgeGapArchive') {
       result.peeGeeKnowledgeGapArchive = archivePeeGeeKnowledgeGap_(user, params.payload);
     } else if (params.action === 'userManagementGet') {
