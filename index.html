@@ -6603,11 +6603,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         voiceStatusProgress.hidden=!hasProgress;
         if(hasProgress)voiceStatusProgressBar.style.width=Math.max(0,Math.min(100,Number(progress)))+"%";
       }
-      setPeeGeeVoiceStatus("PeeGee voice loads on its first reply.",null,"idle");
+      setPeeGeeVoiceStatus("PeeGee voice prepares when chat opens.",null,"idle");
       syncSoundToggle();
       let peeGeeSpeechSequence=0;
       let peeGeeKokoroWorker=null;
       let peeGeeKokoroDevice=null;
+      let peeGeeKokoroReady=false;
       let peeGeeKokoroRequestId=0;
       const peeGeeKokoroPending=new Map();
       let peeGeeKokoroAudio=null;
@@ -6645,6 +6646,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
           if(data.type==="ready"){
             peeGeeKokoroDevice=data.device||null;
+            peeGeeKokoroReady=true;
             setPeeGeeVoiceStatus("PeeGee neural voice ready ✓",100,"ready");
             return;
           }
@@ -6665,6 +6667,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           try{worker.terminate();}catch(_){}
           if(peeGeeKokoroWorker===worker)peeGeeKokoroWorker=null;
           peeGeeKokoroDevice=null;
+          peeGeeKokoroReady=false;
         };
         worker.onerror=failWorker;
         worker.onmessageerror=()=>failWorker({message:"The Kokoro worker returned an unreadable message."});
@@ -6675,6 +6678,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(!peeGeeSoundEnabled)return;
         try{
           const worker=getPeeGeeKokoroWorker();
+          if(peeGeeKokoroReady){setPeeGeeVoiceStatus("PeeGee neural voice ready ✓",100,"ready");return;}
           worker.postMessage({type:"preload"});
           setPeeGeeVoiceStatus("Preparing PeeGee voice…",null,"loading");
         }catch(error){
