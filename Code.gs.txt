@@ -2139,6 +2139,8 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
     startKey = Utilities.formatDate(monday, tz, 'yyyy-MM-dd'); periodLabel = 'this week';
   } else if (/\blast 7 days\b|\bpast 7 days\b|\b7 day\b|\b7-day\b/.test(periodText)) {
     startKey = shiftDate(today, -6); periodLabel = 'the last 7 days';
+  } else if (/\blast 30 days\b|\bpast 30 days\b|\b30 day\b|\b30-day\b/.test(periodText)) {
+    startKey = shiftDate(today, -29); periodLabel = 'the last 30 days';
   } else if (/\blast month\b|\bprevious month\b/.test(periodText)) {
     const first = new Date(today.getFullYear(), today.getMonth(), 1);
     const previousLast = new Date(first.getTime()); previousLast.setDate(0);
