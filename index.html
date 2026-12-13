@@ -3742,6 +3742,23 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
 .peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
 .peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
+#peeGeeInsights{display:block;flex:1 1 auto;min-height:110px;max-height:38%;overflow:auto;border-bottom:1px solid rgba(255,255,255,.1)}
+.peegee-intel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.peegee-intel-heading strong{font-size:12px;color:#e8f5ff}.peegee-intel-heading small{font-size:9px;color:#9eb9d0}
+.peegee-intel-alerts{width:auto;min-height:25px;padding:4px 8px;border:1px solid rgba(115,185,229,.35);border-radius:8px;background:rgba(20,95,145,.22);color:#cceaff;font:inherit;font-size:9px;font-weight:700;white-space:nowrap}
+.peegee-intel-alerts:disabled{opacity:.65;cursor:default}
+.peegee-intel-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.peegee-intel-kpi{padding:9px 10px;border:1px solid rgba(135,186,222,.18);border-radius:11px;background:rgba(255,255,255,.045);min-width:0}
+.peegee-intel-kpi strong{display:block;color:#b9e3ff;font-size:17px;font-variant-numeric:tabular-nums}
+.peegee-intel-kpi span{display:block;margin-top:2px;color:#a8c3d9;font-size:9px;line-height:1.35}
+.peegee-intel-subhead{margin:12px 0 6px;color:#c9e5f8;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.peegee-intel-bars{display:grid;gap:5px}
+.peegee-intel-bar{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;align-items:center;gap:6px;color:#a8c3d9;font-size:9px}
+.peegee-intel-bar-track{height:5px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.1)}
+.peegee-intel-bar-track span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#2588c5,#8bd5ff)}
+.peegee-intel-list{display:grid;gap:6px}
+.peegee-intel-item{padding:8px 9px;border:1px solid rgba(115,185,229,.14);border-radius:10px;background:rgba(20,95,145,.12);color:#d7ebfa;font-size:10px;line-height:1.45}
+.peegee-intel-disclaimer{margin-top:9px;color:#8faec7;font-size:9px;line-height:1.4}
 @media(max-width:480px){#peeGeeWidget{right:10px;top:36%;bottom:auto}#peeGeeLauncher{width:108px;height:90px;min-height:0}.peegee-activity-bubble{right:calc(100% + 8px);width:calc(100vw - 145px);max-width:calc(100vw - 145px);padding:10px 11px;font-size:11px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
 @media(prefers-reduced-motion:reduce){#peeGeeLauncher{animation:none}}
 
@@ -4016,6 +4033,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
             <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div></header>
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
+            <section id="peeGeeInsights" class="peegee-content" aria-label="Personal sales intelligence"></section>
             <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
           </section>
         </aside>
@@ -5972,6 +5990,15 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if (!headerPath.endsWith("/" + asset)) headerMascot.src = asset;
       }
     }
+    function peeGeeNotifyUser(title, body, tag) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const options = {body:String(body || "").slice(0,220),icon:"./icons/icon-192.png",badge:"./icons/icon-192.png",tag:String(tag || "peegee-update"),renotify:false};
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready.then(registration => registration.showNotification(String(title || "PeeGee update"),options)).catch(() => {});
+        return;
+      }
+      try { new Notification(String(title || "PeeGee update"),options); } catch (_) {}
+    }
     function peeGeeBuildMessagePool(data, isRefresh) {
       const summary = data.summary || {};
       const count = Math.max(0,Math.floor(Number(summary.current7) || 0));
@@ -5988,8 +6015,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const feedKeys = feed.map(item => String(item.title || "") + "|" + String(item.when || ""));
       if (isRefresh && peeGeeSeenFeedKeys) {
         const newItems = feed.filter(item => !peeGeeSeenFeedKeys.has(String(item.title || "") + "|" + String(item.when || "")));
+        const newAchievements = achievements.filter(item => !peeGeeSeenMilestones.has(String(item)));
         newItems.slice(0,3).forEach(item => messages.push("New activity recorded: " + String(item.title || "A qualifying activity") + "."));
-        achievements.filter(item => !peeGeeSeenMilestones.has(String(item))).forEach(item => messages.unshift("New achievement: " + String(item)));
+        newAchievements.forEach(item => messages.unshift("New achievement: " + String(item)));
+        if (newItems.length) peeGeeNotifyUser("PeeGee · New activity",newItems.length + " new verified activity record" + (newItems.length === 1 ? "" : "s") + " added to your feed.","peegee-activity");
+        if (newAchievements.length) peeGeeNotifyUser("PeeGee · Achievement unlocked",newAchievements[0],"peegee-achievement");
       }
       peeGeeSeenFeedKeys = new Set(feedKeys);
       peeGeeSeenMilestones = new Set(achievements.map(String));
@@ -6010,6 +6040,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       if (data.trendLabel) messages.push("Your 30-day activity trend: " + String(data.trendLabel) + ".");
       if (achievements.length) achievements.slice(0,3).forEach(item => messages.push("Achievement highlight: " + String(item)));
       if (Array.isArray(data.insights)) data.insights.slice(0,3).forEach(item => messages.push(String(item)));
+      const suggestions = Array.isArray(data.analytics?.recommendations) ? data.analytics.recommendations : [];
+      if (suggestions.length) messages.push("PeeGee suggests: " + String(suggestions[0]));
       return [...new Set(messages.filter(Boolean))];
     }
     let peeGeeTypingTimer = null;
@@ -6034,11 +6066,120 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }
       }, 32);
     }
+    function peeGeeRenderInsights(data) {
+      const host = $("peeGeeInsights");
+      if (!host) return;
+      host.replaceChildren();
+      if (!data) return;
+      const analytics = data.analytics || {};
+      const performance = analytics.performance || {};
+      const summary = data.summary || {};
+      const heading = document.createElement("div");
+      heading.className = "peegee-intel-heading";
+      const headingText = document.createElement("strong");
+      headingText.textContent = "Personal Sales Intelligence";
+      const period = document.createElement("small");
+      period.textContent = "LAST 7 DAYS";
+      heading.append(headingText, period);
+      if ("Notification" in window) {
+        const alerts = document.createElement("button");
+        alerts.type = "button";
+        alerts.className = "peegee-intel-alerts";
+        const syncAlertButton = () => {
+          alerts.textContent = Notification.permission === "granted" ? "Alerts on" : Notification.permission === "denied" ? "Alerts blocked" : "Enable alerts";
+          alerts.disabled = Notification.permission !== "default";
+        };
+        syncAlertButton();
+        alerts.addEventListener("click", async () => {
+          try { await Notification.requestPermission(); syncAlertButton(); }
+          catch (_) { alerts.textContent = "Unavailable"; alerts.disabled = true; }
+        });
+        heading.appendChild(alerts);
+      }
+      host.appendChild(heading);
+      const kpis = document.createElement("div");
+      kpis.className = "peegee-intel-kpis";
+      const metric = (value, label) => {
+        const card = document.createElement("div");
+        card.className = "peegee-intel-kpi";
+        const strong = document.createElement("strong");
+        strong.textContent = String(value);
+        const caption = document.createElement("span");
+        caption.textContent = label;
+        card.append(strong, caption);
+        kpis.appendChild(card);
+      };
+      metric(summary.current7 || 0, "QUALIFYING ACTIVITIES");
+      metric(performance.activeDays || 0, "ACTIVE DAYS");
+      metric(summary.applications || 0, "CREDIT APPLICATION EVENTS");
+      metric(summary.quotations || 0, "VEHICLE QUOTATION EVENTS");
+      host.appendChild(kpis);
+      const addSubhead = text => {
+        const node = document.createElement("div");
+        node.className = "peegee-intel-subhead";
+        node.textContent = text;
+        host.appendChild(node);
+      };
+      const daily = Array.isArray(analytics.dailyActivity) ? analytics.dailyActivity : [];
+      if (daily.length) {
+        addSubhead("Activity by day");
+        const bars = document.createElement("div");
+        bars.className = "peegee-intel-bars";
+        const max = Math.max(1, ...daily.map(item => Number(item.count) || 0));
+        daily.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "peegee-intel-bar";
+          const day = document.createElement("span");
+          day.textContent = String(item.label || "");
+          const track = document.createElement("div");
+          track.className = "peegee-intel-bar-track";
+          const fill = document.createElement("span");
+          fill.style.width = Math.max(0, Math.min(100, (Number(item.count) || 0) / max * 100)) + "%";
+          track.appendChild(fill);
+          const count = document.createElement("span");
+          count.textContent = String(Number(item.count) || 0);
+          row.append(day, track, count);
+          bars.appendChild(row);
+        });
+        host.appendChild(bars);
+      }
+      const recommendations = Array.isArray(analytics.recommendations) ? analytics.recommendations : [];
+      if (recommendations.length) {
+        addSubhead("PeeGee's suggestions");
+        const list = document.createElement("div");
+        list.className = "peegee-intel-list";
+        recommendations.slice(0, 3).forEach(item => {
+          const node = document.createElement("div");
+          node.className = "peegee-intel-item";
+          node.textContent = String(item);
+          list.appendChild(node);
+        });
+        host.appendChild(list);
+      }
+      const milestones = Array.isArray(data.milestones) ? data.milestones.filter(item => !/active accounts are included/i.test(String(item))) : [];
+      if (milestones.length) {
+        addSubhead("Achievements");
+        const list = document.createElement("div");
+        list.className = "peegee-intel-list";
+        milestones.slice(0, 4).forEach(item => {
+          const node = document.createElement("div");
+          node.className = "peegee-intel-item";
+          node.textContent = "★ " + String(item);
+          list.appendChild(node);
+        });
+        host.appendChild(list);
+      }
+      const note = document.createElement("div");
+      note.className = "peegee-intel-disclaimer";
+      note.textContent = "Performance reflects verified TEAM RER app activity. It does not represent confirmed vehicle sales or closed deals.";
+      host.appendChild(note);
+    }
     function peeGeeRender(data, isRefresh = false) {
       peeGeeData = data || null;
       if (!data || !$("peeGeeWidget")) return;
       syncPeeGeeVisibility();
       setPeeGeeExpression(data.emotion);
+      peeGeeRenderInsights(data);
       peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
       peeGeeMessageIndex = 0;
       peeGeeShowNextMessage();
