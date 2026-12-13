@@ -34,7 +34,7 @@ function isKokoroModelRequest(request) {
 function isKokoroWeightRequest(request) {
   if (!isKokoroModelRequest(request)) return false;
   try {
-    return /\\.onnx$/i.test(new URL(request.url).pathname);
+    return /\.onnx$/i.test(new URL(request.url).pathname);
   } catch (_) {
     return false;
   }
