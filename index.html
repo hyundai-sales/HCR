@@ -6796,8 +6796,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 
         if(asksOnlineCount||asksOnlineList){
           const online=records.filter(record=>record.online).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
-          if(!online.length)return "There are currently no registered TEAM RER accounts showing as online.";
-          return "There are "+online.length+" TEAM RER accounts currently online:\n"+online.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\n");
+          const onlineCount=teamRerOnlineEmails.size;
+          if(!onlineCount)return "There are currently no registered TEAM RER accounts showing as online.";
+          const summary="The User Management presence tracker currently reports "+onlineCount+" online account"+(onlineCount===1?"":"s")+".";
+          if(!online.length)return summary+" I couldn't match the online account identities to the current Users records.";
+          const matchNote=online.length===onlineCount?"":" I can match "+online.length+" of those accounts to names in the current Users records.";
+          return summary+matchNote+"\nCurrently online:\n"+online.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\n");
         }
 
         const cleanPersonName=value=>String(value||"")
