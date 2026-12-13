@@ -2376,8 +2376,15 @@ function peeGeeModuleGuideReply_(message) {
   if (!matches.length) return null;
   matches.sort((a,b) => b.aliasLength - a.aliasLength);
   const exactModuleDefinition = matches.some(item =>
-    new RegExp('^what is (?:the )?' + peeGeeNormalizeKnowledgeText_(item.module.aliases[0]).replace(/[.*+?^${}()|[\]\\]/g,'\\  matches.sort((a,b) => b.aliasLength - a.aliasLength);
-  const selected = matches[0].module;') + '
+    item.module.aliases.some(alias => {
+      const name = peeGeeNormalizeKnowledgeText_(alias);
+      return q === 'what is ' + name || q === 'what is the ' + name ||
+        q === 'what is ' + name + ' module' || q === 'what is the ' + name + ' module';
+    })
+  );
+  const asksForGuide = /\b(?:how (?:do|can) i|how to|explain|tell me about|what can i do (?:in|with|inside)|what does .{1,70} do|where can i find|what is included|which (?:tabs|submodules|features)|show me (?:the )?(?:tabs|features|steps)|what are (?:the )?(?:tabs|submodules|features|sections)|(?:tabs|submodules|features|steps|workflow) in)\b/.test(q) || exactModuleDefinition;
+  if (!asksForGuide) return null;
+  const selected = matches[0].module;
   if (selected.name === 'Promos and Vehicle Info' && /\b(?:tabs|submodules|features|inside|contains)\b/.test(q)) {
     return selected.detail + '\n\nYou can ask about any of those six tabs by name.';
   }
@@ -2387,13 +2394,12 @@ function peeGeeModuleGuideReply_(message) {
 function peeGeeLiveModuleReply_(user, message, priorMessages) {
   const q = peeGeeNormalizeKnowledgeText_(message);
   const isCount = /\b(?:how many|count|counts|total|number of|how much)\b/.test(q);
-  const period = /\byesterday\b/.test(q) ? 'day'
-    : /\b(?:today|daily)\b/.test(q) ? 'day'
+  const period = /\b(?:today|daily)\b/.test(q) ? 'day'
     : /\b(?:this week|weekly|week to date)\b/.test(q) ? 'week'
     : /\b(?:this year|year to date|ytd|yearly)\b/.test(q) ? 'year'
     : 'month';
 
-  if (/\b(?:dashboard|applications submitted)\b/.test(q) && (isCount || /\b(?:total|submitted|period|month|week|today|year)\b/.test(q))) {
+  if (/\b(?:dashboard|applications submitted|how many applications|application count)\b/.test(q) && (isCount || /\b(?:total|submitted|period|month|week|today|year)\b/.test(q))) {
     try {
       const consultant = getApplicationsDashboard_(user, period, '');
       const label = {day:'today',week:'this week',month:'this month',year:'this year'}[period];
@@ -2486,7 +2492,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
     }
   }
 
-  if (/\b(?:organizational chart|org chart|reporting structure|positions in the org)\b/.test(q) && (isCount || /\b(?:who reports|reports to|positions|structure|list|show)\b/.test(q))) {
+  if ((/\b(?:organizational chart|org chart|reporting structure|positions in the org)\b/.test(q) || /\bwho does .{2,70} report to\b/.test(q)) && (isCount || /\b(?:who reports|reports to|positions|structure|list|show)\b/.test(q))) {
     try {
       const sheet = getOrgChartSheet_();
       const last = sheet.getLastRow();
@@ -2508,7 +2514,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
     }
   }
 
-  if (/\b(?:user management|user accounts|registered accounts|admin accounts|role breakdown|accounts by role)\b/.test(q) && (isCount || /\b(?:roles|breakdown|accounts|users)\b/.test(q))) {
+  if (/\b(?:user management|user accounts|registered accounts|total accounts|admin accounts|role breakdown|accounts by role|how many (?:admins|users|accounts))\b/.test(q) && (isCount || /\b(?:roles|breakdown|accounts|users)\b/.test(q))) {
     try {
       const info = getTeamRerUsersSheet_();
       const last = info.sheet.getLastRow();
