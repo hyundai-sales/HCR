@@ -5082,6 +5082,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         hideTeamRerDynamicIsland();
         $("userEditorWrap").classList.add("hidden");
         showUserManagementSkeleton();
+      } else if (savedStartupView && savedStartupView.page === "peeGeeKnowledgePage" && isSuperAdminSession()) {
+        $("appNav").classList.add("hidden");
+        $("peeGeeKnowledgePage").classList.remove("hidden");
+        loadPeeGeeKnowledgeGaps();
       } else if (savedStartupView && savedStartupView.page === "orgChartPage" && canAccessOrgChartSession()) {
         // Restore the Organizational Chart shell and paint its skeleton from the
         // cached session immediately; live chart records still require authorization.
@@ -5523,6 +5527,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         el.style.setProperty("display", allowed ? "" : "none", "important");
       });
       syncCplClearSelectionNewVisibility();
+      if(allowed&&(!window.__peeGeeGapBadgeAt||Date.now()-window.__peeGeeGapBadgeAt>60000)){
+        window.__peeGeeGapBadgeAt=Date.now();
+        submitRequest("peeGeeKnowledgeGapsGet",{silent:true}).then(result=>{
+          const data=result.peeGeeKnowledgeGaps||{},badge=$("peeGeeKnowledgePendingBadge");
+          if(badge){badge.textContent=String(data.pending||0);badge.classList.toggle("hidden",!(data.pending>0));}
+        }).catch(error=>console.warn("PeeGee knowledge-gap badge refresh failed:",error));
+      }
     }
     function isCplAdminSession() { return isAdminSession() || normalizedSessionRole() === "super r admin"; }
     function canAccessCplSession() { return isCplAdminSession() || isRegularUserSession(); }
@@ -6342,8 +6353,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
         wrap.append(prompt,yes,no,status);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
       }
-      function logPeeGeeTimeout(question){
-        submitRequest("peeGeeKnowledgeGapLog",{payload:JSON.stringify({question,answer:peeGeeNoValidatedAnswerMessage,reason:"30-second response timeout"}),silent:true}).catch(error=>console.warn("PeeGee timeout gap could not be logged:",error));
+      function logPeeGeeGap(question,answer,reason){
+        submitRequest("peeGeeKnowledgeGapLog",{payload:JSON.stringify({question,answer:answer||peeGeeNoValidatedAnswerMessage,reason}),silent:true}).catch(error=>console.warn("PeeGee knowledge gap could not be logged:",error));
       }
       // Portal the panel to body so fixed positioning is relative to the viewport,
       // not the Main Menu/card/mascot stacking context.
@@ -6571,7 +6582,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         addMessage(answer,"assistant");
-        if(timedOut)logPeeGeeTimeout(clarification.query);
+        if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
         showPeeGeeAnswerFeedback(clarification.query,answer);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
@@ -6608,7 +6619,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           answer=peeGeeNoValidatedAnswerMessage;
         }
         addMessage(answer,"assistant");
-        if(timedOut)logPeeGeeTimeout(message);
+        if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
         showPeeGeeAnswerFeedback(message,answer);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
         playPeeGeeResponseSound(responseAudioContext);
@@ -14030,9 +14041,9 @@ body #orgChartEditor #orgCancelBtn {
       const toggle = document.getElementById("teamRerEdgeToggle");
       const panel = document.getElementById("teamRerEdgePanel");
       if (!edge || !toggle || !panel) return;
-      const modulePages = { pdf:"pdfPage", quote:"quotePage", credit:"creditPage", history:"creditHistoryPage", promo:"promoPage", audit:"auditPage", users:"userManagementPage", org:"orgChartPage", cpl:"cplPage" };
-      const moduleButtons = { pdf:"pdfTabBtn", quote:"quoteTabBtn", credit:"creditTabBtn", history:"creditHistoryTabBtn", promo:"promoTabBtn", audit:"auditTabBtn", users:"userManagementTabBtn", org:"orgChartTabBtn", cpl:"cplTabBtn" };
-      const backButtons = { pdf:"backToMenuFromPdf", quote:"backToMenuFromQuote", credit:"backToMenuFromCredit", history:"backToMenuFromHistory", promo:"backToMenuFromPromo", audit:"backToMenuFromAudit", users:"backToMenuFromUsers", org:"backToMenuFromOrg", cpl:"backToMenuFromCpl" };
+      const modulePages = { pdf:"pdfPage", quote:"quotePage", credit:"creditPage", history:"creditHistoryPage", promo:"promoPage", audit:"auditPage", users:"userManagementPage", knowledge:"peeGeeKnowledgePage", org:"orgChartPage", cpl:"cplPage" };
+      const moduleButtons = { pdf:"pdfTabBtn", quote:"quoteTabBtn", credit:"creditTabBtn", history:"creditHistoryTabBtn", promo:"promoTabBtn", audit:"auditTabBtn", users:"userManagementTabBtn", knowledge:"peeGeeKnowledgeTabBtn", org:"orgChartTabBtn", cpl:"cplTabBtn" };
+      const backButtons = { pdf:"backToMenuFromPdf", quote:"backToMenuFromQuote", credit:"backToMenuFromCredit", history:"backToMenuFromHistory", promo:"backToMenuFromPromo", audit:"backToMenuFromAudit", users:"backToMenuFromUsers", knowledge:"backToMenuFromPeeGeeKnowledge", org:"backToMenuFromOrg", cpl:"backToMenuFromCpl" };
       let activeModule = "";
       const closePanel = () => { edge.classList.remove("is-open"); toggle.setAttribute("aria-expanded","false"); toggle.setAttribute("aria-label","Open quick navigation"); };
       const openPanel = () => { edge.classList.add("is-open"); toggle.setAttribute("aria-expanded","true"); toggle.setAttribute("aria-label","Close quick navigation"); };
@@ -14267,12 +14278,12 @@ body #orgChartEditor #orgCancelBtn {
         } else switchNow();
       });
       document.addEventListener("click",event => {
-        const clickedId = event.target.closest("#pdfTabBtn,#quoteTabBtn,#creditTabBtn,#creditHistoryTabBtn,#promoTabBtn,#auditTabBtn,#userManagementTabBtn,#orgChartTabBtn,#cplTabBtn");
+        const clickedId = event.target.closest("#pdfTabBtn,#quoteTabBtn,#creditTabBtn,#creditHistoryTabBtn,#promoTabBtn,#auditTabBtn,#userManagementTabBtn,#orgChartTabBtn,#cplTabBtn,#peeGeeKnowledgeTabBtn");
         if (clickedId) {
           const key = Object.keys(moduleButtons).find(k => moduleButtons[k] === clickedId.id);
           if (key) showEdge(key);
         }
-        const back = event.target.closest("#backToMenuFromPdf,#backToMenuFromQuote,#backToMenuFromCredit,#backToMenuFromHistory,#backToMenuFromPromo,#backToMenuFromAudit,#backToMenuFromUsers,#backToMenuFromOrg,#backToMenuFromCpl");
+        const back = event.target.closest("#backToMenuFromPdf,#backToMenuFromQuote,#backToMenuFromCredit,#backToMenuFromHistory,#backToMenuFromPromo,#backToMenuFromAudit,#backToMenuFromUsers,#backToMenuFromOrg,#backToMenuFromCpl,#backToMenuFromPeeGeeKnowledge");
         if (back && !(back.id === "backToMenuFromCredit" && typeof creditFormHasEntries === "function" && creditFormHasEntries())) hideEdge();
       },true);
       document.addEventListener("click",event => {
@@ -16343,6 +16354,7 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
     normal.forEach(el=>{if(el&&el.parentElement===menu)menu.appendChild(el)});
     if(audit&&audit.parentElement===menu)menu.appendChild(audit);
     if(users&&users.parentElement===menu)menu.appendChild(users);
+    const knowledge=byId('peeGeeKnowledgeTabBtn');if(knowledge&&knowledge.parentElement===menu)menu.appendChild(knowledge);
   }
   sync();
   const app=document.getElementById('appSection');if(app&&window.MutationObserver)new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});
