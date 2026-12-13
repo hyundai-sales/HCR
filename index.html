@@ -6137,7 +6137,19 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       async function respond(raw){
         const q=normalize(raw);
         if(!q)return "Tell me what you need. You can ask me to open a module or explain a tool.";
-        if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(q))return "Hello! I can help you navigate TEAM RER, explain its tools, and summarize data already loaded in your dashboard.";
+        if(/^(?:what s|whats|what is) your name(?: peegee)?$|^(?:who are you|are you peegee)$/.test(q))return "I'm PeeGee, your TEAM RER Smart Assistant. I'm here to help you navigate the app and find verified TEAM RER information.";
+        if(/^how are you(?: doing)?(?: today)?(?: peegee)?$|^(?:how s it going|hows it going)$/.test(q))return "I'm doing great, thanks for asking! I'm ready to help with whatever you need.";
+        if(/^(?:who made you|who created you|who built you)$/.test(q))return "I was created as the Smart Assistant for the TEAM RER Hyundai App, to help the team navigate the app and access verified information.";
+        if(/^(?:are you human|are you a person|are you real|are you ai|are you an ai)$/.test(q))return "I'm a virtual assistant, not a person. I'm PeeGee, built into the TEAM RER Hyundai App to help the team.";
+        if(/^(?:how old are you|do you have an age)$/.test(q))return "I don't have a human age. I'm PeeGee, your app-based assistant, and I'm here whenever you need help.";
+        if(/^(?:where are you from|where do you live|where are you)$/.test(q))return "I live right here inside the TEAM RER Hyundai App!";
+        if(/^(?:do you sleep|do you get tired)$/.test(q))return "I don't need sleep, so I'm ready whenever you open the app.";
+        if(/^(?:nice to meet you|glad to meet you)$/.test(q))return "Nice to meet you too! What can I help you with today?";
+        if(/^(?:can i ask you something|can i ask a question)$/.test(q))return "Of course! Ask away. I'll help whenever I can.";
+        if(/^(?:good night)$/.test(q))return "Good night! I'll be right here whenever you need me.";
+        if(/^(?:bye|goodbye|see you|see you later|talk to you later)$/.test(q))return "See you later! I'll be here when you need help.";
+        if(/^(?:tell me a joke|make me laugh)$/.test(q))return "Why did the car bring a map? It didn't want to take a wrong turn. 😄";
+        if(/^(?:hi|hello|hey)(?: peegee)?$|^(?:good morning|good afternoon|good evening)(?: peegee)?$/.test(q))return "Hello! I can help you navigate TEAM RER, explain its tools, and summarize data already loaded in your dashboard.";
         if(/help|what can you do|commands|how to use/.test(q))return "I can open your authorized modules and look up verified vehicle information, current promotions, Price List values, permission-filtered Credit Application summaries, and indexed TEAM RER procedures or FAQs.";
         if(/dashboard|application count|how many applications|applications submitted/.test(q)){const count=$("applicationsDashboardCount")?.textContent?.trim(),period=$("applicationsDashboardPeriodLabel")?.textContent?.trim()||"selected period",range=$("applicationsDashboardDateRange")?.textContent?.trim();return count&&count!=="—"?"Your dashboard currently shows "+count+" applications submitted for "+period.toLowerCase()+". "+(range||""):"The application dashboard has not finished loading yet. Ask me again once its total appears.";}
         if(/performance|my score|achievement|activity summary|my activities/.test(q)){if(peeGeeData){const summary=peeGeeData.summary||{};return "Your PeeGee activity summary: "+(summary.current7??"—")+" qualifying activities in the last 7 days. "+(peeGeeData.scoreLabel?peeGeeData.scoreLabel+": "+peeGeeData.score+"/100. ":"")+(Array.isArray(peeGeeData.milestones)&&peeGeeData.milestones.length?"Achievements: "+peeGeeData.milestones.slice(0,4).join("; "):"No achievement details are currently available.");}return "Your activity summary is not loaded yet. Return to the Main Menu and let PeeGee finish refreshing.";}
