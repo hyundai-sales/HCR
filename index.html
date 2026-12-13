@@ -6500,6 +6500,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         try{const result=await submitRequest("peeGeeChat",{payload:JSON.stringify({message:raw}),silent:true});const reply=result?.peeGeeChat?.reply;if(reply)return reply;return "I could not retrieve a verified TEAM RER record for that question. Please try again.";}catch(error){return "I could not retrieve TEAM RER records right now: "+(error.message||"request failed")+". Please try again.";}
       }
       const peeGeeNoValidatedAnswerMessage = "I don't have a validated answer for that yet based on the TEAM RER records available to me. Please try rephrasing your question or ask about a specific vehicle, promotion, Price List entry, Credit Application summary, or internal procedure.";
+      function peeGeeCleanReply(answer){
+        return String(answer||"").split(/\n+/).filter(line=>
+          !/^\s*(?:I checked the current|I checked|I searched (?:the )?(?:TEAM RER|current)|Based on (?:the )?(?:available )?(?:TEAM RER )?(?:knowledge|system|database|records)|According to (?:the )?(?:system|TEAM RER) records|I found the following information)\b/i.test(line)
+        ).join("\n").trim();
+      }
       function peeGeeHasValidatedAnswer(answer){
         const text=String(answer||"").trim();
         if(!text)return false;
@@ -6556,6 +6561,26 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           if(context.state==="suspended")context.resume().catch(()=>{});
           return context;
         }catch(error){console.debug("PeeGee audio unavailable:",error);return null;}
+      }
+      function playPeeGeeSendChime(context){
+        if(!peeGeeSoundEnabled||!context)return;
+        try{
+          const master=context.createGain();
+          master.gain.setValueAtTime(.25,context.currentTime);
+          master.connect(context.destination);
+          [[740,0],[988,.075]].forEach(([frequency,offset])=>{
+            const oscillator=context.createOscillator(),gain=context.createGain();
+            oscillator.type="sine";
+            oscillator.frequency.setValueAtTime(frequency,context.currentTime+offset);
+            gain.gain.setValueAtTime(.0001,context.currentTime+offset);
+            gain.gain.exponentialRampToValueAtTime(.16,context.currentTime+offset+.012);
+            gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+offset+.14);
+            oscillator.connect(gain);gain.connect(master);
+            oscillator.start(context.currentTime+offset);
+            oscillator.stop(context.currentTime+offset+.15);
+          });
+          setTimeout(()=>context.close().catch(()=>{}),400);
+        }catch(error){console.debug("PeeGee send chime unavailable:",error);try{context.close();}catch(_){}}
       }
       function playPeeGeeResponseSound(context){
         if(!peeGeeSoundEnabled||!context)return;
@@ -6633,7 +6658,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
             respond(message).then(answer=>({answer})),
             new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({timedOut:true}),30000);})
           ]);
-          return result.timedOut?{timedOut:true,answer:peeGeeNoValidatedAnswerMessage}:{timedOut:false,answer:result.answer};
+          return result.timedOut?{timedOut:true,answer:peeGeeNoValidatedAnswerMessage}:{timedOut:false,answer:peeGeeCleanReply(result.answer)};
         }finally{if(timeoutId)clearTimeout(timeoutId);}
       }
       async function resolvePeeGeeClarification(confirmed,choices){
@@ -6676,6 +6701,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         form.dataset.processing="true";
         setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
+        playPeeGeeSendChime(responseAudioContext);
         addMessage(message,"user");input.value="";
         const thinking=showThinkingIndicator();
         setPeeGeeExpression("Thinking");
