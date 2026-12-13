@@ -2017,11 +2017,20 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           : String(row[2] || row[1] || '');
         if (updated > latest) latest = updated;
       });
-      answers.push('Authorized Credit Application History contains ' + records.length +
-        ' saved record(s). Breakdown: ' +
-        Object.keys(grouped).slice(0, 8).map(key => key + ': ' + grouped[key]).join('; ') +
-        '. Latest recorded update: ' + (latest || 'not recorded') +
-        '. This is a record summary only; it does not infer bank approval or disclose borrower financial details.');
+      const asksCreditCountOnly = /\\b(?:how many|number of|count of|total number of)\\b/.test(q) &&
+        !/\\b(?:breakdown|which vehicles|what vehicles|list|latest|when|details|show)\\b/.test(q);
+      if (asksCreditCountOnly) {
+        const requestedName = searchTerms.filter(term => !/^(?:credit|application|applications|saved|how|many|does|do|has|have|emelyn)$/.test(term));
+        const name = requestedName.length ? requestedName.join(' ') : '';
+        answers.push((name ? name.charAt(0).toUpperCase() + name.slice(1) + ' has ' : 'There are ') +
+          records.length + ' saved credit application' + (records.length === 1 ? '' : 's') + '.');
+      } else {
+        answers.push('Authorized Credit Application History contains ' + records.length +
+          ' saved record(s). Breakdown: ' +
+          Object.keys(grouped).slice(0, 8).map(key => key + ': ' + grouped[key]).join('; ') +
+          '. Latest recorded update: ' + (latest || 'not recorded') +
+          '. This is a record summary only; it does not infer bank approval or disclose borrower financial details.');
+      }
       sources.push('Credit Application History · ' + records.length + ' permission-filtered records');
     } else {
       answers.push('No matching Credit Application History records were found in the records your account is authorized to view.');
