@@ -72,7 +72,6 @@ async function generateSpeech(id, text) {
       self.postMessage({ type: "cancelled", id });
       return;
     }
-    postProgress("Generating PeeGee's natural voice…", 100);
     const audio = await model.generate(text, { voice: "af_heart", speed: 0.96 });
     if (id !== latestRequestId) {
       self.postMessage({ type: "cancelled", id });
