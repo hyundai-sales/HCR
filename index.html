@@ -614,9 +614,8 @@
     #authParticleCanvas{display:block;width:100%;height:100%}
     #loadingOverlay .auth-particle-status{position:absolute;left:16px;right:16px;bottom:calc(12vh + env(safe-area-inset-bottom,0px));color:rgba(225,242,255,.8);font-size:11px;font-weight:700;letter-spacing:.22em;text-align:center}
     #loadingOverlay.is-authenticating .loading-content{display:none!important}
-    #loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{animation:hyundaiAuthLogoZoom .78s cubic-bezier(.18,.72,.22,1) forwards}
-    @keyframes hyundaiAuthLogoZoom{0%{transform:scale(1);opacity:1}45%{transform:scale(1.16);opacity:1;filter:brightness(1.35)}100%{transform:scale(2.25);opacity:0;filter:brightness(1.8)}}
-    @media(prefers-reduced-motion:reduce){#loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{animation-duration:.2s!important}}
+    #loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{filter:brightness(1.08)}
+    @media(prefers-reduced-motion:reduce){#loadingOverlay.is-authenticating.is-auth-success .auth-particle-stage{filter:none!important}}
     .loading-overlay.hidden {
       display: flex !important;
       opacity: 0;
@@ -5020,12 +5019,48 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       };
       build();authParticleResize=build;window.addEventListener("resize",authParticleResize,{passive:true});
       const start=performance.now();authParticleStartedAt=start;
+      let successStartedAt=0,successDuration=.76;
       const draw=now=>{
         if(!overlay.classList.contains("is-authenticating"))return;
-        const elapsed=(now-start)/1000,w=overlay.clientWidth,h=overlay.clientHeight;ctx.clearRect(0,0,w,h);
-        for(const p of authParticles){const t=Math.max(0,Math.min(1,(elapsed-p.delay)/2.1)),ease=1-Math.pow(1-t,3);p.x=p.sx+(p.tx-p.sx)*ease+Math.sin(elapsed*2+p.seed)*(1-t)*7;p.y=p.sy+(p.ty-p.sy)*ease;ctx.globalAlpha=p.alpha*(.65+.35*Math.sin(elapsed*3+p.seed));ctx.fillStyle="#eaf7ff";ctx.shadowColor="#65b9f1";ctx.shadowBlur=5;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+        const elapsed=(now-start)/1000,w=overlay.clientWidth,h=overlay.clientHeight;
+        const success=overlay.classList.contains("is-auth-success");
+        if(success&&!successStartedAt){
+          successStartedAt=now;
+          const reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          successDuration=reducedMotion ? .16 : .76;
+          for(const p of authParticles){
+            const dx=p.tx-w/2,dy=p.ty-h/2;
+            const angle=Math.atan2(dy,dx)+(Math.random()-.5)*.42;
+            const speed=reducedMotion ? 90 : 160+Math.random()*230;
+            p.scatterX=p.x;p.scatterY=p.y;
+            p.scatterVx=Math.cos(angle)*speed;
+            p.scatterVy=Math.sin(angle)*speed;
+            p.scatterDelay=Math.random()*.07;
+          }
+        }
+        ctx.clearRect(0,0,w,h);
+        for(const p of authParticles){
+          if(successStartedAt){
+            const scatterElapsed=Math.max(0,(now-successStartedAt)/1000-p.scatterDelay);
+            const progress=Math.min(1,scatterElapsed/successDuration);
+            p.x=p.scatterX+p.scatterVx*scatterElapsed;
+            p.y=p.scatterY+p.scatterVy*scatterElapsed+65*scatterElapsed*scatterElapsed;
+            ctx.globalAlpha=p.alpha*(1-progress);
+          }else{
+            const t=Math.max(0,Math.min(1,(elapsed-p.delay)/2.1)),ease=1-Math.pow(1-t,3);
+            p.x=p.sx+(p.tx-p.sx)*ease+Math.sin(elapsed*2+p.seed)*(1-t)*7;
+            p.y=p.sy+(p.ty-p.sy)*ease;
+            ctx.globalAlpha=p.alpha*(.65+.35*Math.sin(elapsed*3+p.seed));
+          }
+          ctx.fillStyle="#eaf7ff";ctx.shadowColor="#65b9f1";ctx.shadowBlur=5;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+        }
         ctx.globalAlpha=1;ctx.shadowBlur=0;
-        if(elapsed>2.25){ctx.globalAlpha=.8;ctx.fillStyle="#fff";for(const p of authParticles)ctx.fillRect(p.tx,p.ty,p.size,p.size);ctx.globalAlpha=1;}
+        if(!successStartedAt&&elapsed>2.25){
+          ctx.globalAlpha=.8;ctx.fillStyle="#fff";
+          for(const p of authParticles)ctx.fillRect(p.tx,p.ty,p.size,p.size);
+          ctx.globalAlpha=1;
+        }
         authParticleFrame=requestAnimationFrame(draw);
       };
       authParticleFrame=requestAnimationFrame(draw);
