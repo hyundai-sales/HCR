@@ -6666,9 +6666,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
        ];
        function isPeeGeePriceListPdfIntent(message){
          const q=normalize(String(message||""));
-         return /\b(?:generate|create|make|prepare|print|download)\b/.test(q)&&
-           /\b(?:price list|pricelist|amortization)\b/.test(q)&&
-           /\b(?:pdf|file|document)\b/.test(q);
+         const mentionsWorksheet=/\b(?:price list|pricelist|amortization)\b/.test(q);
+         const mentionsPdf=/\b(?:pdf|file|document)\b/.test(q);
+         const asksForAction=/\b(?:generate|create|make|prepare|print|download)\b/.test(q);
+         return mentionsWorksheet&&(mentionsPdf||asksForAction);
        }
        function addPeeGeePdfChoiceButtons(){
          const choices=document.createElement("div");
