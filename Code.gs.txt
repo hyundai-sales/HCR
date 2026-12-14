@@ -5514,21 +5514,13 @@ function generatePriceListTemplatePreviewForWeb_(user, params) {
 }
 
 function getPeeGeePriceListConsultants_(user) {
+  // Match the authoritative Vehicle Quotation consultant list:
+  // include every active Users-sheet account, regardless of its role.
+  // This function remains admin-only through the shared server-side guard.
   requireTeamRerAdminAccess_(user);
-  const info = getTeamRerUsersSheet_();
-  const nameIndex = info.normalized.indexOf('name');
-  const roleIndex = info.normalized.indexOf('role');
-  const activeIndex = info.normalized.indexOf('active');
-  const lastRow = info.sheet.getLastRow();
-  if (lastRow < 2) return [];
-  const rows = info.sheet.getRange(2, 1, lastRow - 1, info.headers.length).getDisplayValues();
-  return rows.map(row => ({
-    name: String(row[nameIndex] || '').trim(),
-    role: normalizeTeamRerRole_(row[roleIndex]),
-    active: String(row[activeIndex] || '').trim().toLowerCase() === 'true'
-  })).filter(record => record.name && record.role === 'user')
-    .map(record => ({name:record.name}))
-    .sort((a,b) => a.name.localeCompare(b.name));
+  return getVehicleQuotationConsultants_(user)
+    .map(person => ({name: String(person.name || '').trim()}))
+    .filter(person => person.name);
 }
 
 
