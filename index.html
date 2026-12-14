@@ -6731,7 +6731,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            .sort((a,b)=>{
              const an=normalize(a.name),bn=normalize(b.name);
              return Number(!an.startsWith(query))-Number(!bn.startsWith(query))||a.name.localeCompare(b.name);
-           }).slice(0,8);
+           });
          renderPeeGeeVehicleSuggestionList("SALES CONSULTANTS",matches.map(person=>({
            label:person.name,
            detail:"Sales Consultant",
