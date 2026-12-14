@@ -5526,7 +5526,7 @@ function getPeeGeePriceListConsultants_(user) {
     name: String(row[nameIndex] || '').trim(),
     role: normalizeTeamRerRole_(row[roleIndex]),
     active: String(row[activeIndex] || '').trim().toLowerCase() === 'true'
-  })).filter(record => record.name && record.active && record.role === 'user')
+  })).filter(record => record.name && record.role === 'user')
     .map(record => ({name:record.name}))
     .sort((a,b) => a.name.localeCompare(b.name));
 }
