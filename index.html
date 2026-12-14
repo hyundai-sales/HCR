@@ -5137,6 +5137,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     }
     function clearCachedAuthorizedUser() {
       try { localStorage.removeItem(AUTH_SESSION_CACHE_KEY); } catch (_) {}
+      clearSalesConsultantDirectory();
     }
     function showCachedWorkspace(firebaseUser, cachedUser) {
       authorizedUser = cachedUser;
@@ -5236,6 +5237,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     let quotationVehicles = [];
     let quotationVehiclesLoaded = false;
     let quotationConsultantDetails = [];
+    // Shared, role-scoped consultant directory reused across app modules.
+    let salesConsultantDirectory = [];
+    let salesConsultantDirectoryPromise = null;
+    let salesConsultantDirectoryLoaded = false;
     let pendingCreditPdfUrl = null;
     let pendingPriceListPdfUrl = null;
     let pendingPriceListPdfBytes = null;
@@ -5577,6 +5582,43 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
     }
     function isAdminSession() {
       return ["admin","super admin","superadmin"].includes(normalizedSessionRole());
+    }
+    function getSalesConsultantDirectory() {
+      if (!isAdminSession()) {
+        const ownName = String(authorizedUser && authorizedUser.name || "").trim();
+        return Promise.resolve(ownName ? [{name:ownName}] : []);
+      }
+      if (salesConsultantDirectoryLoaded) return Promise.resolve(salesConsultantDirectory);
+      if (!salesConsultantDirectoryPromise) {
+        salesConsultantDirectoryPromise = submitRequest("vehicleQuotationConsultantsGet",{silent:true})
+          .then(response => {
+            const list = Array.isArray(response && response.vehicleQuotationConsultants)
+              ? response.vehicleQuotationConsultants : [];
+            salesConsultantDirectory = list.filter(person => person && String(person.name || "").trim());
+            salesConsultantDirectoryLoaded = true;
+            quotationConsultantDetails = salesConsultantDirectory;
+            return salesConsultantDirectory;
+          })
+          .finally(() => { salesConsultantDirectoryPromise = null; });
+      }
+      return salesConsultantDirectoryPromise;
+    }
+    function preloadSalesConsultantDirectory() {
+      if (isAdminSession()) {
+        getSalesConsultantDirectory().catch(error =>
+          console.warn("Background Sales Consultant preload:", error)
+        );
+      } else {
+        const ownName = String(authorizedUser && authorizedUser.name || "").trim();
+        salesConsultantDirectory = ownName ? [{name:ownName}] : [];
+        salesConsultantDirectoryLoaded = true;
+      }
+    }
+    function clearSalesConsultantDirectory() {
+      salesConsultantDirectory = [];
+      salesConsultantDirectoryPromise = null;
+      salesConsultantDirectoryLoaded = false;
+      quotationConsultantDetails = [];
     }
     function syncActivityLogsVisibility() {
       // Keep Activity Logs hidden for regular Users/Sales Consultants in both
@@ -6690,15 +6732,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            setPeeGeeComposerLocked(true);
            addMessage("Whose Sales Consultant name should appear on this PDF? Start typing the consultant's name and select the matching suggestion.","assistant");
            input.placeholder="Type Sales Consultant name...";
-           if(!peeGeePdfConsultants.length){
-             try{
-               if(!peeGeePdfConsultantPromise){
-                 peeGeePdfConsultantPromise=submitRequest("peeGeePriceListConsultantsGet",{silent:true})
-                   .then(result=>Array.isArray(result?.peeGeePriceListConsultants)?result.peeGeePriceListConsultants:[])
-                   .finally(()=>{peeGeePdfConsultantPromise=null;});
-               }
-               peeGeePdfConsultants=await peeGeePdfConsultantPromise;
-             }catch(error){
+           try{
+             peeGeePdfConsultants=await getSalesConsultantDirectory();
+           }catch(error){
                peeGeePdfWorkflow=null;
                input.placeholder="Ask PeeGee...";
                form.dataset.processing="false";
@@ -7594,6 +7630,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         finishAuthorizationLoading();
         authorizedUser = event.data.user;
         peeGeeAuthorizationVerified = true;
+        // Preload the authorized consultant directory silently as soon as access
+        // is verified so every module can reuse the same in-flight request/cache.
+        clearSalesConsultantDirectory();
+        preloadSalesConsultantDirectory();
         syncPeeGeeVisibility();
         cacheAuthorizedUser(authorizedUser);
         startTeamRerPresenceSession(currentUser, authorizedUser).catch(error => console.warn("TEAM RER presence startup:", error));
@@ -13698,8 +13738,7 @@ body #orgChartEditor #orgCancelBtn {
       const loading=document.createElement("option");loading.value="";loading.textContent="Loading consultants...";select.appendChild(loading);
       select.disabled=true;
       try{
-        const response=await submitRequest("vehicleQuotationConsultantsGet",{silent:true});
-        const data=response.vehicleQuotationConsultants||[];
+        const data=await getSalesConsultantDirectory();
         quotationConsultantDetails=data;
         select.replaceChildren();
         const first=document.createElement("option");first.value="";first.textContent="Select Sales Consultant";select.appendChild(first);
