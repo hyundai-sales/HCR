@@ -4057,6 +4057,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
             <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div></header>
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
+            <section id="peeGeeQuickActions" class="peegee-quick-actions" aria-label="PeeGee quick actions">
+              <div class="peegee-quick-actions-heading">QUICK ACTIONS</div>
+              <div class="peegee-quick-actions-list"></div>
+            </section>
             <section id="peeGeeInsights" class="peegee-content" aria-label="Personal sales intelligence"></section>
             <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
           </section>
@@ -7235,6 +7239,56 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         peeGeeCloseFallback=setTimeout(finish,340);
       }
       launcher.addEventListener("click",openChat);
+      // Show useful one-tap actions on the initial welcome screen. Module shortcuts
+      // invoke the existing role-filtered navigation buttons; PDF actions reuse
+      // the existing PeeGee workflows and their current authorization checks.
+      const quickActions=$("peeGeeQuickActions");
+      const quickActionsList=quickActions?.querySelector(".peegee-quick-actions-list");
+      if(quickActions&&quickActionsList){
+        const quickActionStyle=document.createElement("style");
+        quickActionStyle.id="peegee-quick-actions-styles";
+        quickActionStyle.textContent=[
+          "#peeGeeQuickActions{flex:0 0 auto;padding:10px 14px 12px;border-bottom:1px solid rgba(255,255,255,.1)}",
+          "#peeGeeQuickActions.is-dismissed{display:none!important}",
+          ".peegee-quick-actions-heading{margin:0 0 8px;color:#9dbbd4;font-size:9px;font-weight:800;letter-spacing:1px}",
+          ".peegee-quick-actions-list{display:flex;flex-wrap:wrap;gap:7px}",
+          ".peegee-quick-action{display:inline-flex!important;align-items:center;justify-content:flex-start;gap:6px;width:auto!important;min-width:0;min-height:34px!important;margin:0!important;padding:7px 10px!important;border:1px solid rgba(159,205,235,.3)!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;color:#eaf6ff!important;font:inherit!important;font-size:10px!important;font-weight:650!important;line-height:1.25!important;text-align:left!important;box-shadow:none!important;white-space:normal}",
+          ".peegee-quick-action:hover,.peegee-quick-action:focus-visible{border-color:rgba(112,194,244,.7)!important;background:rgba(28,112,165,.34)!important;outline:none!important}",
+          "@media(max-width:480px){#peeGeeQuickActions{padding:9px 11px 11px}.peegee-quick-actions-list{gap:6px}.peegee-quick-action{min-height:32px!important;padding:7px 9px!important;font-size:10px!important}}"
+        ].join("\\n");
+        document.head.appendChild(quickActionStyle);
+        const quickActionDefinitions=[
+          {label:"📄 Generate Price List PDF",prompt:"Generate Price List PDF"},
+          {label:"🚘 Generate Vehicle Quotation",prompt:"Generate Vehicle Quotation PDF"},
+          {label:"💳 Credit Application",target:"creditTabBtn"},
+          {label:"📂 Application History",target:"creditHistoryTabBtn"},
+          {label:"🎯 Promos & Vehicle Info",target:"promoTabBtn"},
+          {label:"♧ Organizational Chart",target:"orgChartTabBtn"}
+        ];
+        quickActionDefinitions.forEach(action=>{
+          const button=document.createElement("button");
+          button.type="button";
+          button.className="peegee-quick-action";
+          button.textContent=action.label;
+          if(action.target){
+            const destination=$(action.target);
+            if(!destination||destination.classList.contains("hidden"))return;
+            button.addEventListener("click",()=>{
+              quickActions.classList.add("is-dismissed");
+              closeChat();
+              destination.click();
+            });
+          }else{
+            button.addEventListener("click",()=>{
+              if(form.dataset.processing==="true")return;
+              quickActions.classList.add("is-dismissed");
+              input.value=action.prompt;
+              form.requestSubmit();
+            });
+          }
+          quickActionsList.appendChild(button);
+        });
+      }
       input.addEventListener("focus",()=>collapsePeeGeeInsights());
       function collapsePeeGeeInsights(){
         const insights=$("peeGeeInsights");
@@ -7672,6 +7726,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
           return;
         }
+        quickActions?.classList.add("is-dismissed");
         form.dataset.processing="true";
         setPeeGeeComposerLocked(true);
         const responseAudioContext=preparePeeGeeAudioContext();
