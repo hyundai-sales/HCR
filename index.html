@@ -7223,6 +7223,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
         backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
+        if(quickActionsList){quickActionsList.querySelectorAll(".peegee-quick-action[data-target]").forEach(button=>{const target=$(button.dataset.target);button.hidden=!target||target.classList.contains("hidden");});}
         input.focus({preventScroll:true});
       }
       function closeChat(){
@@ -7254,6 +7255,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           ".peegee-quick-actions-list{display:flex;flex-wrap:wrap;gap:7px}",
           ".peegee-quick-action{display:inline-flex!important;align-items:center;justify-content:flex-start;gap:6px;width:auto!important;min-width:0;min-height:34px!important;margin:0!important;padding:7px 10px!important;border:1px solid rgba(159,205,235,.3)!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;color:#eaf6ff!important;font:inherit!important;font-size:10px!important;font-weight:650!important;line-height:1.25!important;text-align:left!important;box-shadow:none!important;white-space:normal}",
           ".peegee-quick-action:hover,.peegee-quick-action:focus-visible{border-color:rgba(112,194,244,.7)!important;background:rgba(28,112,165,.34)!important;outline:none!important}",
+          ".peegee-quick-action[hidden]{display:none!important}",
           "@media(max-width:480px){#peeGeeQuickActions{padding:9px 11px 11px}.peegee-quick-actions-list{gap:6px}.peegee-quick-action{min-height:32px!important;padding:7px 9px!important;font-size:10px!important}}"
         ].join("\\n");
         document.head.appendChild(quickActionStyle);
@@ -7271,9 +7273,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           button.className="peegee-quick-action";
           button.textContent=action.label;
           if(action.target){
-            const destination=$(action.target);
-            if(!destination||destination.classList.contains("hidden"))return;
+            button.dataset.target=action.target;
             button.addEventListener("click",()=>{
+              const destination=$(action.target);
+              if(!destination||destination.classList.contains("hidden"))return;
               quickActions.classList.add("is-dismissed");
               closeChat();
               destination.click();
