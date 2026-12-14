@@ -5590,8 +5590,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
       if (salesConsultantDirectoryLoaded) return Promise.resolve(salesConsultantDirectory);
       if (!salesConsultantDirectoryPromise) {
+        const requestingEmail = String(authorizedUser && authorizedUser.email || "").trim().toLowerCase();
         salesConsultantDirectoryPromise = submitRequest("vehicleQuotationConsultantsGet",{silent:true})
           .then(response => {
+            if (requestingEmail !== String(authorizedUser && authorizedUser.email || "").trim().toLowerCase()) return [];
             const list = Array.isArray(response && response.vehicleQuotationConsultants)
               ? response.vehicleQuotationConsultants : [];
             salesConsultantDirectory = list.filter(person => person && String(person.name || "").trim());
@@ -6688,7 +6690,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       }
              let peeGeePdfWorkflow=null;
        let peeGeePdfConsultants=[];
-       let peeGeePdfConsultantPromise=null;
        const peeGeePdfChoices=[
          {label:"Price List (Landscape)",worksheet:"Price List"},
          {label:"Price List (Portrait)",worksheet:"Price List (Portrait)"},
@@ -13731,7 +13732,7 @@ body #orgChartEditor #orgCancelBtn {
     async function initializeVehicleQuotationConsultantSelector(){
       const field=$("quoteConsultantField"), select=$("quoteConsultantSelect");
       if(!field||!select)return;
-      const admin=["admin","super admin"].includes(String(authorizedUser&&authorizedUser.role||"").toLowerCase());
+      const admin=isAdminSession();
       if(!admin){field.classList.add("hidden");select.innerHTML="";return;}
       field.classList.remove("hidden");
       select.replaceChildren();
