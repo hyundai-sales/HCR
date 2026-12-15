@@ -6329,7 +6329,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(!latestReply||!latestReply.isConnected)return;
         const composerRect=form.getBoundingClientRect();
         const logRect=log.getBoundingClientRect();
-        const replyRect=latestReply.getBoundingClientRect();
+        let latestTurnEnd=latestReply;
+        for(let sibling=latestReply.nextElementSibling;sibling&&!sibling.classList.contains("peegee-message");sibling=sibling.nextElementSibling)latestTurnEnd=sibling;
+        const replyRect=latestTurnEnd.getBoundingClientRect();
         const visibleBottom=Math.min(logRect.bottom,composerRect.top)-10;
         const overflow=replyRect.bottom-visibleBottom;
         if(Math.abs(overflow)>1){
@@ -6659,7 +6661,15 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            button.style.setProperty("box-sizing","border-box","important");
          });
        }
-       function addPeeGeeQuotationChoiceButtons(title,items,showSelectedIndicator=false){
+       function markPeeGeeSingleChoice(choices,selectedButton){
+          choices.querySelectorAll("button").forEach(choice=>{
+            const selected=choice===selectedButton;
+            choice.classList.toggle("selected",selected);
+            choice.setAttribute("aria-pressed",selected?"true":"false");
+            choice.disabled=true;
+          });
+        }
+        function addPeeGeeQuotationChoiceButtons(title,items,showSelectedIndicator=false){
          const choices=document.createElement("div");
          choices.className="peegee-clarification-choices peegee-pdf-choices"+(showSelectedIndicator?" peegee-color-single-select":"");
          choices.setAttribute("role","group");choices.setAttribute("aria-label",title);
@@ -6669,9 +6679,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            button.setAttribute("aria-pressed","false");
            button.addEventListener("click",()=>{
              if(!peeGeeQuotationWorkflow)return;
-             if(showSelectedIndicator){button.classList.add("selected");button.setAttribute("aria-pressed","true");}
-             choices.querySelectorAll("button").forEach(choice=>choice.disabled=true);
-             item.select();
+             markPeeGeeSingleChoice(choices,button);
+              item.select();
            });
            choices.appendChild(button);
          };
@@ -6983,8 +6992,12 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            const button=document.createElement("button");
            button.type="button";
            button.className="peegee-clarification-yes";
-           button.textContent=choice.label;
-           button.addEventListener("click",()=>selectPeeGeePdfWorksheet(choice));
+            button.textContent=choice.label;
+            button.setAttribute("aria-pressed","false");
+            button.addEventListener("click",()=>{
+              markPeeGeeSingleChoice(choices,button);
+              selectPeeGeePdfWorksheet(choice);
+            });
            choices.appendChild(button);
          });
          applyPeeGeeChoiceLayout(choices);
@@ -7615,14 +7628,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         choices.setAttribute("role","group");
         choices.setAttribute("aria-label","Confirm PeeGee's understanding");
         const yes=document.createElement("button");
-        yes.type="button";yes.className="peegee-clarification-yes";yes.textContent="Yes";
+        yes.type="button";yes.className="peegee-clarification-yes";yes.textContent="Yes";yes.setAttribute("aria-pressed","false");
         const no=document.createElement("button");
-        no.type="button";no.className="peegee-clarification-no";no.textContent="No";
+        no.type="button";no.className="peegee-clarification-no";no.textContent="No";no.setAttribute("aria-pressed","false");
         choices.append(yes,no);log.appendChild(choices);scrollPeeGeeToLatestReply();
         setPeeGeeComposerLocked(true);
         form.dataset.processing="true";
-        yes.addEventListener("click",()=>resolvePeeGeeClarification(true,choices));
-        no.addEventListener("click",()=>resolvePeeGeeClarification(false,choices));
+        yes.addEventListener("click",()=>{markPeeGeeSingleChoice(choices,yes);resolvePeeGeeClarification(true,choices);});
+        no.addEventListener("click",()=>{markPeeGeeSingleChoice(choices,no);resolvePeeGeeClarification(false,choices);});
       }
       async function getPeeGeeAnswerWithTimeout(message){
         let timeoutId=null;
@@ -7638,7 +7651,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(!pendingPeeGeeClarification)return;
         const clarification=pendingPeeGeeClarification;
         pendingPeeGeeClarification=null;
-        choices.remove();
         if(!confirmed){
           addMessage(peeGeeNoValidatedAnswerMessage,"assistant");
           setPeeGeeExpression("Concerned");
@@ -14083,10 +14095,30 @@ body > #peeGeePanel.is-closing {
   position:relative!important;
   padding-right:29px!important;
 }
-#peeGeePanel .peegee-multi-select-choices>button.selected {
-  border:2px solid #7dd3fc!important;
-  background:linear-gradient(145deg,#087bc2,#034477)!important;
-  box-shadow:0 0 0 2px rgba(125,211,252,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;
+#peeGeePanel .peegee-clarification-choices>button:not(.peegee-multi-select-done),
+#peeGeePanel .peegee-pdf-choices>button:not(.peegee-multi-select-done) {
+  border:1px solid rgba(173,186,199,.35)!important;
+  background:linear-gradient(145deg,rgba(120,134,149,.34),rgba(72,85,101,.48))!important;
+  color:#c8d2dd!important;
+  -webkit-text-fill-color:#c8d2dd!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+  opacity:.78!important;
+}
+#peeGeePanel .peegee-clarification-choices>button.selected:not(.peegee-multi-select-done),
+#peeGeePanel .peegee-pdf-choices>button.selected:not(.peegee-multi-select-done) {
+  border:1px solid rgba(255,219,154,.96)!important;
+  background:linear-gradient(145deg,#fff1cf,#f4d08a)!important;
+  color:#63450e!important;
+  -webkit-text-fill-color:#63450e!important;
+  box-shadow:0 3px 12px rgba(223,164,68,.22),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  opacity:1!important;
+}
+#peeGeePanel .peegee-clarification-choices>button:disabled:not(.selected):not(.peegee-multi-select-done),
+#peeGeePanel .peegee-pdf-choices>button:disabled:not(.selected):not(.peegee-multi-select-done) {
+  opacity:.38!important;
+  filter:saturate(.5)!important;
+  box-shadow:none!important;
+  cursor:default!important;
 }
 #peeGeePanel .peegee-multi-select-choices>button.selected::after {
   content:"✓";
@@ -14099,8 +14131,8 @@ body > #peeGeePanel.is-closing {
   width:16px;
   height:16px;
   border-radius:50%;
-  background:#dff5ff;
-  color:#07558f;
+  background:#fff6df;
+  color:#76500b;
   font-size:11px;
   font-weight:900;
   line-height:1;
