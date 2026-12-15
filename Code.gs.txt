@@ -7111,3 +7111,192 @@ function applyPriceListKFormatting() {
   SpreadsheetApp.flush();
   Logger.log('SUCCESS: K number formatting applied to Price List and Amortization (Portrait).');
 }
+
+
+/**
+ * PEEGEE NEGATIVE-FEEDBACK DAILY EXPORT
+ *
+ * Required Script Properties:
+ *   PEEGEE_GITHUB_TOKEN  - fine-grained PAT with Contents: Read and write
+ *   PEEGEE_GITHUB_REPO   - hyundai-sales/HCR
+ *   PEEGEE_GITHUB_BRANCH - main (optional; defaults to main)
+ *
+ * Run setupPeeGeeFeedbackDailyExport() once after setting the properties.
+ * The trigger writes one sanitized daily Markdown report to
+ * peegee-feedback/daily/YYYY-MM-DD.md in the configured repository.
+ */
+function setupPeeGeeFeedbackDailyExport() {
+  const properties = PropertiesService.getScriptProperties();
+  const token = String(properties.getProperty('PEEGEE_GITHUB_TOKEN') || '').trim();
+  const repo = String(properties.getProperty('PEEGEE_GITHUB_REPO') || '').trim();
+  if (!token) throw new Error('Set PEEGEE_GITHUB_TOKEN in Apps Script Project Settings > Script Properties.');
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    throw new Error('Set PEEGEE_GITHUB_REPO to hyundai-sales/HCR in Script Properties.');
+  }
+  const branch = String(properties.getProperty('PEEGEE_GITHUB_BRANCH') || 'main').trim();
+  if (!branch) throw new Error('PEEGEE_GITHUB_BRANCH cannot be empty.');
+
+  // Validate credentials and repository write access before installing a trigger.
+  peeGeeGitHubRequest_('get', 'https://api.github.com/repos/' + repo, null, token);
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === 'exportPeeGeeNegativeFeedbackDaily_')
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger('exportPeeGeeNegativeFeedbackDaily_')
+    .timeBased().everyDays(1).atHour(23).nearMinute(30).create();
+
+  return {
+    success: true,
+    repository: repo,
+    branch: branch,
+    schedule: 'Daily, approximately 11:30 PM in the Apps Script project timezone',
+    timezone: Session.getScriptTimeZone(),
+    note: 'The first report will be created by the next scheduled run. You can run exportPeeGeeNegativeFeedbackDaily_ manually to test now.'
+  };
+}
+
+function exportPeeGeeNegativeFeedbackDaily_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('Another PeeGee feedback export is already running.');
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const token = String(properties.getProperty('PEEGEE_GITHUB_TOKEN') || '').trim();
+    const repo = String(properties.getProperty('PEEGEE_GITHUB_REPO') || '').trim();
+    const branch = String(properties.getProperty('PEEGEE_GITHUB_BRANCH') || 'main').trim();
+    if (!token || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+      throw new Error('PeeGee GitHub export is not configured. Check Script Properties.');
+    }
+
+    const timezone = Session.getScriptTimeZone();
+    const dayKey = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
+    const sheet = peeGeeKnowledgeGapSheet_();
+    const last = sheet.getLastRow();
+    const rows = last > 1
+      ? sheet.getRange(2, 1, last - 1, PEEGEE_GAP_HEADERS_.length).getValues()
+      : [];
+    const records = rows.filter(row => {
+      const created = row[1] instanceof Date ? row[1] : new Date(row[1]);
+      return !isNaN(created.getTime()) &&
+        Utilities.formatDate(created, timezone, 'yyyy-MM-dd') === dayKey;
+    }).map(row => ({
+      id: String(row[0] || ''),
+      createdAt: row[1] instanceof Date
+        ? Utilities.formatDate(row[1], timezone, 'yyyy-MM-dd HH:mm:ss')
+        : String(row[1] || ''),
+      question: peeGeeFeedbackRedact_(row[4]),
+      answer: peeGeeFeedbackRedact_(row[5]),
+      reason: peeGeeFeedbackRedact_(row[6]),
+      occurrences: Math.max(1, Number(row[7]) || 1),
+      status: String(row[8] || 'Pending')
+    }));
+
+    records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const totalOccurrences = records.reduce((sum, item) => sum + item.occurrences, 0);
+    const lines = [
+      '# PeeGee Negative Feedback — ' + dayKey,
+      '',
+      '- Generated: ' + Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd HH:mm:ss') + ' (' + timezone + ')',
+      '- Unique feedback records: ' + records.length,
+      '- Reported occurrences: ' + totalOccurrences,
+      '- Source: TEAM RER / PeeGee Knowledge Gaps',
+      '- Privacy: user names and email addresses are intentionally excluded; common email, phone, and long numeric identifiers are redacted.',
+      '',
+      records.length ? '## Feedback records' : '## No negative feedback recorded today',
+      ''
+    ];
+    records.forEach((item, index) => {
+      lines.push('### ' + (index + 1) + '. ' + item.id);
+      lines.push('- Time: ' + item.createdAt);
+      lines.push('- Occurrences: ' + item.occurrences);
+      lines.push('- Status: ' + item.status);
+      lines.push('- Reason: ' + (item.reason || 'Not specified'));
+      lines.push('');
+      lines.push('**Original question**');
+      lines.push('');
+      lines.push(item.question || '_Not captured_');
+      lines.push('');
+      lines.push('**PeeGee answer**');
+      lines.push('');
+      lines.push(item.answer || '_Not captured_');
+      lines.push('');
+    });
+    lines.push('---', '', 'This report is generated automatically. Review repeated themes across dates before changing production behavior.', '');
+    const path = 'peegee-feedback/daily/' + dayKey + '.md';
+    const apiUrl = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+    let existing = null;
+    const getResponse = UrlFetchApp.fetch(apiUrl + '?ref=' + encodeURIComponent(branch), {
+      method: 'get',
+      headers: peeGeeGitHubHeaders_(token),
+      muteHttpExceptions: true
+    });
+    if (getResponse.getResponseCode() === 200) {
+      existing = JSON.parse(getResponse.getContentText());
+    } else if (getResponse.getResponseCode() !== 404) {
+      throw new Error('GitHub report lookup failed (' + getResponse.getResponseCode() + '): ' + getResponse.getContentText().slice(0, 500));
+    }
+
+    const content = lines.join('\n');
+    const payload = {
+      message: 'PeeGee daily negative feedback: ' + dayKey,
+      content: Utilities.base64Encode(Utilities.newBlob(content, 'text/markdown').getBytes()),
+      branch: branch
+    };
+    if (existing && existing.sha) payload.sha = existing.sha;
+    const writeResponse = UrlFetchApp.fetch(apiUrl, {
+      method: 'put',
+      contentType: 'application/json',
+      headers: peeGeeGitHubHeaders_(token),
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const code = writeResponse.getResponseCode();
+    if (code < 200 || code >= 300) {
+      throw new Error('GitHub report write failed (' + code + '): ' + writeResponse.getContentText().slice(0, 700));
+    }
+    const result = JSON.parse(writeResponse.getContentText());
+    return {
+      success: true,
+      date: dayKey,
+      records: records.length,
+      occurrences: totalOccurrences,
+      path: path,
+      url: result.content && result.content.html_url ? result.content.html_url : '',
+      commit: result.commit && result.commit.sha ? result.commit.sha : ''
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function peeGeeFeedbackRedact_(value) {
+  return String(value == null ? '' : value)
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted email]')
+    .replace(/(?:\+?63|0)\s*9\d{2}[\s-]*\d{3}[\s-]*\d{4}\b/g, '[redacted phone]')
+    .replace(/\b\d{10,}\b/g, '[redacted numeric identifier]')
+    .slice(0, 4000);
+}
+
+function peeGeeGitHubHeaders_(token) {
+  return {
+    Authorization: 'Bearer ' + token,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+
+function peeGeeGitHubRequest_(method, url, payload, token) {
+  const options = {
+    method: method,
+    headers: peeGeeGitHubHeaders_(token),
+    muteHttpExceptions: true
+  };
+  if (payload) {
+    options.contentType = 'application/json';
+    options.payload = JSON.stringify(payload);
+  }
+  const response = UrlFetchApp.fetch(url, options);
+  const code = response.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error('GitHub API validation failed (' + code + '): ' + response.getContentText().slice(0, 500));
+  }
+  return JSON.parse(response.getContentText() || '{}');
+}
