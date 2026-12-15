@@ -14137,6 +14137,31 @@ body > #peeGeePanel.is-closing {
   font-weight:900;
   line-height:1;
 }
+/* Make multi-select feedback unmistakable while preserving the existing toggle logic. */
+#peeGeePanel .peegee-clarification-choices.peegee-multi-select-choices>button:not(.peegee-multi-select-done) {
+  border:1px solid rgba(173,186,199,.42)!important;
+  background:linear-gradient(145deg,rgba(120,134,149,.34),rgba(72,85,101,.48))!important;
+  color:#d5dee8!important;
+  -webkit-text-fill-color:#d5dee8!important;
+  opacity:.78!important;
+}
+#peeGeePanel .peegee-clarification-choices.peegee-multi-select-choices>button.selected:not(.peegee-multi-select-done) {
+  border:2px solid #f5d18d!important;
+  background:linear-gradient(145deg,#fff1cf,#f2ca78)!important;
+  color:#63450e!important;
+  -webkit-text-fill-color:#63450e!important;
+  box-shadow:0 0 0 2px rgba(245,209,141,.3),0 3px 12px rgba(223,164,68,.24)!important;
+  opacity:1!important;
+}
+#peeGeePanel .peegee-clarification-choices.peegee-multi-select-choices>button.selected:not(.peegee-multi-select-done)::after {
+  content:"✓"!important;
+  width:20px!important;
+  height:20px!important;
+  right:9px!important;
+  background:#76500b!important;
+  color:#fff8e8!important;
+  font-size:13px!important;
+}
 body.peegee-chat-open #peeGeePanel #peeGeeQuickActions {
   display:none!important;
 }
