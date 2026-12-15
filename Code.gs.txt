@@ -3575,6 +3575,39 @@ function peeGeeFindHmpBrochureUrl_(html,fallbackUrl) {
   return selected;
 }
 
+function peeGeeHmpGetCellAtLogicalColumn_(tableRow,targetColumn) {
+  const target = Math.max(0,Number(targetColumn) || 0);
+  let logicalColumn = 0;
+  for (let c = 0; c < tableRow.getNumCells(); c++) {
+    const cell = tableRow.getCell(c);
+    let span = 1;
+    if (typeof cell.getColSpan === 'function') {
+      const reportedSpan = Number(cell.getColSpan());
+      if (reportedSpan === 0) continue;
+      if (reportedSpan > 0 && isFinite(reportedSpan)) span = reportedSpan;
+    }
+    if (target >= logicalColumn && target < logicalColumn + span) return cell;
+    logicalColumn += span;
+  }
+  return null;
+}
+
+function peeGeeHmpGetLogicalColumnForCell_(tableRow,physicalCellIndex) {
+  let logicalColumn = 0;
+  for (let c = 0; c < tableRow.getNumCells(); c++) {
+    const cell = tableRow.getCell(c);
+    let span = 1;
+    if (typeof cell.getColSpan === 'function') {
+      const reportedSpan = Number(cell.getColSpan());
+      if (reportedSpan === 0) continue;
+      if (reportedSpan > 0 && isFinite(reportedSpan)) span = reportedSpan;
+    }
+    if (c === physicalCellIndex) return logicalColumn;
+    logicalColumn += span;
+  }
+  return -1;
+}
+
 function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
   const tables = body.getTables();
   const rows = [];
@@ -3591,22 +3624,21 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     // Category | Specification | Unit / Subcategory | Exact Variant
     for (let r = 0; r < Math.min(table.getNumRows(),8); r++) {
       const headerRow = table.getRow(r);
-      const headerCells = [];
-      for (let c = 0; c < headerRow.getNumCells(); c++) {
-        headerCells.push(peeGeeNormalizeKnowledgeText_(
-          headerRow.getCell(c).getText().replace(/\s+/g,' ').trim()
-        ));
-      }
+      const categoryHeader = peeGeeHmpGetCellAtLogicalColumn_(headerRow,0);
+      const specificationHeader = peeGeeHmpGetCellAtLogicalColumn_(headerRow,1);
+      const unitHeader = peeGeeHmpGetCellAtLogicalColumn_(headerRow,2);
       const hasStructuredColumns =
-        headerCells[0] === 'category' &&
-        headerCells[1] === 'specification' &&
-        /^(?:unit|unit subcategory)$/.test(headerCells[2] || '');
+        peeGeeNormalizeKnowledgeText_(categoryHeader && categoryHeader.getText()) === 'category' &&
+        peeGeeNormalizeKnowledgeText_(specificationHeader && specificationHeader.getText()) === 'specification' &&
+        /^(?:unit|unit subcategory)$/.test(
+          peeGeeNormalizeKnowledgeText_(unitHeader && unitHeader.getText())
+        );
       if (!hasStructuredColumns) continue;
 
-      for (let c = 3; c < headerRow.getNumCells(); c++) {
+      for (let c = 0; c < headerRow.getNumCells(); c++) {
         const cellText = headerRow.getCell(c).getText().replace(/\s+/g,' ').trim();
         if (peeGeeNormalizeKnowledgeText_(cellText) === peeGeeNormalizeKnowledgeText_(sourceVariant)) {
-          selectedColumn = c;
+          selectedColumn = peeGeeHmpGetLogicalColumnForCell_(headerRow,c);
           tableVariant = cellText;
           structuredHeaderRow = r;
           break;
@@ -3622,14 +3654,15 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
 
       for (let r = structuredHeaderRow + 1; r < table.getNumRows(); r++) {
         const tableRow = table.getRow(r);
-        const cellCount = tableRow.getNumCells();
-        if (cellCount < 2) continue;
+        const categoryCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,0);
+        const specificationCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,1);
+        const unitCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,2);
+        const valueCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,selectedColumn);
+        if (!categoryCell || !specificationCell || !valueCell) continue;
 
-        const categoryLabel = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
-        const specification = tableRow.getCell(1).getText().replace(/\s+/g,' ').trim();
-        const unit = cellCount > 2
-          ? tableRow.getCell(2).getText().replace(/\s+/g,' ').trim()
-          : '';
+        const categoryLabel = categoryCell.getText().replace(/\s+/g,' ').trim();
+        const specification = specificationCell.getText().replace(/\s+/g,' ').trim();
+        const unit = unitCell ? unitCell.getText().replace(/\s+/g,' ').trim() : '';
         if (!specification) {
           const categoryOnly = peeGeeHmpCategoryHeader_(categoryLabel);
           if (categoryOnly) currentCategory = categoryOnly;
@@ -3639,9 +3672,8 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
         const mappedCategory = peeGeeHmpCategoryHeader_(categoryLabel);
         if (mappedCategory) currentCategory = mappedCategory;
 
-        const valueIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
-        let value = tableRow.getCell(valueIndex).getText().replace(/\s+/g,' ').trim();
-        if (!value) continue;
+        let value = valueCell.getText().replace(/\s+/g,' ').trim();
+        if (!value || valueCell === categoryCell || valueCell === specificationCell) continue;
         if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
 
         let cleanUnit = unit;
@@ -3662,14 +3694,14 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       continue;
     }
 
-    // Legacy flyer layout: a Variant/Trim row or one value column per trim.
+    // Legacy flyer layout: variant columns may follow an explicit or merged unit column.
     let selectedHeaderRow = -1;
     for (let r = 0; r < Math.min(table.getNumRows(),8) && selectedColumn < 0; r++) {
       const headerRow = table.getRow(r);
       for (let c = 0; c < headerRow.getNumCells(); c++) {
         const cellText = headerRow.getCell(c).getText().replace(/\s+/g,' ').trim();
         if (peeGeeNormalizeKnowledgeText_(cellText) === peeGeeNormalizeKnowledgeText_(sourceVariant)) {
-          selectedColumn = c;
+          selectedColumn = peeGeeHmpGetLogicalColumnForCell_(headerRow,c);
           tableVariant = cellText;
           selectedHeaderRow = r;
           break;
@@ -3677,67 +3709,73 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       }
     }
     if (selectedColumn < 0) continue;
+    matchingTableCount++;
+    if (!detectedVariant) detectedVariant = tableVariant;
 
-    // These header layouts can omit a separate unit column from the Variant row,
-    // while specification rows insert one after the item label.
-    let hasMetaColumn = false;
     const variantHeader = table.getRow(selectedHeaderRow);
+    const headerLeadCell = peeGeeHmpGetCellAtLogicalColumn_(variantHeader,0);
     const headerLead = peeGeeNormalizeKnowledgeText_(
-      variantHeader.getCell(0).getText().replace(/\s+/g,' ').trim()
+      headerLeadCell && headerLeadCell.getText().replace(/\s+/g,' ').trim()
     );
+    const headerReservesUnitColumn =
+      (headerLead === 'variant' || headerLead.indexOf('hyundai ') === 0) &&
+      headerLeadCell && typeof headerLeadCell.getColSpan === 'function' &&
+      Number(headerLeadCell.getColSpan()) > 1;
+
     const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front rear|front|rear|material|driver|passenger|type|unit)$/i;
-    if (headerLead === 'variant' || headerLead.indexOf('hyundai ') === 0) {
+    let hasSeparateUnitColumn = headerLead === 'specification';
+    if (!hasSeparateUnitColumn && !headerReservesUnitColumn &&
+        (headerLead === 'variant' || headerLead.indexOf('hyundai ') === 0)) {
       for (let r = selectedHeaderRow + 1; r < table.getNumRows(); r++) {
         const probe = table.getRow(r);
-        if (probe.getNumCells() < 3) continue;
-        const probeLabel = probe.getCell(0).getText().replace(/\s+/g,' ').trim();
-        if (peeGeeHmpCategoryHeader_(probeLabel)) continue;
-        const probeMeta = probe.getCell(1).getText().replace(/\s+/g,' ').trim();
+        const probeLabelCell = peeGeeHmpGetCellAtLogicalColumn_(probe,0);
+        const probeMetaCell = peeGeeHmpGetCellAtLogicalColumn_(probe,1);
+        const probeLabel = probeLabelCell ? probeLabelCell.getText().replace(/\s+/g,' ').trim() : '';
+        const probeMeta = probeMetaCell ? probeMetaCell.getText().replace(/\s+/g,' ').trim() : '';
+        if (!probeMeta || !probeLabel || peeGeeHmpCategoryHeader_(probeLabel)) continue;
         if (unitPattern.test(probeMeta)) {
-          hasMetaColumn = true;
+          hasSeparateUnitColumn = true;
           break;
         }
       }
     }
-    matchingTableCount++;
-    if (!detectedVariant) detectedVariant = tableVariant;
 
-    let currentCategory = 'General';
-    let dimensionUnit = '';
     for (let r = 0; r < table.getNumRows(); r++) {
       const tableRow = table.getRow(r);
-      const cellCount = tableRow.getNumCells();
-      if (cellCount < 1) continue;
-      const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
+      const labelCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,0);
+      if (!labelCell) continue;
+      const label = labelCell.getText().replace(/\s+/g,' ').trim();
       if (!label) continue;
-      const secondCell = cellCount > 1
-        ? tableRow.getCell(1).getText().replace(/\s+/g,' ').trim()
+
+      const secondCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,1);
+      const secondCellText = secondCell ? secondCell.getText().replace(/\s+/g,' ').trim() : '';
+      const addUnitOffset = hasSeparateUnitColumn && !headerReservesUnitColumn &&
+        (!secondCellText || unitPattern.test(secondCellText)) ? 1 : 0;
+      const valueColumn = selectedColumn + addUnitOffset;
+      const valueCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,valueColumn);
+      const isMergedSectionHeading = valueCell && valueCell === labelCell;
+      let value = valueCell && !isMergedSectionHeading
+        ? valueCell.getText().replace(/\s+/g,' ').trim()
         : '';
-      const addMetaOffset = hasMetaColumn &&
-        (!secondCell || unitPattern.test(secondCell)) ? 1 : 0;
-      const requestedValueCell = selectedColumn + addMetaOffset;
-      const valueCellIndex = requestedValueCell < cellCount ? requestedValueCell : cellCount - 1;
-      let value = cellCount > 1
-        ? tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim()
-        : '';
+
       const category = peeGeeHmpCategoryHeader_(label);
-      const isTransmissionValue = peeGeeNormalizeKnowledgeText_(label) === 'transmission' && !!value;
+      const isTransmissionValue =
+        peeGeeNormalizeKnowledgeText_(label) === 'transmission' &&
+        !!value && !isMergedSectionHeading;
       if (category && !isTransmissionValue) {
         currentCategory = category;
         dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
         continue;
       }
       if (isTransmissionValue) currentCategory = 'Transmission';
-      if (cellCount < 2) continue;
       if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
       if (!value) continue;
       if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+
       const unitMatch = label.match(/\(([^)]+)\)/);
       let unit = unitMatch ? unitMatch[1].trim() : '';
-      const columnUnit = cellCount > 2 ? tableRow.getCell(1).getText().replace(/\s+/g,' ').trim() : '';
-      if (!unit && /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(columnUnit)) {
-        unit = columnUnit;
-      }
+      const columnUnit = secondCellText;
+      if (!unit && unitPattern.test(columnUnit)) unit = columnUnit;
       if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
       const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
       rows.push({category:currentCategory,specification:cleanLabel,value:value,unit:unit});
