@@ -2024,19 +2024,19 @@ function peeGeeImportHmpPdfSpecifications_(config) {
     throw new Error('HMP brochure fetch failed or did not return a PDF. HTTP status: ' + pdfStatus);
   }
 
-  if (typeof Drive === 'undefined' || !Drive.Files || typeof Drive.Files.insert !== 'function') {
+  if (typeof Drive === 'undefined' || !Drive.Files ||
+      (typeof Drive.Files.create !== 'function' && typeof Drive.Files.insert !== 'function')) {
     throw new Error(
-      'One-time setup required: in Apps Script open Services (+), add the Google Drive API v2 service, then run this importer again. ' +
+      'One-time setup required: in Apps Script open Services (+), add the Google Drive API service, then run this importer again. ' +
       'The importer uses Drive conversion to read the specification table from the official HMP PDF.'
     );
   }
 
   let temporaryDocId = '';
   try {
-    const converted = Drive.Files.insert({
-      title:'TEMP_PeeGee_HMP_STARGAZER_Specs_' + startedAt.getTime(),
-      mimeType:'application/vnd.google-apps.document'
-    },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
+    const converted = peeGeeConvertHmpPdfToGoogleDoc_(
+      pdfBlob,'TEMP_PeeGee_HMP_STARGAZER_Specs_' + startedAt.getTime()
+    );
     temporaryDocId = converted && converted.id ? converted.id : '';
     if (!temporaryDocId) throw new Error('Google Drive did not return the converted document ID.');
 
@@ -2092,6 +2092,55 @@ function peeGeeImportHmpPdfSpecifications_(config) {
       }
     }
   }
+}
+
+function peeGeeConvertHmpPdfToGoogleDoc_(pdfBlob,temporaryName) {
+  const googleDocMimeType = 'application/vnd.google-apps.document';
+  if (typeof Drive.Files.insert === 'function') {
+    // Drive API v2: convert=true and OCR the uploaded PDF.
+    return Drive.Files.insert({
+      title:temporaryName,
+      mimeType:googleDocMimeType
+    },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
+  }
+  if (typeof Drive.Files.create === 'function') {
+    // Drive API v3: conversion is requested by setting the target Workspace MIME type.
+    return Drive.Files.create({
+      name:temporaryName,
+      mimeType:googleDocMimeType
+    },pdfBlob,{fields:'id,name,mimeType'});
+  }
+  throw new Error('The enabled Drive advanced service does not expose a supported file-conversion method.');
+}
+
+/**
+ * Run once after the first successful import to refresh this pilot every Monday.
+ * The trigger runs in Asia/Manila and is idempotent; repeated runs do not create duplicates.
+ */
+function installHyundaiOfficialSpecsWeeklyImport() {
+  const ss = getTeamRerSpreadsheet_();
+  const sheet = ss.getSheetByName('Hyundai Official Specs');
+  if (!sheet || sheet.getLastRow() < 2) {
+    throw new Error('Run runHyundaiOfficialSpecsImport() successfully before installing the weekly refresh.');
+  }
+  const alreadyInstalled = ScriptApp.getProjectTriggers().some(trigger =>
+    trigger.getHandlerFunction() === 'runHyundaiOfficialSpecsImport'
+  );
+  if (!alreadyInstalled) {
+    ScriptApp.newTrigger('runHyundaiOfficialSpecsImport')
+      .timeBased()
+      .everyWeeks(1)
+      .onWeekDay(ScriptApp.WeekDay.MONDAY)
+      .atHour(12)
+      .inTimezone('Asia/Manila')
+      .create();
+  }
+  return {
+    success:true,
+    installed:!alreadyInstalled,
+    handler:'runHyundaiOfficialSpecsImport',
+    schedule:'Every Monday around 12:00 Asia/Manila'
+  };
 }
 
 function peeGeeFetchHmpText_(url) {
