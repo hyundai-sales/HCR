@@ -3332,6 +3332,24 @@ function peeGeeOfficialSpecRowGroup_(record) {
   return 'other';
 }
 
+function peeGeeFindVariantForModelInText_(message,model,vehicles) {
+  const queryWords = new Set(peeGeeNormalizeKnowledgeText_(message).split(/\s+/).filter(Boolean));
+  if (!queryWords.size) return '';
+  const candidates = (Array.isArray(vehicles)?vehicles:[])
+    .filter(vehicle =>
+      peeGeeNormalizeKnowledgeText_(vehicle.model) === peeGeeNormalizeKnowledgeText_(model)
+    )
+    .filter(vehicle => {
+      const variantWords = peeGeeNormalizeKnowledgeText_(vehicle.variant).split(/\s+/).filter(Boolean);
+      return variantWords.length && variantWords.every(word=>queryWords.has(word));
+    })
+    .sort((a,b)=>
+      peeGeeNormalizeKnowledgeText_(b.variant).length -
+      peeGeeNormalizeKnowledgeText_(a.variant).length
+    );
+  return candidates.length ? String(candidates[0].variant || '').trim() : '';
+}
+
 function peeGeeNormalizeHyundaiModelYear_(value) {
   const text = String(value || '').toLowerCase().trim();
   const fullYear = text.match(/\b(20\d{2})\b/);
@@ -3374,7 +3392,19 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     for (let i=conversationMessages.length-1;i>=0 && !selected;i--) {
       const item = conversationMessages[i];
       if (!item || item.role !== 'user' || typeof item.content !== 'string') continue;
-      selected = peeGeeFindVehicleInText_(item.content,uniqueCatalog);
+      const priorSelection = peeGeeFindVehicleInText_(item.content,uniqueCatalog);
+      if (!priorSelection || !priorSelection.model) continue;
+
+      const clarifiedVariant = peeGeeFindVariantForModelInText_(
+        message,priorSelection.model,uniqueCatalog
+      );
+      selected = clarifiedVariant
+        ? {
+            model:priorSelection.model,
+            variant:clarifiedVariant,
+            name:[priorSelection.model,clarifiedVariant].filter(Boolean).join(' ')
+          }
+        : priorSelection;
     }
   }
   if (!selected || !selected.model) {
