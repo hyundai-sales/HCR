@@ -2077,6 +2077,7 @@ function peeGeeImportHmpPdfSpecifications_(config) {
     result.sourcePdfUrl = pdfUrl;
     result.detectedSourceVariant = extracted.detectedVariant;
     result.sourceTablesRead = extracted.matchingTableCount;
+    result.extractionMode = extracted.extractionMode || 'Google Docs table cells';
     result.importedCount = extracted.rows.length;
     result.categoryCount = [...new Set(extracted.rows.map(row => row.category))].length;
     result.mapping = config.sourceVariant + ' -> ' + config.targetVariant + ' (' + config.modelYear + ')';
@@ -2222,8 +2223,8 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       if (cellCount < 2) continue;
       if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
 
-      // PDF-to-Docs conversion represents merged cells with fewer cells than
-      // the header row. In that case the last cell carries the shared value.
+      // PDF-to-Docs conversion can represent merged cells with fewer cells
+      // than the header row. For a merged row, its last cell is the shared value.
       const valueCellIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
       let value = tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim();
       if (!value && cellCount > 1 && selectedColumn >= cellCount) {
@@ -2231,28 +2232,113 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       }
       if (!value) continue;
       if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
-
       const unitMatch = label.match(/\(([^)]+)\)/);
       let unit = unitMatch ? unitMatch[1].trim() : '';
       if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
       const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
-      rows.push({
-        category:currentCategory,
-        specification:cleanLabel,
-        value:value,
-        unit:unit
-      });
+      rows.push({category:currentCategory,specification:cleanLabel,value:value,unit:unit});
     }
   }
 
-  if (!matchingTableCount) {
-    throw new Error('The official HMP PDF did not contain a table column labelled "' + sourceVariant + '".');
+  const requiredCategories = [
+    'Dimensions','Engine','Steering','Chassis','Exterior',
+    'Interior','Convenience','Safety & Security','Hyundai SmartSense'
+  ];
+  const tableMissing = requiredCategories.filter(category =>
+    !rows.some(row => row.category === category)
+  );
+
+  // Some Drive PDF imports expose OCR text rather than editable table cells.
+  // Fall back only when OCR preserves clear column separators; otherwise fail
+  // closed and avoid publishing partial or ambiguous specification data.
+  if (tableMissing.length) {
+    const textResult = peeGeeExtractHmpVariantText_(body.getText(),sourceVariant);
+    const textMissing = requiredCategories.filter(category =>
+      !textResult.rows.some(row => row.category === category)
+    );
+    if (!textMissing.length) {
+      return {
+        rows:textResult.rows,
+        detectedVariant:textResult.detectedVariant,
+        matchingTableCount:matchingTableCount,
+        extractionMode:'OCR text with separated columns'
+      };
+    }
+    throw new Error(
+      'HMP brochure conversion did not expose the complete specification table. ' +
+      'Missing categories: ' + textMissing.join(', ') +
+      '. No worksheet records were changed.'
+    );
   }
+
   return {
     rows:rows,
     detectedVariant:detectedVariant,
-    matchingTableCount:matchingTableCount
+    matchingTableCount:matchingTableCount,
+    extractionMode:'Google Docs table cells'
   };
+}
+
+function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
+  const lines = String(documentText || '').split(/\r?\n/);
+  const splitCells = line => {
+    const normalized = String(line || '').trim();
+    if (!normalized) return [];
+    if (normalized.indexOf('\t') >= 0) return normalized.split(/\t+/).map(value => value.trim());
+    if (normalized.indexOf('|') >= 0) return normalized.split(/\|+/).map(value => value.trim());
+    return normalized.split(/\s{2,}/).map(value => value.trim());
+  };
+  let headerColumn = -1;
+  let detectedVariant = '';
+  const headerLineIndex = lines.findIndex(line => {
+    const cells = splitCells(line);
+    const index = cells.findIndex(cell =>
+      peeGeeNormalizeKnowledgeText_(cell) === peeGeeNormalizeKnowledgeText_(sourceVariant)
+    );
+    if (index >= 0) {
+      headerColumn = index;
+      detectedVariant = cells[index];
+      return true;
+    }
+    return false;
+  });
+  if (headerLineIndex < 0) return {rows:[],detectedVariant:''};
+
+  const rows = [];
+  let currentCategory = 'General';
+  let dimensionUnit = '';
+  for (let i=headerLineIndex+1;i<lines.length;i++) {
+    const cells = splitCells(lines[i]);
+    if (!cells.length) continue;
+    const label = cells[0];
+    if (!label) continue;
+    const category = peeGeeHmpCategoryHeader_(label);
+    if (category) {
+      currentCategory = category;
+      dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
+      continue;
+    }
+    if (cells.length < 2 || /^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
+    const value = cells[headerColumn] || cells[cells.length-1];
+    if (!value) continue;
+    const cleanValue = /^(?:-|—|–|n\/a)$/i.test(value) ? 'Not equipped' : value;
+    const unitMatch = label.match(/\(([^)]+)\)/);
+    let unit = unitMatch ? unitMatch[1].trim() : '';
+    if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
+    const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+    rows.push({category:currentCategory,specification:cleanLabel,value:cleanValue,unit:unit});
+  }
+
+  const warrantyMatch = String(documentText || '').match(/(\d+\s*YEAR\s*\/\s*[\d,]+\s*Kilometer Warranty)/i);
+  if (warrantyMatch) {
+    rows.push({
+      category:'Warranty',
+      specification:'Manufacturer Warranty',
+      value:warrantyMatch[1].replace(/\s+/g,' ').trim(),
+      unit:''
+    });
+  }
+  return {rows:rows,detectedVariant:detectedVariant};
 }
 
 function peeGeeHmpCategoryHeader_(label) {
