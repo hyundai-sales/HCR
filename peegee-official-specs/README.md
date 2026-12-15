@@ -39,7 +39,7 @@ This is the public Run-menu function. It performs these operations:
 7. Upserts the rows in `Hyundai Official Specs`. Existing importer-created values not present in the latest source are marked `Superseded`; unrelated models and manual rows are not changed.
 8. Deletes the temporary converted Google Doc.
 
-The importer only writes records after the brochure download, conversion, and selected-column extraction have succeeded. If it cannot identify the exact source-variant column or extract table rows, it stops without inserting the new batch.
+The importer only writes records after the brochure download, conversion, selected-column extraction, and completeness checks have succeeded. It requires Dimensions, Engine, Steering, Chassis, Exterior, Interior, Convenience, Safety & Security, and Hyundai SmartSense coverage. If it cannot identify the exact source-variant column or parse all of those categories, it stops without inserting the new batch.
 
 ## Worksheet columns
 
