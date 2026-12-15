@@ -42,8 +42,9 @@ It performs the following:
 
 1. Fetches HMP's official [All Vehicles page](https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle).
 2. Discovers unique model page links from that page.
-3. Tries each model's `/specification`, `/highlights`, then base detail page until it finds a successful HMP page containing that model's `codeType`. This fallback is required because several current HMP model pages (including TUCSON, CRETA, KONA Hybrid, VENUE, IONIQ 9, and IONIQ 5 N) do not expose the old `/specification` route.
-4. Requests the HMP Philippines trim list with `loc=PH&lan=en`.
+3. Tries each model's `/specification`, `/highlights`, then base detail page until it finds a successful HMP page containing that model's `codeType`.
+4. If the model page has no legacy `codeType`, the importer uses a strict, model-specific official HMP e-Brochure PDF fallback for TUCSON, CRETA, KONA Hybrid, VENUE, IONIQ 9, and IONIQ 5 N. It locates the linked PDF on the official HMP page, converts it temporarily through Google Drive, extracts each exact brochure variant, and deletes the temporary converted document. Only complete tables with Dimensions, Engine/Motor, Steering, and Chassis data are written. The IONIQ 9 `Category | Specification | Unit / Subcategory | Variant` layout is parsed separately; the other supported flyers use their corresponding trim-column layouts.
+5. For models with a live `codeType`, requests the HMP Philippines trim list with `loc=PH&lan=en`.
 5. For each trim, takes the sequence ID returned by HMP and requests that trim's specification JSON.
 6. Recursively extracts specification name, value, category, subcategory, and unit.
 7. Writes each exact trim's rows to `Hyundai Official Specs`, retaining the source URL, exact HMP trim label, verification timestamp, import method, and mapping note.
@@ -74,7 +75,7 @@ HMP's live specification JSON response does not provide model-year metadata. The
 5. Approve Apps Script external-request permissions if prompted.
 6. Review the execution log summary and the `Hyundai Official Specs` worksheet.
 
-**Google Drive API is not required** for this live JSON importer. The older PDF conversion helpers remain in the code for diagnostics/legacy use; the full-lineup importer does not call them.
+**Google Drive API Advanced Service is required for the brochure fallback only.** Enable it under Apps Script Services (+) before importing the six newer page-layout models. The original live JSON importer for models with a valid `codeType` still does not require Drive API. If an official linked brochure cannot be fetched or its exact trim table cannot be extracted completely, that model/trim is reported as skipped rather than populated from another variant.
 
 ## Weekly refresh
 
