@@ -2007,6 +2007,68 @@ function runHyundaiOfficialSpecsImport() {
   return result;
 }
 
+/**
+ * Diagnostic-only function. Downloads and converts the official HMP PDF,
+ * logs the actual extracted text/table structure, and never writes to Sheets.
+ * Use this when the importer reports missing specification categories.
+ */
+function runHyundaiOfficialSpecsDiagnostic() {
+  const config = {
+    modelPageUrl:'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification',
+    fallbackPdfUrl:'https://www.hyundai.com/content/dam/hyundai/ph/en/data/marketing/brochure/product/stargazer/stargazer-ebrochure.pdf'
+  };
+  const html = peeGeeFetchHmpText_(config.modelPageUrl);
+  const pdfUrl = peeGeeFindHmpBrochureUrl_(html,config.fallbackPdfUrl);
+  const response = UrlFetchApp.fetch(pdfUrl,{muteHttpExceptions:true,followRedirects:true});
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+    throw new Error('HMP PDF download failed. HTTP ' + response.getResponseCode());
+  }
+  const blob = response.getBlob().setName('HMP-STARGAZER-DIAGNOSTIC.pdf');
+  const converted = peeGeeConvertHmpPdfToGoogleDoc_(
+    blob,'TEMP_PeeGee_HMP_STARGAZER_DIAGNOSTIC_' + Date.now()
+  );
+  const docId = converted && converted.id;
+  if (!docId) throw new Error('Drive conversion returned no document ID.');
+  try {
+    const body = DocumentApp.openById(docId).getBody();
+    const fullText = body.getText();
+    Logger.log('=== HMP PDF URL ===\n' + pdfUrl);
+    Logger.log('=== DOCUMENT TEXT LENGTH ===\n' + fullText.length);
+    Logger.log('=== DOCUMENT TEXT (FIRST 18000 CHARS) ===\n' + fullText.slice(0,18000));
+    const tables = body.getTables();
+    Logger.log('=== TABLE COUNT ===\n' + tables.length);
+    let emitted = 0;
+    for (let t=0;t<tables.length && emitted<180;t++) {
+      const table=tables[t];
+      Logger.log('TABLE ' + t + ' ROWS ' + table.getNumRows());
+      for(let r=0;r<table.getNumRows() && emitted<180;r++) {
+        const row=table.getRow(r);
+        const cells=[];
+        for(let c=0;c<row.getNumCells();c++) {
+          cells.push(row.getCell(c).getText().replace(/\s+/g,' ').trim());
+        }
+        Logger.log('T' + t + ' R' + r + ' [' + cells.join(' || ') + ']');
+        emitted++;
+      }
+    }
+    return {
+      success:true,
+      pdfUrl:pdfUrl,
+      textLength:fullText.length,
+      tableCount:tables.length,
+      rowsLogged:emitted,
+      note:'Diagnostic only. No worksheet records were changed.'
+    };
+  } finally {
+    try {
+      if (Drive.Files.remove) Drive.Files.remove(docId);
+      else DriveApp.getFileById(docId).setTrashed(true);
+    } catch(error) {
+      Logger.log('Temporary diagnostic document cleanup warning: ' + error.message);
+    }
+  }
+}
+
 function peeGeeImportHmpPdfSpecifications_(config) {
   const startedAt = new Date();
   const modelHtml = peeGeeFetchHmpText_(config.modelPageUrl);
