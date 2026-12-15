@@ -3750,23 +3750,6 @@ html.teamrer-desktop-main-menu-active body #appSection #teamRerAnnouncement .tea
 .peegee-points{color:#9bd6ff;font-size:10px;font-weight:800}
 .peegee-insight{margin-top:9px;padding:10px 11px;border:1px solid rgba(115,185,229,.18);border-radius:12px;background:rgba(20,95,145,.16);color:#d7ebfa;font-size:11px;line-height:1.5}
 .peegee-empty{padding:14px 4px;color:#a9bfd2;font-size:11px;line-height:1.5}
-#peeGeeInsights{display:block;flex:1 1 auto;min-height:110px;max-height:38%;overflow:auto;border-bottom:1px solid rgba(255,255,255,.1)}
-.peegee-intel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-.peegee-intel-heading strong{font-size:12px;color:#e8f5ff}.peegee-intel-heading small{font-size:9px;color:#9eb9d0}
-.peegee-intel-alerts{width:auto;min-height:25px;padding:4px 8px;border:1px solid rgba(115,185,229,.35);border-radius:8px;background:rgba(20,95,145,.22);color:#cceaff;font:inherit;font-size:9px;font-weight:700;white-space:nowrap}
-.peegee-intel-alerts:disabled{opacity:.65;cursor:default}
-.peegee-intel-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.peegee-intel-kpi{padding:9px 10px;border:1px solid rgba(135,186,222,.18);border-radius:11px;background:rgba(255,255,255,.045);min-width:0}
-.peegee-intel-kpi strong{display:block;color:#b9e3ff;font-size:17px;font-variant-numeric:tabular-nums}
-.peegee-intel-kpi span{display:block;margin-top:2px;color:#a8c3d9;font-size:9px;line-height:1.35}
-.peegee-intel-subhead{margin:12px 0 6px;color:#c9e5f8;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
-.peegee-intel-bars{display:grid;gap:5px}
-.peegee-intel-bar{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;align-items:center;gap:6px;color:#a8c3d9;font-size:9px}
-.peegee-intel-bar-track{height:5px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.1)}
-.peegee-intel-bar-track span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#2588c5,#8bd5ff)}
-.peegee-intel-list{display:grid;gap:6px}
-.peegee-intel-item{padding:8px 9px;border:1px solid rgba(115,185,229,.14);border-radius:10px;background:rgba(20,95,145,.12);color:#d7ebfa;font-size:10px;line-height:1.45}
-.peegee-intel-disclaimer{margin-top:9px;color:#8faec7;font-size:9px;line-height:1.4}
 @media(max-width:480px){#peeGeeWidget{right:10px;top:36%;bottom:auto}#peeGeeLauncher{width:108px;height:90px;min-height:0}.peegee-activity-bubble{right:calc(100% + 8px);width:calc(100vw - 145px);max-width:calc(100vw - 145px);padding:10px 11px;font-size:11px}#peeGeePanel{right:-2px;bottom:110px;width:calc(100vw - 24px);height:min(690px,calc(100dvh - 105px));min-height:360px}}
 @media(prefers-reduced-motion:reduce){#peeGeeLauncher{animation:none}}
 
@@ -3834,16 +3817,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 @keyframes peeGeeThinkingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
 @media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-thinking span{animation:none;opacity:1}}
 </style>
-<style id="teamrer-peegee-personal-intelligence-collapse-v1">
-#peeGeeInsights.is-collapsed{flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-#peeGeeInsights .peegee-intel-heading{cursor:pointer!important;user-select:none!important}
-#peeGeeInsights .peegee-intel-heading:after{content:"⌄";margin-left:auto;color:#c7e8ff;font-size:17px;line-height:1;transition:transform .18s ease}
-#peeGeeInsights.is-expanded .peegee-intel-heading:after{transform:rotate(180deg)}
-#peeGeeInsights.is-collapsed .peegee-intel-heading{margin-bottom:0!important}
-#peeGeeInsights.is-collapsed>:not(.peegee-intel-heading){display:none!important}
-#peeGeeInsights .peegee-intel-heading:focus-visible{outline:2px solid #70c5ff;outline-offset:3px;border-radius:7px}
-</style>
-
 <style id="teamrer-peegee-clarification-confirmation-v1">
 #peeGeePanel .peegee-clarification-choices{display:flex;align-self:flex-start;gap:9px;margin:-2px 0 5px 2px}
 #peeGeePanel .peegee-clarification-choices button{width:auto;min-width:82px;min-height:36px;margin:0;padding:8px 17px;border:1px solid rgba(153,211,247,.45);border-radius:10px;font-size:12px;font-weight:800}
@@ -4055,7 +4028,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           <div id="peeGeeBubble" class="peegee-activity-bubble" aria-live="polite" aria-atomic="true"></div>
           <button id="peeGeeLauncher" type="button" aria-label="Chat with PeeGee"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_focused.gif"></button>
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
-            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div></header>
+            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeMinimize" class="peegee-minimize" type="button" aria-label="Minimize PeeGee" title="Minimize PeeGee"><span aria-hidden="true"></span></button></header>
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
             <section id="peeGeeQuickActions" class="peegee-quick-actions" aria-label="PeeGee quick actions">
               <div class="peegee-quick-actions-heading">QUICK ACTIONS</div>
@@ -4080,7 +4053,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
                 </button>
               </div>
             </section>
-            <section id="peeGeeInsights" class="peegee-content" aria-label="Personal sales intelligence"></section>
             <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
           </section>
         </aside>
@@ -6307,150 +6279,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         }
       }, 32);
     }
-    function peeGeeRenderInsights(data) {
-      const host = $("peeGeeInsights");
-      if (!host) return;
-      host.replaceChildren();
-      if (!data) return;
-      const analytics = data.analytics || {};
-      const performance = analytics.performance || {};
-      const summary = data.summary || {};
-      const heading = document.createElement("div");
-      heading.className = "peegee-intel-heading";
-      heading.setAttribute("role","button");
-      heading.setAttribute("tabindex","0");
-      heading.setAttribute("aria-expanded","false");
-      const headingText = document.createElement("strong");
-      headingText.textContent = "Personal Sales Intelligence";
-      const toggleInsights = () => {
-        const expanded = host.classList.toggle("is-expanded");
-        host.classList.toggle("is-collapsed",!expanded);
-        heading.setAttribute("aria-expanded",String(expanded));
-      };
-      heading.addEventListener("click",toggleInsights);
-      heading.addEventListener("keydown",event => {
-        if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleInsights();}
-      });
-      host.classList.add("is-collapsed");
-      host.classList.remove("is-expanded");
-      const period = document.createElement("small");
-      period.textContent = "LAST 7 DAYS";
-      heading.append(headingText, period);
-      if ("Notification" in window) {
-        const alerts = document.createElement("button");
-        alerts.type = "button";
-        alerts.className = "peegee-intel-alerts";
-        const syncAlertButton = () => {
-          alerts.textContent = Notification.permission === "granted" ? "Alerts on" : Notification.permission === "denied" ? "Alerts blocked" : "Enable alerts";
-          alerts.disabled = Notification.permission !== "default";
-        };
-        syncAlertButton();
-        alerts.addEventListener("click", async event => {
-          event.stopPropagation();
-          try { await Notification.requestPermission(); syncAlertButton(); }
-          catch (_) { alerts.textContent = "Unavailable"; alerts.disabled = true; }
-        });
-        heading.appendChild(alerts);
-      }
-      host.appendChild(heading);
-      const kpis = document.createElement("div");
-      kpis.className = "peegee-intel-kpis";
-      const metric = (value, label) => {
-        const card = document.createElement("div");
-        card.className = "peegee-intel-kpi";
-        const strong = document.createElement("strong");
-        strong.textContent = String(value);
-        const caption = document.createElement("span");
-        caption.textContent = label;
-        card.append(strong, caption);
-        kpis.appendChild(card);
-      };
-      metric(summary.current7 || 0, "QUALIFYING ACTIVITIES");
-      metric(performance.activeDays || 0, "ACTIVE DAYS");
-      metric(summary.applications || 0, "CREDIT APPLICATION EVENTS");
-      metric(summary.quotations || 0, "VEHICLE QUOTATION EVENTS");
-      metric(performance.averagePerActiveDay || 0, "AVERAGE ACTIVITIES / ACTIVE DAY");
-      metric((Number(performance.changeFromPrevious7) > 0 ? "+" : "") + String(Number(performance.changeFromPrevious7) || 0), "CHANGE VS PREVIOUS 7 DAYS");
-      host.appendChild(kpis);
-      const addSubhead = text => {
-        const node = document.createElement("div");
-        node.className = "peegee-intel-subhead";
-        node.textContent = text;
-        host.appendChild(node);
-      };
-      const daily = Array.isArray(analytics.dailyActivity) ? analytics.dailyActivity : [];
-      if (daily.length) {
-        addSubhead("Activity by day");
-        const bars = document.createElement("div");
-        bars.className = "peegee-intel-bars";
-        const max = Math.max(1, ...daily.map(item => Number(item.count) || 0));
-        daily.forEach(item => {
-          const row = document.createElement("div");
-          row.className = "peegee-intel-bar";
-          const day = document.createElement("span");
-          day.textContent = String(item.label || "");
-          const track = document.createElement("div");
-          track.className = "peegee-intel-bar-track";
-          const fill = document.createElement("span");
-          fill.style.width = Math.max(0, Math.min(100, (Number(item.count) || 0) / max * 100)) + "%";
-          track.appendChild(fill);
-          const count = document.createElement("span");
-          count.textContent = String(Number(item.count) || 0);
-          row.append(day, track, count);
-          bars.appendChild(row);
-        });
-        host.appendChild(bars);
-      }
-      const modules = Array.isArray(analytics.moduleBreakdown) ? analytics.moduleBreakdown : [];
-      if (modules.length) {
-        addSubhead("Activity by module");
-        const list = document.createElement("div");
-        list.className = "peegee-intel-list";
-        modules.slice(0, 4).forEach(item => {
-          const node = document.createElement("div");
-          node.className = "peegee-intel-item";
-          node.textContent = String(item.module || "Other") + " · " + String(Number(item.count) || 0) + " activities";
-          list.appendChild(node);
-        });
-        host.appendChild(list);
-      }
-      const recommendations = Array.isArray(analytics.recommendations) ? analytics.recommendations : [];
-      if (recommendations.length) {
-        addSubhead("PeeGee's suggestions");
-        const list = document.createElement("div");
-        list.className = "peegee-intel-list";
-        recommendations.slice(0, 3).forEach(item => {
-          const node = document.createElement("div");
-          node.className = "peegee-intel-item";
-          node.textContent = String(item);
-          list.appendChild(node);
-        });
-        host.appendChild(list);
-      }
-      const milestones = Array.isArray(data.milestones) ? data.milestones.filter(item => !/active accounts are included/i.test(String(item))) : [];
-      if (milestones.length) {
-        addSubhead("Achievements");
-        const list = document.createElement("div");
-        list.className = "peegee-intel-list";
-        milestones.slice(0, 4).forEach(item => {
-          const node = document.createElement("div");
-          node.className = "peegee-intel-item";
-          node.textContent = "★ " + String(item);
-          list.appendChild(node);
-        });
-        host.appendChild(list);
-      }
-      const note = document.createElement("div");
-      note.className = "peegee-intel-disclaimer";
-      note.textContent = "Performance reflects verified TEAM RER app activity. It does not represent confirmed vehicle sales or closed deals.";
-      host.appendChild(note);
-    }
     function peeGeeRender(data, isRefresh = false) {
       peeGeeData = data || null;
       if (!data || !$("peeGeeWidget")) return;
       syncPeeGeeVisibility();
       setPeeGeeExpression(data.emotion);
-      peeGeeRenderInsights(data);
       peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
       peeGeeMessageIndex = 0;
       peeGeeShowNextMessage();
@@ -7252,26 +7085,13 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           return;
         }
         if(panel.classList.contains("is-closing"))return;
-        collapsePeeGeeInsights();
         panel.classList.remove("is-opening");setMascotTransformOrigin();panel.classList.add("is-closing");
         const finish=()=>{panel.hidden=true;panel.classList.remove("is-closing");backdrop.hidden=true;document.body.classList.remove("peegee-chat-open");launcher.focus({preventScroll:true});};
         panel.addEventListener("animationend",function onClose(event){if(event.target!==panel)return;panel.removeEventListener("animationend",onClose);if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}finish();});
         peeGeeCloseFallback=setTimeout(finish,340);
       }
       launcher.addEventListener("click",openChat);
-      input.addEventListener("focus",()=>collapsePeeGeeInsights());
-      function collapsePeeGeeInsights(){
-        const insights=$("peeGeeInsights");
-        const heading=insights?.querySelector(".peegee-intel-heading");
-        if(!insights)return;
-        insights.classList.add("is-collapsed");
-        insights.classList.remove("is-expanded");
-        heading?.setAttribute("aria-expanded","false");
-      }
-      panel.addEventListener("pointerdown",event=>{
-        const insights=$("peeGeeInsights");
-        if(insights&&!insights.contains(event.target))collapsePeeGeeInsights();
-      });
+      $("peeGeeMinimize")?.addEventListener("click",event=>{event.stopPropagation();closeChat();});
       document.addEventListener("pointerdown",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!launcher.contains(event.target))closeChat();});
       document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)closeChat();});
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
@@ -19416,6 +19236,106 @@ body:has(#appSection #promoPage:not(.hidden) #promoMptPanel:not(.hidden) #teamre
   margin:0;
   padding:0;
   accent-color:#0875bd;
+}
+</style>
+
+
+<style id="teamrer-peegee-fullscreen-chat-v1">
+/* PeeGee is a viewport-level surface; page and module scrolling stay locked behind it. */
+html:has(body.peegee-chat-open),
+body.peegee-chat-open {
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+body.peegee-chat-open > #peeGeePanel:not([hidden]) {
+  position:fixed!important;
+  inset:0 0 auto 0!important;
+  width:100vw!important;
+  height:var(--peegee-visual-height,100dvh)!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  transform:none!important;
+  border:0!important;
+  border-radius:0!important;
+  z-index:20000!important;
+  overflow:hidden!important;
+  overscroll-behavior:contain!important;
+}
+body.peegee-chat-open > #peeGeeBackdrop {
+  position:fixed!important;
+  inset:0!important;
+  z-index:19999!important;
+}
+body.peegee-chat-open > #peeGeePanel .peegee-head {
+  flex:0 0 auto!important;
+  padding:calc(11px + env(safe-area-inset-top,0px)) 15px 11px!important;
+}
+#peeGeePanel .peegee-minimize {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 40px!important;
+  width:40px!important;
+  min-width:40px!important;
+  max-width:40px!important;
+  height:38px!important;
+  min-height:38px!important;
+  margin:0 0 0 auto!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  color:#fff!important;
+  cursor:pointer!important;
+}
+#peeGeePanel .peegee-minimize span {
+  display:block!important;
+  width:25px!important;
+  height:3px!important;
+  border-radius:999px!important;
+  background:#fff!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.25)!important;
+}
+#peeGeePanel .peegee-chat {
+  flex:1 1 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+#peeGeePanel #peeGeeQuickActions {
+  flex:0 0 auto!important;
+  max-height:30dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+#peeGeePanel .peegee-chat-form {
+  flex:0 0 auto!important;
+  padding-bottom:calc(11px + env(safe-area-inset-bottom,0px))!important;
+}
+body > #peeGeePanel.is-opening {
+  animation:peeGeeFullscreenOpen .18s ease-out both!important;
+}
+body > #peeGeePanel.is-closing {
+  animation:peeGeeFullscreenMinimize .16s ease-in both!important;
+}
+@keyframes peeGeeFullscreenOpen {
+  from {opacity:0}
+  to {opacity:1}
+}
+@keyframes peeGeeFullscreenMinimize {
+  from {opacity:1}
+  to {opacity:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  body > #peeGeePanel.is-opening,
+  body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
 }
 </style>
 
