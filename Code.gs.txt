@@ -2511,6 +2511,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
   const isCount = /\b(?:how many|count|counts|total|number of|how much)\b/.test(q);
   const period = /\b(?:today|daily)\b/.test(q) ? 'day'
     : /\b(?:this week|weekly|week to date)\b/.test(q) ? 'week'
+    : /\b(?:last month|previous month|prior month)\b/.test(q) ? 'lastmonth'
     : /\b(?:this year|year to date|ytd|yearly)\b/.test(q) ? 'year'
     : 'month';
 
@@ -2529,7 +2530,7 @@ function peeGeeLiveModuleReply_(user, message, priorMessages) {
       const summary = selectedConsultant
         ? getApplicationsDashboard_(user, period, selectedConsultant)
         : baseSummary;
-      const label = {day:'today',week:'this week',month:'this month',year:'this year'}[period];
+      const label = {day:'today',week:'this week',month:'this month',lastmonth:'last month',year:'this year'}[period];
       return 'The Main Dashboard currently shows ' + Number(summary.count || 0) +
         ' Credit Application' + (Number(summary.count || 0) === 1 ? '' : 's') +
         ' submitted for ' + label + (selectedConsultant ? ' by ' + selectedConsultant : '') +
@@ -6503,7 +6504,7 @@ function creditHistorySave_(user, data, pdfFileId, applicationId, changeType) {
   return id;
 }
 function getApplicationsDashboard_(user, period, consultantFilter) {
-  const allowed = ['day','week','month','year'];
+  const allowed = ['day','week','month','lastmonth','year'];
   period = allowed.includes(String(period || '').toLowerCase()) ? String(period).toLowerCase() : 'day';
   const role = normalizeTeamRerRole_(user.role);
   const canFilterConsultant = role === 'admin' || role === 'super admin';
@@ -6520,6 +6521,9 @@ function getApplicationsDashboard_(user, period, consultantFilter) {
     const day = startUtc.getUTCDay();
     startUtc.setUTCDate(startUtc.getUTCDate() - ((day + 6) % 7));
     endUtc.setUTCDate(startUtc.getUTCDate() + 6);
+  } else if (period === 'lastmonth') {
+    startUtc = new Date(Date.UTC(parts[0], parts[1]-2, 1));
+    endUtc = new Date(Date.UTC(parts[0], parts[1]-1, 0));
   } else if (period === 'month') {
     startUtc = new Date(Date.UTC(parts[0], parts[1]-1, 1));
     endUtc = new Date(Date.UTC(parts[0], parts[1], 0));
