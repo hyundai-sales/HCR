@@ -3575,6 +3575,12 @@ function peeGeeFindHmpBrochureUrl_(html,fallbackUrl) {
   return selected;
 }
 
+function peeGeeHmpGetColSpan_(cell) {
+  if (!cell || typeof cell.getColSpan !== 'function') return 1;
+  const span = Number(cell.getColSpan());
+  return span > 0 && isFinite(span) ? span : 1;
+}
+
 function peeGeeHmpGetCellAtLogicalColumn_(tableRow,targetColumn) {
   const target = Math.max(0,Number(targetColumn) || 0);
   let logicalColumn = 0;
@@ -3672,8 +3678,11 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
         const mappedCategory = peeGeeHmpCategoryHeader_(categoryLabel);
         if (mappedCategory) currentCategory = mappedCategory;
 
+        const categoryCellEnd = peeGeeHmpGetColSpan_(categoryCell);
+        const specificationCellEnd = 1 + peeGeeHmpGetColSpan_(specificationCell);
+        if (selectedColumn < categoryCellEnd || selectedColumn < specificationCellEnd) continue;
         let value = valueCell.getText().replace(/\s+/g,' ').trim();
-        if (!value || valueCell === categoryCell || valueCell === specificationCell) continue;
+        if (!value) continue;
         if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
 
         let cleanUnit = unit;
@@ -3740,6 +3749,8 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       }
     }
 
+    let currentCategory = 'General';
+    let dimensionUnit = '';
     for (let r = 0; r < table.getNumRows(); r++) {
       const tableRow = table.getRow(r);
       const labelCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,0);
@@ -3753,7 +3764,7 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
         (!secondCellText || unitPattern.test(secondCellText)) ? 1 : 0;
       const valueColumn = selectedColumn + addUnitOffset;
       const valueCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,valueColumn);
-      const isMergedSectionHeading = valueCell && valueCell === labelCell;
+      const isMergedSectionHeading = valueColumn < peeGeeHmpGetColSpan_(labelCell);
       let value = valueCell && !isMergedSectionHeading
         ? valueCell.getText().replace(/\s+/g,' ').trim()
         : '';
