@@ -2013,6 +2013,86 @@ function runHyundaiOfficialSpecsFullImport() {
   return result;
 }
 
+/**
+ * Retry only the six HMP models that do not expose the legacy live-spec codeType.
+ * This avoids re-importing the 10 models whose live JSON flow is already working.
+ */
+function runHyundaiOfficialSpecsBrochureRetry() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('Another Hyundai specifications import is already running.');
+  }
+
+  try {
+    const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
+    const spreadsheet = getTeamRerSpreadsheet_();
+    const existingRecords = peeGeeGetHyundaiOfficialSpecRecords_(spreadsheet);
+    const models = [
+      {name:'IONIQ5N',slug:'ioniq5N'},
+      {name:'IONIQ9',slug:'ioniq9'},
+      {name:'KONA',slug:'all-new-kona'},
+      {name:'CRETA',slug:'new-creta'},
+      {name:'TUCSON',slug:'tucson'},
+      {name:'VENUE',slug:'venue'}
+    ];
+    const summary = {
+      success:true,
+      modelsAttempted:models.length,
+      modelsImported:0,
+      modelsSkipped:[],
+      trimsImported:0,
+      rowsWritten:0,
+      modelResults:[]
+    };
+
+    models.forEach(model=>{
+      try {
+        const pageResult = peeGeeFetchHmpModelCodePage_(model.slug,userAgent);
+        const pageHtml = (pageResult.htmlCandidates || [])
+          .map(item=>String(item.html || '')).join('\n');
+        if (!pageHtml) {
+          throw new Error('No successful HMP model page was returned for brochure discovery.');
+        }
+        const result = peeGeeImportHmpBrochureFallback_(
+          model,pageHtml,existingRecords,'Asia/Manila'
+        );
+        if (!result.success) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:result.reason || 'No brochure trims were imported.',
+            pageUrl:pageResult.url
+          });
+          return;
+        }
+        summary.modelsImported++;
+        summary.trimsImported += result.trimsImported;
+        summary.rowsWritten += result.rowsWritten;
+        summary.modelResults.push({
+          model:model.name,
+          slug:model.slug,
+          sourceMethod:'HMP official e-Brochure PDF (no OCR conversion)',
+          sourcePageUrl:pageResult.url,
+          sourcePdfUrl:result.sourcePdfUrl,
+          trimsImported:result.trimsImported,
+          rowsWritten:result.rowsWritten,
+          trimErrors:result.trimErrors
+        });
+      } catch (error) {
+        summary.modelsSkipped.push({
+          model:model.name,
+          reason:String(error && error.message || error)
+        });
+      }
+    });
+
+    summary.success = summary.modelsImported > 0;
+    Logger.log('HMP BROCHURE RETRY SUMMARY: ' + JSON.stringify(summary));
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function peeGeeImportAllHmpLiveSpecifications_(config) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
@@ -3600,6 +3680,7 @@ function peeGeeImportHmpPdfSpecifications_(config) {
 }
 
 function peeGeeConvertHmpPdfToGoogleDoc_(pdfBlob,temporaryName) {
+  const googleDocMimeType = 'application/vnd.google-apps.document';
   if (typeof Drive.Files.insert === 'function') {
     // Drive API v2: these HMP brochures contain selectable text, so convert
     // the application/pdf directly without OCR. This avoids the user's Drive OCR
