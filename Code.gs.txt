@@ -3033,8 +3033,17 @@ function peeGeeChat_(user, payloadText) {
       /^(?:2|cash(?: promotion)?(?: discount)?|cash promotion discount)$/.test(choice) ? 'cash discount' :
       /^(?:3|bank p o(?: promotion)?(?: discount)?|bank po(?: promotion)?(?: discount)?)$/.test(choice) ? 'BANK P.O. discount' : '';
     if (selectedType) effectiveMessage = pendingUser.content + ' ' + selectedType;
+  } else if (pendingUser && /are you asking for the price list downpayment override or a financing downpayment offer/i.test(pendingAssistant)) {
+    // Carry the named vehicle forward when the user clarifies the DP source or percentage.
+    if (/\b(?:price list|financing|dp|downpayment|down payment)\b/.test(choice)) {
+      effectiveMessage = pendingUser.content + ' ' + message;
+    }
   } else if (pendingUser && /which vehicle (?:model|and variant)|which vehicle are you referring to/i.test(pendingAssistant)) {
     // User supplied the missing vehicle. Rebuild the original question with it.
+    effectiveMessage = pendingUser.content + ' ' + message;
+  } else if (pendingUser && /\b\d{1,2}% financing downpayment offers?\b/i.test(pendingAssistant) &&
+      /\b(?:what about|and|for)\b/.test(choice)) {
+    // Preserve the last vehicle and DP percentage for a short bank follow-up such as "What about BDO?"
     effectiveMessage = pendingUser.content + ' ' + message;
   }
 
