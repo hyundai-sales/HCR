@@ -75,7 +75,7 @@ HMP's live specification JSON response does not provide model-year metadata. The
 5. Approve Apps Script external-request permissions if prompted.
 6. Review the execution log summary and the `Hyundai Official Specs` worksheet.
 
-**Google Drive API Advanced Service is required for the brochure fallback only.** Enable it under Apps Script Services (+) before importing the six newer page-layout models. The original live JSON importer for models with a valid `codeType` still does not require Drive API. If an official linked brochure cannot be fetched or its exact trim table cannot be extracted completely, that model/trim is reported as skipped rather than populated from another variant.
+**Google Drive API Advanced Service is required for the brochure fallback only.** Enable it under Apps Script Services (+) before importing the six newer page-layout models. For Drive API v2, the PDF blob must remain an `application/pdf` upload and the request uses `convert=true`; do not set the upload metadata MIME type to `application/vnd.google-apps.document` while also requesting OCR. Drive creates the converted Google Docs file as the result. The original live JSON importer for models with a valid `codeType` still does not require Drive API. The KONA Hybrid brochure is linked from the official page as `/product/kona/HYUNDAI-KONA.pdf`. If an official linked brochure cannot be fetched or its exact trim table cannot be extracted completely, that model/trim is reported as skipped rather than populated from another variant.
 
 ## Weekly refresh
 
