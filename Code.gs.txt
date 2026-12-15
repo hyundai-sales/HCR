@@ -4544,6 +4544,50 @@ function setPriceListPdfProgress_(requestId, percent, stage, status) {
   writePriceListPdfProgress_(id, existing.owner, percent, stage, status || 'processing');
 }
 
+// -----------------------------------------------------------------------------
+// TEAM RER VERIFIED GOOGLE LOGIN HISTORY
+// -----------------------------------------------------------------------------
+const TEAM_RER_LOGIN_HISTORY_SHEET_ = 'Login History';
+const TEAM_RER_LOGIN_HISTORY_HEADERS_ = ['Event ID','Timestamp','User Name','Email Address','Role'];
+
+function ensureTeamRerLoginHistorySheet_() {
+  const ss = getTeamRerSpreadsheet_();
+  let sheet = ss.getSheetByName(TEAM_RER_LOGIN_HISTORY_SHEET_);
+  if (!sheet) {
+    sheet = ss.insertSheet(TEAM_RER_LOGIN_HISTORY_SHEET_);
+    sheet.getRange(1,1,1,TEAM_RER_LOGIN_HISTORY_HEADERS_.length).setValues([TEAM_RER_LOGIN_HISTORY_HEADERS_]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,TEAM_RER_LOGIN_HISTORY_HEADERS_.length).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function recordTeamRerLoginEvent_(user, payloadText) {
+  let payload = {};
+  try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) {}
+  if (payload.recordLoginEvent !== true) return { recorded:false };
+  const eventId = String(payload.eventId || '').trim();
+  if (!/^[a-zA-Z0-9-]{16,80}$/.test(eventId)) throw new Error('Invalid login event identifier.');
+  const sheet = ensureTeamRerLoginHistorySheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1 && sheet.getRange(2,1,lastRow-1,1).getDisplayValues().flat().indexOf(eventId) !== -1) {
+    return { recorded:false, duplicate:true };
+  }
+  sheet.appendRow([eventId,new Date(),String(user.name || ''),String(user.email || '').toLowerCase(),String(user.role || '')]);
+  return { recorded:true };
+}
+
+function getTeamRerLoginHistory_(user) {
+  requireTeamRerSuperAdminAccess_(user);
+  const sheet = ensureTeamRerLoginHistorySheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const cutoff = Date.now() - 8*24*60*60*1000;
+  return sheet.getRange(2,1,lastRow-1,5).getValues()
+    .filter(row => row[1] instanceof Date && row[1].getTime() >= cutoff)
+    .map(row => ({eventId:String(row[0] || ''),timestamp:row[1].getTime(),name:String(row[2] || ''),email:String(row[3] || ''),role:String(row[4] || '')}));
+}
+
 function doPost(e) {
   // Reuse one Spreadsheet service handle during this request only.
   TEAM_RER_REQUEST_SPREADSHEET_ = null;
@@ -4582,7 +4626,10 @@ function doPost(e) {
     } else if (params.action === 'announcementRemove') {
       result.announcementRemove = removeTeamRerAnnouncement_(user);
     } else if (params.action === 'authorize') {
-      // Authorization only.
+      result.loginEvent = recordTeamRerLoginEvent_(user, params.payload);
+    } else if (params.action === 'loginHistoryGet') {
+      requireTeamRerSuperAdminAccess_(user);
+      result.loginHistory = getTeamRerLoginHistory_(user);
     } else if (params.action === 'appData') {
       result.appData = getTeamRerAppData_(user);
     } else if (params.action === 'priceListTemplatePreview') {
