@@ -4515,7 +4515,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         include_raw_content:false,
         include_domains:['hyundai.com'],
         include_domains_mode:'restrict',
-        country:'PH',
+        country:'philippines',
         language:'en',
         include_usage:true
       }),
