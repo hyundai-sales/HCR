@@ -6584,7 +6584,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(role==="assistant")typePeeGeeMessage(node,message);
         else node.textContent=message;
         log.appendChild(node);
-        log.scrollTop=log.scrollHeight;
+        const scrollLatestMessage=()=>{
+          log.scrollTo({top:log.scrollHeight,behavior:"smooth"});
+        };
+        requestAnimationFrame(()=>requestAnimationFrame(scrollLatestMessage));
         return node;
       }
              let peeGeePdfWorkflow=null;
@@ -6703,11 +6706,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
          }
          if(step==="vehicle"){
            form.dataset.processing="false";setPeeGeeComposerLocked(false);
-           try{await ensurePeeGeeQuotationData("vehicles");}
-           catch(error){cancelPeeGeeQuotationWorkflow(error.message);return;}
            input.placeholder="Type a Hyundai model, then choose its variant...";
            addMessage("Which Hyundai model and variant should I quote? Start typing the model and choose the exact variant from the suggestions.","assistant");
-           input.focus();if(input.value.trim())refreshPeeGeeVehicleSuggestions();return;
+           input.focus();
+           try{
+             await ensurePeeGeeQuotationData("vehicles");
+             if(peeGeeQuotationWorkflow?.step==="vehicle"&&input.value.trim())refreshPeeGeeVehicleSuggestions();
+           }catch(error){cancelPeeGeeQuotationWorkflow(error.message);}
+           return;
          }
          if(step==="color"){
            form.dataset.processing="true";setPeeGeeComposerLocked(true);
@@ -13992,6 +13998,73 @@ body > #peeGeePanel.is-closing {
 #peeGeePanel .peegee-multi-select-choices>button.selected{border:2px solid #7dd3fc!important;background:linear-gradient(145deg,#087bc2,#034477)!important;box-shadow:0 0 0 2px rgba(125,211,252,.2)!important}
 #peeGeePanel #peeGeeQuickActions[hidden]{display:none!important}
 </style>
+
+<style id="teamrer-peegee-mobile-choice-and-open-state-fix-v1">
+/* Keep every PeeGee choice inside the chat viewport; use two stable columns on narrow and wide screens. */
+#peeGeePanel .peegee-clarification-choices,
+#peeGeePanel .peegee-pdf-choices {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-self:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  padding:0!important;
+  gap:8px!important;
+  box-sizing:border-box!important;
+}
+#peeGeePanel .peegee-clarification-choices>button,
+#peeGeePanel .peegee-pdf-choices>button {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  box-sizing:border-box!important;
+}
+#peeGeePanel .peegee-multi-select-choices>button {
+  position:relative!important;
+  padding-right:29px!important;
+}
+#peeGeePanel .peegee-multi-select-choices>button.selected {
+  border:2px solid #7dd3fc!important;
+  background:linear-gradient(145deg,#087bc2,#034477)!important;
+  box-shadow:0 0 0 2px rgba(125,211,252,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+#peeGeePanel .peegee-multi-select-choices>button.selected::after {
+  content:"✓";
+  position:absolute;
+  top:50%;
+  right:9px;
+  transform:translateY(-50%);
+  display:grid;
+  place-items:center;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#dff5ff;
+  color:#07558f;
+  font-size:11px;
+  font-weight:900;
+  line-height:1;
+}
+body.peegee-chat-open #peeGeePanel #peeGeeQuickActions {
+  display:none!important;
+}
+body.peegee-chat-open #adminManualLock.admin-manual-lock {
+  opacity:.12!important;
+  transition:opacity .16s ease,transform .16s ease!important;
+}
+body.peegee-chat-open #adminManualLock.admin-manual-lock:active,
+body.peegee-chat-open #adminManualLock.admin-manual-lock:focus-visible,
+body.peegee-chat-open #adminManualLock.admin-manual-lock:hover {
+  opacity:1!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body.peegee-chat-open #adminManualLock.admin-manual-lock {transition:none!important}
+}
+</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
