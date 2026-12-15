@@ -3810,12 +3810,14 @@ body > #peeGeeBackdrop{
 body > #peeGeeBackdrop[hidden]{display:none!important}
 </style>
 <style id="teamrer-peegee-thinking-sound-v1">
-#peeGeePanel .peegee-thinking{display:flex;align-items:center;gap:6px;min-width:54px;min-height:34px}
-#peeGeePanel .peegee-thinking span{display:block;width:7px;height:7px;border-radius:50%;background:#bfe5ff;animation:peeGeeThinkingBounce .72s ease-in-out infinite}
-#peeGeePanel .peegee-thinking span:nth-child(2){animation-delay:.12s}
-#peeGeePanel .peegee-thinking span:nth-child(3){animation-delay:.24s}
+#peeGeePanel .peegee-thinking{display:flex;align-items:center;gap:9px;min-width:54px;min-height:42px}
+#peeGeePanel .peegee-thinking-mascot{display:block;width:42px;height:42px;object-fit:contain;flex:0 0 42px}
+#peeGeePanel .peegee-thinking-dots{display:flex;align-items:center;gap:6px}
+#peeGeePanel .peegee-thinking-dots span{display:block;width:7px;height:7px;border-radius:50%;background:#bfe5ff;animation:peeGeeThinkingBounce .72s ease-in-out infinite}
+#peeGeePanel .peegee-thinking-dots span:nth-child(2){animation-delay:.12s}
+#peeGeePanel .peegee-thinking-dots span:nth-child(3){animation-delay:.24s}
 @keyframes peeGeeThinkingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}
-@media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-thinking span{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-thinking-dots span{animation:none;opacity:1}}
 </style>
 <style id="teamrer-peegee-clarification-confirmation-v1">
 #peeGeePanel .peegee-clarification-choices{display:flex;align-self:flex-start;gap:9px;margin:-2px 0 5px 2px}
@@ -7480,7 +7482,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const node=document.createElement("div");
         node.className="peegee-message assistant peegee-thinking";
         node.setAttribute("aria-label","PeeGee is thinking");
-        node.innerHTML="<span></span><span></span><span></span>";
+        node.innerHTML='<img class="peegee-thinking-mascot" src="assets/peegee_thinking.gif" alt="" aria-hidden="true"><div class="peegee-thinking-dots"><span></span><span></span><span></span></div>';
         log.appendChild(node);log.scrollTop=log.scrollHeight;
         return node;
       }
