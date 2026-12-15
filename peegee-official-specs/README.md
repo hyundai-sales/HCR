@@ -42,7 +42,7 @@ It performs the following:
 
 1. Fetches HMP's official [All Vehicles page](https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle).
 2. Discovers unique model page links from that page.
-3. Opens each model's `/specification` page and extracts its model-specific `codeType`.
+3. Tries each model's `/specification`, `/highlights`, then base detail page until it finds a successful HMP page containing that model's `codeType`. This fallback is required because several current HMP model pages (including TUCSON, CRETA, KONA Hybrid, VENUE, IONIQ 9, and IONIQ 5 N) do not expose the old `/specification` route.
 4. Requests the HMP Philippines trim list with `loc=PH&lan=en`.
 5. For each trim, takes the sequence ID returned by HMP and requests that trim's specification JSON.
 6. Recursively extracts specification name, value, category, subcategory, and unit.
