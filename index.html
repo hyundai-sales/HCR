@@ -7006,7 +7006,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Rate PeeGee's answer");
         const makeButton=(value,label,paths)=>{
           const button=document.createElement("button");button.type="button";
-          button.className="peegee-feedback-button peegee-feedback-"+(value==="yes"?"up":"down");
+          button.className="peegee-feedback-button peegee-feedback-"+(value==="yes"?"up":value==="no"?"down":"copy");
           button.setAttribute("aria-label",label);button.setAttribute("aria-pressed","false");button.title=label;
           const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
           svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
@@ -7014,6 +7014,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           button.appendChild(svg);
           return button;
         };
+        const copy=makeButton("copy","Copy answer",[
+          "M8 8V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4",
+          "M4 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"
+        ]);
         const yes=makeButton("yes","Helpful",[
           "M7 10v12",
           "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.5l5.05-5.05A1.5 1.5 0 0 1 15 5.88Z"
@@ -7035,8 +7039,25 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           // Persist feedback asynchronously; never delay or interrupt the visual response.
           void submitRequest("peeGeeAnswerFeedback",{payload:JSON.stringify({question,answer,feedback:value}),silent:true}).catch(()=>{});
         };
+        copy.addEventListener("click",async()=>{
+          const textToCopy=String(answer||"");
+          try{
+            if(navigator.clipboard&&window.isSecureContext){
+              await navigator.clipboard.writeText(textToCopy);
+            }else{
+              const field=document.createElement("textarea");
+              field.value=textToCopy;field.setAttribute("readonly","");
+              field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
+              document.body.appendChild(field);field.select();
+              const copied=document.execCommand("copy");field.remove();
+              if(!copied)throw new Error("Clipboard copy was unavailable");
+            }
+            copy.classList.add("selected");copy.title="Copied";copy.setAttribute("aria-label","Answer copied");
+            window.setTimeout(()=>{copy.classList.remove("selected");copy.title="Copy answer";copy.setAttribute("aria-label","Copy answer");},1400);
+          }catch(error){console.warn("PeeGee answer could not be copied:",error);}
+        });
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
-        wrap.append(yes,no);
+        wrap.append(copy,yes,no);
         if(responseNode){
           responseNode.classList.add("has-feedback");
           responseNode.appendChild(wrap);
