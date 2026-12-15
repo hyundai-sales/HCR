@@ -3023,6 +3023,7 @@ function peeGeeFindRecentVehicleContext_(messages) {
   const history = Array.isArray(messages) ? messages : [];
   const hasVehicleIntent = text =>
     /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(text || ''));
+  if (!history.some(item => item && item.role === 'user' && hasVehicleIntent(item.content))) return null;
   let vehicles;
   try {
     vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
@@ -3042,6 +3043,21 @@ function peeGeeFindRecentVehicleContext_(messages) {
     };
   }
   return null;
+}
+
+function peeGeeVehicleTaskContext_(vehicleContext) {
+  const source = String(vehicleContext && vehicleContext.sourceMessage || '');
+  const rate = (source.match(/\b\d{1,2}\s*%/) || [])[0] || '';
+  if (/\b(?:dp|downpayment|down payment|financing)\b/i.test(source)) {
+    return [/\bprice\s+list\b/i.test(source) ? 'Price List' : '',rate,'DP'].filter(Boolean).join(' ');
+  }
+  if (/\bbank\s*p\.?\s*o\.?\b/i.test(source)) return 'BANK P.O. discount';
+  if (/\bcash\b/i.test(source) && /\bdiscount\b/i.test(source)) return 'cash discount';
+  if (/\bdiscount\b/i.test(source)) return 'discount';
+  if (/\b(?:promo|promotion|freebies|voucher)\b/i.test(source)) return 'promotion';
+  if (/\b(?:srp|price|how much)\b/i.test(source)) return 'SRP';
+  if (/\b(?:specs?|specifications?|engine|transmission|colors?)\b/i.test(source)) return 'vehicle specifications';
+  return '';
 }
 
 function peeGeeIsVehicleFollowUp_(message, sourceMessage) {
@@ -3170,12 +3186,17 @@ function peeGeeChat_(user, payloadText) {
       ? peeGeeFindVehicleInText_(message,vehicleContext.vehicles)
       : null;
     const isExplicitlyNewVehicle = currentVehicle &&
-      peeGeeNormalizeKnowledgeText_(currentVehicle.name) !== peeGeeNormalizeKnowledgeText_(vehicleContext.name);
-    if (vehicleContext && !currentVehicle && !isExplicitlyNewVehicle &&
+      (peeGeeNormalizeKnowledgeText_(currentVehicle.model) !== peeGeeNormalizeKnowledgeText_(vehicleContext && vehicleContext.model) ||
+       (!!currentVehicle.variant && !!vehicleContext.variant &&
+        peeGeeNormalizeKnowledgeText_(currentVehicle.variant) !== peeGeeNormalizeKnowledgeText_(vehicleContext.variant)));
+    if (vehicleContext && !currentVehicle &&
         peeGeeIsVehicleFollowUp_(message,vehicleContext.sourceMessage)) {
       forcedReply = 'Are you still asking about the ' + vehicleContext.name +
         ' from your previous question? Reply Yes to continue with that vehicle, or No to name a different Hyundai model and exact variant.';
-    } else if (!vehicleContext) {
+    } else if (vehicleContext && isExplicitlyNewVehicle) {
+      const taskContext = peeGeeVehicleTaskContext_(vehicleContext);
+      effectiveMessage = [currentVehicle.name,message,taskContext].filter(Boolean).join(' ');
+    } else {
       effectiveMessage = peeGeeResolveModuleFollowUp_(message,priorMessages);
     }
   }
