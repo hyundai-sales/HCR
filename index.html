@@ -7282,6 +7282,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       function normalize(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
       async function respondToUserManagementQuestion(raw,q){
         const asksOnlineCount=/\bhow many\b.*\bonline\b/.test(q)||/\bonline count\b/.test(q)||/\bnumber of (?:users|team members|people|sales consultants)\b.*\bonline\b/.test(q);
+        // The current presence tracker stores last activity, not immutable login events.
+        // Route "logged in today" to a clearly qualified activity-today answer.
+        const asksTodayActivityCount=/\bhow many\b.*\b(?:users?|team members?|people|sales consultants)\b.*\b(?:logged in|signed in|login|sign in)\b.*\btoday\b/.test(q)||/\bhow many\b.*\btoday\b.*\b(?:logged in|signed in|login|sign in)\b/.test(q);
+        const asksTodayActivityList=/\bwho\b.*\b(?:logged in|signed in|login|sign in)\b.*\btoday\b/.test(q)||/\b(?:list|show)\b.*\b(?:users?|team members?)\b.*\b(?:logged in|signed in)\b.*\btoday\b/.test(q);
         const asksOnlineList=/\bwho (?:is|are|s) (?:currently )?online\b/.test(q)||/\b(?:list|show|name) .*\bonline users?\b/.test(q)||/^(?:is anyone|is someone|is everybody|is everyone) (?:currently )?online$/.test(q);
         const asksActiveCount=/\bhow many\b.*\bactive\b.*\b(?:users?|accounts?|team members?|sales consultants?)\b/.test(q)||/\bhow many\b.*\b(?:users?|accounts?|team members?|sales consultants?)\b.*\bactive\b/.test(q)||/\bactive (?:user|account) count\b/.test(q);
         const asksActiveList=/\bwho (?:are|is) (?:the )?active (?:users?|accounts?|team members?|sales consultants?)\b/.test(q)||/\b(?:list|show) (?:the )?active (?:users?|accounts?|team members?|sales consultants?)\b/.test(q);
@@ -7289,7 +7293,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const asksRecent=/\bwho\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|login)\b.*\b(?:recently|latest|last|today|yesterday)\b/.test(q)||/\blast (?:\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\b/.test(q)||/\brecent (?:sign ins|logins|activity)\b/.test(q);
         const personOnlineMatch=q.match(/(?:^|\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\b)/);
         const personLastMatch=q.match(/(?:when did|when was) (.+?) last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity)/)||q.match(/^last (?:sign(?:ed)? in|log(?:ged)? in|login|active|activity) (?:for|of) (.+)$/);
-        const isUserManagementQuestion=asksOnlineCount||asksOnlineList||asksActiveCount||asksActiveList||asksNoRecent||asksRecent||!!personOnlineMatch||!!personLastMatch;
+        const isUserManagementQuestion=asksOnlineCount||asksOnlineList||asksTodayActivityCount||asksTodayActivityList||asksActiveCount||asksActiveList||asksNoRecent||asksRecent||!!personOnlineMatch||!!personLastMatch;
         if(!isUserManagementQuestion)return null;
 
         // The server endpoint independently enforces the Users-sheet Super Admin role.
@@ -7331,6 +7335,17 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           };
         }).filter(record=>record.email);
 
+        if(asksTodayActivityCount||asksTodayActivityList){
+          const manilaParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Manila",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+          const part=type=>manilaParts.find(item=>item.type===type)?.value||"0";
+          const todayStart=Date.UTC(Number(part("year")),Number(part("month"))-1,Number(part("day")))-8*60*60*1000;
+          const activeToday=records.filter(record=>record.lastActive>=todayStart&&record.lastActive<=Date.now())
+            .sort((a,b)=>b.lastActive-a.lastActive);
+          const qualification=" This is based on last-activity timestamps in Philippine Time, not verified sign-in events; the current tracker does not retain a separate login history.";
+          if(asksTodayActivityCount)return activeToday.length+" account"+(activeToday.length===1?"":"s")+" recorded activity today (Philippine Time), out of "+records.length+" registered accounts."+qualification;
+          if(!activeToday.length)return "No registered accounts have a last-activity timestamp recorded today (Philippine Time)."+qualification;
+          return "Accounts with recorded activity today (Philippine Time):\\n"+activeToday.map((record,index)=>(index+1)+". "+record.name+" — "+formatTeamRerLastActive(record.lastActive)+" PHT").join("\\n")+qualification;
+        }
         if(asksOnlineCount||asksOnlineList){
           const online=records.filter(record=>record.online).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
           const onlineCount=teamRerOnlineEmails.size;
