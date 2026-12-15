@@ -3398,10 +3398,10 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     .map(vehicle => String(vehicle.variant || '').trim())
     .filter(value => value && !/^(all|all variants|common)$/i.test(value));
   const indexedVariants = modelRows
-    .flatMap(record => [record.variant,record.sourceVariant])
+    .map(record => String(record.variant || '').trim())
     .filter(value => value && !/^(all|all variants|common)$/i.test(value));
   const availableVariants = [...new Map(
-    modelCatalogVariants.concat(indexedVariants).map(value => [
+    (modelCatalogVariants.length ? modelCatalogVariants : indexedVariants).map(value => [
       peeGeeNormalizeKnowledgeText_(value),value
     ])
   ).values()];
