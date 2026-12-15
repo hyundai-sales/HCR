@@ -3095,9 +3095,9 @@ function peeGeeResolveModuleFollowUp_(message, priorMessages) {
   const prior = String(previousUser.content || '').trim();
   const normalized = peeGeeNormalizeKnowledgeText_(prior);
   let moduleName = '';
-  if (/\b(?:main dashboard|dashboard|applications submitted|application count)\b/.test(normalized)) moduleName = 'Main Dashboard';
+  if (/\b(?:main dashboard|dashboard|applications submitted|application count|how many applications|credit applications)\b/.test(normalized)) moduleName = 'Main Dashboard';
   else if (/\bcredit application history|saved applications?\b/.test(normalized)) moduleName = 'Credit Application History';
-  else if (/\b(?:user management|user accounts|registered accounts|online users?|who is online|who are online|role breakdown|admin accounts)\b/.test(normalized)) moduleName = 'User Management';
+  else if (/\b(?:user management|user accounts|registered accounts|online users?|who is online|who are online|role breakdown|admin accounts|how many users|how many admins|total accounts|accounts by role)\b/.test(normalized)) moduleName = 'User Management';
   else if (/\b(?:activity logs?|audit logs?|audit history)\b/.test(normalized)) moduleName = 'Activity Logs';
   else if (/\b(?:organizational chart|org chart|reporting structure)\b/.test(normalized)) moduleName = 'Organizational Chart';
   else if (/\b(?:client probing log|\bcpl\b)\b/.test(normalized)) moduleName = 'Client Probing Log';
