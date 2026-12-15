@@ -7562,12 +7562,12 @@ function getPeeGeeActionUsageKeyForRequest_(params) {
     return 'price-list-pdf';
   }
   if (action === 'vehicleQuotationPdf') return 'vehicle-quotation';
-  if (action === 'creditApplication') return 'credit-application';
+  if (action === 'creditApplication' || action === 'creditHistorySave') return 'credit-application';
   if (action === 'promoInventoryGet') return 'promos';
   if (action === 'creditHistoryList') return 'application-history';
   if (action === 'cplGet') return 'cpl';
   if (action === 'cplClientSave') return 'cpl-add';
-  if (action === 'cplPdf' || action === 'cplMonthlyPdf') return 'cpl-generate';
+  if (['cplReportGet','cplSheetPrint','cplBlankPdf','cplPdf','cplMonthlyPdf'].indexOf(action) !== -1) return 'cpl-generate';
   return '';
 }
 
