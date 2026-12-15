@@ -2293,7 +2293,7 @@ function peeGeeDiscoverHmpModels_(html) {
 }
 
 function peeGeeFetchHmpModelCodePage_(slug,userAgent) {
-  const baseUrl = 'https://www.hyundai.com/ph/en/find-a-car/' + String(slug || '').replace(/^\\/+|\\/+$/g,'');
+  const baseUrl = 'https://www.hyundai.com/ph/en/find-a-car/' + String(slug || '').replace(/^\/+|\/+$/g,'');
   const candidates = [
     baseUrl + '/specification',
     baseUrl + '/highlights',
