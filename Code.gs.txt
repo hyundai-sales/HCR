@@ -3330,6 +3330,15 @@ function peeGeeOfficialSpecRowGroup_(record) {
   return 'other';
 }
 
+function peeGeeNormalizeHyundaiModelYear_(value) {
+  const text = String(value || '').toLowerCase().trim();
+  const fullYear = text.match(/\b(20\d{2})\b/);
+  if (fullYear) return fullYear[1];
+  const shortModelYear = text.match(/\b(\d{2})\s*my\b/);
+  if (shortModelYear) return '20' + shortModelYear[1];
+  return text.replace(/\s+/g,'');
+}
+
 function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   if (!peeGeeHasOfficialSpecIntent_(message)) return null;
 
@@ -3405,10 +3414,9 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   const yearMatch = String(message || '').match(/\b(20\d{2}|\d{2}\s*my)\b/i);
   const availableYears = [...new Set(matchingRows.map(record => record.modelYear).filter(Boolean))];
   if (yearMatch) {
-    const requestedYear = peeGeeNormalizeKnowledgeText_(yearMatch[1]);
+    const requestedYear = peeGeeNormalizeHyundaiModelYear_(yearMatch[1]);
     matchingRows = matchingRows.filter(record =>
-      peeGeeNormalizeKnowledgeText_(record.modelYear) === requestedYear ||
-      peeGeeNormalizeKnowledgeText_(record.modelYear).replace('my','').replace(/^20/,'') === requestedYear.replace('my','').replace(/^20/,'')
+      peeGeeNormalizeHyundaiModelYear_(record.modelYear) === requestedYear
     );
     if (!matchingRows.length) {
       return {reply:'I do not have verified HMP specifications for ' + selected.model + ' ' +
