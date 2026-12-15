@@ -29677,26 +29677,35 @@ body.peegee-module-mode #peeGeePanel{position:fixed!important;left:50%!important
 </style>
 
 <style id="teamrer-peegee-chat-header-dock-final-v2">
-/* Final PeeGee chat override: dock below the live header in Main Menu and modules. */
+/* PeeGee is a true edge-to-edge full-screen surface; its own header starts at the top of the viewport. */
 body > #peeGeePanel:not([hidden]),
 body.peegee-module-mode > #peeGeePanel:not([hidden]) {
   position:fixed!important;
-  left:50%!important;
-  right:auto!important;
-  top:var(--teamrer-global-header-bottom,72px)!important;
-  bottom:auto!important;
-  width:min(430px,calc(100vw - 28px))!important;
-  height:min(590px,calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px)))!important;
+  inset:0!important;
+  left:0!important;
+  right:0!important;
+  top:0!important;
+  bottom:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
   min-height:0!important;
-  max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
-  transform:translateX(-50%)!important;
-  transform-origin:var(--peegee-origin-x,46px) var(--peegee-origin-y,38px)!important;
+  max-height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  transform-origin:center center!important;
   scale:1;
-  border-top-left-radius:0!important;
-  border-top-right-radius:0!important;
+  border:0!important;
+  border-radius:0!important;
 }
-body.peegee-chat-open #peeGeeWidget {
-  display:none!important;
+body.peegee-chat-open #peeGeeWidget {display:none!important}
+#peeGeePanel .peegee-head {
+  flex:0 0 auto!important;
+  width:100%!important;
+  padding-top:max(14px,env(safe-area-inset-top,0px))!important;
+  padding-left:max(16px,env(safe-area-inset-left,0px))!important;
+  padding-right:max(16px,env(safe-area-inset-right,0px))!important;
 }
 #peeGeePanel .peegee-avatar {
   display:grid!important;
@@ -29720,45 +29729,25 @@ body.peegee-chat-open #peeGeeWidget {
   border-radius:0!important;
   box-shadow:none!important;
 }
-body > #peeGeePanel.is-opening {
-  animation:peeGeeDockExpandFinal .34s cubic-bezier(.2,.8,.2,1) both!important;
-}
-body > #peeGeePanel.is-closing {
-  animation:peeGeeDockCollapseFinal .26s cubic-bezier(.4,0,1,1) both!important;
-}
-@keyframes peeGeeDockExpandFinal {
-  from {opacity:0;scale:.035}
-  to {opacity:1;scale:1}
-}
-@keyframes peeGeeDockCollapseFinal {
-  from {opacity:1;scale:1}
-  to {opacity:0;scale:.035}
-}
-@media(max-width:480px) {
-  body > #peeGeePanel:not([hidden]),
-  body.peegee-module-mode > #peeGeePanel:not([hidden]) {
-    top:var(--teamrer-global-header-bottom,72px)!important;
-    width:calc(100vw - 24px)!important;
-    height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
-    max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - env(safe-area-inset-bottom,0px))!important;
-  }
-}
+body > #peeGeePanel.is-opening {animation:peeGeeDockExpandFinal .34s cubic-bezier(.2,.8,.2,1) both!important}
+body > #peeGeePanel.is-closing {animation:peeGeeDockCollapseFinal .26s cubic-bezier(.4,0,1,1) both!important}
+@keyframes peeGeeDockExpandFinal {from {opacity:0;scale:.035} to {opacity:1;scale:1}}
+@keyframes peeGeeDockCollapseFinal {from {opacity:1;scale:1} to {opacity:0;scale:.035}}
 @media(prefers-reduced-motion:reduce) {
   body > #peeGeePanel.is-opening,
   body > #peeGeePanel.is-closing {animation-duration:.01ms!important}
 }
 </style>
 <style id="teamrer-peegee-keyboard-viewport-v1">
-/* Resize the mobile chat panel to the visible area above the Android keyboard. */
+/* Keep the full-screen chat aligned to the visible viewport when the Android keyboard opens. */
 @media(max-width:480px){
   body.peegee-keyboard-open > #peeGeePanel:not([hidden]){
-    height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
-    max-height:calc(var(--peegee-visual-height,100dvh) - var(--teamrer-global-header-bottom,72px) - 12px)!important;
+    top:0!important;
+    height:var(--peegee-visual-height,100dvh)!important;
+    max-height:var(--peegee-visual-height,100dvh)!important;
     min-height:0!important;
   }
-  body.peegee-keyboard-open > #peeGeePanel .peegee-chat-form{
-    flex:0 0 auto!important;
-  }
+  body.peegee-keyboard-open > #peeGeePanel .peegee-chat-form{flex:0 0 auto!important}
 }
 </style>
 
