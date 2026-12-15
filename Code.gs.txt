@@ -2461,26 +2461,26 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
 
 function peeGeeFindHmpBrochureUrlForModel_(html,model) {
   const patterns = {
-    'tucson':/\\/product\\/tucson\\/HYUNDAI-TUCSON\\.pdf(?:[?#]|$)/i,
-    'new-creta':/\\/product\\/creta\\/new-creta-2025\\/HYUNDAI-CRETA\\.pdf(?:[?#]|$)/i,
-    'all-new-kona':/\\/product\\/kona\\/ALL-NEW-KONA-FLYER\\.pdf(?:[?#]|$)/i,
-    'venue':/\\/product\\/venue\\/HYUNDAI-VENUE\\.pdf(?:[?#]|$)/i,
-    'ioniq9':/\\/product\\/ioniq9\\/HYUNDAI-IONIQ9-FLYER\\.pdf(?:[?#]|$)/i,
-    'ioniq5N':/\\/product\\/N\\/IONIQ-5-N-FLYER\\.pdf(?:[?#]|$)/i
+    'tucson':/\/product\/tucson\/HYUNDAI-TUCSON\.pdf(?:[?#]|$)/i,
+    'new-creta':/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i,
+    'all-new-kona':/\/product\/kona\/ALL-NEW-KONA-FLYER\.pdf(?:[?#]|$)/i,
+    'venue':/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i,
+    'ioniq9':/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i,
+    'ioniq5N':/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i
   };
   const slug = String(model && model.slug || '');
   const pattern = patterns[slug];
   if (!pattern) throw new Error('No verified official brochure path is configured for this model.');
 
   const source = String(html || '');
-  const regex = /href\\s*=\\s*["']([^"']+\\.pdf(?:\\?[^"']*)?(?:#[^"']*)?)["']/gi;
+  const regex = /href\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?(?:#[^"']*)?)["']/gi;
   const matches = [];
   let match;
   while ((match=regex.exec(source)) !== null) {
     let url = String(match[1] || '').replace(/&amp;/g,'&').trim();
     if (url.indexOf('//') === 0) url = 'https:' + url;
     else if (url.charAt(0) === '/') url = 'https://www.hyundai.com' + url;
-    if (!/^https:\\/\\/www\\.hyundai\\.com\\/content\\/dam\\/hyundai\\/(?:ph\\/en|template_en\\/en)\\/data\\/marketing\\/brochure\\/product\\//i.test(url)) continue;
+    if (!/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/(?:ph\/en|template_en\/en)\/data\/marketing\/brochure\/product\//i.test(url)) continue;
     if (pattern.test(url)) matches.push(url.split('#')[0]);
   }
 
@@ -2502,7 +2502,7 @@ function peeGeeFindHmpBrochureVariants_(body,modelName) {
       const row = table.getRow(r);
       const cells = [];
       for (let c=0;c<row.getNumCells();c++) {
-        cells.push(row.getCell(c).getText().replace(/\\s+/g,' ').trim());
+        cells.push(row.getCell(c).getText().replace(/\s+/g,' ').trim());
       }
       if (!cells.length) continue;
       const first = peeGeeNormalizeKnowledgeText_(cells[0]);
@@ -2512,7 +2512,7 @@ function peeGeeFindHmpBrochureVariants_(body,modelName) {
       } else if (first === 'specification' && cells.length >= 4) {
         start = 2;
       } else if (first.indexOf('hyundai ') === 0 &&
-          (first.indexOf(normalizedModel) >= 0 || normalizedModel.indexOf(first.replace(/^hyundai /,'')) >= 0)) {
+          first.replace(/[^a-z0-9]/g,'').indexOf(normalizedModel.replace(/[^a-z0-9]/g,'')) >= 0) {
         start = 1;
       }
       if (start < 0) continue;
@@ -3594,28 +3594,28 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       // than the header row. For a merged row, its last cell is the shared value.
       const valueCellIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
       let value = cellCount > 1
-        ? tableRow.getCell(valueCellIndex).getText().replace(/\\s+/g,' ').trim()
+        ? tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim()
         : '';
       const category = peeGeeHmpCategoryHeader_(label);
       const isTransmissionValue = peeGeeNormalizeKnowledgeText_(label) === 'transmission' && !!value;
       if (category && !isTransmissionValue) {
         currentCategory = category;
-        dimensionUnit = /dimension.*\\(mm\\)|weight.*\\(mm\\)/i.test(label) ? 'mm' : '';
+        dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
         continue;
       }
       if (isTransmissionValue) currentCategory = 'Transmission';
       if (cellCount < 2) continue;
-      if (/^(item|category\\s*\\/\\s*specification|hyundai stargazer)$/i.test(label)) continue;
+      if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
       if (!value) continue;
-      if (/^(?:-|—|–|n\\/a)$/i.test(value)) value = 'Not equipped';
-      const unitMatch = label.match(/\\(([^)]+)\\)/);
+      if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+      const unitMatch = label.match(/\(([^)]+)\)/);
       let unit = unitMatch ? unitMatch[1].trim() : '';
-      const columnUnit = cellCount > 2 ? tableRow.getCell(1).getText().replace(/\\s+/g,' ').trim() : '';
-      if (!unit && /^(?:mm|cc|ps(?:\\s*\\/\\s*rpm)?|nm(?:\\s*\\/\\s*rpm)?|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(columnUnit)) {
+      const columnUnit = cellCount > 2 ? tableRow.getCell(1).getText().replace(/\s+/g,' ').trim() : '';
+      if (!unit && /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(columnUnit)) {
         unit = columnUnit;
       }
       if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
-      const cleanLabel = label.replace(/\\s*\\([^)]*\\)\\s*/g,' ').replace(/\\s+/g,' ').trim();
+      const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
       rows.push({category:currentCategory,specification:cleanLabel,value:value,unit:unit});
     }
   }
@@ -3731,15 +3731,15 @@ function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
 
 function peeGeeHmpCategoryHeader_(label) {
   const value = peeGeeNormalizeKnowledgeText_(label);
-  if (/^dimensions?(?:\\s*(?:and|&)\\s*weight)?$/.test(value)) return 'Dimensions';
-  if (/^(?:engine|motor)(?:\\s*(?:and|&)\\s*transmission)?$/.test(value)) return 'Engine';
+  if (/^dimensions?(?:\s+(?:and\s+)?weight)?$/.test(value)) return 'Dimensions';
+  if (/^(?:engine|motor)(?:\s+(?:and\s+)?transmission)?$/.test(value)) return 'Engine';
   if (/^transmission$/.test(value)) return 'Transmission';
   if (/^steering$/.test(value)) return 'Steering';
   if (/^chassis$/.test(value)) return 'Chassis';
   if (/^exterior$/.test(value)) return 'Exterior';
-  if (/^interior(?:\\s*(?:and|&)\\s*convenience)?$/.test(value)) return 'Interior';
+  if (/^interior(?:\s+(?:and\s+)?convenience)?$/.test(value)) return 'Interior';
   if (/^convenience$/.test(value)) return 'Convenience';
-  if (/^safety\\s*(?:and|&)\\s*security$/.test(value)) return 'Safety & Security';
+  if (/^safety\s+(?:and\s+)?security$/.test(value)) return 'Safety & Security';
   if (/^hyundai smartsense$/.test(value)) return 'Hyundai SmartSense';
   return '';
 }
