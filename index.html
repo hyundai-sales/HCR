@@ -30470,3 +30470,17 @@ body > #peeGeePanel.is-closing {animation:peeGeeDockCollapseFinal .26s cubic-bez
   #peeGeeQuickActions .peegee-quick-action {transition:none!important}
 }
 </style>
+
+
+<style id="teamrer-peegee-chat-hide-quick-menu-fade-lock-v1">
+/* Keep navigation controls out of the way while PeeGee owns the viewport. */
+body:has(> #peeGeePanel:not([hidden])) #teamRerEdgeNav {
+  display:none!important;
+}
+body:has(> #peeGeePanel:not([hidden])) #adminManualLock {
+  opacity:.24!important;
+  filter:grayscale(1)!important;
+  pointer-events:none!important;
+  transition:opacity .18s ease,filter .18s ease!important;
+}
+</style>
