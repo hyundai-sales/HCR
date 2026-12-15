@@ -4556,6 +4556,9 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
     const question=peeGeeNormalizeKnowledgeText_(message);
     const properties=[
       {name:'ground clearance',aliases:['ground clearance','minimum ground clearance'],pattern:/ground\s*clearance[^0-9]{0,100}(\d{2,4}(?:\.\d+)?)\s*(mm|cm)/i},
+      {name:'rear tire size',aliases:['rear tire size','rear tyre size','rear tires','rear tyres','size of its rear tires','size of its rear tyres'],pattern:/(?:rear\s+(?:tire|tyre)(?:\s+size)?|(?:tire|tyre)\s+size\s*(?:\(\s*rear\s*\)|rear))[^0-9]{0,100}(\d{3}\s*\/\s*\d{2}\s*R\s*\d{2}(?:\s*\d{2})?)/i},
+      {name:'front tire size',aliases:['front tire size','front tyre size','front tires','front tyres','size of its front tires','size of its front tyres'],pattern:/(?:front\s+(?:tire|tyre)(?:\s+size)?|(?:tire|tyre)\s+size\s*(?:\(\s*front\s*\)|front))[^0-9]{0,100}(\d{3}\s*\/\s*\d{2}\s*R\s*\d{2}(?:\s*\d{2})?)/i},
+      {name:'tire size (front and rear)',aliases:['tire size','tyre size','tire specification','tyre specification'],pattern:/(?:tire|tyre)\s*(?:size|specification)[^0-9]{0,100}(\d{3}\s*\/\s*\d{2}\s*R\s*\d{2}(?:\s*\d{2})?)/i},
       {name:'overall length',aliases:['overall length','vehicle length','length'],pattern:/(?:overall\s+length|vehicle\s+length|\blength\b)[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
       {name:'overall width',aliases:['overall width','vehicle width','width'],pattern:/(?:overall\s+width|vehicle\s+width|\bwidth\b)[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
       {name:'overall height',aliases:['overall height','vehicle height','height'],pattern:/(?:overall\s+height|vehicle\s+height|\bheight\b)[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
@@ -4570,7 +4573,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       question.indexOf(peeGeeNormalizeKnowledgeText_(alias))>=0
     ));
     if(!property) {
-      return {reply:'I found official Hyundai Philippines pages, but I cannot safely extract that specification from the returned source text yet. Please ask for one specific item, such as ground clearance, dimensions, engine displacement, power, or torque.'};
+      return {reply:'I found official Hyundai Philippines pages, but I cannot safely extract that specification from the returned source text yet. Please ask for one specific item, such as ground clearance, front/rear tire size, dimensions, engine displacement, power, or torque.'};
     }
 
     const verified=[];
