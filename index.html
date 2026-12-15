@@ -7437,6 +7437,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       function openChat(){
         syncPeeGeeQuickActionsRole();
+        refreshPeeGeeShortcutUsage();
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
         backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
@@ -8012,6 +8013,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const ready=visible===true&&!input.value.trim()&&form.dataset.processing!=="true"
           &&!peeGeeQuotationWorkflow&&!peeGeePdfWorkflow&&!pendingPeeGeeClarification;
         quickActions.hidden=!ready;
+        if(ready)refreshPeeGeeShortcutUsage();
       }
       function addPeeGeeMultiSelectButtons(title,items,onDone){
         const choices=document.createElement("div");
@@ -8045,32 +8047,33 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       setPeeGeeQuickActionsVisible(true);
       input.addEventListener("input",()=>{if(input.value.trim())setPeeGeeQuickActionsVisible(false);});
-      const peeGeeUsageStoragePrefix="teamrer:peegee:shortcut-usage:v1:";
-      function peeGeeUsageStorageKey(){
-        const account=String(authorizedUser?.email||authorizedUser?.uid||authorizedUser?.name||"").trim().toLowerCase();
-        return account?peeGeeUsageStoragePrefix+encodeURIComponent(account):"";
-      }
+      let peeGeeShortcutUsage={};
+      let peeGeeShortcutUsageAccount="";
+      let peeGeeShortcutUsageLoadPromise=null;
       function readPeeGeeShortcutUsage(){
-        const key=peeGeeUsageStorageKey();
-        if(!key)return {};
-        try{
-          const stored=JSON.parse(localStorage.getItem(key)||"{}");
-          return stored&&typeof stored==="object"&&!Array.isArray(stored)?stored:{};
-        }catch(_){return {};}
+        return peeGeeShortcutUsage;
       }
-      function recordPeeGeeShortcutUsage(usageKey){
-        const key=peeGeeUsageStorageKey();
-        if(!key||!usageKey)return;
-        try{
-          const usage=readPeeGeeShortcutUsage();
-          const previous=usage[usageKey]||{};
-          usage[usageKey]={
-            count:Math.min(1000,Math.max(0,Number(previous.count)||0)+1),
-            lastUsed:Date.now()
-          };
-          localStorage.setItem(key,JSON.stringify(usage));
+      function refreshPeeGeeShortcutUsage(){
+        const account=String(authorizedUser?.email||"").trim().toLowerCase();
+        if(!account)return Promise.resolve();
+        if(peeGeeShortcutUsageAccount!==account){
+          peeGeeShortcutUsageAccount=account;
+          peeGeeShortcutUsage={};
           syncPeeGeeQuickActionsRole();
-        }catch(_){}
+        }
+        if(peeGeeShortcutUsageLoadPromise)return peeGeeShortcutUsageLoadPromise;
+        const request=submitRequest("peeGeeActionUsageGet",{silent:true}).then(result=>{
+          if(peeGeeShortcutUsageAccount!==account)return;
+          const usage=result?.peeGeeActionUsage?.usage;
+          peeGeeShortcutUsage=usage&&typeof usage==="object"&&!Array.isArray(usage)?usage:{};
+          syncPeeGeeQuickActionsRole();
+        }).catch(error=>{
+          console.warn("Unable to load PeeGee Quick Action usage:",error);
+        }).finally(()=>{
+          if(peeGeeShortcutUsageLoadPromise===request)peeGeeShortcutUsageLoadPromise=null;
+        });
+        peeGeeShortcutUsageLoadPromise=request;
+        return request;
       }
       function syncPeeGeeQuickActionsRole(){
         if(!quickActions)return;
@@ -8114,21 +8117,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           buttons.forEach(button=>quickActionsGrid.appendChild(button));
         }
       }
-      const peeGeeUsageTargetKeys={
-        pdfTabBtn:"price-list-pdf",
-        quoteTabBtn:"vehicle-quotation",
-        promoTabBtn:"promos",
-        creditTabBtn:"credit-application",
-        creditHistoryTabBtn:"application-history",
-        cplTabBtn:"cpl",
-        cplModeAddBtn:"cpl-add",
-        cplModeGenerateBtn:"cpl-generate"
-      };
-      document.addEventListener("click",event=>{
-        const target=event.target?.closest?.("#pdfTabBtn,#quoteTabBtn,#promoTabBtn,#creditTabBtn,#creditHistoryTabBtn,#cplTabBtn,#cplModeAddBtn,#cplModeGenerateBtn");
-        if(!target||target.disabled||target.hidden||target.classList.contains("hidden"))return;
-        recordPeeGeeShortcutUsage(peeGeeUsageTargetKeys[target.id]);
-      });
+      // Apps Script records action usage after successful requests.
       if(quickActions){
         quickActions.addEventListener("click",event=>{
           const button=event.target.closest("button[data-peegee-query]");
@@ -8136,8 +8125,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             ||peeGeePdfWorkflow||peeGeeQuotationWorkflow||pendingPeeGeeClarification)return;
           const query=String(button.dataset.peegeeQuery||"").trim();
           if(!query)return;
-          const usageKey=button.dataset.peegeeUsageKey;
-          if(usageKey==="price-list-pdf"||usageKey==="vehicle-quotation")recordPeeGeeShortcutUsage(usageKey);
           input.value=query;
           form.requestSubmit();
         });
