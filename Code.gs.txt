@@ -4440,8 +4440,147 @@ function peeGeeNormalizeHyundaiModelYear_(value) {
   return text.replace(/\s+/g,'');
 }
 
+/**
+ * Live Hyundai Philippines vehicle research using Gemini Google Search grounding.
+ * Uses the existing GEMINI_API_KEY Script Property. Search results are accepted
+ * only when Google returns a citation from the official HMP Philippines domain.
+ */
+function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
+  const key = String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
+  if (!key) return null; // Preserve the verified-sheet fallback until the key is configured.
+
+  try {
+    const ss = getTeamRerSpreadsheet_();
+    let catalog = [];
+    try {
+      catalog = getQuotationVehicles_(ss).map(vehicle => ({
+        model:String(vehicle.model || '').trim(),
+        variant:String(vehicle.variant || '').trim()
+      }));
+    } catch (_) {}
+    const unique = [];
+    const seen = new Set();
+    catalog.forEach(item => {
+      const id = peeGeeNormalizeKnowledgeText_([item.model,item.variant].join(' '));
+      if (item.model && !seen.has(id)) { seen.add(id); unique.push(item); }
+    });
+
+    let selected = peeGeeFindVehicleInText_(message,unique);
+    if (!selected && Array.isArray(conversationMessages)) {
+      for (let i=conversationMessages.length-1;i>=0 && !selected;i--) {
+        const item=conversationMessages[i];
+        if (!item || item.role!=='user' || typeof item.content!=='string') continue;
+        const prior=peeGeeFindVehicleInText_(item.content,unique);
+        if (!prior || !prior.model) continue;
+        const clarified=peeGeeFindVariantForModelInText_(message,prior.model,unique);
+        selected=clarified
+          ? {model:prior.model,variant:clarified,name:[prior.model,clarified].join(' ')}
+          : prior;
+      }
+    }
+    if (!selected || !selected.model) {
+      return {reply:'Which Hyundai Philippines model and exact variant should I research? I will check the Philippine-market specification and avoid mixing international versions.'};
+    }
+
+    const variants=[...new Set(unique
+      .filter(item=>peeGeeNormalizeKnowledgeText_(item.model)===peeGeeNormalizeKnowledgeText_(selected.model))
+      .map(item=>item.variant).filter(Boolean))];
+    const variant=String(selected.variant || '').trim();
+    if (!variant) {
+      return {reply:'Which ' + selected.model + ' variant should I check? The available variants in the TEAM RER vehicle list are: ' +
+        (variants.join(', ') || 'please provide the exact trim name') + '.'};
+    }
+
+    const yearMatch=String(message || '').match(/\b(20\d{2}|\d{2}\s*MY)\b/i);
+    const vehicleLabel=[selected.model,yearMatch?yearMatch[1]: '',variant].filter(Boolean).join(' ');
+    const prompt = [
+      'You are PeeGee, the Hyundai Motor Philippines vehicle specification research assistant for TEAM RER.',
+      'Use Google Search now. Search specifically for the exact Philippine-market vehicle and requested specification.',
+      'The only acceptable factual sources are official Hyundai Motor Philippines pages and official HMP brochures hosted on www.hyundai.com, including /ph/en/ and /content/dam/hyundai/ph/en/.',
+      'Do not use Hyundai global, other-country Hyundai sites, dealers, forums, review sites, or third-party specifications as evidence.',
+      'Vehicle: ' + vehicleLabel + '.',
+      'User question: ' + String(message || '').slice(0,1000),
+      'Answer only the specification asked. Do not add unrelated specs, variants, models, promotions, prices, or financing details.',
+      'Match the exact model and variant. If the user specified a model year, match that year. Never transfer a value from another trim or model year.',
+      'If the official Philippine source does not explicitly support the requested answer, say that it could not be verified from an official Hyundai Philippines source. Do not estimate or infer.',
+      'Write a concise conversational answer in plain text. Do not print raw URLs; source citations will be attached separately.'
+    ].join('\n');
+
+    const endpoint='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+encodeURIComponent(key);
+    const response=UrlFetchApp.fetch(endpoint,{
+      method:'post',
+      contentType:'application/json',
+      payload:JSON.stringify({
+        contents:[{role:'user',parts:[{text:prompt}]}],
+        tools:[{google_search:{}}],
+        generationConfig:{temperature:0,maxOutputTokens:700}
+      }),
+      muteHttpExceptions:true
+    });
+    const status=response.getResponseCode();
+    const raw=response.getContentText();
+    if(status<200 || status>=300) {
+      console.error('[PEEGEE_HMP_LIVE_SEARCH] Gemini HTTP '+status+': '+raw.slice(0,900));
+      return {reply:'I could not complete the live Hyundai Philippines search just now. Please try again in a moment; I will not substitute unverified specifications.'};
+    }
+
+    let data;
+    try { data=JSON.parse(raw); } catch (_) {
+      return {reply:'I could not read the live Hyundai Philippines search response. Please try again.'};
+    }
+    const candidate=data && data.candidates && data.candidates[0];
+    const parts=candidate && candidate.content && candidate.content.parts || [];
+    const answer=parts.map(part=>String(part.text || '')).join('').trim();
+    const metadata=(candidate && (candidate.groundingMetadata || candidate.grounding_metadata)) || {};
+    const chunks=metadata.groundingChunks || metadata.grounding_chunks || [];
+    const officialSources=[];
+    chunks.forEach(chunk=>{
+      const web=chunk && (chunk.web || chunk.webPage || chunk.web_page);
+      const uri=String(web && (web.uri || web.url) || '').trim();
+      const title=String(web && web.title || 'Hyundai Motor Philippines').trim();
+      if(!uri) return;
+      const hostMatch=uri.match(/^https:\/\/([^\/?#]+)/i);
+      const host=hostMatch?hostMatch[1].toLowerCase():'';
+      const isOfficial=host==='www.hyundai.com' &&
+        (/\/ph\/en\//i.test(uri) || /\/content\/dam\/hyundai\/ph\/en\//i.test(uri) || /\/wsvc\/template_en\//i.test(uri));
+      if(isOfficial && !officialSources.some(source=>source.url===uri)) {
+        officialSources.push({url:uri,title:title});
+      }
+    });
+
+    if(!officialSources.length) {
+      return {reply:'I could not verify this specification from an official Hyundai Motor Philippines source. I will not use international-market figures or third-party estimates for this answer.'};
+    }
+    if(!answer) {
+      return {reply:'I found an official Hyundai Philippines source, but it did not provide enough readable information to verify the requested specification. I will not guess.\n\n[View official Hyundai Philippines source]('+officialSources[0].url+')'};
+    }
+
+    let reply=answer.replace(/\n{3,}/g,'\n\n');
+    reply += '\n\n' + officialSources.slice(0,3).map((source,index)=>
+      '['+(index===0?'View official Hyundai Philippines source':'Additional official source')+']('+source.url+')'
+    ).join('\n');
+
+    // Google Search grounding returns a required Search Suggestion entry point.
+    // Surface its first search link as a compact, separate link below the answer.
+    const entry=metadata.searchEntryPoint || metadata.search_entry_point || {};
+    const rendered=String(entry.renderedContent || entry.rendered_content || '');
+    const suggestionMatch=rendered.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
+    if(suggestionMatch && /^https:\/\//i.test(suggestionMatch[1])) {
+      const suggestionLabel=String(suggestionMatch[2] || 'Google Search').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+      reply += '\n\n[Google Search: '+(suggestionLabel || 'view search')+']('+suggestionMatch[1]+')';
+    }
+    console.log('[PEEGEE_HMP_LIVE_SEARCH] model='+vehicleLabel+' officialSources='+officialSources.length+' groundedChunks='+chunks.length);
+    return {reply:reply};
+  } catch(error) {
+    console.error('[PEEGEE_HMP_LIVE_SEARCH] '+String(error && error.message || error));
+    return {reply:'I could not complete the live Hyundai Philippines research request. Please try again; I will not substitute unverified specifications.'};
+  }
+}
+
 function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   if (!peeGeeHasOfficialSpecIntent_(message)) return null;
+  const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
+  if (liveSearchReply) return liveSearchReply;
 
   const ss = getTeamRerSpreadsheet_();
   const records = peeGeeGetHyundaiOfficialSpecRecords_(ss);
