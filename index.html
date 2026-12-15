@@ -3934,6 +3934,31 @@ body.peegee-intro-open #adminManualLock{display:none!important;visibility:hidden
   #peeGeeIntro .peegee-intro-mascot-stage .peegee-intro-mascot{width:auto!important;height:min(34vh,260px)!important;max-width:78%!important;max-height:88%!important}
 }
 </style>
+<style id="teamrer-peegee-intro-viewport-lock-v3">
+/* Hard-hide all app chrome while onboarding is active; later header rules cannot override this. */
+html body.peegee-intro-open main.wrap > header.brand.teamrer-lux-brand,
+html body.peegee-intro-open #adminManualLock,
+html body.peegee-intro-open #teamRerEdgeNav,
+html body.peegee-intro-open .seasonal-decor{
+  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+/* Lock the document viewport and prevent mobile pull-to-refresh/overscroll. */
+html.peegee-intro-open,
+html.peegee-intro-open body,
+html.peegee-intro-open body.peegee-intro-open{
+  height:100%!important;max-height:100%!important;overflow:hidden!important;
+  overscroll-behavior:none!important;overscroll-behavior-y:none!important;
+  touch-action:none!important;
+}
+html body.peegee-intro-open #peeGeeIntro{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important;
+}
+html body.peegee-intro-open #peeGeeIntro .peegee-intro-slides,
+html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -20071,7 +20096,31 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const back=document.getElementById("peeGeeIntroBack");
   const next=document.getElementById("peeGeeIntroNext");
   const skip=document.getElementById("peeGeeIntroSkip");
-  let index=0,opened=false,touchStartX=0;
+  let index=0,opened=false,touchStartX=0,lockedScrollY=0,bodyLockSnapshot=null;
+  function lockOnboardingViewport(){
+    lockedScrollY=window.scrollY||window.pageYOffset||0;
+    bodyLockSnapshot={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,overflow:document.body.style.overflow};
+    document.documentElement.classList.add("peegee-intro-open");
+    document.body.classList.add("peegee-intro-open");
+    document.body.style.position="fixed";
+    document.body.style.top="-"+lockedScrollY+"px";
+    document.body.style.left="0";
+    document.body.style.right="0";
+    document.body.style.width="100%";
+    document.body.style.overflow="hidden";
+  }
+  function unlockOnboardingViewport(){
+    document.documentElement.classList.remove("peegee-intro-open");
+    document.body.classList.remove("peegee-intro-open");
+    if(bodyLockSnapshot){
+      Object.assign(document.body.style,bodyLockSnapshot);
+      bodyLockSnapshot=null;
+    }
+    window.scrollTo(0,lockedScrollY);
+  }
+  function blockOnboardingScroll(event){
+    if(opened){event.preventDefault();event.stopPropagation();}
+  }
   function preloadPeeGeeResources(){
     const assets=["assets/peegee_focused.gif","assets/peegee_excited.gif","assets/peegee_thinking.gif","assets/peegee_concerned.gif"];
     window.__peeGeeIntroPreloadedAssets=window.__peeGeeIntroPreloadedAssets||{};
@@ -20089,12 +20138,19 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   }
   function close(){
     if(!opened)return;
-    opened=false;root.hidden=true;document.body.classList.remove("peegee-intro-open");
-    document.removeEventListener("keydown",onKeydown);
+    opened=false;root.hidden=true;
+    document.removeEventListener("keydown",onKeydown,true);
+    document.removeEventListener("touchmove",blockOnboardingScroll,{capture:true});
+    document.removeEventListener("wheel",blockOnboardingScroll,{capture:true});
+    unlockOnboardingViewport();
     requestAnimationFrame(()=>window.openPeeGeeChat?.());
   }
   function onKeydown(event){
     if(!opened)return;
+    const key=String(event.key||"").toLowerCase();
+    if(key==="f5"||((event.ctrlKey||event.metaKey)&&key==="r")){
+      event.preventDefault();event.stopImmediatePropagation();return;
+    }
     if(event.key==="ArrowRight"){event.preventDefault();advance(1);}
     else if(event.key==="ArrowLeft"){event.preventDefault();advance(-1);}
     else if(event.key==="Escape"){event.preventDefault();close();}
@@ -20108,8 +20164,11 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   window.showPeeGeeIntro=function(){
     if(opened)return;
     preloadPeeGeeResources();
-    index=0;render();opened=true;root.hidden=false;document.body.classList.add("peegee-intro-open");
-    document.addEventListener("keydown",onKeydown);
+    index=0;render();opened=true;root.hidden=false;
+    lockOnboardingViewport();
+    document.addEventListener("keydown",onKeydown,true);
+    document.addEventListener("touchmove",blockOnboardingScroll,{capture:true,passive:false});
+    document.addEventListener("wheel",blockOnboardingScroll,{capture:true,passive:false});
   };
   back.addEventListener("click",()=>advance(-1));
   next.addEventListener("click",()=>advance(1));
