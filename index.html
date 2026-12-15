@@ -7239,6 +7239,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         panel.style.setProperty("--peegee-origin-y",y+"px");
       }
       function openChat(){
+        syncPeeGeeQuickActionsRole();
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
         backdrop.hidden=false;panel.hidden=false;const launcherImage=launcher.querySelector(".peegee-launcher-mascot"),headerImage=panel.querySelector(".peegee-avatar img");if(launcherImage&&headerImage)headerImage.src=launcherImage.src;document.body.classList.add("peegee-chat-open");panel.classList.remove("is-closing","is-opening");
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
@@ -7746,11 +7747,14 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       // Quick actions reuse the exact same submit handler as typed PeeGee messages.
       // They do not call module, PDF, or backend functions directly.
       const quickActions=$("peeGeeQuickActions");
-      if(quickActions){
+      function syncPeeGeeQuickActionsRole(){
+        if(!quickActions)return;
         const canUseSuperAdminPeeGee=["super admin","superadmin"].includes(normalizedSessionRole());
         quickActions.querySelectorAll("[data-peegee-superadmin-only]").forEach(button=>{
           button.hidden=!canUseSuperAdminPeeGee;
         });
+      }
+      if(quickActions){
         quickActions.addEventListener("click",event=>{
           const button=event.target.closest("button[data-peegee-query]");
           if(!button||button.hidden||form.dataset.processing==="true"
