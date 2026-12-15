@@ -6614,7 +6614,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 
       function typePeeGeeMessage(node,message){
         const text=String(message??"");
-        const sourceLinkPattern=/\\[([^\\]]+)\\]\\((https:\\/\\/www\\.hyundai\\.com\\/(?:ph\\/en\\/|wsvc\\/template_en\\/|content\\/dam\\/hyundai\\/ph\\/en\\/)[^)\\s]+)\\)/gi;
+        const sourceLinkPattern=/\[([^\]]+)\]\((https:\/\/www\.hyundai\.com\/(?:ph\/en\/|wsvc\/template_en\/|content\/dam\/hyundai\/ph\/en\/)[^)\s]+)\)/gi;
         node.replaceChildren();
         let cursor=0,match;
         while((match=sourceLinkPattern.exec(text))){
