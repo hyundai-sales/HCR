@@ -1995,13 +1995,13 @@ function setupHyundaiOfficialSpecs_() {
  * HMP brochure "1.5 GL IVT" -> New STARGAZER "1.5 GL Plus" (2027 MY).
  */
 function runHyundaiOfficialSpecsImport() {
-  const result = peeGeeImportHmpPdfSpecifications_({
+  const result = peeGeeImportHmpLiveSpecifications_({
     model:'STARGAZER',
     modelYear:'2027 MY',
     targetVariant:'1.5 GL Plus',
-    sourceVariant:'1.5 GL IVT',
-    modelPageUrl:'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification',
-    fallbackPdfUrl:'https://www.hyundai.com/content/dam/hyundai/ph/en/data/marketing/brochure/product/stargazer/stargazer-ebrochure.pdf'
+    sourceVariant:'1.5 GL Plus IVT',
+    codeType:'new-stargazer',
+    modelPageUrl:'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification'
   });
   Logger.log(JSON.stringify(result));
   return result;
@@ -2619,6 +2619,210 @@ function runHyundaiOfficialSpecsDiagnostic() {
   }
 }
 
+/**
+ * Imports technical specifications from HMP's live Philippines JSON endpoints.
+ * The source trim is selected by its live label; its sequence ID is never hardcoded.
+ */
+function peeGeeImportHmpLiveSpecifications_(config) {
+  const baseUrl = 'https://www.hyundai.com';
+  const pageUrl = String(config.modelPageUrl || '');
+  if (!/^https:\/\/www\.hyundai\.com\/ph\/en\//i.test(pageUrl)) {
+    throw new Error('The source page must be an official Hyundai Motor Philippines URL.');
+  }
+
+  const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
+  const pageResponse = UrlFetchApp.fetch(pageUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{
+      'User-Agent':userAgent,
+      'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language':'en-PH,en;q=0.9'
+    }
+  });
+  if (pageResponse.getResponseCode() < 200 || pageResponse.getResponseCode() >= 300) {
+    throw new Error('HMP specification page request failed. HTTP ' + pageResponse.getResponseCode());
+  }
+
+  const rawCookie = pageResponse.getHeaders()['Set-Cookie'] || pageResponse.getHeaders()['set-cookie'] || '';
+  const cookieHeader = (Array.isArray(rawCookie)?rawCookie:[rawCookie])
+    .map(value=>String(value).split(';')[0])
+    .filter(Boolean)
+    .join('; ');
+  const ajaxHeaders = {
+    'User-Agent':userAgent,
+    'Accept':'application/json, text/javascript, */*; q=0.01',
+    'Accept-Language':'en-PH,en;q=0.9',
+    'Referer':pageUrl,
+    'Origin':baseUrl,
+    'X-Requested-With':'XMLHttpRequest',
+    'Sec-Fetch-Site':'same-origin',
+    'Sec-Fetch-Mode':'cors',
+    'Sec-Fetch-Dest':'empty',
+    ...(cookieHeader?{'Cookie':cookieHeader}:{})
+  };
+
+  const trimUrl = baseUrl + '/wsvc/template_en/pip/common/powertraintrim/list.html' +
+    '?codeType=' + encodeURIComponent(config.codeType) + '&loc=PH&lan=en';
+  const trimResponse = UrlFetchApp.fetch(trimUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:ajaxHeaders
+  });
+  if (trimResponse.getResponseCode() < 200 || trimResponse.getResponseCode() >= 300) {
+    throw new Error('HMP trim-list API failed. HTTP ' + trimResponse.getResponseCode() +
+      '. URL: ' + trimUrl);
+  }
+
+  let trimList;
+  try {
+    trimList = JSON.parse(trimResponse.getContentText());
+  } catch (error) {
+    throw new Error('HMP trim-list API did not return valid JSON: ' + error.message);
+  }
+  if (!Array.isArray(trimList)) {
+    throw new Error('HMP trim-list response was not an array. No specification rows were changed.');
+  }
+
+  const targetSourceTrim = peeGeeNormalizeKnowledgeText_(config.sourceVariant);
+  const matchingTrims = trimList.filter(item =>
+    peeGeeNormalizeKnowledgeText_(item && item.text) === targetSourceTrim
+  );
+  if (matchingTrims.length !== 1) {
+    throw new Error(
+      'Expected exactly one HMP trim named "' + config.sourceVariant +
+      '", but found ' + matchingTrims.length + '. Available trims: ' +
+      trimList.map(item=>String(item && item.text || '')).join(', ')
+    );
+  }
+
+  const selectedTrim = matchingTrims[0];
+  const sequence = String(selectedTrim.value || '').trim();
+  if (!/^\d+$/.test(sequence)) {
+    throw new Error('HMP returned an invalid sequence identifier for ' + config.sourceVariant + '.');
+  }
+
+  const specificationUrl = baseUrl + '/wsvc/template_en/pip/specification/accordian/view.html' +
+    '?seq=' + encodeURIComponent(sequence) + '&loc=PH&lan=en';
+  const specificationResponse = UrlFetchApp.fetch(specificationUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:ajaxHeaders
+  });
+  if (specificationResponse.getResponseCode() < 200 || specificationResponse.getResponseCode() >= 300) {
+    throw new Error('HMP specification API failed. HTTP ' + specificationResponse.getResponseCode() +
+      '. URL: ' + specificationUrl);
+  }
+
+  let specificationData;
+  try {
+    specificationData = JSON.parse(specificationResponse.getContentText());
+  } catch (error) {
+    throw new Error('HMP specification API did not return valid JSON: ' + error.message);
+  }
+  if (!Array.isArray(specificationData)) {
+    throw new Error('HMP specification response was not an array. No worksheet rows were changed.');
+  }
+
+  const rows = [];
+  peeGeeFlattenHmpSpecificationNodes_(specificationData,'','',rows);
+  const requiredSpecNames = ['Engine Type','Displacement','Max Power','Max Torque','Transmission Type'];
+  const normalizedNames = rows.map(row=>peeGeeNormalizeKnowledgeText_(row.specification));
+  const missingSpecs = requiredSpecNames.filter(required =>
+    !normalizedNames.some(name=>name.indexOf(peeGeeNormalizeKnowledgeText_(required)) >= 0)
+  );
+  if (rows.length < requiredSpecNames.length || missingSpecs.length) {
+    throw new Error(
+      'HMP returned an incomplete specification set for "' + config.sourceVariant +
+      '". Missing core fields: ' + missingSpecs.join(', ') +
+      '. No Google Sheets rows were changed.'
+    );
+  }
+
+  const verifiedAt = Utilities.formatDate(
+    new Date(),
+    'Asia/Manila',
+    'yyyy-MM-dd HH:mm:ss'
+  );
+  const mappingNote =
+    'Live HMP Philippines specification API returned source trim "' + config.sourceVariant +
+    '" (seq ' + sequence + '). Stored under target variant "' + config.targetVariant +
+    '" and model year "' + config.modelYear +
+    '" per the user-approved naming/model-year instruction. The live API response does not itself provide model-year metadata; this model-year label is the user-specified dataset assignment. No other trim columns were copied.';
+  const result = peeGeeUpsertHmpSpecificationRows_({
+    model:config.model,
+    modelYear:config.modelYear,
+    variant:config.targetVariant,
+    sourceVariant:config.sourceVariant,
+    rows:rows,
+    sourceUrl:specificationUrl,
+    sourceTitle:'Hyundai Motor Philippines live specifications — ' + config.model +
+      ' — ' + config.sourceVariant + ' (seq ' + sequence + ')',
+    verifiedAt:verifiedAt,
+    mappingNote:mappingNote,
+    importMethod:'HMP official API auto-import v1'
+  });
+  result.sourcePageUrl = pageUrl;
+  result.trimListUrl = trimUrl;
+  result.specificationUrl = specificationUrl;
+  result.sourceTrimLabel = String(selectedTrim.text || '');
+  result.sourceSequence = sequence;
+  result.modelYearSource = 'User-specified mapping; not returned by HMP specification API';
+  result.importedCount = rows.length;
+  result.categories = [...new Set(rows.map(row=>row.category))];
+  result.note = 'Imported only the exact HMP GL Plus IVT trim response. No GLS or X-trim specification values were used.';
+  return result;
+}
+
+function peeGeeFlattenHmpSpecificationNodes_(nodes,parentType,parentSubType,output) {
+  if (!Array.isArray(nodes)) return;
+  nodes.forEach(node=>{
+    if (!node || typeof node !== 'object') return;
+    const typeName = String(node.specTypeName || parentType || '').trim();
+    const subTypeName = String(node.specSubTypeName || parentSubType || '').trim();
+
+    if (node.specName != null && node.specValue != null) {
+      const rawName = peeGeeDecodeHmpSpecText_(node.specName);
+      const value = peeGeeDecodeHmpSpecText_(node.specValue);
+      if (rawName && value) {
+        const unitMatch = rawName.match(/\(([^()]*)\)\s*$/);
+        const unit = unitMatch ? unitMatch[1].trim() : '';
+        const specification = unitMatch
+          ? rawName.replace(/\s*\([^()]*\)\s*$/,'').trim()
+          : rawName;
+        const category = [typeName,subTypeName]
+          .filter(Boolean)
+          .filter((value,index,array)=>index===0 || peeGeeNormalizeKnowledgeText_(value)!==peeGeeNormalizeKnowledgeText_(array[index-1]))
+          .join(' / ') || 'General';
+        output.push({
+          category:category,
+          specification:specification,
+          value:value,
+          unit:unit
+        });
+      }
+    }
+
+    if (Array.isArray(node.specificationVOList)) {
+      peeGeeFlattenHmpSpecificationNodes_(
+        node.specificationVOList,typeName,subTypeName,output
+      );
+    }
+  });
+}
+
+function peeGeeDecodeHmpSpecText_(value) {
+  return String(value == null ? '' : value)
+    .replace(/&amp;/gi,'&')
+    .replace(/&#34;|&quot;/gi,'"')
+    .replace(/&#39;|&apos;/gi,"'")
+    .replace(/&nbsp;/gi,' ')
+    .replace(/&#(\d+);/g,(match,code)=>String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi,(match,code)=>String.fromCharCode(parseInt(code,16)))
+    .replace(/\s+/g,' ')
+    .trim();
+}
+
 function peeGeeImportHmpPdfSpecifications_(config) {
   const startedAt = new Date();
   const modelHtml = peeGeeFetchHmpText_(config.modelPageUrl);
@@ -3015,7 +3219,7 @@ function peeGeeUpsertHmpSpecificationRows_(config) {
   currentRows.forEach((row,index) => {
     if (keyFor(row).indexOf(targetPrefix) !== 0) return;
     const method = String(row[col['import method']] || '');
-    if (/^HMP official PDF auto-import/i.test(method)) {
+    if (/^HMP official (?:PDF|API) auto-import/i.test(method)) {
       row[col['status']] = 'Superseded';
       rowByKey[keyFor(row)] = index;
     }
@@ -3031,7 +3235,7 @@ function peeGeeUpsertHmpSpecificationRows_(config) {
     row[col['specification']] = record.specification;
     row[col['value']] = record.value;
     row[col['unit']] = record.unit;
-    row[col['source url']] = config.pdfUrl;
+    row[col['source url']] = config.sourceUrl || config.pdfUrl;
     row[col['source title']] = config.sourceTitle;
     row[col['verified at']] = config.verifiedAt;
     row[col['status']] = 'Active';
@@ -3087,7 +3291,7 @@ function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
   })).filter(record =>
     record.model && record.variant && record.specification && record.value &&
     /^(active|published|approved)$/i.test(record.status) &&
-    /^https:\/\/www\.hyundai\.com\/(?:ph\/en\/|content\/dam\/hyundai\/ph\/en\/)/i.test(record.sourceUrl)
+    /^https:\/\/www\.hyundai\.com\/(?:ph\/en\/|content\/dam\/hyundai\/ph\/en\/|wsvc\/template_en\/)/i.test(record.sourceUrl)
   );
 }
 
