@@ -3838,6 +3838,89 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
   font-weight:750!important;
 }
 </style>
+<style id="teamrer-peegee-intro-v1">
+#peeGeeIntro[hidden]{display:none!important}
+#peeGeeIntro{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at 78% 12%,rgba(26,119,184,.32),transparent 38%),linear-gradient(145deg,#04182b 0%,#062b4a 56%,#031323 100%);color:#f4f9ff;overflow:hidden}
+#peeGeeIntro *{box-sizing:border-box}
+#peeGeeIntro .peegee-intro-shell{position:relative;display:flex;flex-direction:column;width:min(1180px,100%);height:min(790px,100%);min-height:0;padding:clamp(16px,3vw,34px);border:1px solid rgba(152,207,246,.25);border-radius:26px;background:linear-gradient(145deg,rgba(11,43,70,.94),rgba(4,24,43,.96));box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+#peeGeeIntro .peegee-intro-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin-bottom:clamp(12px,2vh,22px)}
+#peeGeeIntro .peegee-intro-brand{display:flex;align-items:center;gap:9px;color:#a9dafa;font-size:10px;font-weight:800;letter-spacing:1.6px}
+#peeGeeIntro .peegee-intro-brand:before{content:"";width:24px;height:3px;border-radius:5px;background:#43b7f1;box-shadow:0 0 12px #43b7f1}
+#peeGeeIntro .peegee-intro-skip{width:auto;min-height:36px;margin:0;padding:7px 13px;border:1px solid rgba(176,215,242,.28);border-radius:99px;background:rgba(255,255,255,.06);color:#d9edfc;font-size:11px;font-weight:700}
+#peeGeeIntro .peegee-intro-slides{position:relative;flex:1 1 auto;min-height:0}
+#peeGeeIntro .peegee-intro-slide{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:center;gap:clamp(18px,4vw,54px);opacity:0;visibility:hidden;transform:translateX(22px);transition:opacity .28s ease,transform .28s ease,visibility .28s}
+#peeGeeIntro .peegee-intro-slide.is-active{opacity:1;visibility:visible;transform:translateX(0)}
+#peeGeeIntro .peegee-intro-copy{min-width:0}
+#peeGeeIntro .peegee-intro-kicker{margin:0 0 14px;color:#69c8f7;font-size:10px;font-weight:800;letter-spacing:1.7px;text-transform:uppercase}
+#peeGeeIntro .peegee-intro-copy h2{margin:0;color:#f7fbff;font-size:clamp(30px,5vw,58px);font-weight:800;line-height:1.02;letter-spacing:-1.5px}
+#peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){max-width:440px;margin:18px 0 0;color:#b9d0e3;font-size:clamp(13px,1.5vw,16px);line-height:1.7}
+#peeGeeIntro .peegee-intro-points{display:grid;gap:10px;margin:24px 0 0;padding:0;list-style:none}
+#peeGeeIntro .peegee-intro-points li{display:flex;align-items:flex-start;gap:9px;color:#d9eaf7;font-size:12px;line-height:1.5}
+#peeGeeIntro .peegee-intro-points li:before{content:"✓";display:grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:rgba(56,174,230,.17);color:#71d0ff;font-size:11px;font-weight:900}
+#peeGeeIntro .peegee-intro-visual{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:280px;height:min(100%,510px);padding:clamp(12px,2vw,25px);border:1px solid rgba(128,190,230,.22);border-radius:23px;background:radial-gradient(ellipse at 50% 0%,rgba(38,126,183,.2),transparent 60%),linear-gradient(145deg,rgba(12,57,91,.78),rgba(5,29,51,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+#peeGeeIntro .peegee-intro-mascot{display:block;width:min(55%,260px);max-height:88%;object-fit:contain;filter:drop-shadow(0 18px 30px rgba(0,0,0,.28))}
+#peeGeeIntro .peegee-intro-mascot-caption{position:absolute;bottom:20px;left:12px;right:12px;color:#b9d8ee;font-size:11px;text-align:center}
+#peeGeeIntro .peegee-demo-window{width:100%;max-width:590px;padding:clamp(12px,2vw,20px);border:1px solid rgba(156,206,239,.23);border-radius:17px;background:rgba(2,18,33,.62);box-shadow:0 15px 35px rgba(0,0,0,.2)}
+#peeGeeIntro .peegee-demo-bar{display:flex;align-items:center;gap:6px;margin-bottom:17px;padding-bottom:12px;border-bottom:1px solid rgba(178,214,239,.13)}
+#peeGeeIntro .peegee-demo-dot{width:7px;height:7px;border-radius:50%;background:#4e9bc9}
+#peeGeeIntro .peegee-demo-label{margin-left:auto;color:#80b6d9;font-size:9px;font-weight:800;letter-spacing:1px}
+#peeGeeIntro .peegee-demo-question{max-width:88%;margin:0 0 13px auto;padding:11px 13px;border:1px solid rgba(100,181,230,.2);border-radius:13px 13px 4px 13px;background:rgba(22,100,153,.24);color:#e7f5ff;font-size:12px;line-height:1.5}
+#peeGeeIntro .peegee-demo-answer{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:4px 13px 13px 13px;background:rgba(255,255,255,.07);color:#d6e8f6;font-size:12px;line-height:1.65}
+#peeGeeIntro .peegee-demo-avatar{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:linear-gradient(145deg,#1688c8,#075183);color:white;font-size:12px;font-weight:900}
+#peeGeeIntro .peegee-demo-answer strong{color:#fff}
+#peeGeeIntro .peegee-demo-source{margin:12px 0 0 39px;padding-top:9px;border-top:1px solid rgba(178,214,239,.12);color:#76c8f3;font-size:10px}
+#peeGeeIntro .peegee-demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:590px}
+#peeGeeIntro .peegee-demo-tile{min-width:0;padding:clamp(13px,2vw,21px);border:1px solid rgba(144,202,238,.22);border-radius:15px;background:linear-gradient(145deg,rgba(27,100,149,.26),rgba(4,30,52,.7))}
+#peeGeeIntro .peegee-demo-tile-icon{display:grid;place-items:center;width:36px;height:36px;margin-bottom:14px;border-radius:11px;background:rgba(77,177,231,.15);color:#8bd8ff;font-size:18px}
+#peeGeeIntro .peegee-demo-tile strong{display:block;color:#f2f9ff;font-size:12px}
+#peeGeeIntro .peegee-demo-tile span{display:block;margin-top:5px;color:#a9c6dc;font-size:10px;line-height:1.45}
+#peeGeeIntro .peegee-intro-offer-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#peeGeeIntro .peegee-intro-offer-row span{padding:8px 11px;border:1px solid rgba(113,195,240,.25);border-radius:99px;background:rgba(23,105,157,.18);color:#d9f1ff;font-size:10px;font-weight:700}
+#peeGeeIntro .peegee-intro-feedback{display:flex;justify-content:flex-end;gap:7px;margin-top:10px;color:#7fbde0;font-size:15px}
+#peeGeeIntro .peegee-intro-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin-top:clamp(12px,2vh,22px)}
+#peeGeeIntro .peegee-intro-progress{display:flex;align-items:center;gap:11px;min-width:0}
+#peeGeeIntro .peegee-intro-count{color:#a9c6dc;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#peeGeeIntro .peegee-intro-track{width:clamp(90px,17vw,190px);height:4px;overflow:hidden;border-radius:9px;background:rgba(174,213,240,.16)}
+#peeGeeIntro .peegee-intro-track span{display:block;width:16.666%;height:100%;border-radius:9px;background:linear-gradient(90deg,#1387c7,#67d1ff);transition:width .2s ease}
+#peeGeeIntro .peegee-intro-actions{display:flex;gap:8px}
+#peeGeeIntro .peegee-intro-actions button{width:auto;min-width:94px;min-height:42px;margin:0;padding:9px 16px;border-radius:11px;font-size:12px}
+#peeGeeIntro .peegee-intro-back{border:1px solid rgba(171,211,239,.25);background:rgba(255,255,255,.06);color:#d9eafa}
+#peeGeeIntro .peegee-intro-next{background:linear-gradient(135deg,#1388c8,#07528a);color:white;box-shadow:0 6px 17px rgba(0,94,154,.3)}
+#peeGeeIntro .peegee-intro-actions button:disabled{opacity:.35;cursor:default}
+body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!important}
+@media(max-width:720px){
+ #peeGeeIntro{padding:0}
+ #peeGeeIntro .peegee-intro-shell{width:100%;height:100%;height:100dvh;max-height:none;padding:max(13px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));border:0;border-radius:0}
+ #peeGeeIntro .peegee-intro-top{margin-bottom:9px}
+ #peeGeeIntro .peegee-intro-slide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-content:start;gap:12px;overflow:auto;padding:3px 1px 5px}
+ #peeGeeIntro .peegee-intro-copy h2{font-size:clamp(27px,8vw,39px);letter-spacing:-.8px}
+ #peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){margin-top:8px;font-size:12px;line-height:1.5}
+ #peeGeeIntro .peegee-intro-kicker{margin-bottom:7px;font-size:9px}
+ #peeGeeIntro .peegee-intro-points{grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+ #peeGeeIntro .peegee-intro-points li{font-size:10px;gap:6px}
+ #peeGeeIntro .peegee-intro-points li:before{flex-basis:16px;width:16px;height:16px;font-size:9px}
+ #peeGeeIntro .peegee-intro-visual{min-height:190px;height:auto;padding:12px}
+ #peeGeeIntro .peegee-intro-mascot{width:auto;height:min(27vh,190px);max-width:60%}
+ #peeGeeIntro .peegee-intro-mascot-caption{bottom:8px;font-size:9px}
+ #peeGeeIntro .peegee-demo-window{padding:11px}
+ #peeGeeIntro .peegee-demo-bar{margin-bottom:10px;padding-bottom:8px}
+ #peeGeeIntro .peegee-demo-grid{gap:7px}
+ #peeGeeIntro .peegee-demo-tile{padding:11px}
+ #peeGeeIntro .peegee-demo-tile-icon{width:29px;height:29px;margin-bottom:8px;font-size:15px}
+ #peeGeeIntro .peegee-demo-tile strong{font-size:10px}
+ #peeGeeIntro .peegee-demo-tile span{font-size:9px}
+ #peeGeeIntro .peegee-intro-bottom{margin-top:9px}
+ #peeGeeIntro .peegee-intro-actions button{min-width:76px;min-height:40px;padding:8px 11px}
+}
+@media(max-width:380px){
+ #peeGeeIntro .peegee-intro-points{grid-template-columns:1fr}
+ #peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){font-size:11px}
+ #peeGeeIntro .peegee-intro-visual{min-height:165px}
+}
+@media(prefers-reduced-motion:reduce){
+ #peeGeeIntro .peegee-intro-slide,#peeGeeIntro .peegee-intro-track span{transition:none!important}
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -3939,6 +4022,39 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         <button id="loginBtn" class="google" type="button">Sign in with Google</button>
         <div id="loginMessage" class="message">Sign in using your authorized HCR Sales Google account.</div>
       </section>
+
+      <div id="peeGeeIntro" hidden role="dialog" aria-modal="true" aria-label="Meet PeeGee introduction">
+  <div class="peegee-intro-shell">
+    <div class="peegee-intro-top"><div class="peegee-intro-brand">TEAM RER HYUNDAI APP</div><button type="button" class="peegee-intro-skip" id="peeGeeIntroSkip">Skip introduction</button></div>
+    <div class="peegee-intro-slides" id="peeGeeIntroSlides">
+      <section class="peegee-intro-slide is-active" data-slide="0" aria-hidden="false">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">Your new sales companion</p><h2>Meet<br>PEEGEE.</h2><p>Your Hyundai sales assistant, built into TEAM RER. Get to know the tools and information PeeGee can help you access.</p><ul class="peegee-intro-points"><li>Hyundai vehicle knowledge</li><li>Model-specific promotions</li><li>Everyday sales tools</li></ul></div>
+        <div class="peegee-intro-visual"><img class="peegee-intro-mascot" src="./assets/peegee_full_body.gif" alt="PeeGee mascot"><div class="peegee-intro-mascot-caption">Here to help you work smarter.</div></div>
+      </section>
+      <section class="peegee-intro-slide" data-slide="1" aria-hidden="true">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">01 · Vehicle knowledge</p><h2>Get Hyundai<br>answers.</h2><p>Ask in everyday language about specifications, features, and the differences between Hyundai models and variants.</p><ul class="peegee-intro-points"><li>Ask about a specific model</li><li>Keep answers variant-focused</li><li>Review the supporting source</li></ul></div>
+        <div class="peegee-intro-visual"><div class="peegee-demo-window"><div class="peegee-demo-bar"><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><span class="peegee-demo-label">PEEGEE · VEHICLE Q&A</span></div><div class="peegee-demo-question">What features are included in this Hyundai variant?</div><div class="peegee-demo-answer"><span class="peegee-demo-avatar">P</span><div><strong>Here's the variant-specific information.</strong><br>PeeGee organizes the relevant specifications and features for the model and variant you asked about.</div></div><div class="peegee-demo-source">↗ Supporting source appears below the answer</div></div></div>
+      </section>
+      <section class="peegee-intro-slide" data-slide="2" aria-hidden="true">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">02 · Promotions</p><h2>Find the right<br>offer.</h2><p>Ask about a particular model and variant. PeeGee can help distinguish the type of promotion instead of mixing unrelated offers.</p><ul class="peegee-intro-points"><li>Cash discounts</li><li>Down payment offers</li><li>Bank financing promotions</li></ul></div>
+        <div class="peegee-intro-visual"><div class="peegee-demo-window"><div class="peegee-demo-bar"><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><span class="peegee-demo-label">PROMOTION LOOKUP</span></div><div class="peegee-demo-question">Show me the available offers for this model and variant.</div><div class="peegee-demo-answer"><span class="peegee-demo-avatar">P</span><div><strong>Let's narrow it down.</strong><br>Choose the offer category you want to check, with results matched to the requested Philippine model and variant.</div></div><div class="peegee-intro-offer-row"><span>Cash</span><span>Down Payment</span><span>Bank Financing</span></div></div></div>
+      </section>
+      <section class="peegee-intro-slide" data-slide="3" aria-hidden="true">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">03 · Sales tools</p><h2>Turn answers<br>into action.</h2><p>PeeGee can guide you toward the sales tools already available inside TEAM RER.</p><ul class="peegee-intro-points"><li>Generate Price List PDFs</li><li>Access amortization information</li><li>Get help with Credit Applications</li></ul></div>
+        <div class="peegee-intro-visual"><div class="peegee-demo-grid"><div class="peegee-demo-tile"><div class="peegee-demo-tile-icon">▤</div><strong>Price List PDF</strong><span>Open the available price list worksheets.</span></div><div class="peegee-demo-tile"><div class="peegee-demo-tile-icon">％</div><strong>Amortization</strong><span>Access the relevant payment information.</span></div><div class="peegee-demo-tile"><div class="peegee-demo-tile-icon">▣</div><strong>Credit Application</strong><span>Start or continue an application.</span></div><div class="peegee-demo-tile"><div class="peegee-demo-tile-icon">?</div><strong>Procedures & FAQs</strong><span>Find guidance for common sales questions.</span></div></div></div>
+      </section>
+      <section class="peegee-intro-slide" data-slide="4" aria-hidden="true">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">04 · Better conversations</p><h2>Ask. Clarify.<br>Verify.</h2><p>Keep the conversation going with follow-up questions. Review source links and tell PeeGee whether an answer was helpful.</p><ul class="peegee-intro-points"><li>Ask follow-up questions</li><li>Open the answer's source</li><li>Use thumbs up or down feedback</li></ul></div>
+        <div class="peegee-intro-visual"><div class="peegee-demo-window"><div class="peegee-demo-bar"><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><i class="peegee-demo-dot"></i><span class="peegee-demo-label">CONVERSATION PREVIEW</span></div><div class="peegee-demo-question">Can you clarify which variant that applies to?</div><div class="peegee-demo-answer"><span class="peegee-demo-avatar">P</span><div><strong>Absolutely. Let's confirm the exact variant</strong><br>so the information stays relevant to your question.</div></div><div class="peegee-demo-source">↗ View supporting source <span class="peegee-intro-feedback">♡　♧</span></div></div></div>
+      </section>
+      <section class="peegee-intro-slide" data-slide="5" aria-hidden="true">
+        <div class="peegee-intro-copy"><p class="peegee-intro-kicker">Ready when you are</p><h2>Let's get<br>to work.</h2><p>Open PeeGee whenever you need a hand with Hyundai information and the sales tools inside TEAM RER.</p><ul class="peegee-intro-points"><li>Ask clearly and name the variant</li><li>Check sources for important details</li><li>Share feedback when needed</li></ul></div>
+        <div class="peegee-intro-visual"><img class="peegee-intro-mascot" src="./assets/peegee_excited.gif" alt="PeeGee ready to help"><div class="peegee-intro-mascot-caption">I'm ready to help. Let's go!</div></div>
+      </section>
+    </div>
+    <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><div class="peegee-intro-actions"><button type="button" class="peegee-intro-back" id="peeGeeIntroBack" disabled>Back</button><button type="button" class="peegee-intro-next" id="peeGeeIntroNext">Next</button></div></div>
+  </div>
+</div>
 
             <section id="appSection" class="hidden">
 
@@ -8227,7 +8343,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           !(savedStartupPage === "userManagementPage" && !isSuperAdminSession()) &&
           !(savedStartupPage === "auditPage" && !isAdminSession()) &&
           !(savedStartupPage === "orgChartPage" && !canAccessOrgChartSession());
-        const startupPageToShow = savedStartupPageAllowed ? savedStartupPage : "";
+        const startupPageToShow = teamRerShowPeeGeeIntroAfterAuthorization ? "" : (savedStartupPageAllowed ? savedStartupPage : "");
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
         // Defer vehicle catalog retrieval until a module that needs it is opened.
         // Worksheet and consultant metadata remain in the lightweight workspace response.
@@ -8281,6 +8397,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           }
         }
         $("appSection").classList.remove("hidden");
+        if (teamRerShowPeeGeeIntroAfterAuthorization) {
+          teamRerShowPeeGeeIntroAfterAuthorization = false;
+          window.showPeeGeeIntro?.();
+        }
         // Paint the dashboard period and role-based Sales Consultant visibility
         // immediately after authorization, without competing with appData on the bridge.
         prepareApplicationsDashboard("month");
@@ -14272,6 +14392,54 @@ body.peegee-chat-open #adminManualLock.admin-manual-lock:hover {
 }
 </style>
 
+<script>
+(function(){
+  const root=document.getElementById("peeGeeIntro");
+  if(!root)return;
+  const slides=Array.from(root.querySelectorAll(".peegee-intro-slide"));
+  const count=document.getElementById("peeGeeIntroCount");
+  const progress=document.getElementById("peeGeeIntroProgress");
+  const back=document.getElementById("peeGeeIntroBack");
+  const next=document.getElementById("peeGeeIntroNext");
+  const skip=document.getElementById("peeGeeIntroSkip");
+  let index=0,opened=false,touchStartX=0;
+  function render(){
+    slides.forEach((slide,i)=>{const active=i===index;slide.classList.toggle("is-active",active);slide.setAttribute("aria-hidden",String(!active));});
+    count.textContent=String(index+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
+    progress.style.width=((index+1)/slides.length*100)+"%";
+    back.disabled=index===0;
+    next.textContent=index===slides.length-1?"ENTER TEAM RER":"Next";
+  }
+  function close(){
+    if(!opened)return;
+    opened=false;root.hidden=true;document.body.classList.remove("peegee-intro-open");
+    document.removeEventListener("keydown",onKeydown);
+  }
+  function onKeydown(event){
+    if(!opened)return;
+    if(event.key==="ArrowRight"){event.preventDefault();advance(1);}
+    else if(event.key==="ArrowLeft"){event.preventDefault();advance(-1);}
+    else if(event.key==="Escape"){event.preventDefault();close();}
+  }
+  function advance(delta){
+    const target=index+delta;
+    if(target<0)return;
+    if(target>=slides.length){close();return;}
+    index=target;render();
+  }
+  window.showPeeGeeIntro=function(){
+    if(opened)return;
+    index=0;render();opened=true;root.hidden=false;document.body.classList.add("peegee-intro-open");
+    document.addEventListener("keydown",onKeydown);
+  };
+  back.addEventListener("click",()=>advance(-1));
+  next.addEventListener("click",()=>advance(1));
+  skip.addEventListener("click",close);
+  root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
+  root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
+  render();
+})();
+</script>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
@@ -14525,6 +14693,7 @@ body #orgChartEditor #orgCancelBtn {
     });
 
     let teamRerFreshGoogleSignInPending = false;
+    let teamRerShowPeeGeeIntroAfterAuthorization = false;
 
     $("loginBtn").addEventListener("click", async () => {
       $("loginBtn").disabled = true;
@@ -15489,6 +15658,7 @@ body #orgChartEditor #orgCancelBtn {
     }, 35000);
     const isFreshGoogleSignIn = teamRerFreshGoogleSignInPending;
     teamRerFreshGoogleSignInPending = false;
+    teamRerShowPeeGeeIntroAfterAuthorization = isFreshGoogleSignIn;
     const authorizePayload = isFreshGoogleSignIn
       ? JSON.stringify({recordLoginEvent:true,eventId:(crypto.randomUUID && crypto.randomUUID()) || makeNonce()})
       : "";
