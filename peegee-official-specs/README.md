@@ -1,59 +1,84 @@
-# PeeGee — Hyundai Motor Philippines official specifications
+# PeeGee — Automatic Hyundai Motor Philippines Specifications Import
 
-PeeGee now has a separate, variant-controlled lookup path for official Hyundai Motor Philippines (HMP) technical specifications. It reads approved records from the Google Sheet tab **Hyundai Official Specs** and answers in conversational language.
+PeeGee's HMP specification importer fetches the official Hyundai Motor Philippines STARGAZER page and its linked / known HMP-hosted e-Brochure, extracts the selected trim's specification-table values, and upserts them into the **Hyundai Official Specs** worksheet.
 
-## 1. Initialize the sheet
+## Pilot target
 
-After copying the updated `Code.gs.txt` into the Main TEAM RER Apps Script project, save the project and run:
+- Target model: `STARGAZER`
+- Target model year: `2027 MY`
+- Target variant in PeeGee: `1.5 GL Plus`
+- Source column in the HMP e-Brochure: `1.5 GL IVT`
+
+The source brochure currently labels the relevant column `1.5 GL IVT`. The current HMP price list separately lists `1.5 GL Plus`. The importer maps the brochure column to the target name only because this equivalence was explicitly approved by the user. It preserves the source variant and the mapping explanation in separate columns. The brochure itself does not declare that its table is specifically for 2027 MY; the 2027 MY assignment is the user's approved data-mapping decision, not a claim printed in the PDF.
+
+## One-time Apps Script setup
+
+1. Copy the latest `Code.gs.txt` from the HCR `main` branch into the Main TEAM RER Apps Script project's `Code.gs`, then Save.
+2. In Apps Script, open **Services** in the left sidebar and click **+**.
+3. Add **Google Drive API**. The importer supports the current Drive API v3 Advanced Service and the older v2 method.
+4. The first run requests permissions to fetch the HMP website and convert a PDF in Google Drive. Approve those permissions.
+
+Google documents how to enable Advanced Google Services here: https://developers.google.com/apps-script/guides/services/advanced
+
+## Run the first import
+
+In the Apps Script function dropdown, select and run:
 
 ```javascript
-setupHyundaiOfficialSpecs_()
+runHyundaiOfficialSpecsImport
 ```
 
-Authorize the script when Google prompts. This creates the `Hyundai Official Specs` tab and its header row. It does not overwrite existing specification data.
+This is the public Run-menu function. It performs these operations:
 
-## 2. Required columns
+1. Fetches the official HMP STARGAZER specification page.
+2. Searches the page HTML for an HMP-hosted STARGAZER PDF brochure, using the current official brochure URL as a fallback.
+3. Downloads the PDF from `www.hyundai.com/content/dam/hyundai/ph/en/`.
+4. Converts the PDF to a temporary Google Doc through the enabled Drive Advanced Service.
+5. Reads every detected specification table and extracts only the `1.5 GL IVT` column, including values shared by all variants.
+6. Maps those rows to `STARGAZER / 2027 MY / 1.5 GL Plus`, retaining the source variant, PDF URL, source title, verification timestamp, import method, and mapping note.
+7. Upserts the rows in `Hyundai Official Specs`. Existing importer-created values not present in the latest source are marked `Superseded`; unrelated models and manual rows are not changed.
+8. Deletes the temporary converted Google Doc.
 
-| Column | Required content |
+The importer only writes records after the brochure download, conversion, and selected-column extraction have succeeded. If it cannot identify the exact source-variant column or extract table rows, it stops without inserting the new batch.
+
+## Worksheet columns
+
+| Column | Purpose |
 |---|---|
-| Model | Exact HMP model name |
-| Model Year | Exact model year / MY label stated by HMP |
-| Variant | Exact HMP trim name; do not combine trims |
-| Category | Engine, Transmission, Dimensions, Seating, Fuel, Safety, Features, Chassis, Warranty, or another clear grouping |
-| Specification | One named technical attribute per row |
-| Value | Exact value published by HMP |
-| Unit | Unit where applicable (PS, Nm, mm, L, rpm, etc.) |
-| Source URL | Direct HMP page or HMP-hosted brochure URL |
-| Source Title | Page or brochure title |
-| Verified At | Date the source was checked |
-| Status | Set to `Active` only after verification; `Published` and `Approved` are also searchable |
+| Model | PeeGee model key |
+| Model Year | Model year assigned to this dataset |
+| Variant | Target variant used by PeeGee |
+| Category | Engine, Dimensions, Safety, Interior, etc. |
+| Specification | One named specification per row |
+| Value | Extracted HMP value |
+| Unit | Unit shown in the HMP table or derived from its label |
+| Source URL | Official HMP PDF URL |
+| Source Title | Official brochure title and source-column label |
+| Verified At | Timestamp of the last successful import |
+| Status | `Active` or `Superseded` |
+| Source Variant | Exact trim label in the source brochure |
+| Import Method | Importer version / provenance |
+| Mapping Note | Explicit explanation of the source-to-target trim mapping |
 
-Use one row per specification. If one value is explicitly shared across trims, use `All variants` in the Variant column. Do not infer that a feature or value is common merely because a brochure table leaves a cell blank.
+A source-table dash (`-`) is stored as `Not equipped`. The importer does not copy values from the GLS or Premium columns.
 
-## 3. Source requirements
+## Weekly refresh (optional, after the first successful import)
 
-Accepted records must use an official URL under one of these HMP paths:
+After the manual import succeeds, run:
 
-- `https://www.hyundai.com/ph/en/...`
-- `https://www.hyundai.com/content/dam/hyundai/ph/en/...`
+```javascript
+installHyundaiOfficialSpecsWeeklyImport
+```
 
-Start with the official [HMP vehicle lineup](https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle), the individual model's Specification page / e-Brochure, and the [HMP Price List](https://www.hyundai.com/ph/en/build-a-car/price-list) only as a variant-name cross-check.
+This installs one time-driven trigger for every Monday around 12:00, Asia/Manila. It runs the same importer to refresh the STARGAZER GL Plus dataset. Running the installer again does not create duplicate triggers.
 
-**Important:** the current HMP Price List and older brochures may use different trim names. For example, the HMP Price List currently lists Stargazer trims such as `1.5 GL Plus`, `1.5 GLS IVT`, `1.5 GLS Plus X IVT`, and `1.5 Premium X IVT`, while an indexed Stargazer brochure lists a different set of trims. Do not transfer specifications across those names. Load only facts whose exact model year and variant are supported by the cited source.
+The separate weekly source-monitoring report does not write to the live sheet. This Apps Script trigger is the component that refreshes the worksheet automatically.
 
-## 4. PeeGee behavior
+## Scope and safety
 
-- Uses only active / approved records with HMP-hosted source URLs.
-- Resolves model, model year, and exact variant before returning variant-dependent information.
-- Asks a natural clarification when the model, variant, or model year is ambiguous.
-- Returns only the specification categories relevant to the question; broad requests receive a compact overview.
-- Retains conversational context for follow-up questions such as “How about its torque?”
-- Includes the official source URL in its answer.
-- Says when a specification is not indexed instead of inventing a value.
-- Logs missing official specification coverage to the existing PeeGee Knowledge Gaps workflow.
-
-No change was made to the PeeGee chat interface, promotions retrieval, inventory retrieval, SRP logic, or role checks. The existing Super Admin-only PeeGee authorization remains in place.
-
-## 5. Current rollout boundary
-
-This commit adds the database contract, initialization function, retrieval, variant disambiguation, and source validation. It does **not** automatically extract PDF tables or publish new HMP facts. Each record must first be transcribed / imported and checked against the correct official page or brochure. Weekly source monitoring is tracked separately; a detected website change must be reviewed before it changes live answers.
+- This first importer is deliberately scoped to the approved STARGAZER GL Plus pilot.
+- It imports from the official HMP page and HMP-hosted brochure only.
+- It does not import SRP, cash discounts, bank promotions, or inventory.
+- It does not scrape dealer websites or transfer other variant columns.
+- The source variant and model-year mapping are explicit and visible so the record can be revised if HMP publishes a GL Plus / 2027 MY technical table.
+- The temporary converted Google Doc is removed after processing.
