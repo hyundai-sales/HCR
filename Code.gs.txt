@@ -2020,6 +2020,104 @@ function runHyundaiOfficialSpecsImport() {
  * Extract the full HMP initPowertrainTrimList() function and its AJAX config.
  * Read-only diagnostic; no spreadsheet or Drive writes.
  */
+/**
+ * Follows HMP's trim selector to the selected-trim specification request.
+ * Fetches only public HMP endpoints and logs results; does not write to Sheets.
+ */
+function runHyundaiTrimDataFlowDiagnostic() {
+  const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
+  const baseUrl = 'https://www.hyundai.com';
+  const pageResponse = UrlFetchApp.fetch(pageUrl,{
+    muteHttpExceptions:true,followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  });
+  const pageStatus = pageResponse.getResponseCode();
+  if (pageStatus < 200 || pageStatus >= 300) {
+    throw new Error('HMP specification page request failed. HTTP ' + pageStatus);
+  }
+  const html = pageResponse.getContentText();
+
+  const listUrl = baseUrl + '/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer';
+  const listResponse = UrlFetchApp.fetch(listUrl,{
+    muteHttpExceptions:true,followRedirects:true,
+    headers:{
+      'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)',
+      'Referer':pageUrl,
+      'Accept':'application/json, text/javascript, */*; q=0.01',
+      'X-Requested-With':'XMLHttpRequest'
+    }
+  });
+  const listStatus = listResponse.getResponseCode();
+  const listText = listResponse.getContentText();
+  Logger.log('=== HMP TRIM LIST URL ===\n' + listUrl);
+  Logger.log('=== HMP TRIM LIST STATUS ===\n' + listStatus);
+  Logger.log('=== HMP TRIM LIST CONTENT TYPE ===\n' + (listResponse.getHeaders()['Content-Type'] || 'not supplied'));
+  peeGeeLogLongText_('=== HMP TRIM LIST RESPONSE ===',listText,4500);
+
+  let trimItems = [];
+  try {
+    const parsed = JSON.parse(listText);
+    if (Array.isArray(parsed)) trimItems = parsed;
+    else if (parsed && Array.isArray(parsed.list)) trimItems = parsed.list;
+    else if (parsed && Array.isArray(parsed.data)) trimItems = parsed.data;
+    Logger.log('=== PARSED TRIM ITEMS ===\n' + JSON.stringify(trimItems));
+  } catch (error) {
+    Logger.log('=== TRIM RESPONSE JSON PARSE ERROR ===\n' + error.message);
+  }
+
+  const inlineScripts = [];
+  const scriptRegex = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match=scriptRegex.exec(html)) !== null) {
+    if (match[1] && match[1].trim()) inlineScripts.push(match[1]);
+  }
+  const functionNames = [
+    'getContents',
+    'initPowertrainTrimList',
+    'setPowertrainTrim',
+    'getPowertrainTrim'
+  ];
+  functionNames.forEach(name=>{
+    const declaration = new RegExp('\\bfunction\\s+'+name+'\\s*\\(\\s*\\)\\s*\\{','g');
+    let extracted = '';
+    let sourceIndex = -1;
+    for (let i=0;i<inlineScripts.length;i++) {
+      declaration.lastIndex=0;
+      const found=declaration.exec(inlineScripts[i]);
+      if (found) {
+        extracted=peeGeeExtractBalancedJsFunction_(
+          inlineScripts[i],found.index,found.index+found[0].lastIndexOf('{')
+        );
+        sourceIndex=i;
+        break;
+      }
+    }
+    if (extracted) {
+      Logger.log('=== HMP FUNCTION '+name+' FOUND IN INLINE '+sourceIndex+' ===');
+      peeGeeLogLongText_('=== COMPLETE '+name+'() ===',extracted,4500);
+    } else {
+      Logger.log('=== HMP FUNCTION '+name+' DECLARATION NOT FOUND ===');
+      const snippets=[];
+      inlineScripts.forEach((script,i)=>{
+        const at=script.indexOf(name+'(');
+        if(at>=0 && snippets.length<4) {
+          snippets.push('INLINE '+i+': '+script.slice(Math.max(0,at-1200),Math.min(script.length,at+4200)));
+        }
+      });
+      snippets.forEach((snippet,i)=>peeGeeLogLongText_('=== '+name+' REFERENCE '+(i+1)+' ===',snippet,4500));
+    }
+  });
+
+  return {
+    success:true,
+    pageStatus:pageStatus,
+    trimListStatus:listStatus,
+    trimItemCount:trimItems.length,
+    trimItems:trimItems,
+    note:'Read-only diagnostic. No Google Sheets rows were changed.'
+  };
+}
+
 function runHyundaiPowertrainTrimFunctionDiagnostic() {
   const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
   const response = UrlFetchApp.fetch(pageUrl,{
