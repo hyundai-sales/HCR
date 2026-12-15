@@ -3300,7 +3300,7 @@ function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
 function peeGeeHasOfficialSpecIntent_(message) {
   const q = String(message || '');
   if (/\b(?:cash discount|bank p\.?o\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\b/i.test(q)) return false;
-  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\b/i.test(q);
+  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\b/i.test(q);
 }
 
 function peeGeeOfficialSpecGroups_(message) {
@@ -3313,9 +3313,74 @@ function peeGeeOfficialSpecGroups_(message) {
   if (/\b(?:fuel|fuel economy|fuel consumption|tank|range|emission)\b/i.test(q)) groups.push('fuel');
   if (/\b(?:safety|smartsense|airbags?|abs|esc|fca|bca|lka|lfa|rcca|hba|tpms|child seat)\b/i.test(q)) groups.push('safety');
   if (/\b(?:infotainment|apple carplay|android auto|bluetooth|wireless charging|cruise control|sunroof|convenience|interior|exterior|features?|equipment)\b/i.test(q)) groups.push('features');
-  if (/\b(?:brakes?|suspension|steering|tire size|tyre size|wheel size|chassis)\b/i.test(q)) groups.push('chassis');
+  if (/\b(?:brakes?|suspension|steering|tires?|tyres?|wheels?|tire size|tyre size|wheel size|chassis)\b/i.test(q)) groups.push('chassis');
   if (/\b(?:warranty|warranties)\b/i.test(q)) groups.push('warranty');
   return [...new Set(groups)];
+}
+
+function peeGeeOfficialSpecMatchesExactQuestion_(message,record) {
+  const q = peeGeeNormalizeKnowledgeText_(message);
+  const spec = peeGeeNormalizeKnowledgeText_([
+    record.specification,record.category
+  ].join(' '));
+
+  if (/\bdisplacement\b|\bengine cc\b/.test(q)) {
+    return /\bdisplacement\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\b(?:max(?:imum)?\s*power|horsepower|power output)\b/.test(q)) {
+    return /\bmax power\b|\bmaximum power\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\b(?:max(?:imum)?\s*torque|torque)\b/.test(q)) {
+    return /\bmax torque\b|\bmaximum torque\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\b(?:transmission|gearbox|automatic|manual|ivt|dct)\b/.test(q)) {
+    return /\btransmission type\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\brear\b/.test(q) && /\b(?:tires?|tyres?)\b/.test(q)) {
+    return /\brear\b/.test(spec) && /\b(?:tires?|tyres?)\b/.test(spec);
+  }
+  if (/\bfront\b/.test(q) && /\b(?:tires?|tyres?)\b/.test(q)) {
+    return /\bfront\b/.test(spec) && /\b(?:tires?|tyres?)\b/.test(spec);
+  }
+  if (/\brear\b/.test(q) && /\bwheels?\b/.test(q)) {
+    return /\brear\b/.test(spec) && /\bwheels?\b/.test(spec);
+  }
+  if (/\bfront\b/.test(q) && /\bwheels?\b/.test(q)) {
+    return /\bfront\b/.test(spec) && /\bwheels?\b/.test(spec);
+  }
+  return true;
+}
+
+function peeGeeBuildSingleOfficialSpecAnswer_(vehicleLabel,record,sourceUrl) {
+  const spec = peeGeeNormalizeKnowledgeText_(record.specification);
+  const value = String(record.value || '').trim();
+  const unit = String(record.unit || '').trim();
+  let answer = '';
+
+  if (spec === 'displacement') {
+    answer = 'The ' + vehicleLabel + ' has an engine displacement of ' +
+      value + (unit ? ' ' + unit : '') + '.';
+  } else if (spec === 'rear tires' || spec === 'rear tyres') {
+    answer = 'The rear tires on the ' + vehicleLabel + ' are ' + value +
+      (unit ? ' ' + unit : '') + '.';
+  } else if (spec === 'front tires' || spec === 'front tyres') {
+    answer = 'The front tires on the ' + vehicleLabel + ' are ' + value +
+      (unit ? ' ' + unit : '') + '.';
+  } else if (spec === 'rear wheels' || spec === 'rear wheel') {
+    answer = 'The rear wheels on the ' + vehicleLabel + ' are ' + value +
+      (unit ? ' ' + unit : '') + '.';
+  } else if (spec === 'front wheels' || spec === 'front wheel') {
+    answer = 'The front wheels on the ' + vehicleLabel + ' are ' + value +
+      (unit ? ' ' + unit : '') + '.';
+  } else {
+    answer = 'For the ' + vehicleLabel + ', ' +
+      String(record.specification || 'the requested specification').toLowerCase() +
+      ' is ' + value + (unit ? ' ' + unit : '') + '.';
+  }
+
+  return {
+    reply:answer + (sourceUrl ? '\n\nSource: Hyundai Motor Philippines — ' + sourceUrl : '')
+  };
 }
 
 function peeGeeOfficialSpecRowGroup_(record) {
@@ -3496,6 +3561,10 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   let resultRows = matchingRows;
   if (groups.length) {
     resultRows = matchingRows.filter(record => groups.indexOf(peeGeeOfficialSpecRowGroup_(record)) >= 0);
+    const exactRows = resultRows.filter(record =>
+      peeGeeOfficialSpecMatchesExactQuestion_(message,record)
+    );
+    if (exactRows.length) resultRows = exactRows;
   } else {
     const queryTokens = peeGeeKnowledgeTokens_(message);
     const directMatches = matchingRows.filter(record => {
@@ -3519,16 +3588,17 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   const vehicleLabel = 'Hyundai ' + selected.model +
     (availableYears.length === 1 ? ' ' + availableYears[0] : (yearMatch ? ' ' + yearMatch[1] : '')) +
     ' ' + selectedVariant;
+  if (resultRows.length === 1) {
+    return peeGeeBuildSingleOfficialSpecAnswer_(
+      vehicleLabel,resultRows[0],resultRows[0].sourceUrl
+    );
+  }
   const details = resultRows.map(record =>
     '• ' + record.specification + ': ' + record.value + (record.unit ? ' ' + record.unit : '')
   );
-  const sourceLines = [...new Set(resultRows.map(record =>
-    (record.sourceTitle || 'Hyundai Motor Philippines') + ' — ' + record.sourceUrl
-  ))];
-  const intro = resultRows.length === 1
-    ? 'For the ' + vehicleLabel + ', Hyundai Motor Philippines lists:'
-    : 'For the ' + vehicleLabel + ', the official Hyundai Motor Philippines specifications list:';
-  return {reply:intro + '\n' + details.join('\n') + '\n\nOfficial source:\n' + sourceLines.join('\n')};
+  const sourceLines = [...new Set(resultRows.map(record => record.sourceUrl))];
+  const intro = 'For the ' + vehicleLabel + ', Hyundai Motor Philippines lists:';
+  return {reply:intro + '\n' + details.join('\n') + '\n\nOfficial HMP source:\n' + sourceLines.join('\n')};
 }
 
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
@@ -4699,6 +4769,12 @@ function peeGeeVehicleTaskContext_(vehicleContext) {
   return '';
 }
 
+function peeGeeIsExplicitVehicleSpecFollowUp_(message) {
+  const q = String(message || '');
+  return /\b(?:it|its|that vehicle|that car|those wheels|those tires|those tyres)\b/i.test(q) &&
+    peeGeeHasOfficialSpecIntent_(q);
+}
+
 function peeGeeIsVehicleFollowUp_(message, sourceMessage) {
   const text = String(message || '').trim();
   if (!text || text.length > 120) return false;
@@ -4843,8 +4919,15 @@ function peeGeeChat_(user, payloadText) {
         peeGeeNormalizeKnowledgeText_(currentVehicle.variant) !== peeGeeNormalizeKnowledgeText_(vehicleContext.variant)));
     if (vehicleContext && !currentVehicle &&
         peeGeeIsVehicleFollowUp_(message,vehicleContext.sourceMessage)) {
-      forcedReply = 'Are you still asking about the ' + vehicleContext.name +
-        ' from your previous question? Reply Yes to continue with that vehicle, or No to name a different Hyundai model and exact variant.';
+      if (peeGeeIsExplicitVehicleSpecFollowUp_(message)) {
+        // "its rear tire size" clearly refers to the vehicle just discussed.
+        // Carry that exact model and variant forward without an unnecessary
+        // Yes/No confirmation turn.
+        effectiveMessage = [vehicleContext.name,message].filter(Boolean).join(' ');
+      } else {
+        forcedReply = 'Are you still asking about the ' + vehicleContext.name +
+          ' from your previous question? Reply Yes to continue with that vehicle, or No to name a different Hyundai model and exact variant.';
+      }
     } else if (vehicleContext && isExplicitlyNewVehicle) {
       const taskContext = peeGeeVehicleTaskContext_(vehicleContext);
       effectiveMessage = [currentVehicle.name,message,taskContext].filter(Boolean).join(' ');
