@@ -1985,7 +1985,7 @@ function setupHyundaiOfficialSpecs_() {
     success:true,
     sheet:'Hyundai Official Specs',
     headers:PEEGEE_HYUNDAI_SPECS_HEADERS_,
-    instruction:'Run runHyundaiOfficialSpecsImport() to fetch and import the official HMP STARGAZER brochure into this sheet.'
+    instruction:'Run runHyundaiOfficialSpecsFullImport() to discover HMP Philippines models and import their live trim specifications.'
   };
 }
 
@@ -1994,6 +1994,343 @@ function setupHyundaiOfficialSpecs_() {
  * Source-column equivalence was explicitly approved by the user:
  * HMP brochure "1.5 GL IVT" -> New STARGAZER "1.5 GL Plus" (2027 MY).
  */
+/**
+ * Import specifications for every model currently linked from HMP's official
+ * Philippines All Vehicles page. This discovers each model page and codeType,
+ * then imports every exact trim returned by HMP's live PH trim/spec APIs.
+ *
+ * HMP's specification API does not return model-year metadata. For models /
+ * trims without an existing user-approved year mapping, the importer stores
+ * "HMP current" rather than fabricating a MY.
+ */
+function runHyundaiOfficialSpecsFullImport() {
+  const result = peeGeeImportAllHmpLiveSpecifications_({
+    lineupUrl:'https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle',
+    defaultModelYear:'HMP current',
+    maxTrims:100
+  });
+  Logger.log(JSON.stringify(result));
+  return result;
+}
+
+function peeGeeImportAllHmpLiveSpecifications_(config) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('Another Hyundai specifications import is already running.');
+  }
+
+  try {
+    const lineupUrl = String(config.lineupUrl || '');
+    if (!/^https:\/\/www\.hyundai\.com\/ph\/en\//i.test(lineupUrl)) {
+      throw new Error('The HMP lineup URL must use the official Philippines domain.');
+    }
+
+    const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
+    const lineupResponse = UrlFetchApp.fetch(lineupUrl,{
+      muteHttpExceptions:true,
+      followRedirects:true,
+      headers:{
+        'User-Agent':userAgent,
+        'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language':'en-PH,en;q=0.9'
+      }
+    });
+    if (lineupResponse.getResponseCode() < 200 || lineupResponse.getResponseCode() >= 300) {
+      throw new Error('Could not read HMP All Vehicles page. HTTP ' + lineupResponse.getResponseCode());
+    }
+
+    const models = peeGeeDiscoverHmpModels_(lineupResponse.getContentText());
+    if (!models.length) {
+      throw new Error('No HMP model links were discovered from the official All Vehicles page. No sheet rows were changed.');
+    }
+
+    const spreadsheet = getTeamRerSpreadsheet_();
+    const existingRecords = peeGeeGetHyundaiOfficialSpecRecords_(spreadsheet);
+    const summary = {
+      success:true,
+      lineupUrl:lineupUrl,
+      modelsDiscovered:models.length,
+      modelsProcessed:0,
+      modelsSkipped:[],
+      trimsImported:0,
+      rowsWritten:0,
+      errors:[],
+      modelResults:[]
+    };
+    let processedTrims = 0;
+    const maxTrims = Math.max(1,Number(config.maxTrims) || 100);
+    const timezone = 'Asia/Manila';
+
+    models.forEach(model => {
+      if (processedTrims >= maxTrims) {
+        summary.modelsSkipped.push({model:model.name,reason:'Import safety limit reached (' + maxTrims + ' trims).'});
+        return;
+      }
+
+      try {
+        const specPageUrl = 'https://www.hyundai.com/ph/en/find-a-car/' +
+          model.slug + '/specification';
+        const pageResponse = UrlFetchApp.fetch(specPageUrl,{
+          muteHttpExceptions:true,
+          followRedirects:true,
+          headers:{
+            'User-Agent':userAgent,
+            'Accept':'text/html,application/xhtml+xml,*/*;q=0.8',
+            'Accept-Language':'en-PH,en;q=0.9'
+          }
+        });
+        if (pageResponse.getResponseCode() < 200 || pageResponse.getResponseCode() >= 300) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:'Specification page unavailable (HTTP ' + pageResponse.getResponseCode() + ').',
+            pageUrl:specPageUrl
+          });
+          return;
+        }
+
+        const pageHtml = pageResponse.getContentText();
+        const codeType = peeGeeExtractHmpCodeType_(pageHtml);
+        if (!codeType) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:'No codeType was found in the model specification page.',
+            pageUrl:specPageUrl
+          });
+          return;
+        }
+
+        const cookies = pageResponse.getHeaders()['Set-Cookie'] || pageResponse.getHeaders()['set-cookie'] || '';
+        const cookieHeader = (Array.isArray(cookies)?cookies:[cookies])
+          .map(value=>String(value).split(';')[0])
+          .filter(Boolean)
+          .join('; ');
+        const ajaxHeaders = {
+          'User-Agent':userAgent,
+          'Accept':'application/json, text/javascript, */*; q=0.01',
+          'Accept-Language':'en-PH,en;q=0.9',
+          'Referer':specPageUrl,
+          'Origin':'https://www.hyundai.com',
+          'X-Requested-With':'XMLHttpRequest',
+          'Sec-Fetch-Site':'same-origin',
+          'Sec-Fetch-Mode':'cors',
+          'Sec-Fetch-Dest':'empty',
+          ...(cookieHeader?{'Cookie':cookieHeader}:{})
+        };
+
+        const trimListUrl = 'https://www.hyundai.com/wsvc/template_en/pip/common/powertraintrim/list.html' +
+          '?codeType=' + encodeURIComponent(codeType) + '&loc=PH&lan=en';
+        const trimResponse = UrlFetchApp.fetch(trimListUrl,{
+          muteHttpExceptions:true,
+          followRedirects:true,
+          headers:ajaxHeaders
+        });
+        if (trimResponse.getResponseCode() < 200 || trimResponse.getResponseCode() >= 300) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:'HMP trim-list API returned HTTP ' + trimResponse.getResponseCode() + '.',
+            pageUrl:specPageUrl,
+            trimListUrl:trimListUrl
+          });
+          return;
+        }
+
+        let trimList;
+        try {
+          trimList = JSON.parse(trimResponse.getContentText());
+        } catch (error) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:'HMP trim-list response was not valid JSON: ' + error.message,
+            pageUrl:specPageUrl
+          });
+          return;
+        }
+        if (!Array.isArray(trimList) || !trimList.length) {
+          summary.modelsSkipped.push({
+            model:model.name,
+            reason:'HMP returned no selectable trims.',
+            pageUrl:specPageUrl,
+            codeType:codeType
+          });
+          return;
+        }
+
+        const remaining = maxTrims - processedTrims;
+        const selectedTrims = trimList.filter(item =>
+          item && String(item.value || '').trim() && String(item.text || '').trim()
+        ).slice(0,remaining);
+        if (!selectedTrims.length) {
+          summary.modelsSkipped.push({model:model.name,reason:'No valid trim sequence values were returned.'});
+          return;
+        }
+
+        const specRequests = selectedTrims.map(trim => {
+          const sequence = String(trim.value).trim();
+          return {
+            trim:trim,
+            sequence:sequence,
+            url:'https://www.hyundai.com/wsvc/template_en/pip/specification/accordian/view.html' +
+              '?seq=' + encodeURIComponent(sequence) + '&loc=PH&lan=en'
+          };
+        });
+        const specResponses = UrlFetchApp.fetchAll(specRequests.map(item=>({
+          url:item.url,
+          muteHttpExceptions:true,
+          followRedirects:true,
+          headers:ajaxHeaders
+        })));
+
+        let modelRows = 0;
+        let modelTrims = 0;
+        const trimErrors = [];
+        specResponses.forEach((response,index)=>{
+          const request = specRequests[index];
+          processedTrims++;
+          if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+            trimErrors.push({
+              trim:String(request.trim.text),
+              reason:'Specification API returned HTTP ' + response.getResponseCode()
+            });
+            return;
+          }
+
+          let data;
+          try {
+            data = JSON.parse(response.getContentText());
+          } catch (error) {
+            trimErrors.push({
+              trim:String(request.trim.text),
+              reason:'Specification API response was not valid JSON.'
+            });
+            return;
+          }
+          if (!Array.isArray(data)) {
+            trimErrors.push({trim:String(request.trim.text),reason:'Specification response was not an array.'});
+            return;
+          }
+
+          const rows = [];
+          peeGeeFlattenHmpSpecificationNodes_(data,'','',rows);
+          if (!rows.length) {
+            trimErrors.push({trim:String(request.trim.text),reason:'No specification records were returned.'});
+            return;
+          }
+
+          const sourceTrim = String(request.trim.text).trim();
+          const priorMapping = existingRecords.find(record =>
+            peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(model.name) &&
+            peeGeeNormalizeKnowledgeText_(record.sourceVariant || '') === peeGeeNormalizeKnowledgeText_(sourceTrim)
+          );
+          const targetVariant = priorMapping ? priorMapping.variant : sourceTrim;
+          const modelYear = priorMapping ? priorMapping.modelYear : String(config.defaultModelYear || 'HMP current');
+          const verifiedAt = Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
+          const mappingNote = priorMapping
+            ? 'HMP live Philippines API source trim "' + sourceTrim + '" (seq ' + request.sequence +
+              '). Existing approved target variant/model-year mapping preserved: "' + targetVariant +
+              '" / "' + modelYear + '". HMP specification API does not return model-year metadata.'
+            : 'HMP live Philippines API source trim "' + sourceTrim + '" (seq ' + request.sequence +
+              '). Stored under the same trim label. Model Year is "' + modelYear +
+              '" because the HMP specification API does not return a model-year field; no MY was inferred.';
+          const imported = peeGeeUpsertHmpSpecificationRows_({
+            model:model.name,
+            modelYear:modelYear,
+            variant:targetVariant,
+            sourceVariant:sourceTrim,
+            rows:rows,
+            sourceUrl:request.url,
+            sourceTitle:'Hyundai Motor Philippines live specifications — ' +
+              model.name + ' — ' + sourceTrim + ' (seq ' + request.sequence + ')',
+            verifiedAt:verifiedAt,
+            mappingNote:mappingNote,
+            importMethod:'HMP official API auto-import v2'
+          });
+          modelRows += rows.length;
+          modelTrims++;
+          summary.rowsWritten += rows.length;
+          summary.trimsImported++;
+        });
+
+        summary.modelsProcessed++;
+        const modelResult = {
+          model:model.name,
+          slug:model.slug,
+          codeType:codeType,
+          trimCount:trimList.length,
+          trimsImported:modelTrims,
+          rowsWritten:modelRows,
+          trimErrors:trimErrors,
+          modelPageUrl:specPageUrl,
+          trimListUrl:trimListUrl
+        };
+        summary.modelResults.push(modelResult);
+        Logger.log('HMP MODEL IMPORT: ' + JSON.stringify(modelResult));
+      } catch (error) {
+        summary.errors.push({model:model.name,reason:String(error && error.message || error)});
+        Logger.log('HMP MODEL IMPORT ERROR: ' + model.name + ' — ' + String(error && error.message || error));
+      }
+    });
+
+    summary.modelsSkippedCount = summary.modelsSkipped.length;
+    summary.completedAt = Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
+    summary.note = 'Only trims returned by HMP Philippines APIs were imported. Model years were preserved from existing approved mappings or set to HMP current where HMP publishes no model-year metadata. Unavailable models/trims are reported and not guessed.';
+    Logger.log('HMP FULL IMPORT SUMMARY: ' + JSON.stringify(summary));
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function peeGeeDiscoverHmpModels_(html) {
+  const source = String(html || '');
+  const matches = [];
+  const anchorRegex = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+
+  while ((match=anchorRegex.exec(source)) !== null) {
+    let href = String(match[1] || '').replace(/&amp;/g,'&').trim();
+    if (href.indexOf('//') === 0) href = 'https:' + href;
+    if (href.charAt(0) === '/') href = 'https://www.hyundai.com' + href;
+    if (!/^https:\/\/www\.hyundai\.com\/ph\/en\/find-a-car\//i.test(href)) continue;
+
+    const path = href.replace(/^https:\/\/www\.hyundai\.com\/ph\/en\/find-a-car\//i,'');
+    const slug = path.split(/[/?#]/)[0].trim();
+    if (!slug || /^(?:select-a-vehicle|landing-page|overview|all)$/i.test(slug)) continue;
+
+    const label = peeGeeDecodeHmpSpecText_(
+      String(match[2] || '').replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/\s+/g,' ').trim()
+    );
+    const modelName = peeGeeNormalizeHmpDiscoveredModelName_(label,slug);
+    if (!modelName) continue;
+    if (!matches.some(item=>item.slug.toLowerCase()===slug.toLowerCase())) {
+      matches.push({slug:slug,name:modelName});
+    }
+  }
+
+  return matches;
+}
+
+function peeGeeNormalizeHmpDiscoveredModelName_(label,slug) {
+  let name = String(label || '').replace(/\bdetail\b/ig,' ').replace(/\s+/g,' ').trim();
+  if (!name || /^(?:new|detail|image|view|learn more)$/i.test(name)) {
+    name = String(slug || '').replace(/-/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
+  }
+  name = name.replace(/\bnew\s+/i,'').replace(/\s+/g,' ').trim();
+  if (!name) return '';
+  return name.toUpperCase();
+}
+
+function peeGeeExtractHmpCodeType_(html) {
+  const source = String(html || '');
+  const match = source.match(/\bcodeType\s*:\s*["']((?:\\.|[^"'])*)["']/i);
+  if (!match) return '';
+  return String(match[1] || '')
+    .replace(/\\u002d/gi,'-')
+    .replace(/\\x2d/gi,'-')
+    .replace(/\\u([0-9a-f]{4})/gi,(all,hex)=>String.fromCharCode(parseInt(hex,16)))
+    .replace(/\\(["'])/g,'$1')
+    .trim();
+}
+
 function runHyundaiOfficialSpecsImport() {
   const result = peeGeeImportHmpLiveSpecifications_({
     model:'STARGAZER',
@@ -2940,22 +3277,24 @@ function installHyundaiOfficialSpecsWeeklyImport() {
   if (!sheet || sheet.getLastRow() < 2) {
     throw new Error('Run runHyundaiOfficialSpecsImport() successfully before installing the weekly refresh.');
   }
-  const alreadyInstalled = ScriptApp.getProjectTriggers().some(trigger =>
+  const handler = 'runHyundaiOfficialSpecsFullImport';
+  const matchingTriggers = ScriptApp.getProjectTriggers().filter(trigger =>
+    trigger.getHandlerFunction() === handler ||
     trigger.getHandlerFunction() === 'runHyundaiOfficialSpecsImport'
   );
-  if (!alreadyInstalled) {
-    ScriptApp.newTrigger('runHyundaiOfficialSpecsImport')
-      .timeBased()
-      .everyWeeks(1)
-      .onWeekDay(ScriptApp.WeekDay.MONDAY)
-      .atHour(12)
-      .inTimezone('Asia/Manila')
-      .create();
-  }
+  matchingTriggers.forEach(trigger=>ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger(handler)
+    .timeBased()
+    .everyWeeks(1)
+    .onWeekDay(ScriptApp.WeekDay.MONDAY)
+    .atHour(12)
+    .inTimezone('Asia/Manila')
+    .create();
   return {
     success:true,
-    installed:!alreadyInstalled,
-    handler:'runHyundaiOfficialSpecsImport',
+    installed:true,
+    handler:handler,
+    replacedLegacyTriggers:matchingTriggers.length,
     schedule:'Every Monday around 12:00 Asia/Manila'
   };
 }
