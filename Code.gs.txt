@@ -2468,15 +2468,26 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
       ).join(' | ');
       result.reason = trimFailureText ||
         'No complete technical specification tables were extracted.';
-      const diagnosticText = String(body.getText() || '')
-        .replace(/\s+/g,' ')
-        .slice(0,1800);
+      const rawDocumentText = String(body.getText() || '');
+      const normalizedDocumentText = rawDocumentText.replace(/\s+/g,' ');
+      const specsIndex = normalizedDocumentText.search(/vehicle specifications|specifications|variant/i);
+      const diagnosticText = normalizedDocumentText.slice(
+        specsIndex >= 0 ? Math.max(0,specsIndex - 250) : 0,
+        specsIndex >= 0 ? Math.min(normalizedDocumentText.length,specsIndex + 5200) : 5200
+      );
       Logger.log('HMP BROCHURE EXTRACTION DIAGNOSTIC: ' + JSON.stringify({
         model:model.name,
         tableCount:body.getTables().length,
-        textLength:String(body.getText() || '').length,
+        textLength:rawDocumentText.length,
+        containsNewlines:/\n/.test(rawDocumentText),
+        containsTabs:/\t/.test(rawDocumentText),
+        containsPipes:rawDocumentText.indexOf('|') >= 0,
         detectedVariants:variants,
-        preview:diagnosticText
+        preview:diagnosticText,
+        rawPreview:rawDocumentText.slice(
+          specsIndex >= 0 ? Math.max(0,specsIndex - 250) : 0,
+          specsIndex >= 0 ? Math.min(rawDocumentText.length,specsIndex + 5200) : 5200
+        )
       }));
     } else if (result.trimErrors.length) {
       Logger.log('HMP BROCHURE PARTIAL TRIM ERRORS: ' + JSON.stringify({
@@ -3590,12 +3601,12 @@ function peeGeeImportHmpPdfSpecifications_(config) {
 
 function peeGeeConvertHmpPdfToGoogleDoc_(pdfBlob,temporaryName) {
   if (typeof Drive.Files.insert === 'function') {
-    // Drive API v2: keep the upload media as application/pdf. With convert=true,
-    // Drive creates the Google Docs result; do not label the uploaded PDF itself
-    // as application/vnd.google-apps.document or OCR rejects the source MIME.
+    // Drive API v2: these HMP brochures contain selectable text, so convert
+    // the application/pdf directly without OCR. This avoids the user's Drive OCR
+    // quota and preserves the source text/table flow as supplied in the PDF.
     return Drive.Files.insert({
       title:temporaryName
-    },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
+    },pdfBlob,{convert:true});
   }
   if (typeof Drive.Files.create === 'function') {
     // Drive API v3: conversion is requested by setting the target Workspace MIME type.
