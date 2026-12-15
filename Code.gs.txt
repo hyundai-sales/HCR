@@ -2024,6 +2024,145 @@ function runHyundaiOfficialSpecsImport() {
  * Follows HMP's trim selector to the selected-trim specification request.
  * Fetches only public HMP endpoints and logs results; does not write to Sheets.
  */
+/**
+ * Extracts HMP getSpecInfo() and tests the trim-list AJAX request with the
+ * originating page's session cookies and browser-like headers.
+ * Diagnostic only: no Spreadsheet or Drive writes.
+ */
+function runHyundaiSpecRequestDiagnostic() {
+  const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
+  const baseUrl = 'https://www.hyundai.com';
+  const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
+  const pageResponse = UrlFetchApp.fetch(pageUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{
+      'User-Agent':userAgent,
+      'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language':'en-PH,en;q=0.9'
+    }
+  });
+  const pageStatus = pageResponse.getResponseCode();
+  if (pageStatus < 200 || pageStatus >= 300) {
+    throw new Error('HMP specification page request failed. HTTP ' + pageStatus);
+  }
+  const html = pageResponse.getContentText();
+  const responseHeaders = pageResponse.getHeaders();
+  const rawCookie = responseHeaders['Set-Cookie'] || responseHeaders['set-cookie'] || '';
+  const cookieHeader = (Array.isArray(rawCookie) ? rawCookie : [rawCookie])
+    .map(value=>String(value).split(';')[0])
+    .filter(Boolean)
+    .join('; ');
+
+  Logger.log('=== PAGE STATUS ===\n' + pageStatus);
+  Logger.log('=== PAGE SESSION COOKIE PRESENT ===\n' + Boolean(cookieHeader));
+  Logger.log('=== PAGE SESSION COOKIE NAMES ===\n' +
+    cookieHeader.split(';').map(pair=>pair.split('=')[0].trim()).filter(Boolean).join(', '));
+
+  const urls = [
+    baseUrl + '/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer',
+    baseUrl + '/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new%2Dstargazer',
+    baseUrl + '/wsvc/template_en/pip/common/powertraintrim/list.html'
+  ];
+  const requests = urls.map((url,index)=>({
+    url:url,
+    method:'get',
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{
+      'User-Agent':userAgent,
+      'Accept':'application/json, text/javascript, */*; q=0.01',
+      'Accept-Language':'en-PH,en;q=0.9',
+      'Referer':pageUrl,
+      'Origin':baseUrl,
+      'X-Requested-With':'XMLHttpRequest',
+      'Cache-Control':'no-cache',
+      ...(cookieHeader ? {'Cookie':cookieHeader} : {})
+    }
+  }));
+  const responses = UrlFetchApp.fetchAll(requests);
+  responses.forEach((response,index)=>{
+    Logger.log('=== TRIM REQUEST '+(index+1)+' URL ===\n'+urls[index]);
+    Logger.log('=== TRIM REQUEST '+(index+1)+' STATUS ===\n'+response.getResponseCode());
+    Logger.log('=== TRIM REQUEST '+(index+1)+' CONTENT TYPE ===\n'+
+      (response.getHeaders()['Content-Type'] || 'not supplied'));
+    peeGeeLogLongText_('=== TRIM REQUEST '+(index+1)+' BODY ===',response.getContentText(),2500);
+  });
+
+  const inlineScripts = [];
+  const inlineRegex = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match=inlineRegex.exec(html))!==null) {
+    if (match[1] && match[1].trim()) inlineScripts.push(match[1]);
+  }
+
+  const targets = inlineScripts.map((body,index)=>({label:'INLINE '+index,body:body}));
+  const scriptTags = [];
+  const scriptRegex = /<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
+  while ((match=scriptRegex.exec(html))!==null) {
+    let src=match[1];
+    if (src.indexOf('//')===0) src='https:'+src;
+    else if (src.charAt(0)==='/') src=baseUrl+src;
+    if (/^https:\/\/www\.hyundai\.com\//i.test(src) &&
+        /(?:pip|spec|vehicle|car|common|component)/i.test(src)) scriptTags.push(src);
+  }
+  const uniqueScriptUrls = [...new Set(scriptTags)].slice(0,35);
+  if (uniqueScriptUrls.length) {
+    const scriptResponses = UrlFetchApp.fetchAll(uniqueScriptUrls.map(url=>({
+      url:url,
+      muteHttpExceptions:true,
+      followRedirects:true,
+      headers:{'User-Agent':userAgent,'Referer':pageUrl}
+    })));
+    scriptResponses.forEach((response,index)=>{
+      if (response.getResponseCode() >= 200 && response.getResponseCode() < 300) {
+        targets.push({label:uniqueScriptUrls[index],body:response.getContentText()});
+      }
+    });
+  }
+
+  const names = ['getSpecInfo','getContents'];
+  names.forEach(name=>{
+    const declaration = new RegExp('\\bfunction\\s+'+name+'\\s*\\([^)]*\\)\\s*\\{','g');
+    let found = '';
+    let sourceLabel = '';
+    for (let i=0;i<targets.length;i++) {
+      declaration.lastIndex=0;
+      const m=declaration.exec(targets[i].body);
+      if (m) {
+        found=peeGeeExtractBalancedJsFunction_(
+          targets[i].body,m.index,m.index+m[0].lastIndexOf('{')
+        );
+        sourceLabel=targets[i].label;
+        break;
+      }
+    }
+    if (found) {
+      Logger.log('=== '+name+' FOUND IN '+sourceLabel+' ===');
+      peeGeeLogLongText_('=== COMPLETE '+name+'() ===',found,4500);
+    } else {
+      Logger.log('=== '+name+' DECLARATION NOT FOUND ===');
+      const references=[];
+      targets.forEach(target=>{
+        const at=target.body.indexOf(name+'(');
+        if (at>=0 && references.length<5) {
+          references.push(target.label+': '+target.body.slice(Math.max(0,at-500),Math.min(target.body.length,at+2200)));
+        }
+      });
+      references.forEach((value,index)=>peeGeeLogLongText_('=== '+name+' REFERENCE '+(index+1)+' ===',value,2500));
+    }
+  });
+
+  return {
+    success:true,
+    pageStatus:pageStatus,
+    sessionCookiePresent:Boolean(cookieHeader),
+    trimRequestStatuses:responses.map(response=>response.getResponseCode()),
+    inspectedScriptCount:targets.length,
+    note:'Read-only diagnostic. No Google Sheets records were changed.'
+  };
+}
+
 function runHyundaiTrimDataFlowDiagnostic() {
   const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
   const baseUrl = 'https://www.hyundai.com';
