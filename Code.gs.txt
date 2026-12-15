@@ -4452,9 +4452,7 @@ function peeGeeNormalizeHyundaiModelYear_(value) {
  */
 function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
   const key = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
-  if (!key) {
-    return {reply:'PeeGee vehicle research is not configured yet. Please ask the TEAM RER Super Admin to add the Tavily API key to the Apps Script Script Properties.'};
-  }
+  if (!key) return {reply:'PeeGee vehicle research is not configured yet. Please ask the TEAM RER Super Admin to add the Tavily API key to Apps Script Script Properties.'};
 
   try {
     const ss = getTeamRerSpreadsheet_();
@@ -4499,14 +4497,9 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         (variants.join(', ') || 'please provide the exact trim name') + '.'};
     }
 
-    const yearMatch=String(message || '').match(/\\b(20\\d{2}|\\d{2}\\s*MY)\\b/i);
+    const yearMatch=String(message || '').match(/(20[0-9]{2}|[0-9]{2}[ ]*MY)/i);
     const vehicleLabel=[selected.model,yearMatch?yearMatch[1]: '',variant].filter(Boolean).join(' ');
-    const query=[
-      'Hyundai Motor Philippines',
-      vehicleLabel,
-      String(message || '').slice(0,700),
-      'official Philippine specifications brochure'
-    ].join(' ');
+    const query=['Hyundai Motor Philippines',vehicleLabel,String(message || '').slice(0,700),'official Philippine specifications brochure'].join(' ');
 
     const response=UrlFetchApp.fetch('https://api.tavily.com/search',{
       method:'post',
@@ -4533,9 +4526,9 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
     const raw=response.getContentText();
     if(status<200 || status>=300) {
       console.error('[PEEGEE_HMP_TAVILY] HTTP '+status+': '+raw.slice(0,900));
-      if(status===401) return {reply:'PeeGee could not authenticate with the vehicle research provider. Please check the TAVILY_API_KEY in Apps Script Script Properties.'};
+      if(status===401) return {reply:'PeeGee could not authenticate with the vehicle research provider. Please check TAVILY_API_KEY in Apps Script Script Properties.'};
       if(status===429 || status===432 || status===433 || status===434) return {reply:'PeeGee vehicle research has reached the search provider usage limit. Please try again after the limit resets.'};
-      return {reply:'PeeGee could not complete the Hyundai Philippines search. The search provider returned an error (HTTP '+status+'). Please try again later.'};
+      return {reply:'PeeGee could not complete the Hyundai Philippines search. The search provider returned HTTP '+status+'. Please try again later.'};
     }
 
     let data;
@@ -4548,17 +4541,12 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
     results.forEach(result=>{
       const url=String(result && result.url || '').trim();
       if(!url) return;
-      const match=url.match(/^https:\\/\\/([^\\/?#]+)/i);
-      const host=match?match[1].toLowerCase():'';
+      const host=String(url.split('/')[2] || '').toLowerCase();
       const path=url.toLowerCase();
       const official=host==='www.hyundai.com' &&
-        (/\\/ph\\/en\\//.test(path) || /\\/content\\/dam\\/hyundai\\/ph\\/en\\//.test(path));
+        (path.includes('/ph/en/') || path.includes('/content/dam/hyundai/ph/en/'));
       if(official && !officialSources.some(source=>source.url===url)) {
-        officialSources.push({
-          url:url,
-          title:String(result.title || 'Hyundai Motor Philippines').trim(),
-          content:String(result.content || '').trim()
-        });
+        officialSources.push({url:url,title:String(result.title || 'Hyundai Motor Philippines').trim()});
       }
     });
 
@@ -4569,20 +4557,16 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
     const answer=String(data.answer || '').trim();
     if(!answer) {
-      return {reply:'I found an official Hyundai Philippines source, but the search provider did not return enough information to verify the requested specification. I will not guess.\\n\\n[View official Hyundai Philippines source]('+officialSources[0].url+')'};
+      return {reply:'I found an official Hyundai Philippines source, but the search provider did not return enough information to verify the requested specification. I will not guess.\n\n[View official Hyundai Philippines source]('+officialSources[0].url+')'};
     }
 
-    // Use the provider answer only when the restricted search also returns
-    // at least one official HMP page or brochure URL.
-    let reply=answer.replace(/\\n{3,}/g,'\\n\\n');
-    reply += '\\n\\n' + officialSources.slice(0,3).map((source,index)=>
+    let reply=answer.replace(/\n{3,}/g,'\n\n');
+    reply += '\n\n' + officialSources.slice(0,3).map((source,index)=>
       '['+(index===0?'View official Hyundai Philippines source':'Additional official source')+']('+source.url+')'
-    ).join('\\n');
+    ).join('\n');
 
-    console.log('[PEEGEE_HMP_TAVILY] model='+vehicleLabel+
-      ' officialSources='+officialSources.length+
-      ' results='+results.length+
-      ' credits='+((data.usage && data.usage.credits) || 'unknown'));
+    console.log('[PEEGEE_HMP_TAVILY] model='+vehicleLabel+' officialSources='+officialSources.length+
+      ' results='+results.length+' credits='+((data.usage && data.usage.credits) || 'unknown'));
     return {reply:reply};
   } catch(error) {
     console.error('[PEEGEE_HMP_TAVILY] '+String(error && error.message || error));
