@@ -3846,7 +3846,6 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 #peeGeeIntro .peegee-intro-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin-bottom:clamp(12px,2vh,22px)}
 #peeGeeIntro .peegee-intro-brand{display:flex;align-items:center;gap:9px;color:#a9dafa;font-size:10px;font-weight:800;letter-spacing:1.6px}
 #peeGeeIntro .peegee-intro-brand:before{content:"";width:24px;height:3px;border-radius:5px;background:#43b7f1;box-shadow:0 0 12px #43b7f1}
-#peeGeeIntro .peegee-intro-skip{width:auto;min-height:36px;margin:0;padding:7px 13px;border:1px solid rgba(176,215,242,.28);border-radius:99px;background:rgba(255,255,255,.06);color:#d9edfc;font-size:11px;font-weight:700}
 #peeGeeIntro .peegee-intro-slides{position:relative;flex:1 1 auto;min-height:0}
 #peeGeeIntro .peegee-intro-slide{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:center;gap:clamp(18px,4vw,54px);opacity:0;visibility:hidden;transform:translateX(22px);transition:opacity .28s ease,transform .28s ease,visibility .28s}
 #peeGeeIntro .peegee-intro-slide.is-active{opacity:1;visibility:visible;transform:translateX(0)}
@@ -4064,7 +4063,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 
       <div id="peeGeeIntro" hidden role="dialog" aria-modal="true" aria-label="Meet PeeGee introduction">
   <div class="peegee-intro-shell">
-    <div class="peegee-intro-top"><div class="peegee-intro-brand">TEAM RER HYUNDAI APP</div><button type="button" class="peegee-intro-skip" id="peeGeeIntroSkip">Skip introduction</button></div>
+    <div class="peegee-intro-top"><div class="peegee-intro-brand">TEAM RER HYUNDAI APP</div></div>
     <div class="peegee-intro-slides" id="peeGeeIntroSlides">
       <section class="peegee-intro-slide is-active" data-slide="0" aria-hidden="false">
         <div class="peegee-intro-copy"><p class="peegee-intro-kicker">Your new sales companion</p><h2>Meet<br>PEEGEE.</h2><p>Your Hyundai sales assistant, built into TEAM RER. Get to know the tools and information PeeGee can help you access.</p><ul class="peegee-intro-points"><li>Hyundai vehicle knowledge</li><li>Model-specific promotions</li><li>Everyday sales tools</li></ul></div>
@@ -8438,6 +8437,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           }
         }
         $("appSection").classList.remove("hidden");
+        // Start authorized workspace and PeeGee data loading before presenting onboarding.
+        // These requests continue asynchronously while the introduction is on screen.
+        window.preloadPeeGeeForIntro?.();
+        const appStartupDataPromise = loadAppData().then(()=>loadPeeGee()).catch(error => {
+          console.warn("App/PeeGee startup:",error);
+          setMessage($("resultMessage"),error.message,"error");
+        });
         if (teamRerShowPeeGeeIntroAfterAuthorization) {
           teamRerShowPeeGeeIntroAfterAuthorization = false;
           window.showPeeGeeIntro?.();
@@ -8469,10 +8475,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const localHour = new Date().getHours();
         const greeting = localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening";
         $("userDetails").textContent = `${greeting}, ${firstName}!`;
-        loadAppData().then(()=>loadPeeGee()).catch(error => {
-          console.warn("App/PeeGee startup:",error);
-          setMessage($("resultMessage"),error.message,"error");
-        });
         startPeeGeeRefresh();
         return;
       }
@@ -20098,7 +20100,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const progress=document.getElementById("peeGeeIntroProgress");
   const back=document.getElementById("peeGeeIntroBack");
   const next=document.getElementById("peeGeeIntroNext");
-  const skip=document.getElementById("peeGeeIntroSkip");
   let index=0,opened=false,touchStartX=0,lockedScrollY=0,bodyLockSnapshot=null;
   function lockOnboardingViewport(){
     lockedScrollY=window.scrollY||window.pageYOffset||0;
@@ -20156,7 +20157,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     }
     if(event.key==="ArrowRight"){event.preventDefault();advance(1);}
     else if(event.key==="ArrowLeft"){event.preventDefault();advance(-1);}
-    else if(event.key==="Escape"){event.preventDefault();close();}
   }
   function advance(delta){
     const target=index+delta;
@@ -20175,7 +20175,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   };
   back.addEventListener("click",()=>advance(-1));
   next.addEventListener("click",()=>advance(1));
-  skip.addEventListener("click",close);
   root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
   root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
   render();
