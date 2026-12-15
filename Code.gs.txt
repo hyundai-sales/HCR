@@ -2240,6 +2240,17 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     }
   }
 
+  const brochureText = body.getText();
+  const warrantyMatch = String(brochureText || '').match(/(\d+\s*YEAR\s*\/\s*[\d,]+\s*Kilometer Warranty)/i);
+  if (warrantyMatch && !rows.some(row => row.category === 'Warranty')) {
+    rows.push({
+      category:'Warranty',
+      specification:'Manufacturer Warranty',
+      value:warrantyMatch[1].replace(/\s+/g,' ').trim(),
+      unit:''
+    });
+  }
+
   const requiredCategories = [
     'Dimensions','Engine','Steering','Chassis','Exterior',
     'Interior','Convenience','Safety & Security','Hyundai SmartSense'
