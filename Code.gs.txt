@@ -3922,55 +3922,128 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
 function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
   const lines = String(documentText || '').split(/\r?\n/);
   const splitCells = line => {
-    const normalized = String(line || '').trim();
-    if (!normalized) return [];
-    if (normalized.indexOf('\t') >= 0) return normalized.split(/\t+/).map(value => value.trim());
-    if (normalized.indexOf('|') >= 0) return normalized.split(/\|+/).map(value => value.trim());
-    return normalized.split(/\s{2,}/).map(value => value.trim());
+    const value = String(line || '').trim();
+    if (!value) return [];
+    // Preserve empty tab/pipe-delimited cells. They carry the unit-column and
+    // merged-cell alignment needed to keep each trim tied to its own value.
+    if (value.indexOf('\t') >= 0) return value.split('\t').map(cell=>cell.trim());
+    if (value.indexOf('|') >= 0) return value.split('|').map(cell=>cell.trim());
+    return value.split(/\s{2,}/).map(cell=>cell.trim());
   };
+  const normalizedVariant = peeGeeNormalizeKnowledgeText_(sourceVariant);
   let headerColumn = -1;
+  let headerLineIndex = -1;
   let detectedVariant = '';
-  const headerLineIndex = lines.findIndex(line => {
+  let headerCells = [];
+  let headerScore = -1;
+
+  lines.forEach((line,index)=>{
     const cells = splitCells(line);
-    const index = cells.findIndex(cell =>
-      peeGeeNormalizeKnowledgeText_(cell) === peeGeeNormalizeKnowledgeText_(sourceVariant)
+    const foundIndex = cells.findIndex(cell =>
+      peeGeeNormalizeKnowledgeText_(cell) === normalizedVariant
     );
-    if (index >= 0) {
-      headerColumn = index;
-      detectedVariant = cells[index];
-      return true;
+    if (foundIndex < 0) return;
+    const first = peeGeeNormalizeKnowledgeText_(cells[0] || '');
+    const structured =
+      first === 'category' &&
+      peeGeeNormalizeKnowledgeText_(cells[1] || '') === 'specification' &&
+      /^(?:unit|unit subcategory)$/.test(peeGeeNormalizeKnowledgeText_(cells[2] || ''));
+    const score = structured ? 4 :
+      /^(?:variant|trim)$/.test(first) ? 3 :
+      first.indexOf('hyundai ') === 0 ? 2 : 1;
+    if (score > headerScore) {
+      headerScore = score;
+      headerColumn = foundIndex;
+      headerLineIndex = index;
+      detectedVariant = cells[foundIndex];
+      headerCells = cells;
     }
-    return false;
   });
   if (headerLineIndex < 0) return {rows:[],detectedVariant:''};
 
+  const isStructuredHeader =
+    peeGeeNormalizeKnowledgeText_(headerCells[0] || '') === 'category' &&
+    peeGeeNormalizeKnowledgeText_(headerCells[1] || '') === 'specification' &&
+    /^(?:unit|unit subcategory)$/.test(peeGeeNormalizeKnowledgeText_(headerCells[2] || ''));
+  const headerLead = peeGeeNormalizeKnowledgeText_(headerCells[0] || '');
+  const variantHeader = /^(?:variant|trim)$/.test(headerLead) || headerLead.indexOf('hyundai ') === 0;
+  const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front\s*\/\s*rear|front rear|front|rear|material|driver|passenger|type|unit)$/i;
   const rows = [];
   let currentCategory = 'General';
   let dimensionUnit = '';
+
   for (let i=headerLineIndex+1;i<lines.length;i++) {
     const cells = splitCells(lines[i]);
     if (!cells.length) continue;
-    const label = cells[0];
+
+    if (isStructuredHeader) {
+      const categoryLabel = cells[0] || '';
+      const specification = cells[1] || '';
+      const unit = cells[2] || '';
+      if (!specification) {
+        const categoryOnly = peeGeeHmpCategoryHeader_(categoryLabel);
+        if (categoryOnly) currentCategory = categoryOnly;
+        continue;
+      }
+      const mappedCategory = peeGeeHmpCategoryHeader_(categoryLabel);
+      if (mappedCategory) currentCategory = mappedCategory;
+      let value = cells[headerColumn] || '';
+      if (!value && cells.length > headerColumn) value = cells[cells.length-1] || '';
+      if (!value) continue;
+      if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+      let cleanUnit = unit;
+      if (!cleanUnit || /^(?:-|—|–|n\/a)$/i.test(cleanUnit)) {
+        cleanUnit = peeGeeHmpUnitForSpec_(specification,currentCategory,'');
+      }
+      rows.push({
+        category:currentCategory,
+        specification:specification.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim(),
+        value:value,
+        unit:cleanUnit
+      });
+      continue;
+    }
+
+    const label = cells[0] || '';
     if (!label) continue;
     const category = peeGeeHmpCategoryHeader_(label);
-    if (category) {
+    const secondCell = cells.length > 1 ? cells[1] : '';
+    const isTransmissionValue =
+      peeGeeNormalizeKnowledgeText_(label) === 'transmission' &&
+      cells.slice(1).some(value=>String(value || '').trim());
+    if (category && !isTransmissionValue) {
       currentCategory = category;
       dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
       continue;
     }
-    if (cells.length < 2 || /^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
-    const value = cells[headerColumn] || cells[cells.length-1];
+    if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
+
+    // Variant/trim headers omit the unit column. Specification rows may add
+    // a unit or subcategory cell, so shift only when that cell is demonstrable.
+    const hasUnitSlot = variantHeader && headerColumn < 2 &&
+      (unitPattern.test(secondCell) ||
+       (secondCell === '' && cells.length > headerColumn + 1));
+    const valueColumn = headerColumn + (hasUnitSlot ? 1 : 0);
+    let value = cells[valueColumn] || '';
+    if (!value && valueColumn >= cells.length) {
+      // A final merged value is accepted only when it is the sole value cell
+      // after the label/unit fields; otherwise the row cannot be assigned safely.
+      const remaining = cells.slice(2).filter(Boolean);
+      if (remaining.length === 1) value = remaining[0];
+    }
     if (!value) continue;
-    const cleanValue = /^(?:-|—|–|n\/a)$/i.test(value) ? 'Not equipped' : value;
+    if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+
     const unitMatch = label.match(/\(([^)]+)\)/);
     let unit = unitMatch ? unitMatch[1].trim() : '';
+    if (!unit && unitPattern.test(secondCell)) unit = secondCell;
     if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
     const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
-    rows.push({category:currentCategory,specification:cleanLabel,value:cleanValue,unit:unit});
+    rows.push({category:currentCategory,specification:cleanLabel,value:value,unit:unit});
   }
 
   const warrantyMatch = String(documentText || '').match(/(\d+\s*YEAR\s*\/\s*[\d,]+\s*Kilometer Warranty)/i);
-  if (warrantyMatch) {
+  if (warrantyMatch && !rows.some(row => row.category === 'Warranty')) {
     rows.push({
       category:'Warranty',
       specification:'Manufacturer Warranty',
