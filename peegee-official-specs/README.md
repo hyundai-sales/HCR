@@ -1,24 +1,15 @@
-# PeeGee — Automatic Hyundai Motor Philippines Specifications Import
+# PeeGee — Hyundai Motor Philippines Live Specifications
 
-PeeGee retrieves technical specifications from Hyundai Motor Philippines' live Philippines JSON endpoints. It no longer uses the PDF-conversion path for the active STARGAZER pilot.
+PeeGee reads approved technical-specification records from the **Hyundai Official Specs** worksheet. The active importer uses HMP's live Philippines JSON endpoints rather than PDF table reconstruction.
 
 ## Verified HMP data flow
 
-The HMP STARGAZER Specification page initializes its trim selector with:
+HMP's model Specification pages initialize trim selectors using:
 
 ```text
 GET https://www.hyundai.com/wsvc/template_en/pip/common/powertraintrim/list.html
-    ?codeType=new-stargazer&loc=PH&lan=en
+    ?codeType={model codeType}&loc=PH&lan=en
 ```
-
-The `loc=PH&lan=en` parameters are required in the tested request. Omitting them returned HTTP 404. The endpoint returned these trims during the verified diagnostic:
-
-| HMP trim label | HMP sequence |
-|---|---:|
-| 1.5 GL Plus IVT | 11792 |
-| 1.5 GLS IVT | 11793 |
-| X 1.5 GLS Plus IVT | 11794 |
-| X 1.5 Premium IVT | 11795 |
 
 The selected trim's technical data is retrieved from:
 
@@ -27,85 +18,107 @@ GET https://www.hyundai.com/wsvc/template_en/pip/specification/accordian/view.ht
     ?seq={trim sequence}&loc=PH&lan=en
 ```
 
-The importer dynamically finds the exact source trim label in the trim-list response and uses its returned sequence. It does not hardcode the sequence.
+The `loc=PH&lan=en` parameters are required in the tested Stargazer request. Omitting them returned HTTP 404. HMP returns trim names and sequence values dynamically; the importer does not hardcode trim sequence IDs.
 
-## Pilot dataset
+## Current STARGAZER mapping
 
 - Model: `STARGAZER`
 - Dataset model year: `2027 MY`
 - PeeGee target variant: `1.5 GL Plus`
 - Exact HMP live trim label: `1.5 GL Plus IVT`
+- HMP sequence observed during diagnostic: `11792`
 
-The HMP live specification API returns the source trim label `1.5 GL Plus IVT`. The user approved storing it under PeeGee's target variant label `1.5 GL Plus` and assigning it to the `2027 MY` dataset. The live specification endpoint does not itself return a model-year field. This assignment is recorded in the Mapping Note and must not be represented as model-year metadata published by HMP.
+The HMP live specification API does not return a model-year field. The `2027 MY` assignment for this Stargazer trim is the user-approved dataset mapping. That distinction is retained in the Mapping Note; it is not represented as model-year metadata published by HMP.
 
-The prior PDF attempt used the older source label `1.5 GL IVT`; that mapping was incorrect for this new pilot. The live API source supersedes that attempt. The importer marks its previous importer-created records for this exact model/year/target variant as `Superseded` before activating the current API rows.
+## Generalized lineup importer
+
+The public Apps Script Run-menu function is:
+
+```javascript
+runHyundaiOfficialSpecsFullImport
+```
+
+It performs the following:
+
+1. Fetches HMP's official [All Vehicles page](https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle).
+2. Discovers unique model page links from that page.
+3. Opens each model's `/specification` page and extracts its model-specific `codeType`.
+4. Requests the HMP Philippines trim list with `loc=PH&lan=en`.
+5. For each trim, takes the sequence ID returned by HMP and requests that trim's specification JSON.
+6. Recursively extracts specification name, value, category, subcategory, and unit.
+7. Writes each exact trim's rows to `Hyundai Official Specs`, retaining the source URL, exact HMP trim label, verification timestamp, import method, and mapping note.
+8. Reports unavailable pages, unsupported models, API errors, and empty specification responses in the execution log instead of guessing missing values.
+
+A trim/model that already has an active approved source-variant mapping keeps its existing target variant and model-year assignment. This preserves the user-approved STARGAZER `1.5 GL Plus IVT` → `1.5 GL Plus` / `2027 MY` mapping. Other newly discovered trims are stored under the exact HMP trim label.
+
+### Model-year handling
+
+HMP's live specification JSON response does not provide model-year metadata. The importer therefore uses the existing approved model-year mapping where one exists. For other newly imported model/trim combinations, it stores `HMP current` and explicitly documents that no model year was supplied by HMP. PeeGee does not display `HMP current` as if it were a model year, and an explicit question such as “2027 MY” will not match those rows.
+
+### Safety behavior
+
+- Only model pages and API endpoints on the official Hyundai Motor Philippines domain are accepted.
+- The importer reads only the trim sequence returned for each trim by HMP.
+- It does not borrow values from another trim.
+- It does not import SRP, cash discounts, bank promotions, or inventory.
+- Rows are written only after the trim response is valid JSON and at least one specification record is extracted.
+- Existing imported rows for the same model/year/target trim are superseded and refreshed; unrelated manual rows are retained.
+- A per-run limit of 100 trims prevents an unexpectedly large HMP lineup response from exceeding the importer safety boundary. Any trims beyond the limit are reported.
 
 ## Install and run
 
-1. Copy the latest `Code.gs.txt` from the HCR `main` branch into the Main TEAM RER Apps Script project's `Code.gs`.
-2. Save and refresh the Apps Script editor.
-3. Select and run `runHyundaiOfficialSpecsImport`.
-4. Approve the Apps Script external-request permissions when prompted.
-5. Inspect the returned execution log and the `Hyundai Official Specs` sheet.
+1. Open the latest [Code.gs.txt](https://github.com/hyundai-sales/HCR/blob/main/Code.gs.txt) from HCR `main`.
+2. Replace the contents of the Main TEAM RER Apps Script `Code.gs`, then Save.
+3. Refresh the Apps Script editor.
+4. Select `runHyundaiOfficialSpecsFullImport` from the function dropdown and click Run.
+5. Approve Apps Script external-request permissions if prompted.
+6. Review the execution log summary and the `Hyundai Official Specs` worksheet.
 
-**Google Drive API is not required for the live API importer.** The old PDF conversion helpers remain in the code for diagnostics/legacy support but are not called by `runHyundaiOfficialSpecsImport`.
-
-## Import behavior
-
-1. Fetches the official HMP STARGAZER specification page to establish the page session.
-2. Captures the page cookie when supplied and builds browser-like same-origin AJAX headers.
-3. Requests the HMP Philippines trim list with `loc=PH&lan=en`.
-4. Selects only the exact trim label `1.5 GL Plus IVT`.
-5. Reads the HMP sequence from the live response.
-6. Requests the selected trim's specification JSON using that sequence.
-7. Recursively extracts each specification name, value, category, subcategory, and unit.
-8. Requires core fields (Engine Type, Displacement, Max Power, Max Torque, Transmission Type) before any worksheet writes.
-9. Upserts rows in `Hyundai Official Specs`, retaining official HMP request URL, source trim label, verification timestamp, importer version, and mapping note.
-
-The importer does not request or copy the GLS, GLS Plus X, or Premium X specification responses. A missing field in the GL Plus API response remains missing; it is not filled from another trim or brochure.
-
-## Worksheet columns
-
-| Column | Purpose |
-|---|---|
-| Model | PeeGee model key |
-| Model Year | User-approved dataset model-year assignment |
-| Variant | Target variant used by PeeGee |
-| Category | HMP top-level and subcategory |
-| Specification | HMP specification name |
-| Value | HMP specification value |
-| Unit | Unit parsed from HMP's specification label, when supplied |
-| Source URL | Exact official HMP specification API request |
-| Source Title | HMP page / live trim source label |
-| Verified At | Manila timestamp of the successful import |
-| Status | `Active` or `Superseded` |
-| Source Variant | Exact trim label returned by HMP |
-| Import Method | Importer version / provenance |
-| Mapping Note | Explicit source-to-target name and model-year assignment |
+**Google Drive API is not required** for this live JSON importer. The older PDF conversion helpers remain in the code for diagnostics/legacy use; the full-lineup importer does not call them.
 
 ## Weekly refresh
 
-After one successful manual import, run:
+After the first successful full-lineup import, run:
 
 ```javascript
 installHyundaiOfficialSpecsWeeklyImport
 ```
 
-This installs one time-driven trigger for every Monday around 12:00, Asia/Manila. It runs the same live API importer. Running the installer again does not create duplicate triggers.
+This installs one Monday refresh around 12:00 noon, Asia/Manila, and replaces legacy single-model importer triggers so the generalized full-lineup importer is the scheduled handler. Re-running the installer replaces its own trigger rather than creating duplicates.
 
-## Source URLs
+## PeeGee answer sources
 
-- HMP vehicle page: https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification
-- HMP trim-list API: https://www.hyundai.com/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer&loc=PH&lan=en
-- HMP specification API pattern: https://www.hyundai.com/wsvc/template_en/pip/specification/accordian/view.html?seq=11792&loc=PH&lan=en
-- HMP current price list: https://www.hyundai.com/ph/en/build-a-car/price-list
+PeeGee's backend returns an official source as a compact Markdown link, for example:
 
-The HMP price list separately displays `1.5 GL Plus`. Pricing and promotional offers are not imported into the technical-specification worksheet.
+```text
+[View official HMP specifications](https://www.hyundai.com/wsvc/template_en/pip/specification/accordian/view.html?seq=11792&loc=PH&lan=en)
+```
 
-## Scope and safety
+The TEAM RER chat renderer turns this into a clickable **View official HMP specifications** link on its own line below the answer. It never displays the full API URL to the consultant.
 
-- This first importer is scoped to the approved STARGAZER GL Plus pilot.
-- It imports from official HMP Philippines JSON endpoints only.
-- It does not import SRP, cash discounts, bank promotions, or inventory.
-- It does not copy data from other trims.
-- The HMP source trim label and user-approved target/model-year mapping remain visible for audit and later revision.
+## Workbook columns
+
+| Column | Purpose |
+|---|---|
+| Model | HMP model name used by PeeGee |
+| Model Year | Existing approved mapping or `HMP current` when HMP provides no year |
+| Variant | PeeGee target variant; exact HMP label for new mappings |
+| Category | HMP type and subcategory |
+| Specification | HMP specification name |
+| Value | HMP specification value |
+| Unit | Unit parsed from the HMP specification label, when supplied |
+| Source URL | Exact official HMP live specification request |
+| Source Title | HMP model, trim, and returned sequence |
+| Verified At | Successful-import timestamp in Asia/Manila |
+| Status | `Active` or `Superseded` |
+| Source Variant | Exact trim label returned by HMP |
+| Import Method | Importer version / provenance |
+| Mapping Note | Explicit source-to-target or model-year mapping explanation |
+
+## Official HMP sources
+
+- [All Vehicles](https://www.hyundai.com/ph/en/find-a-car/select-a-vehicle)
+- [STARGAZER Specification](https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification)
+- [HMP Price List](https://www.hyundai.com/ph/en/build-a-car/price-list)
+
+The Price List may be used to cross-check current retail variant naming. It is not the source for technical specifications and its SRP values are not imported into this worksheet.
