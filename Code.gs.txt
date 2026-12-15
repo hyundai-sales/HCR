@@ -2397,7 +2397,7 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
 
     const document = DocumentApp.openById(temporaryDocId);
     const body = document.getBody();
-    const variants = peeGeeFindHmpBrochureVariants_(body,model.name);
+    const variants = peeGeeFindHmpBrochureVariants_(body,model.name,model.slug);
     if (!variants.length) {
       throw new Error('The HMP brochure did not expose a recognizable variant header. No records were written.');
     }
@@ -2521,10 +2521,12 @@ function peeGeeFindHmpBrochureUrlForModel_(html,model) {
   return unique[0];
 }
 
-function peeGeeFindHmpBrochureVariants_(body,modelName) {
+function peeGeeFindHmpBrochureVariants_(body,modelName,modelSlug) {
   const variants = [];
   const tables = body.getTables();
   const normalizedModel = peeGeeNormalizeKnowledgeText_(modelName);
+
+  // First use real table cells when the PDF-to-Docs conversion exposes them.
   tables.forEach(table=>{
     for (let r=0;r<Math.min(table.getNumRows(),10);r++) {
       const row = table.getRow(r);
@@ -2551,11 +2553,79 @@ function peeGeeFindHmpBrochureVariants_(body,modelName) {
         const key = peeGeeNormalizeKnowledgeText_(value);
         if (!value || /^(?:unit|unit subcategory|subcategory|item|specification|model)$/i.test(key)) continue;
         if (/^(?:mm|cc|ps|ps rpm|nm|nm rpm|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(key)) continue;
-        if (/^(?:dimension|dimension weight|engine transmission|motor transmission|chassis|steering|exterior|interior convenience|hyundai smartsense|safety security)$/i.test(key)) continue;
+        if (/^(?:dimension|dimension weight|dimensions weight|engine transmission|motor transmission|chassis|steering|exterior|interior convenience|hyundai smartsense|safety security)$/i.test(key)) continue;
         if (normalizedModel && key === normalizedModel) continue;
         if (!variants.some(item=>peeGeeNormalizeKnowledgeText_(item)===key)) variants.push(value);
       }
     }
+  });
+  if (variants.length) return variants;
+
+  // Drive's PDF-to-Docs conversion can expose the page as normal paragraphs
+  // instead of DocumentApp tables. In that case, identify only the exact trim
+  // names published in the matching HMP brochure, then let the strict row
+  // extractor validate each trim independently.
+  const brochureVariants = {
+    'tucson':[
+      '1.6T HEV GLS 6AT',
+      '2.0 Diesel GLS+ 8AT',
+      '2.0 Gas GLS 6AT'
+    ],
+    'new-creta':[
+      '1.5T N Line 7DCT',
+      '1.5 Premium IVT',
+      '1.5 GLS IVT',
+      '1.5 GL IVT'
+    ],
+    'all-new-kona':[
+      '1.6 HEV Premium 6DCT',
+      '1.6 HEV GLS 6DCT'
+    ],
+    'venue':[
+      '1.6 GLS 6AT',
+      '1.6 GL 6AT',
+      '1.6 GL 6MT'
+    ],
+    'ioniq9':[
+      'EV Calligraphy AWD Long Range'
+    ],
+    'ioniq5N':[
+      'EV AWD'
+    ]
+  };
+  const slug = String(modelSlug || '').trim();
+  const publishedVariants = brochureVariants[slug] || [];
+  const brochureText = String(body.getText() || '');
+  const normalizedText = peeGeeNormalizeKnowledgeText_(brochureText);
+  const matched = publishedVariants.filter(variant =>
+    normalizedText.indexOf(peeGeeNormalizeKnowledgeText_(variant)) >= 0
+  );
+  if (matched.length) return matched;
+
+  // Last diagnostic path: recover a delimited Variant/Trim header from plain
+  // text, including OCR line layouts with tabs, pipes, or repeated spaces.
+  const splitCells = line => {
+    const value = String(line || '').trim();
+    if (!value) return [];
+    if (value.indexOf('\t') >= 0) return value.split(/\t+/).map(cell=>cell.trim());
+    if (value.indexOf('|') >= 0) return value.split(/\|+/).map(cell=>cell.trim());
+    return value.split(/\s{2,}/).map(cell=>cell.trim());
+  };
+  const lines = brochureText.split(/\r?\n/);
+  lines.forEach(line=>{
+    const cells = splitCells(line);
+    if (cells.length < 2) return;
+    const first = peeGeeNormalizeKnowledgeText_(cells[0]);
+    let start = -1;
+    if (first === 'variant' || first === 'trim') start = 1;
+    else if (first === 'category' && cells.length >= 4) start = 3;
+    else if (first === 'specification' && cells.length >= 4) start = 2;
+    if (start < 0) return;
+    cells.slice(start).forEach(value=>{
+      const key = peeGeeNormalizeKnowledgeText_(value);
+      if (!value || /^(?:unit|unit subcategory|subcategory|item|specification|model)$/i.test(key)) return;
+      if (!variants.some(item=>peeGeeNormalizeKnowledgeText_(item)===key)) variants.push(value);
+    });
   });
   return variants;
 }
