@@ -2068,32 +2068,15 @@ function peeGeeImportAllHmpLiveSpecifications_(config) {
       }
 
       try {
-        const specPageUrl = 'https://www.hyundai.com/ph/en/find-a-car/' +
-          model.slug + '/specification';
-        const pageResponse = UrlFetchApp.fetch(specPageUrl,{
-          muteHttpExceptions:true,
-          followRedirects:true,
-          headers:{
-            'User-Agent':userAgent,
-            'Accept':'text/html,application/xhtml+xml,*/*;q=0.8',
-            'Accept-Language':'en-PH,en;q=0.9'
-          }
-        });
-        if (pageResponse.getResponseCode() < 200 || pageResponse.getResponseCode() >= 300) {
-          summary.modelsSkipped.push({
-            model:model.name,
-            reason:'Specification page unavailable (HTTP ' + pageResponse.getResponseCode() + ').',
-            pageUrl:specPageUrl
-          });
-          return;
-        }
-
-        const pageHtml = pageResponse.getContentText();
-        const codeType = peeGeeExtractHmpCodeType_(pageHtml);
+        const modelPage = peeGeeFetchHmpModelCodePage_(model.slug,userAgent);
+        const specPageUrl = modelPage.url;
+        const pageResponse = modelPage.response;
+        const codeType = modelPage.codeType;
         if (!codeType) {
           summary.modelsSkipped.push({
             model:model.name,
-            reason:'No codeType was found in the model specification page.',
+            reason:'No usable HMP model page/codeType was found. Attempts: ' +
+              modelPage.attempts.map(item=>item.url + ' (HTTP ' + item.status + ')').join('; '),
             pageUrl:specPageUrl
           });
           return;
@@ -2307,6 +2290,48 @@ function peeGeeDiscoverHmpModels_(html) {
   }
 
   return matches;
+}
+
+function peeGeeFetchHmpModelCodePage_(slug,userAgent) {
+  const baseUrl = 'https://www.hyundai.com/ph/en/find-a-car/' + String(slug || '').replace(/^\\/+|\\/+$/g,'');
+  const candidates = [
+    baseUrl + '/specification',
+    baseUrl + '/highlights',
+    baseUrl
+  ];
+  const attempts = [];
+  let lastResponse = null;
+  let lastUrl = candidates[0];
+
+  for (let i=0;i<candidates.length;i++) {
+    const url = candidates[i];
+    const response = UrlFetchApp.fetch(url,{
+      muteHttpExceptions:true,
+      followRedirects:true,
+      headers:{
+        'User-Agent':userAgent,
+        'Accept':'text/html,application/xhtml+xml,*/*;q=0.8',
+        'Accept-Language':'en-PH,en;q=0.9'
+      }
+    });
+    const status = response.getResponseCode();
+    attempts.push({url:url,status:status});
+    lastResponse = response;
+    lastUrl = url;
+
+    if (status < 200 || status >= 300) continue;
+    const codeType = peeGeeExtractHmpCodeType_(response.getContentText());
+    if (codeType) {
+      return {url:url,response:response,codeType:codeType,attempts:attempts};
+    }
+  }
+
+  return {
+    url:lastUrl,
+    response:lastResponse,
+    codeType:'',
+    attempts:attempts
+  };
 }
 
 function peeGeeNormalizeHmpDiscoveredModelName_(label,slug) {
