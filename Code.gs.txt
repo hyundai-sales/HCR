@@ -2866,7 +2866,7 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
 }
 
 
-const PEEGEE_GAP_HEADERS_ = ['Gap ID','Created At','User Name','Email Address','Question','PeeGee Answer','Reason','Occurrences','Status','Approved Answer','Reviewed By','Resolved At'];
+const PEEGEE_GAP_HEADERS_ = ['Gap ID','Created At','User Name','Email Address','Question','PeeGee Answer','Reason','Occurrences','Status','Approved Answer','Reviewed By','Resolved At','Last Reported At'];
 
 function peeGeeKnowledgeGapSheet_() {
   const ss = getTeamRerSpreadsheet_();
@@ -2876,6 +2876,15 @@ function peeGeeKnowledgeGapSheet_() {
     sheet.getRange(1,1,1,PEEGEE_GAP_HEADERS_.length).setValues([PEEGEE_GAP_HEADERS_]);
     sheet.setFrozenRows(1);
     sheet.getRange(1,1,1,PEEGEE_GAP_HEADERS_.length).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+  } else if (sheet.getLastColumn() < PEEGEE_GAP_HEADERS_.length) {
+    // Add the daily-export timestamp without disturbing existing knowledge-gap columns.
+    sheet.getRange(1, PEEGEE_GAP_HEADERS_.length).setValue(PEEGEE_GAP_HEADERS_[PEEGEE_GAP_HEADERS_.length - 1]);
+    sheet.getRange(1, PEEGEE_GAP_HEADERS_.length).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+    const last = sheet.getLastRow();
+    if (last > 1) {
+      const createdAt = sheet.getRange(2, 2, last - 1, 1).getValues();
+      sheet.getRange(2, PEEGEE_GAP_HEADERS_.length, last - 1, 1).setValues(createdAt);
+    }
   }
   return sheet;
 }
@@ -2896,6 +2905,7 @@ function peeGeeLogKnowledgeGap_(user, payload) {
   if (existingIndex >= 0) {
     const rowNumber = existingIndex + 2;
     sheet.getRange(rowNumber,8).setValue((Number(rows[existingIndex][7]) || 1) + 1);
+    sheet.getRange(rowNumber,13).setValue(new Date());
     if (!String(rows[existingIndex][5] || '').trim() && answer) sheet.getRange(rowNumber,6).setValue(answer);
     if (reason && String(rows[existingIndex][6] || '').indexOf(reason) < 0) {
       sheet.getRange(rowNumber,7).setValue(String(rows[existingIndex][6] || '') + (rows[existingIndex][6] ? '; ' : '') + reason);
@@ -2903,7 +2913,8 @@ function peeGeeLogKnowledgeGap_(user, payload) {
     return {gapId:String(rows[existingIndex][0]),duplicate:true};
   }
   const id = 'PGG-' + Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
-  sheet.appendRow([id,new Date(),String(user.name || user.email || ''),String(user.email || '').toLowerCase(),question,answer,reason,1,'Pending','','','']);
+  const now = new Date();
+  sheet.appendRow([id,now,String(user.name || user.email || ''),String(user.email || '').toLowerCase(),question,answer,reason,1,'Pending','','','',now]);
   try { sendTeamRerPushEvent_('peeGeeKnowledgeGap', {question:question}, user); } catch (notifyError) { console.error('PeeGee gap notification failed: '+notifyError); }
   return {gapId:id,duplicate:false};
 }
@@ -7174,14 +7185,18 @@ function exportPeeGeeNegativeFeedbackDaily_() {
       ? sheet.getRange(2, 1, last - 1, PEEGEE_GAP_HEADERS_.length).getValues()
       : [];
     const records = rows.filter(row => {
-      const created = row[1] instanceof Date ? row[1] : new Date(row[1]);
-      return !isNaN(created.getTime()) &&
-        Utilities.formatDate(created, timezone, 'yyyy-MM-dd') === dayKey;
+      const reported = row[12] || row[1];
+      const reportedAt = reported instanceof Date ? reported : new Date(reported);
+      return !isNaN(reportedAt.getTime()) &&
+        Utilities.formatDate(reportedAt, timezone, 'yyyy-MM-dd') === dayKey;
     }).map(row => ({
       id: String(row[0] || ''),
       createdAt: row[1] instanceof Date
         ? Utilities.formatDate(row[1], timezone, 'yyyy-MM-dd HH:mm:ss')
         : String(row[1] || ''),
+      lastReportedAt: (row[12] || row[1]) instanceof Date
+        ? Utilities.formatDate(row[12] || row[1], timezone, 'yyyy-MM-dd HH:mm:ss')
+        : String(row[12] || row[1] || ''),
       question: peeGeeFeedbackRedact_(row[4]),
       answer: peeGeeFeedbackRedact_(row[5]),
       reason: peeGeeFeedbackRedact_(row[6]),
@@ -7205,7 +7220,8 @@ function exportPeeGeeNegativeFeedbackDaily_() {
     ];
     records.forEach((item, index) => {
       lines.push('### ' + (index + 1) + '. ' + item.id);
-      lines.push('- Time: ' + item.createdAt);
+      lines.push('- First reported: ' + item.createdAt);
+      lines.push('- Latest report: ' + item.lastReportedAt);
       lines.push('- Occurrences: ' + item.occurrences);
       lines.push('- Status: ' + item.status);
       lines.push('- Reason: ' + (item.reason || 'Not specified'));
