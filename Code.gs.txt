@@ -2161,7 +2161,7 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     for (let r = 0; r < table.getNumRows(); r++) {
       const tableRow = table.getRow(r);
       const cellCount = tableRow.getNumCells();
-      if (cellCount < 2) continue;
+      if (cellCount < 1) continue;
       const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
       if (!label) continue;
       const category = peeGeeHmpCategoryHeader_(label);
@@ -2170,6 +2170,7 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
         dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
         continue;
       }
+      if (cellCount < 2) continue;
       if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
 
       // PDF-to-Docs conversion represents merged cells with fewer cells than
