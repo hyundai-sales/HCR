@@ -6329,8 +6329,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         if(!latestReply)return;
         const logRect=log.getBoundingClientRect();
         const replyRect=latestReply.getBoundingClientRect();
-        const targetTop=Math.max(0,log.scrollTop+replyRect.top-logRect.top-8);
-        log.scrollTo({top:targetTop,behavior:"auto"});
+        const targetTop=log.scrollTop+replyRect.bottom-logRect.bottom;
+        log.scrollTo({top:Math.max(0,Math.min(log.scrollHeight-log.clientHeight,targetTop)),behavior:"auto"});
       }
       let peeGeeChatScrollFrame=0;
       const peeGeeChatScrollObserver=new MutationObserver(()=>{
