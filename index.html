@@ -7323,10 +7323,47 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         try{const result=await submitRequest("peeGeeChat",{payload:JSON.stringify({message:raw}),silent:true});const reply=result?.peeGeeChat?.reply;if(reply)return reply;return "I could not retrieve a verified TEAM RER record for that question. Please try again.";}catch(error){return "I could not retrieve TEAM RER records right now: "+(error.message||"request failed")+". Please try again.";}
       }
       const peeGeeNoValidatedAnswerMessage = "I don't have a validated answer for that yet based on the TEAM RER records available to me. Please try rephrasing your question or ask about the Main Dashboard, Price List, Vehicle Quotation, Credit Application and History, Promotions and Vehicle Info, Activity Logs, Organizational Chart, User Management, Client Probing Log, or PeeGee Knowledge Management.";
+      function peeGeeNaturalizeReplyText(value){
+        const source=String(value||"").trim();
+        if(!source)return source;
+        // Keep intentional option menus intact so the user can reply with a choice.
+        if(/(?:which|what).{0,100}(?:would you like|do you want|should i check|are you asking|which option)/i.test(source)
+          && /(?:^|\n)\s*(?:\d+[.)]|[A-C][.)])\s+\S+/m.test(source))return source;
+        const lines=source.split(/\r?\n/);
+        const output=[];
+        let lead="",items=[];
+        const joinNatural=list=>list.length<2?(list[0]||""):
+          list.length===2?list[0]+" and "+list[1]:
+          list.slice(0,-1).join(", ")+", and "+list[list.length-1];
+        const flush=()=>{
+          if(!items.length)return;
+          const cleanItems=items.map(item=>item.replace(/\s+/g," ").trim().replace(/[.;]+$/,""));
+          let intro=lead?lead+": ":"The matching details are ";
+          if(/^currently online$/i.test(lead))intro="Currently online are ";
+          else if(/^active (?:accounts|users)(?:\s*\(\d+\))?$/i.test(lead))intro=lead+" include ";
+          else if(/^(?:current|matching|latest|most recently active).*(?:records|matches|team members|entries)/i.test(lead))intro=lead+" include ";
+          output.push(intro+joinNatural(cleanItems)+".");
+          lead="";items=[];
+        };
+        lines.forEach(line=>{
+          const trimmed=line.trim();
+          if(!trimmed)return;
+          const match=trimmed.match(/^(?:[-•]|\d+[.)]|[A-C][.)])\s+(.+)$/);
+          if(match){items.push(match[1]);return;}
+          flush();
+          if(/:$/.test(trimmed)){lead=trimmed.slice(0,-1).trim();return;}
+          output.push(trimmed);
+        });
+        flush();
+        let result=output.join(" ").replace(/\s+/g," ").trim();
+        if(result&&!/[.!?]$/.test(result))result+=".";
+        return result;
+      }
       function peeGeeCleanReply(answer){
-        return String(answer||"").split(/\n+/).filter(line=>
+        const cleaned=String(answer||"").split(/\n+/).filter(line=>
           !/^\s*(?:I checked the current|I checked|I searched (?:the )?(?:TEAM RER|current)|Based on (?:the )?(?:available )?(?:TEAM RER )?(?:knowledge|system|database|records)|According to (?:the )?(?:system|TEAM RER) records|I found the following information)\b/i.test(line)
         ).join("\n").trim();
+        return peeGeeNaturalizeReplyText(cleaned);
       }
       function peeGeeHasValidatedAnswer(answer){
         const text=String(answer||"").trim();
