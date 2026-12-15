@@ -6326,20 +6326,27 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       function scrollPeeGeeToLatestReply(){
         const replies=log.querySelectorAll(".peegee-message.assistant");
         const latestReply=replies[replies.length-1];
-        if(!latestReply)return;
+        if(!latestReply||!latestReply.isConnected)return;
+        const composerRect=form.getBoundingClientRect();
         const logRect=log.getBoundingClientRect();
         const replyRect=latestReply.getBoundingClientRect();
-        const targetTop=log.scrollTop+replyRect.bottom-logRect.bottom;
-        log.scrollTo({top:Math.max(0,Math.min(log.scrollHeight-log.clientHeight,targetTop)),behavior:"auto"});
+        const visibleBottom=Math.min(logRect.bottom,composerRect.top)-10;
+        const overflow=replyRect.bottom-visibleBottom;
+        if(overflow>1){
+          const maxScroll=Math.max(0,log.scrollHeight-log.clientHeight);
+          log.scrollTo({top:Math.max(0,Math.min(maxScroll,log.scrollTop+overflow)),behavior:"auto"});
+        }
       }
       let peeGeeChatScrollFrame=0;
-      const peeGeeChatScrollObserver=new MutationObserver(()=>{
+      let peeGeeKeyboardScrollTimer=0;
+      function queuePeeGeeLatestReplyScroll(){
         if(peeGeeChatScrollFrame)cancelAnimationFrame(peeGeeChatScrollFrame);
         peeGeeChatScrollFrame=requestAnimationFrame(()=>{
           peeGeeChatScrollFrame=0;
           scrollPeeGeeToLatestReply();
         });
-      });
+      }
+      const peeGeeChatScrollObserver=new MutationObserver(queuePeeGeeLatestReplyScroll);
       peeGeeChatScrollObserver.observe(log,{childList:true,subtree:true});
 
       // Hyundai model/variant autocomplete uses the same official catalogue as Vehicle Quotation.
@@ -6541,6 +6548,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         document.documentElement.style.setProperty("--peegee-visual-height",visibleHeight+"px");
         const keyboardOpen=!!peeGeeVisualViewport&&window.innerHeight-visibleHeight>120;
         document.body.classList.toggle("peegee-keyboard-open",keyboardOpen);
+        clearTimeout(peeGeeKeyboardScrollTimer);
+        peeGeeKeyboardScrollTimer=setTimeout(()=>{
+          queuePeeGeeLatestReplyScroll();
+          requestAnimationFrame(()=>requestAnimationFrame(scrollPeeGeeToLatestReply));
+        },140);
       }
       syncPeeGeeVisualViewport();
       if(peeGeeVisualViewport){
