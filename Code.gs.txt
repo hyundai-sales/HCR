@@ -2012,6 +2012,58 @@ function runHyundaiOfficialSpecsImport() {
  * logs the actual extracted text/table structure, and never writes to Sheets.
  * Use this when the importer reports missing specification categories.
  */
+/**
+ * Inspects HMP's live specification page source for its trim/spec data endpoint.
+ * Diagnostic only: logs page metadata and matching source fragments; no Sheets writes.
+ */
+function runHyundaiOfficialSpecsPageDiagnostic() {
+  const url = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
+  const response = UrlFetchApp.fetch(url,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  });
+  const status = response.getResponseCode();
+  const html = response.getContentText();
+  if (status < 200 || status >= 300) {
+    throw new Error('HMP specification page request failed. HTTP ' + status);
+  }
+  Logger.log('=== HMP SPEC PAGE STATUS ===\n' + status);
+  Logger.log('=== FINAL PAGE URL ===\n' + response.getHeaders()['Content-Location'] || url);
+  Logger.log('=== PAGE HTML LENGTH ===\n' + html.length);
+
+  const scriptUrls = [];
+  const scriptRegex = /<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
+  let match;
+  while ((match=scriptRegex.exec(html)) !== null) {
+    let src=match[1];
+    if (src.indexOf('//')===0) src='https:' + src;
+    else if (src.charAt(0)==='/') src='https://www.hyundai.com' + src;
+    scriptUrls.push(src);
+  }
+  Logger.log('=== SCRIPT URLS ===\n' + scriptUrls.join('\n'));
+
+  const patterns = [
+    /.{0,220}(?:specification|specificationData|specData|trimList|trimCode|vehicleSpec|carSpec).{0,500}/gi,
+    /.{0,220}(?:ajax|api\/|\/api\/|graphql|json).{0,500}/gi
+  ];
+  patterns.forEach((regex,index)=>{
+    const snippets=[];
+    let item;
+    while ((item=regex.exec(html)) !== null && snippets.length<35) {
+      snippets.push(item[0].replace(/\s+/g,' ').trim());
+    }
+    Logger.log('=== HTML MATCHES ' + (index+1) + ' ===\n' + snippets.join('\n---\n'));
+  });
+  return {
+    success:true,
+    httpStatus:status,
+    htmlLength:html.length,
+    scriptCount:scriptUrls.length,
+    note:'Diagnostic only. No worksheet records were changed.'
+  };
+}
+
 function runHyundaiOfficialSpecsDiagnostic() {
   const config = {
     modelPageUrl:'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification',
