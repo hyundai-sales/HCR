@@ -3019,9 +3019,9 @@ function peeGeeNegativeFeedbackSheet_() {
 }
 
 function peeGeeRedactFeedbackText_(value,maxLength) {
-  return String(value||'').replace(/[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}/g,'[redacted email]')
-    .replace(/(?:\\+?63|0)9\\d{9}\\b/g,'[redacted phone]')
-    .replace(/\\b(?:password|passcode|otp)\\s*[:=]?\\s*\\S+/gi,'[redacted credential]')
+  return String(value||'').replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,'[redacted email]')
+    .replace(/(?:\+?63|0)9\d{9}\b/g,'[redacted phone]')
+    .replace(/\b(?:password|passcode|otp)\s*[:=]?\s*\S+/gi,'[redacted credential]')
     .slice(0,maxLength);
 }
 
@@ -3047,7 +3047,7 @@ function exportPeeGeeNegativeFeedbackToGitHubDaily() {
   const repo=String(props.getProperty('PEEGEE_GITHUB_REPO')||'hyundai-sales/HCR').trim();
   const branch=String(props.getProperty('PEEGEE_GITHUB_BRANCH')||'main').trim();
   if(!token) throw new Error('Set PEEGEE_GITHUB_TOKEN in Apps Script Project Settings > Script Properties.');
-  if(!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error('Invalid PEEGEE_GITHUB_REPO.');
+  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error('Invalid PEEGEE_GITHUB_REPO.');
   const tz=Session.getScriptTimeZone()||'Asia/Manila';
   const targetDate=new Date(Date.now()-24*60*60*1000);
   const day=Utilities.formatDate(targetDate,tz,'yyyy-MM-dd');
@@ -3057,15 +3057,15 @@ function exportPeeGeeNegativeFeedbackToGitHubDaily() {
     const d=row[1] instanceof Date?row[1]:new Date(row[1]);
     return d&&!isNaN(d.getTime())&&Utilities.formatDate(d,tz,'yyyy-MM-dd')===day;
   });
-  let markdown='# PeeGee Negative Feedback — '+day+'\\n\\n';
-  markdown+='Entries: **'+entries.length+'**\\n\\n';
-  if(!entries.length) markdown+='No negative-feedback submissions were recorded for this date.\\n';
+  let markdown='# PeeGee Negative Feedback — '+day+'\n\n';
+  markdown+='Entries: **'+entries.length+'**\n\n';
+  if(!entries.length) markdown+='No negative-feedback submissions were recorded for this date.\n';
   entries.forEach((row,index)=>{
     const submitted=row[1] instanceof Date?Utilities.formatDate(row[1],tz,'yyyy-MM-dd HH:mm:ss'):String(row[1]||'');
-    markdown+='## '+(index+1)+'. '+String(row[0]||'Feedback')+'\\n\\n';
-    markdown+='- Submitted: '+submitted+' ('+tz+')\\n\\n';
-    markdown+='**User question**\\n\\n'+String(row[2]||'').replace(/\\r/g,'')+'\\n\\n';
-    markdown+='**PeeGee answer**\\n\\n'+String(row[3]||'').replace(/\\r/g,'')+'\\n\\n---\\n\\n';
+    markdown+='## '+(index+1)+'. '+String(row[0]||'Feedback')+'\n\n';
+    markdown+='- Submitted: '+submitted+' ('+tz+')\n\n';
+    markdown+='**User question**\n\n'+String(row[2]||'').replace(/\r/g,'')+'\n\n';
+    markdown+='**PeeGee answer**\n\n'+String(row[3]||'').replace(/\r/g,'')+'\n\n---\n\n';
   });
   const path='peegee-feedback/daily/'+day+'.md';
   const api='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
