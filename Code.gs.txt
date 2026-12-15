@@ -2491,7 +2491,7 @@ function peeGeeFindHmpBrochureUrlForModel_(html,model) {
   const patterns = {
     'tucson':/\/product\/tucson\/HYUNDAI-TUCSON\.pdf(?:[?#]|$)/i,
     'new-creta':/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i,
-    'all-new-kona':/\/product\/kona\/ALL-NEW-KONA-FLYER\.pdf(?:[?#]|$)/i,
+    'all-new-kona':/\/product\/kona\/HYUNDAI-KONA\.pdf(?:[?#]|$)/i,
     'venue':/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i,
     'ioniq9':/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i,
     'ioniq5N':/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i
@@ -3500,12 +3500,12 @@ function peeGeeImportHmpPdfSpecifications_(config) {
 }
 
 function peeGeeConvertHmpPdfToGoogleDoc_(pdfBlob,temporaryName) {
-  const googleDocMimeType = 'application/vnd.google-apps.document';
   if (typeof Drive.Files.insert === 'function') {
-    // Drive API v2: convert=true and OCR the uploaded PDF.
+    // Drive API v2: keep the upload media as application/pdf. With convert=true,
+    // Drive creates the Google Docs result; do not label the uploaded PDF itself
+    // as application/vnd.google-apps.document or OCR rejects the source MIME.
     return Drive.Files.insert({
-      title:temporaryName,
-      mimeType:googleDocMimeType
+      title:temporaryName
     },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
   }
   if (typeof Drive.Files.create === 'function') {
