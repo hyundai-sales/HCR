@@ -1854,33 +1854,37 @@ function peeGeeFormatPromotionAmount_(value) {
 }
 
 function peeGeeFormatPromotionGroup_(group) {
-  const lines = [];
-  const genericTitle = /^(management promo import|available|current promotion)$/i;
+  const sentences = [];
   const title = String(group.promotionTitle || group.description || '').trim();
-  if (title && !genericTitle.test(title)) lines.push('Promotion: ' + title);
+  if (title && !/^(management promo import|available|current promotion)$/i.test(title)) {
+    sentences.push('The promotion is ' + title + '.');
+  }
   if (group.cashDiscount) {
-    lines.push('• Discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount));
-    if (group.transactionTypeList.length) {
-      lines.push('  Applies to: ' + group.transactionTypeList.join(' and '));
-    }
+    const appliesTo = group.transactionTypeList.length
+      ? ' for ' + group.transactionTypeList.join(' and ')
+      : '';
+    sentences.push('It includes a discount of ' + peeGeeFormatPromotionAmount_(group.cashDiscount) + appliesTo + '.');
   } else if (group.downpaymentOffer) {
-    lines.push('• Downpayment offer: ' + (/^zero(?:\s+dp)?$/i.test(String(group.downpaymentOffer).trim())
-      ? 'ZERO DP' : peeGeeFormatPromotionAmount_(group.downpaymentOffer)));
+    const amount = /^zero(?:\s+dp)?$/i.test(String(group.downpaymentOffer).trim())
+      ? 'ZERO DP' : peeGeeFormatPromotionAmount_(group.downpaymentOffer);
+    sentences.push('The downpayment offer is ' + amount + '.');
   }
-  if (group.rateList.length) lines.push('  Financing downpayment rate: ' + group.rateList.join(', '));
+  if (group.rateList.length) {
+    sentences.push('It is available at financing downpayment rates of ' + group.rateList.join(', ') + '.');
+  }
   if (group.bankList.length) {
-    lines.push('  Participating banks: ' + group.bankList.map(bank => bank === 'ALL BANKS' ? 'All banks' : bank).join(', '));
+    sentences.push('It applies to ' + group.bankList.map(bank => bank === 'ALL BANKS' ? 'ALL BANKS' : bank).join(', ') + '.');
   }
-  if (group.fuelVoucher) lines.push('  Fuel voucher: ' + group.fuelVoucher);
+  if (group.fuelVoucher) sentences.push('It includes a fuel voucher of ' + group.fuelVoucher + '.');
   if (group.freebies) {
     const freebies = String(group.freebies).replace(/\r?\n+/g, '; ').replace(/\s*;\s*/g, '; ').trim();
-    if (freebies) lines.push('  Included freebies: ' + freebies);
+    if (freebies) sentences.push('The included freebies are ' + freebies + '.');
   }
   if (group.validFrom || group.validUntil) {
-    lines.push('  Validity: ' + (group.validFrom || 'start date not specified') +
-      ' through ' + (group.validUntil || 'end date not specified'));
+    sentences.push('The offer is valid from ' + (group.validFrom || 'a date not specified') +
+      ' through ' + (group.validUntil || 'a date not specified') + '.');
   }
-  return lines.join('\n');
+  return sentences.join(' ');
 }
 
 
@@ -1928,14 +1932,15 @@ function peeGeeGroupCashDiscountRecords_(records) {
 }
 
 function peeGeeFormatCashDiscountGroup_(group) {
-  const lines = [
-    '• Cash discount: ' + peeGeeFormatPromotionAmount_(group.cashDiscount)
-  ];
-  if (group.validFrom || group.validUntil) {
-    lines.push('  Validity: ' + (group.validFrom || 'start date not specified') +
-      ' through ' + (group.validUntil || 'end date not specified'));
+  const sentences = ['The cash discount is ' + peeGeeFormatPromotionAmount_(group.cashDiscount) + '.'];
+  if (group.bankList && group.bankList.length) {
+    sentences.push('It applies to ' + group.bankList.map(bank => bank === 'ALL BANKS' ? 'ALL BANKS' : bank).join(', ') + '.');
   }
-  return lines.join('\n');
+  if (group.validFrom || group.validUntil) {
+    sentences.push('It is valid from ' + (group.validFrom || 'a date not specified') +
+      ' through ' + (group.validUntil || 'a date not specified') + '.');
+  }
+  return sentences.join(' ');
 }
 
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
@@ -1989,12 +1994,20 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   const excludedTerms = /^(promo|promos|promotion|promotions|cash|discount|bank|po|freebies|voucher|pms|lto|chattel|price|prices|srp|downpayment|dp|amortization|monthly|vehicle|vehicles|model|models|variant|variants|specification|specifications|specs|engine|transmission|color|colors|stock|inventory|available|unit|units|arrival|credit|app|apps|application|applications|history|saved|summary|summaries|procedure|procedures|process|faq|faqs|policy|policies|steps|workflow|workflows|how|to)$/;
   const searchTerms = tokens.filter(token => !excludedTerms.test(token));
   const wantsCredit = /\bcredit\s+(?:application|app)s?\b|\bapplication\s+(?:history|summary|summaries|count|records?)\b|\bsaved\s+applications?\b/.test(q);
-  const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q);
+  const hasDownpaymentIntent = /\b(?:downpayment|down\s+payment|dp)\b/.test(q);
+  const requestedDpMatch = q.match(/\b(\d{1,2})\s*(?:percent\s*)?(?:dp|downpayment|down\s+payment)\b|\b(?:dp|downpayment|down\s+payment)\s+(?:of\s+)?(\d{1,2})\b/);
+  const requestedDpRate = Number(requestedDpMatch?.[1] || requestedDpMatch?.[2] || 0);
+  const asksPriceListDownpayment = hasDownpaymentIntent && /\bprice\s+list\b/.test(q);
+  const asksFinancingDownpayment = hasDownpaymentIntent && !asksPriceListDownpayment &&
+    (!!requestedDpRate || /\bfinancing\b/.test(q));
+  const asksGenericDownpayment = hasDownpaymentIntent && !asksPriceListDownpayment && !asksFinancingDownpayment;
+  const wantsPromo = /\bpromo(?:s|tion|tions)?\b|\bcash\s+discount\b|\bbank\s+po\b|\bfreebies\b|\bvoucher\b|\b(?:pms|lto|chattel)\b/.test(q) || asksFinancingDownpayment;
   const asksCashDiscount = /\bcash\s+(?:(?:promotion)\s+)?discount\b|\bcash\s+promotion\b/.test(q);
   const asksBankPODiscount = /\bbank\s*p\.?\s*o\.?\s+(?:(?:promotion)\s+)?discount\b|\bbank\s*p\.?\s*o\.?\s+promotion\b/.test(q);
   const asksPromotionDiscount = asksCashDiscount || asksBankPODiscount;
-  // A cash-discount query is a promotion lookup, not a Price List discount request.
-  const wantsPrice = !asksPromotionDiscount && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q);
+  // Financing DP offers come from TEAM RER Promos, not the Price List override.
+  const wantsPrice = asksPriceListDownpayment ||
+    (!asksPromotionDiscount && !asksFinancingDownpayment && /\b(?:price|prices|srp|discount|downpayment|dp|amortization|monthly)\b/.test(q));
   let wantsVehicle = /\b(?:vehicle|vehicles|model|models|variant|variants|specification|specs|engine|transmission|color|colors|features|seating|safety)\b/.test(q) && !wantsCredit;
   const wantsProcedure = /\b(?:procedure|procedures|process|how\s+do\s+i|how\s+to|faq|faqs|policy|policies|steps|workflow|workflows)\b/.test(q);
 
@@ -2038,6 +2051,38 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           })
         : [];
 
+  const asksForAllVehicles = /\b(?:all|every|each|across)\b.{0,24}\b(?:models|vehicles|variants|units)\b|\b(?:models|vehicles|variants)\b.{0,24}\b(?:all|every|each)\b/.test(q);
+
+  if (asksGenericDownpayment) {
+    if (matchingVehicles.length > 1) {
+      const modelName = String(matchingVehicles[0].model || 'that model').trim();
+      const variants = [...new Set(matchingVehicles.map(vehicle => String(vehicle.variant || '').trim()).filter(Boolean))];
+      return {reply:'Which ' + modelName + ' variant should I check? I can then confirm whether you need its Price List downpayment override or a financing DP offer.'};
+    }
+    if (matchingVehicles.length === 1) {
+      const vehicleName = [matchingVehicles[0].model, matchingVehicles[0].variant].filter(Boolean).join(' ');
+      return {reply:'For the ' + vehicleName + ', are you asking for the Price List downpayment override or a financing downpayment offer? If you mean financing, which DP percentage should I check?'};
+    }
+    return {reply:'Are you asking for a Price List downpayment override or a financing downpayment offer? Please include the Hyundai model and exact variant; for financing, also tell me the DP percentage.'};
+  }
+
+  if (asksFinancingDownpayment && !requestedDpRate) {
+    const vehicleName = matchingVehicles.length === 1
+      ? [matchingVehicles[0].model,matchingVehicles[0].variant].filter(Boolean).join(' ')
+      : '';
+    return {reply:vehicleName
+      ? 'Which financing DP percentage should I check for the ' + vehicleName + '?'
+      : 'Which Hyundai model, exact variant, and financing DP percentage should I check?'};
+  }
+  if (asksFinancingDownpayment && !matchingVehicles.length && !asksForAllVehicles) {
+    return {reply:'Which Hyundai model and exact variant should I check for the ' + requestedDpRate + '% financing downpayment offer?'};
+  }
+  if (asksFinancingDownpayment && matchingVehicles.length > 1 && !asksForAllVehicles) {
+    const modelName = String(matchingVehicles[0].model || 'that model').trim();
+    const variants = [...new Set(matchingVehicles.map(vehicle => String(vehicle.variant || '').trim()).filter(Boolean))];
+    return {reply:'Which ' + modelName + ' variant should I check for the ' + requestedDpRate + '% financing downpayment offer?'};
+  }
+
   // Clarify generic discount requests before retrieving multiple discount sources.
   const asksGenericDiscount = /\bdiscount\b/.test(q) &&
     !/\b(?:cash|bank\s*p\.?o\.?|price\s*list)\b/.test(q);
@@ -2051,8 +2096,6 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         'Reply with the option or its name.'
     };
   }
-
-  const asksForAllVehicles = /\b(?:all|every|each|across)\b.{0,24}\b(?:models|vehicles|variants|units)\b|\b(?:models|vehicles|variants)\b.{0,24}\b(?:all|every|each)\b/.test(q);
   if ((asksCashDiscount || asksBankPODiscount) && !matchingVehicles.length && !asksForAllVehicles) {
     return {reply:'Which vehicle model and variant would you like me to check the ' +
       (asksCashDiscount ? 'cash promotion discount' : 'BANK P.O. promotion discount') + ' for?'};
@@ -2086,22 +2129,22 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       matchingVehicles.slice(0, 8).forEach(vehicle => {
         const vehicleName = [vehicle.model, vehicle.variant].filter(Boolean).join(' ');
         const details = [];
-        if (!asksSpecificAttribute || asksSrp) details.push('SRP: ' + fmtMoney(vehicle.srp));
+        if (!asksSpecificAttribute || asksSrp) details.push('has an SRP of ' + fmtMoney(vehicle.srp));
         if (!asksSpecificAttribute || asksDiscount) {
-          details.push('Price List discount: ' + (Number(vehicle.discount) > 0 ? fmtMoney(vehicle.discount) : 'no discount recorded'));
+          details.push('has a Price List discount of ' + (Number(vehicle.discount) > 0 ? fmtMoney(vehicle.discount) : 'no recorded discount'));
         }
         if (!asksSpecificAttribute || asksDownpayment) {
           if (vehicle.hasDownpaymentOverride) {
-            details.push('Downpayment: ' + (vehicle.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(vehicle.downpaymentOverride)));
+            details.push('has a Price List downpayment override of ' + (vehicle.downpaymentIsZeroDp ? 'ZERO DP' : fmtMoney(vehicle.downpaymentOverride)));
           } else {
-            details.push('No separate downpayment offer is recorded in the Price List.');
+            details.push('has no separate downpayment override recorded in the Price List');
           }
         }
-        if ((!asksSpecificAttribute || asksVehicleType) && vehicle.vehicleType) details.push('Vehicle type: ' + vehicle.vehicleType);
+        if ((!asksSpecificAttribute || asksVehicleType) && vehicle.vehicleType) details.push('is classified as a ' + vehicle.vehicleType);
         if ((!asksSpecificAttribute || asksColors) && vehicle.colors && vehicle.colors.length) {
-          details.push('Available colors: ' + vehicle.colors.join(', '));
+          details.push('has the following listed colors: ' + vehicle.colors.join(', '));
         }
-        answers.push(vehicleName + ' — ' + details.join('. ') + '.');
+        answers.push('The Hyundai ' + vehicleName + ' ' + details.join(', and ') + '.');
         sources.push('SRP Editor / Price List · ' + vehicle.model + ' / ' + vehicle.variant);
       });
     } else {
@@ -2135,6 +2178,12 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
     const requestedBanks = tokens.filter(token =>
       /^(bdo|bpi|rcbc|metrobank|security|eastwest|chinabank|unionbank|pnb|aub|maybank|landbank|psbank|cimb|tonik|goftyme)$/.test(token)
     );
+    const requestedBankNames = [...new Set(promoRecords.flatMap(promotion =>
+      Array.isArray(promotion.applicableBanks) ? promotion.applicableBanks : []
+    ))].filter(bank => {
+      const key = peeGeeNormalizeKnowledgeText_(bank);
+      return key && key !== 'all banks' && q.includes(key);
+    });
     const cashOnly = /\bcash\b/.test(q) && !/\bbank\b/.test(q);
     const promos = promoRecords.filter(promotion => {
       if (!peeGeeIsCurrentPromotion_(promotion, timeZone)) return false;
@@ -2143,8 +2192,11 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         if (!promotion.cashDiscount || peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment) !== 'cash') return false;
       } else if (asksBankPODiscount) {
         if (!promotion.cashDiscount || peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment) !== 'bank po') return false;
+      } else if (asksFinancingDownpayment) {
+        const applicableRate = peeGeeNormalizeKnowledgeText_(promotion.applicableDownpayment);
+        if (applicableRate !== String(requestedDpRate) || !String(promotion.downpaymentOffer || '').trim()) return false;
       } else if (cashOnly && !promotion.cashDiscount) return false;
-      if (requestedBanks.length) {
+      if (requestedBanks.length && !asksFinancingDownpayment) {
         const banks = (promotion.applicableBanks || []).map(bank => peeGeeNormalizeKnowledgeText_(bank));
         const appliesToAllBanks = banks.some(bank => bank === 'all banks' || bank === 'all bank');
         if (!appliesToAllBanks && !requestedBanks.some(bank =>
@@ -2166,50 +2218,111 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
       return true;
     });
 
-    const promotionGroups = (asksCashDiscount
-      ? peeGeeGroupCashDiscountRecords_(promos)
-      : peeGeeGroupPromotionRecords_(promos)).slice(0, 8);
-    if (promotionGroups.length) {
-      const byVehicle = new Map();
-      promotionGroups.forEach(group => {
-        const vehicleName = [group.model, group.variant].filter(Boolean).join(' ') || 'This vehicle';
-        if (!byVehicle.has(vehicleName)) byVehicle.set(vehicleName, []);
-        byVehicle.get(vehicleName).push(group);
-        sources.push('TEAM RER Promos · ' +
-          (group.recordIds.length ? group.recordIds.join(', ') : 'active record') +
-          (group.recordCount > 1 ? ' · ' + group.recordCount + ' records consolidated' : '') +
-          (group.updatedAt ? ' · updated ' + group.updatedAt : ''));
-      });
+    if (asksFinancingDownpayment) {
+      let selectedPromos = promos;
+      let usedAllBanksFallback = false;
+      if (requestedBankNames.length) {
+        const requestedKeys = requestedBankNames.map(peeGeeNormalizeKnowledgeText_);
+        const specific = promos.filter(promotion =>
+          (promotion.applicableBanks || []).some(bank =>
+            requestedKeys.includes(peeGeeNormalizeKnowledgeText_(bank))
+          )
+        );
+        if (specific.length) {
+          selectedPromos = specific;
+        } else {
+          selectedPromos = promos.filter(promotion =>
+            (promotion.applicableBanks || []).some(bank =>
+              ['all banks','all bank'].includes(peeGeeNormalizeKnowledgeText_(bank))
+            )
+          );
+          usedAllBanksFallback = selectedPromos.length > 0;
+        }
+      }
 
-      byVehicle.forEach((groups, vehicleName) => {
-        if (asksCashDiscount) {
-          answers.push('Cash discount for ' + vehicleName + ':\n' +
-            groups.map(peeGeeFormatCashDiscountGroup_).join('\n\n'));
-          return;
+      const vehicleName = matchingVehicles.length
+        ? [matchingVehicles[0].model, matchingVehicles[0].variant].filter(Boolean).join(' ')
+        : 'the selected Hyundai vehicle';
+      if (!selectedPromos.length) {
+        const bankText = requestedBankNames.length ? ' for ' + requestedBankNames.join(' / ') : '';
+        answers.push('I could not find an active, in-date ' + requestedDpRate +
+          '% financing downpayment offer' + bankText + ' for the ' + vehicleName + '.');
+      } else {
+        const offersByAmount = new Map();
+        selectedPromos.forEach(promotion => {
+          const amount = peeGeeFormatPromotionAmount_(promotion.downpaymentOffer);
+          if (!offersByAmount.has(amount)) offersByAmount.set(amount, new Set());
+          (promotion.applicableBanks || []).forEach(bank => {
+            const label = String(bank || '').trim();
+            if (label) offersByAmount.get(amount).add(
+              ['all banks','all bank'].includes(peeGeeNormalizeKnowledgeText_(label)) ? 'ALL BANKS' : label
+            );
+          });
+        });
+        const joinNatural = items => items.length < 2 ? (items[0] || '') :
+          items.length === 2 ? items[0] + ' and ' + items[1] :
+          items.slice(0,-1).join(', ') + ', and ' + items[items.length-1];
+        const offerPhrases = [...offersByAmount.entries()].map(([amount, bankSet]) => {
+          const banks = [...bankSet];
+          const bankPhrase = banks.includes('ALL BANKS') ? 'under ALL BANKS' :
+            banks.length ? 'with ' + joinNatural(banks) : 'with the recorded partner bank';
+          return amount + ' ' + bankPhrase;
+        });
+        if (usedAllBanksFallback && requestedBankNames.length) {
+          answers.push('There is no separate ' + requestedBankNames.join(' / ') +
+            ' financing DP record for the ' + vehicleName + ', so the ALL BANKS ' +
+            requestedDpRate + '% offer of ' + joinNatural([...offersByAmount.keys()]) +
+            ' applies as the fallback.');
+        } else {
+          answers.push('For the Hyundai ' + vehicleName + ', the current ' + requestedDpRate +
+            '% financing downpayment offer' + (offerPhrases.length === 1 ? ' is ' : 's are ') +
+            joinNatural(offerPhrases) + '.');
         }
-        const discounts = groups.filter(group => !!group.cashDiscount);
-        const downpayments = groups.filter(group => !group.cashDiscount && !!group.downpaymentOffer);
-        const otherPromos = groups.filter(group => !group.cashDiscount && !group.downpaymentOffer);
-        const discountTypes = new Set(discounts.reduce((all, group) => all.concat(group.transactionTypeList), []));
-        const discountHeading = discountTypes.has('CASH') && discountTypes.has('BANK P.O.')
-          ? 'CASH / BANK P.O. DISCOUNTS'
-          : discountTypes.has('BANK P.O.') ? 'BANK P.O. DISCOUNTS'
-          : discountTypes.has('CASH') ? 'CASH DISCOUNTS' : 'DISCOUNTS';
-        let reply = 'Current promotions for ' + vehicleName + ':';
-        if (discounts.length) {
-          reply += '\n\n' + discountHeading + '\n' + discounts.map(peeGeeFormatPromotionGroup_).join('\n\n');
-        }
-        if (downpayments.length) {
-          reply += '\n\nDOWNPAYMENT OFFERS\n' + downpayments.map(peeGeeFormatPromotionGroup_).join('\n\n');
-        }
-        if (otherPromos.length) {
-          reply += '\n\nOTHER PROMOTIONS\n' + otherPromos.map(peeGeeFormatPromotionGroup_).join('\n\n');
-        }
-        answers.push(reply);
-      });
+        selectedPromos.forEach(promotion => sources.push('TEAM RER Promos · ' +
+          (promotion.id || 'active record') + (promotion.updatedAt ? ' · updated ' + promotion.updatedAt : '')));
+      }
     } else {
-      answers.push('No active, in-date promotion record matched that question in TEAM RER Promos.');
-      sources.push('TEAM RER Promos · current active records');
+      const promotionGroups = (asksCashDiscount
+        ? peeGeeGroupCashDiscountRecords_(promos)
+        : peeGeeGroupPromotionRecords_(promos)).slice(0, 8);
+      if (promotionGroups.length) {
+        const byVehicle = new Map();
+        promotionGroups.forEach(group => {
+          const vehicleName = [group.model, group.variant].filter(Boolean).join(' ') || 'This vehicle';
+          if (!byVehicle.has(vehicleName)) byVehicle.set(vehicleName, []);
+          byVehicle.get(vehicleName).push(group);
+          sources.push('TEAM RER Promos · ' +
+            (group.recordIds.length ? group.recordIds.join(', ') : 'active record') +
+            (group.recordCount > 1 ? ' · ' + group.recordCount + ' records consolidated' : '') +
+            (group.updatedAt ? ' · updated ' + group.updatedAt : ''));
+        });
+
+        byVehicle.forEach((groups, vehicleName) => {
+          if (asksCashDiscount) {
+            answers.push('For the Hyundai ' + vehicleName + ', ' +
+              groups.map(peeGeeFormatCashDiscountGroup_).join(' '));
+            return;
+          }
+          const discounts = groups.filter(group => !!group.cashDiscount);
+          const downpayments = groups.filter(group => !group.cashDiscount && !!group.downpaymentOffer);
+          const otherPromos = groups.filter(group => !group.cashDiscount && !group.downpaymentOffer);
+          const parts = [];
+          if (discounts.length) {
+            parts.push('The current ' + (discounts.some(group => group.transactionTypeList.includes('CASH')) ? 'CASH / BANK P.O. ' : '') +
+              'discount offers are ' + discounts.map(peeGeeFormatPromotionGroup_).join(' '));
+          }
+          if (downpayments.length) {
+            parts.push('The current downpayment offers are ' + downpayments.map(peeGeeFormatPromotionGroup_).join(' '));
+          }
+          if (otherPromos.length) {
+            parts.push('Other current promotions include ' + otherPromos.map(peeGeeFormatPromotionGroup_).join(' '));
+          }
+          answers.push('For the Hyundai ' + vehicleName + ', ' + (parts.length ? parts.join(' ') : 'there are no additional promotion details recorded.'));
+        });
+      } else {
+        answers.push('I could not find an active, in-date promotion that matches your question in TEAM RER Promos.');
+        sources.push('TEAM RER Promos · current active records');
+      }
     }
   }
 
@@ -2244,10 +2357,10 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
         answers.push((name ? name.charAt(0).toUpperCase() + name.slice(1) + ' has ' : 'There are ') +
           records.length + ' saved credit application' + (records.length === 1 ? '' : 's') + '.');
       } else {
-        answers.push('Authorized Credit Application History contains ' + records.length +
-          ' saved record(s). Breakdown: ' +
-          Object.keys(grouped).slice(0, 8).map(key => key + ': ' + grouped[key]).join('; ') +
-          '. Latest recorded update: ' + (latest || 'not recorded') +
+        answers.push('I found ' + records.length + ' saved Credit Application History record' +
+          (records.length === 1 ? '' : 's') + '. The vehicle breakdown is ' +
+          Object.keys(grouped).slice(0, 8).map(key => key + ' (' + grouped[key] + ')').join(', ') +
+          '. The latest recorded update was ' + (latest || 'not recorded') +
           '. This is a record summary only; it does not infer bank approval or disclose borrower financial details.');
       }
       sources.push('Credit Application History · ' + records.length + ' permission-filtered records');
