@@ -2043,18 +2043,50 @@ function runHyundaiOfficialSpecsPageDiagnostic() {
   }
   Logger.log('=== SCRIPT URLS ===\n' + scriptUrls.join('\n'));
 
-  const patterns = [
-    /.{0,220}(?:specification|specificationData|specData|trimList|trimCode|vehicleSpec|carSpec).{0,500}/gi,
-    /.{0,220}(?:ajax|api\/|\/api\/|graphql|json).{0,500}/gi
-  ];
-  patterns.forEach((regex,index)=>{
-    const snippets=[];
-    let item;
-    while ((item=regex.exec(html)) !== null && snippets.length<35) {
-      snippets.push(item[0].replace(/\s+/g,' ').trim());
+  const inlineScripts = [];
+  const inlineRegex = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  while ((match=inlineRegex.exec(html)) !== null) {
+    if (match[1] && match[1].trim()) inlineScripts.push(match[1]);
+  }
+  Logger.log('=== INLINE SCRIPT COUNT ===\n' + inlineScripts.length);
+
+  const scanTargets = [];
+  inlineScripts.forEach((body,i)=>scanTargets.push({label:'INLINE '+i,body:body}));
+  const selectedUrls = scriptUrls.filter(src =>
+    /find-a-car|specification|vehicle|product|common\.min|componentN/i.test(src)
+  ).slice(0,30);
+  const scriptResponses = selectedUrls.length ? UrlFetchApp.fetchAll(selectedUrls.map(src=>({
+    url:src, muteHttpExceptions:true, followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  }))) : [];
+  scriptResponses.forEach((res,i)=>{
+    if (res.getResponseCode() >= 200 && res.getResponseCode() < 300) {
+      scanTargets.push({label:selectedUrls[i],body:res.getContentText()});
+    } else {
+      Logger.log('=== SCRIPT FETCH FAILED ===\n'+selectedUrls[i]+' HTTP '+res.getResponseCode());
     }
-    Logger.log('=== HTML MATCHES ' + (index+1) + ' ===\n' + snippets.join('\n---\n'));
   });
+  Logger.log('=== SCRIPT SCAN TARGET COUNT ===\n' + scanTargets.length);
+
+  const keywordPattern = /.{0,180}(?:specification|specData|specificationData|trimList|trimCode|vehicleSpec|carSpec|ajax|api\/|\/api\/|graphql|trim|variant).{0,260}/gi;
+  scanTargets.forEach(target=>{
+    const hits=[];
+    let item;
+    while ((item=keywordPattern.exec(target.body)) !== null && hits.length<18) {
+      const snippet=item[0].replace(/\s+/g,' ').trim();
+      if (!hits.includes(snippet)) hits.push(snippet);
+    }
+    keywordPattern.lastIndex=0;
+    if (hits.length) Logger.log('=== SCRIPT MATCHES: '+target.label+' ===\n'+hits.join('\n---\n'));
+  });
+
+  const htmlHits=[];
+  let htmlMatch;
+  while ((htmlMatch=keywordPattern.exec(html)) !== null && htmlHits.length<30) {
+    htmlHits.push(htmlMatch[0].replace(/\s+/g,' ').trim());
+  }
+  keywordPattern.lastIndex=0;
+  Logger.log('=== HTML MATCHES 1 ===\n'+htmlHits.join('\n---\n'));
   return {
     success:true,
     httpStatus:status,
