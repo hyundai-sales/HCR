@@ -6237,6 +6237,7 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
           ? "Promo extraction is taking longer than expected. Please try again."
           : "Request took too long. Please try again.";
         if (action === "authorize") {
+          teamRerShowPeeGeeIntroAfterAuthorization = false;
           authorizationInProgress = false;
           clearCachedAuthorizedUser();
           showLoginError(message);
@@ -15595,6 +15596,7 @@ body #orgChartEditor #orgCancelBtn {
     authorizationWatchdog = window.setTimeout(() => {
       authorizationWatchdog = null;
       if (!authorizationInProgress || authorizedUser) return;
+      teamRerShowPeeGeeIntroAfterAuthorization = false;
       authorizationInProgress = false;
       if (pendingAction === "authorize") {
         clearPendingRequestTimeout();
@@ -15619,6 +15621,7 @@ body #orgChartEditor #orgCancelBtn {
       clearAuthorizationWatchdog();
     }).catch(error => {
       clearAuthorizationWatchdog();
+      teamRerShowPeeGeeIntroAfterAuthorization = false;
       authorizationInProgress = false;
       hideLoading();
       showLoginError("Unable to restore your session: " + error.message);
@@ -15628,6 +15631,7 @@ body #orgChartEditor #orgCancelBtn {
     onAuthStateChanged(auth, user => {
       currentUser = user;
       if (!user) {
+        teamRerShowPeeGeeIntroAfterAuthorization = false;
         stopTeamRerPresenceSession();
         clearAuthorizationWatchdog();
         clearIdleMonitor(true);
