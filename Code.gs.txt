@@ -3280,6 +3280,8 @@ function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
     model:String(row[col('Model')] || '').trim(),
     modelYear:String(row[col('Model Year')] || '').trim(),
     variant:String(row[col('Variant')] || '').trim(),
+    sourceVariant:headers.indexOf(peeGeeNormalizeKnowledgeText_('Source Variant')) >= 0
+      ? String(row[col('Source Variant')] || '').trim() : '',
     category:String(row[col('Category')] || '').trim(),
     specification:String(row[col('Specification')] || '').trim(),
     value:String(row[col('Value')] || '').trim(),
@@ -3389,27 +3391,59 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     return {reply:reply};
   }
 
+  const modelCatalogVariants = uniqueCatalog
+    .filter(vehicle =>
+      peeGeeNormalizeKnowledgeText_(vehicle.model) === peeGeeNormalizeKnowledgeText_(selected.model)
+    )
+    .map(vehicle => String(vehicle.variant || '').trim())
+    .filter(value => value && !/^(all|all variants|common)$/i.test(value));
+  const indexedVariants = modelRows
+    .flatMap(record => [record.variant,record.sourceVariant])
+    .filter(value => value && !/^(all|all variants|common)$/i.test(value));
+  const availableVariants = [...new Map(
+    modelCatalogVariants.concat(indexedVariants).map(value => [
+      peeGeeNormalizeKnowledgeText_(value),value
+    ])
+  ).values()];
+
   let selectedVariant = String(selected.variant || '').trim();
-  const availableVariants = [...new Set(modelRows
-    .map(record => record.variant)
-    .filter(value => value && !/^(all|all variants|common)$/i.test(value)))];
   if (!selectedVariant) {
-    if (availableVariants.length > 1) {
-      return {reply:'Which ' + selected.model + ' variant do you mean? The official specification records distinguish these trims: ' +
-        availableVariants.join(', ') + '. I will keep the answer limited to the variant you select.'};
-    }
-    selectedVariant = availableVariants[0] || 'All variants';
+    const variantOptions = availableVariants.length
+      ? availableVariants
+      : [...new Set(modelRows.map(record=>record.variant).filter(Boolean))];
+    const verifiedOptions = [...new Set(modelRows.map(record=>record.variant).filter(Boolean))];
+    const availabilityNote = verifiedOptions.length
+      ? ' I currently have verified specifications loaded for: ' + verifiedOptions.join(', ') + '.'
+      : '';
+    return {
+      reply:'Which ' + selected.model + ' variant are you asking about? ' +
+        (variantOptions.length ? 'The available trims are: ' + variantOptions.join(', ') + '.' :
+          'Please tell me the exact trim name.') +
+        availabilityNote + ' I will use only the specifications verified for that exact trim.'
+    };
   }
 
+  const requestedVariantKey = peeGeeNormalizeKnowledgeText_(selectedVariant);
   let matchingRows = modelRows.filter(record =>
     /^(all|all variants|common)$/i.test(record.variant) ||
-    peeGeeNormalizeKnowledgeText_(record.variant) === peeGeeNormalizeKnowledgeText_(selectedVariant)
+    peeGeeNormalizeKnowledgeText_(record.variant) === requestedVariantKey ||
+    (record.sourceVariant &&
+      peeGeeNormalizeKnowledgeText_(record.sourceVariant) === requestedVariantKey)
   );
   if (!matchingRows.length) {
-    return {reply:'I have official HMP specifications for ' + selected.model + ', but not for the exact ' +
-      selectedVariant + ' variant. Available variants in the verified source are: ' +
-      (availableVariants.join(', ') || 'not listed') + '. Which listed variant should I use?'};
+    const verifiedOptions = [...new Set(modelRows.map(record=>record.variant).filter(Boolean))];
+    return {
+      reply:'I do not have verified HMP specifications for the ' + selected.model + ' ' +
+        selectedVariant + ' yet. I currently have verified specifications for: ' +
+        (verifiedOptions.join(', ') || 'no variants') +
+        '. The other listed trims are not interchangeable, so I will not borrow their figures.'
+    };
   }
+  // Use PeeGee's approved display variant when the question uses HMP's
+  // longer source label (for example, "1.5 GL Plus IVT").
+  selectedVariant = matchingRows.find(record =>
+    peeGeeNormalizeKnowledgeText_(record.variant) !== requestedVariantKey
+  )?.variant || matchingRows[0].variant || selectedVariant;
 
   const yearMatch = String(message || '').match(/\b(20\d{2}|\d{2}\s*my)\b/i);
   const availableYears = [...new Set(matchingRows.map(record => record.modelYear).filter(Boolean))];
