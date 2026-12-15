@@ -6323,12 +6323,20 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       const launcher=$("peeGeeLauncher"),panel=$("peeGeePanel"),form=$("peeGeeChatForm"),input=$("peeGeeInput"),log=$("peeGeeChatLog");
       if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
       window.__peeGeeSmartCoreV1=true;
+      function scrollPeeGeeToLatestReply(){
+        const latestReply=log.querySelector(".peegee-message.assistant:last-of-type");
+        if(!latestReply)return;
+        const logRect=log.getBoundingClientRect();
+        const replyRect=latestReply.getBoundingClientRect();
+        const targetTop=Math.max(0,log.scrollTop+replyRect.top-logRect.top-8);
+        log.scrollTo({top:targetTop,behavior:"auto"});
+      }
       let peeGeeChatScrollFrame=0;
       const peeGeeChatScrollObserver=new MutationObserver(()=>{
         if(peeGeeChatScrollFrame)cancelAnimationFrame(peeGeeChatScrollFrame);
         peeGeeChatScrollFrame=requestAnimationFrame(()=>{
           peeGeeChatScrollFrame=0;
-          log.scrollTo({top:log.scrollHeight,behavior:"smooth"});
+          scrollPeeGeeToLatestReply();
         });
       });
       peeGeeChatScrollObserver.observe(log,{childList:true,subtree:true});
@@ -6594,7 +6602,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         else node.textContent=message;
         log.appendChild(node);
         const scrollLatestMessage=()=>{
-          log.scrollTo({top:log.scrollHeight,behavior:"smooth"});
+          scrollPeeGeeToLatestReply();
         };
         requestAnimationFrame(()=>requestAnimationFrame(scrollLatestMessage));
         return node;
@@ -6659,7 +6667,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            appendChoice({label:"Cancel",select:()=>cancelPeeGeeQuotationWorkflow("Vehicle Quotation cancelled.")});
          }
          applyPeeGeeChoiceLayout(choices);
-         log.appendChild(choices);log.scrollTop=log.scrollHeight;return choices;
+         log.appendChild(choices);scrollPeeGeeToLatestReply();return choices;
        }
        function cancelPeeGeeQuotationWorkflow(message){
          peeGeeQuotationWorkflow=null;peeGeeQuotationConsultants=[];hidePeeGeeVehicleSuggestions();
@@ -6917,7 +6925,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
                if(!source||!source.innerHTML.trim()){addMessage("The financing quotation preview is unavailable. Please start again.","assistant");return;}
                $("quoteFinancingDownloadBtn").click();
              });
-             answer.appendChild(button);log.scrollTop=log.scrollHeight;setPeeGeeExpression("Excited");
+             answer.appendChild(button);scrollPeeGeeToLatestReply();setPeeGeeExpression("Excited");
            }else{
              const payload=buildPeeGeeQuotationPdfPayload(workflow);
              const result=await submitRequest("vehicleQuotationPdf",{payload:JSON.stringify(payload),silent:true});
@@ -6932,7 +6940,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
              download.download=String(pdf.filename||("Vehicle_Quotation_"+workflow.clientName+".pdf"));
              download.textContent="Download PDF";
              download.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:10px 0 2px;padding:10px 15px;border:1px solid rgba(7,55,99,.16);border-radius:11px;background:linear-gradient(145deg,#ffda52,#ffc629);color:#073763;font-weight:800;font-size:12px;text-decoration:none;box-shadow:0 3px 9px rgba(0,59,112,.22)";
-             answer.appendChild(download);log.scrollTop=log.scrollHeight;setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+             answer.appendChild(download);scrollPeeGeeToLatestReply();setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
              setPeeGeeExpression("Excited");
            }
          }catch(error){
@@ -6968,7 +6976,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
          });
          applyPeeGeeChoiceLayout(choices);
          log.appendChild(choices);
-         log.scrollTop=log.scrollHeight;
+         scrollPeeGeeToLatestReply();
        }
        async function beginPeeGeePriceListPdfWorkflow(){
          peeGeePdfWorkflow={step:"worksheet",worksheet:"",consultant:""};
@@ -7071,7 +7079,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            download.textContent="Download PDF";
            download.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin:10px 0 2px;padding:10px 15px;border:1px solid rgba(7,55,99,.16);border-radius:11px;background:linear-gradient(145deg,#ffda52,#ffc629);color:#073763;font-weight:800;font-size:12px;text-decoration:none;box-shadow:0 3px 9px rgba(0,59,112,.22)";
            answer.appendChild(download);
-           log.scrollTop=log.scrollHeight;
+           scrollPeeGeeToLatestReply();
            setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
            setPeeGeeExpression("Excited");
          }catch(error){
@@ -7161,7 +7169,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           responseNode.classList.add("has-feedback");
           responseNode.appendChild(wrap);
         }else log.appendChild(wrap);
-        log.scrollTop=log.scrollHeight;
+        scrollPeeGeeToLatestReply();
       }
       function logPeeGeeGap(question,answer,reason){
         submitRequest("peeGeeKnowledgeGapLog",{payload:JSON.stringify({question,answer:answer||peeGeeNoValidatedAnswerMessage,reason}),silent:true}).catch(error=>console.warn("PeeGee knowledge gap could not be logged:",error));
@@ -7548,7 +7556,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         node.className="peegee-message assistant peegee-thinking";
         node.setAttribute("aria-label","PeeGee is thinking");
         node.innerHTML='<img class="peegee-thinking-mascot" src="assets/peegee_thinking.gif" alt="" aria-hidden="true"><div class="peegee-thinking-dots"><span></span><span></span><span></span></div>';
-        log.appendChild(node);log.scrollTop=log.scrollHeight;
+        log.appendChild(node);scrollPeeGeeToLatestReply();
         return node;
       }
       let pendingPeeGeeClarification=null;
@@ -7597,7 +7605,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         yes.type="button";yes.className="peegee-clarification-yes";yes.textContent="Yes";
         const no=document.createElement("button");
         no.type="button";no.className="peegee-clarification-no";no.textContent="No";
-        choices.append(yes,no);log.appendChild(choices);log.scrollTop=log.scrollHeight;
+        choices.append(yes,no);log.appendChild(choices);scrollPeeGeeToLatestReply();
         setPeeGeeComposerLocked(true);
         form.dataset.processing="true";
         yes.addEventListener("click",()=>resolvePeeGeeClarification(true,choices));
@@ -7761,12 +7769,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           choices.querySelectorAll("button").forEach(button=>button.disabled=true);
           onDone(items.filter(value=>selected.has(value)));
         });
-        const none=document.createElement("button");
-        none.type="button";none.className="peegee-clarification-no";
-        none.textContent="No color preference";none.addEventListener("click",()=>{
-          choices.querySelectorAll("button").forEach(button=>button.disabled=true);onDone([]);
-        });
-        choices.append(done,none);applyPeeGeeChoiceLayout(choices);log.appendChild(choices);log.scrollTop=log.scrollHeight;
+        choices.appendChild(done);applyPeeGeeChoiceLayout(choices);log.appendChild(choices);scrollPeeGeeToLatestReply();
       }
       setPeeGeeQuickActionsVisible(true);
       input.addEventListener("input",()=>{if(input.value.trim())setPeeGeeQuickActionsVisible(false);});
