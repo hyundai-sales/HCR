@@ -2029,6 +2029,121 @@ function runHyundaiOfficialSpecsImport() {
  * originating page's session cookies and browser-like headers.
  * Diagnostic only: no Spreadsheet or Drive writes.
  */
+/**
+ * Tests the HMP trim-list endpoint with Philippine market/language parameters.
+ * If trim records are returned, fetches each selected trim's specification
+ * accordion data using the seq value. Diagnostic only; no Sheets writes.
+ */
+function runHyundaiPhilippinesTrimApiDiagnostic() {
+  const baseUrl = 'https://www.hyundai.com';
+  const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
+  const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
+  const pageResponse = UrlFetchApp.fetch(pageUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{'User-Agent':userAgent,'Accept':'text/html,application/xhtml+xml,*/*;q=0.8','Accept-Language':'en-PH,en;q=0.9'}
+  });
+  if (pageResponse.getResponseCode() < 200 || pageResponse.getResponseCode() >= 300) {
+    throw new Error('HMP model page request failed. HTTP '+pageResponse.getResponseCode());
+  }
+  const rawCookie = pageResponse.getHeaders()['Set-Cookie'] || pageResponse.getHeaders()['set-cookie'] || '';
+  const cookieHeader = (Array.isArray(rawCookie)?rawCookie:[rawCookie])
+    .map(value=>String(value).split(';')[0]).filter(Boolean).join('; ');
+
+  const baseHeaders = {
+    'User-Agent':userAgent,
+    'Accept':'application/json, text/javascript, */*; q=0.01',
+    'Accept-Language':'en-PH,en;q=0.9',
+    'Referer':pageUrl,
+    'Origin':baseUrl,
+    'X-Requested-With':'XMLHttpRequest',
+    'Sec-Fetch-Site':'same-origin',
+    'Sec-Fetch-Mode':'cors',
+    'Sec-Fetch-Dest':'empty',
+    ...(cookieHeader?{'Cookie':cookieHeader}:{})
+  };
+
+  const requests = [
+    {label:'codeType only',url:baseUrl+'/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer'},
+    {label:'PH + en',url:baseUrl+'/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer&loc=PH&lan=en'},
+    {label:'PH + en uppercase',url:baseUrl+'/wsvc/template_en/pip/common/powertraintrim/list.html?codeType=new-stargazer&loc=PH&lan=EN'},
+    {label:'PH + en reversed',url:baseUrl+'/wsvc/template_en/pip/common/powertraintrim/list.html?loc=PH&lan=en&codeType=new-stargazer'}
+  ];
+  const responses = UrlFetchApp.fetchAll(requests.map(item=>({
+    url:item.url,
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:baseHeaders
+  })));
+
+  let chosenItems = [];
+  let chosenLabel = '';
+  responses.forEach((response,index)=>{
+    const item=requests[index];
+    const body=response.getContentText();
+    Logger.log('=== '+item.label+' URL ===\n'+item.url);
+    Logger.log('=== '+item.label+' STATUS ===\n'+response.getResponseCode());
+    Logger.log('=== '+item.label+' CONTENT TYPE ===\n'+(response.getHeaders()['Content-Type']||'not supplied'));
+    peeGeeLogLongText_('=== '+item.label+' RESPONSE ===',body,2500);
+    if (!chosenItems.length && response.getResponseCode()>=200 && response.getResponseCode()<300) {
+      try {
+        const parsed=JSON.parse(body);
+        const items=Array.isArray(parsed)?parsed:
+          (parsed && Array.isArray(parsed.list)?parsed.list:
+          (parsed && Array.isArray(parsed.data)?parsed.data:[]));
+        if (items.length) {
+          chosenItems=items;
+          chosenLabel=item.label;
+        }
+      } catch(error) {
+        Logger.log('=== '+item.label+' JSON PARSE ERROR ===\n'+error.message);
+      }
+    }
+  });
+
+  Logger.log('=== SELECTED TRIM LIST SOURCE ===\n'+(chosenLabel||'none'));
+  Logger.log('=== TRIM COUNT ===\n'+chosenItems.length);
+  if (!chosenItems.length) {
+    return {
+      success:false,
+      trimListStatuses:responses.map(response=>response.getResponseCode()),
+      note:'HMP did not return a parseable trim list for the tested PH/en request forms. No Sheets rows were changed.'
+    };
+  }
+
+  Logger.log('=== TRIM OPTIONS ===\n'+JSON.stringify(chosenItems));
+  const specRequests=[];
+  chosenItems.forEach(item=>{
+    const seq=String(item.value||'').trim();
+    if (!seq) return;
+    const url=baseUrl+'/wsvc/template_en/pip/specification/accordian/view.html?seq='+encodeURIComponent(seq)+'&loc=PH&lan=en';
+    specRequests.push({text:String(item.text||''),value:seq,url:url});
+  });
+  const specResponses=specRequests.length?UrlFetchApp.fetchAll(specRequests.map(item=>({
+    url:item.url,
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:baseHeaders
+  }))):[];
+
+  specResponses.forEach((response,index)=>{
+    Logger.log('=== TRIM SPEC '+(index+1)+' LABEL ===\n'+specRequests[index].text);
+    Logger.log('=== TRIM SPEC '+(index+1)+' SEQ ===\n'+specRequests[index].value);
+    Logger.log('=== TRIM SPEC '+(index+1)+' URL ===\n'+specRequests[index].url);
+    Logger.log('=== TRIM SPEC '+(index+1)+' STATUS ===\n'+response.getResponseCode());
+    peeGeeLogLongText_('=== TRIM SPEC '+(index+1)+' RESPONSE ===',response.getContentText(),4500);
+  });
+
+  return {
+    success:true,
+    trimListSource:chosenLabel,
+    trimCount:chosenItems.length,
+    specificationRequestCount:specResponses.length,
+    specificationStatuses:specResponses.map(response=>response.getResponseCode()),
+    note:'Read-only diagnostic. No Google Sheets rows were changed.'
+  };
+}
+
 function runHyundaiSpecRequestDiagnostic() {
   const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
   const baseUrl = 'https://www.hyundai.com';
