@@ -3760,7 +3760,8 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
 
       const secondCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,1);
       const secondCellText = secondCell ? secondCell.getText().replace(/\s+/g,' ').trim() : '';
-      const addUnitOffset = hasSeparateUnitColumn && !headerReservesUnitColumn &&
+      const addUnitOffset = hasSeparateUnitColumn &&
+        headerLead !== 'specification' && !headerReservesUnitColumn &&
         (!secondCellText || unitPattern.test(secondCellText)) ? 1 : 0;
       const valueColumn = selectedColumn + addUnitOffset;
       const valueCell = peeGeeHmpGetCellAtLogicalColumn_(tableRow,valueColumn);
