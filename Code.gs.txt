@@ -2073,12 +2073,33 @@ function peeGeeImportAllHmpLiveSpecifications_(config) {
         const pageResponse = modelPage.response;
         const codeType = modelPage.codeType;
         if (!codeType) {
-          summary.modelsSkipped.push({
-            model:model.name,
-            reason:'No usable HMP model page/codeType was found. Attempts: ' +
-              modelPage.attempts.map(item=>item.url + ' (HTTP ' + item.status + ')').join('; '),
-            pageUrl:specPageUrl
-          });
+          const brochureResult = peeGeeImportHmpBrochureFallback_(
+            model,pageResponse.getContentText(),existingRecords,timezone
+          );
+          if (brochureResult.success) {
+            processedTrims += brochureResult.trimsImported;
+            summary.modelsProcessed++;
+            summary.trimsImported += brochureResult.trimsImported;
+            summary.rowsWritten += brochureResult.rowsWritten;
+            summary.modelResults.push({
+              model:model.name,
+              slug:model.slug,
+              sourceMethod:'HMP official e-Brochure PDF',
+              sourcePageUrl:specPageUrl,
+              sourcePdfUrl:brochureResult.sourcePdfUrl,
+              trimsImported:brochureResult.trimsImported,
+              rowsWritten:brochureResult.rowsWritten,
+              trimErrors:brochureResult.trimErrors
+            });
+            Logger.log('HMP BROCHURE IMPORT: ' + JSON.stringify(summary.modelResults[summary.modelResults.length-1]));
+          } else {
+            summary.modelsSkipped.push({
+              model:model.name,
+              reason:'No HMP live specification codeType was found and official brochure fallback failed: ' +
+                brochureResult.reason,
+              pageUrl:specPageUrl
+            });
+          }
           return;
         }
 
@@ -2332,6 +2353,181 @@ function peeGeeFetchHmpModelCodePage_(slug,userAgent) {
     codeType:'',
     attempts:attempts
   };
+}
+
+function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezone) {
+  let temporaryDocId = '';
+  try {
+    const pdfUrl = peeGeeFindHmpBrochureUrlForModel_(pageHtml,model);
+    const pdfResponse = UrlFetchApp.fetch(pdfUrl,{
+      muteHttpExceptions:true,
+      followRedirects:true,
+      headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+    });
+    const pdfStatus = pdfResponse.getResponseCode();
+    const pdfBlob = pdfResponse.getBlob().setName('HMP-' + model.slug + '-Specifications.pdf');
+    const pdfBytes = pdfBlob.getBytes();
+    if (pdfStatus < 200 || pdfStatus >= 300 || pdfBytes.length < 1000 ||
+        String.fromCharCode.apply(null,pdfBytes.slice(0,4)) !== '%PDF') {
+      throw new Error('Official brochure fetch did not return a valid PDF (HTTP ' + pdfStatus + ').');
+    }
+
+    if (typeof Drive === 'undefined' || !Drive.Files ||
+        (typeof Drive.Files.create !== 'function' && typeof Drive.Files.insert !== 'function')) {
+      throw new Error('Google Drive API service is not enabled; add it under Apps Script Services (+) to read the official PDF.');
+    }
+
+    const converted = peeGeeConvertHmpPdfToGoogleDoc_(
+      pdfBlob,'TEMP_PeeGee_HMP_' + model.slug + '_Specs_' + Date.now()
+    );
+    temporaryDocId = converted && converted.id ? converted.id : '';
+    if (!temporaryDocId) throw new Error('Google Drive did not return the converted document ID.');
+
+    const document = DocumentApp.openById(temporaryDocId);
+    const body = document.getBody();
+    const variants = peeGeeFindHmpBrochureVariants_(body,model.name);
+    if (!variants.length) {
+      throw new Error('The HMP brochure did not expose a recognizable variant header. No records were written.');
+    }
+
+    const result = {
+      success:false,
+      sourcePdfUrl:pdfUrl,
+      trimsImported:0,
+      rowsWritten:0,
+      trimErrors:[]
+    };
+    variants.forEach(sourceVariant=>{
+      const extracted = peeGeeExtractHmpVariantTable_(body,sourceVariant);
+      if (!extracted.rows.length) {
+        result.trimErrors.push({
+          trim:sourceVariant,
+          reason:'The brochure table was incomplete or could not be extracted safely.'
+        });
+        return;
+      }
+
+      const priorMapping = existingRecords.find(record =>
+        peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(model.name) &&
+        peeGeeNormalizeKnowledgeText_(record.sourceVariant || '') === peeGeeNormalizeKnowledgeText_(sourceVariant)
+      );
+      const targetVariant = priorMapping ? priorMapping.variant : sourceVariant;
+      const modelYear = priorMapping ? priorMapping.modelYear : 'HMP current';
+      const verifiedAt = Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
+      const mappingNote =
+        'Official HMP Philippines e-Brochure source variant "' + sourceVariant +
+        '". Stored under the exact brochure variant label. Model Year is "' + modelYear +
+        '" because the brochure/API did not publish a model-year field; no MY was inferred.';
+      peeGeeUpsertHmpSpecificationRows_({
+        model:model.name,
+        modelYear:modelYear,
+        variant:targetVariant,
+        sourceVariant:sourceVariant,
+        rows:extracted.rows,
+        sourceUrl:pdfUrl,
+        sourceTitle:'Hyundai Motor Philippines official e-Brochure — ' + model.name + ' — ' + sourceVariant,
+        verifiedAt:verifiedAt,
+        mappingNote:mappingNote,
+        importMethod:'HMP official PDF auto-import v2'
+      });
+      result.trimsImported++;
+      result.rowsWritten += extracted.rows.length;
+    });
+    result.success = result.trimsImported > 0;
+    if (!result.success && !result.trimErrors.length) {
+      result.reason = 'No complete technical specification tables were extracted.';
+    }
+    return result;
+  } catch (error) {
+    return {
+      success:false,
+      reason:String(error && error.message || error),
+      sourcePdfUrl:'',
+      trimsImported:0,
+      rowsWritten:0,
+      trimErrors:[]
+    };
+  } finally {
+    if (temporaryDocId) {
+      try {
+        if (Drive.Files.remove) Drive.Files.remove(temporaryDocId);
+        else DriveApp.getFileById(temporaryDocId).setTrashed(true);
+      } catch (cleanupError) {
+        Logger.log('Temporary HMP brochure conversion cleanup warning: ' + cleanupError.message);
+      }
+    }
+  }
+}
+
+function peeGeeFindHmpBrochureUrlForModel_(html,model) {
+  const patterns = {
+    'tucson':/\\/product\\/tucson\\/HYUNDAI-TUCSON\\.pdf(?:[?#]|$)/i,
+    'new-creta':/\\/product\\/creta\\/new-creta-2025\\/HYUNDAI-CRETA\\.pdf(?:[?#]|$)/i,
+    'all-new-kona':/\\/product\\/kona\\/ALL-NEW-KONA-FLYER\\.pdf(?:[?#]|$)/i,
+    'venue':/\\/product\\/venue\\/HYUNDAI-VENUE\\.pdf(?:[?#]|$)/i,
+    'ioniq9':/\\/product\\/ioniq9\\/HYUNDAI-IONIQ9-FLYER\\.pdf(?:[?#]|$)/i,
+    'ioniq5N':/\\/product\\/N\\/IONIQ-5-N-FLYER\\.pdf(?:[?#]|$)/i
+  };
+  const slug = String(model && model.slug || '');
+  const pattern = patterns[slug];
+  if (!pattern) throw new Error('No verified official brochure path is configured for this model.');
+
+  const source = String(html || '');
+  const regex = /href\\s*=\\s*["']([^"']+\\.pdf(?:\\?[^"']*)?(?:#[^"']*)?)["']/gi;
+  const matches = [];
+  let match;
+  while ((match=regex.exec(source)) !== null) {
+    let url = String(match[1] || '').replace(/&amp;/g,'&').trim();
+    if (url.indexOf('//') === 0) url = 'https:' + url;
+    else if (url.charAt(0) === '/') url = 'https://www.hyundai.com' + url;
+    if (!/^https:\\/\\/www\\.hyundai\\.com\\/content\\/dam\\/hyundai\\/(?:ph\\/en|template_en\\/en)\\/data\\/marketing\\/brochure\\/product\\//i.test(url)) continue;
+    if (pattern.test(url)) matches.push(url.split('#')[0]);
+  }
+
+  const unique = [...new Set(matches)];
+  if (unique.length !== 1) {
+    throw new Error(unique.length
+      ? 'More than one matching HMP brochure link was found; refusing ambiguous import.'
+      : 'No matching official HMP e-Brochure PDF link was found on the model page.');
+  }
+  return unique[0];
+}
+
+function peeGeeFindHmpBrochureVariants_(body,modelName) {
+  const variants = [];
+  const tables = body.getTables();
+  const normalizedModel = peeGeeNormalizeKnowledgeText_(modelName);
+  tables.forEach(table=>{
+    for (let r=0;r<Math.min(table.getNumRows(),10);r++) {
+      const row = table.getRow(r);
+      const cells = [];
+      for (let c=0;c<row.getNumCells();c++) {
+        cells.push(row.getCell(c).getText().replace(/\\s+/g,' ').trim());
+      }
+      if (!cells.length) continue;
+      const first = peeGeeNormalizeKnowledgeText_(cells[0]);
+      let start = -1;
+      if (first === 'variant' || first === 'trim') {
+        start = 1;
+      } else if (first === 'specification' && cells.length >= 4) {
+        start = 2;
+      } else if (first.indexOf('hyundai ') === 0 &&
+          (first.indexOf(normalizedModel) >= 0 || normalizedModel.indexOf(first.replace(/^hyundai /,'')) >= 0)) {
+        start = 1;
+      }
+      if (start < 0) continue;
+      for (let c=start;c<cells.length;c++) {
+        const value = cells[c];
+        const key = peeGeeNormalizeKnowledgeText_(value);
+        if (!value || /^(?:unit|unit subcategory|subcategory|item|specification|model)$/i.test(key)) continue;
+        if (/^(?:mm|cc|ps|ps rpm|nm|nm rpm|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(key)) continue;
+        if (/^(?:dimension|dimension weight|engine transmission|motor transmission|chassis|steering|exterior|interior convenience|hyundai smartsense|safety security)$/i.test(key)) continue;
+        if (normalizedModel && key === normalizedModel) continue;
+        if (!variants.some(item=>peeGeeNormalizeKnowledgeText_(item)===key)) variants.push(value);
+      }
+    }
+  });
+  return variants;
 }
 
 function peeGeeNormalizeHmpDiscoveredModelName_(label,slug) {
@@ -3394,28 +3590,32 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       if (cellCount < 1) continue;
       const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
       if (!label) continue;
-      const category = peeGeeHmpCategoryHeader_(label);
-      if (category) {
-        currentCategory = category;
-        dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
-        continue;
-      }
-      if (cellCount < 2) continue;
-      if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
-
       // PDF-to-Docs conversion can represent merged cells with fewer cells
       // than the header row. For a merged row, its last cell is the shared value.
       const valueCellIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
-      let value = tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim();
-      if (!value && cellCount > 1 && selectedColumn >= cellCount) {
-        value = tableRow.getCell(cellCount-1).getText().replace(/\s+/g,' ').trim();
+      let value = cellCount > 1
+        ? tableRow.getCell(valueCellIndex).getText().replace(/\\s+/g,' ').trim()
+        : '';
+      const category = peeGeeHmpCategoryHeader_(label);
+      const isTransmissionValue = peeGeeNormalizeKnowledgeText_(label) === 'transmission' && !!value;
+      if (category && !isTransmissionValue) {
+        currentCategory = category;
+        dimensionUnit = /dimension.*\\(mm\\)|weight.*\\(mm\\)/i.test(label) ? 'mm' : '';
+        continue;
       }
+      if (isTransmissionValue) currentCategory = 'Transmission';
+      if (cellCount < 2) continue;
+      if (/^(item|category\\s*\\/\\s*specification|hyundai stargazer)$/i.test(label)) continue;
       if (!value) continue;
-      if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
-      const unitMatch = label.match(/\(([^)]+)\)/);
+      if (/^(?:-|—|–|n\\/a)$/i.test(value)) value = 'Not equipped';
+      const unitMatch = label.match(/\\(([^)]+)\\)/);
       let unit = unitMatch ? unitMatch[1].trim() : '';
+      const columnUnit = cellCount > 2 ? tableRow.getCell(1).getText().replace(/\\s+/g,' ').trim() : '';
+      if (!unit && /^(?:mm|cc|ps(?:\\s*\\/\\s*rpm)?|nm(?:\\s*\\/\\s*rpm)?|kw|kwh|v|km|kg|l|seconds?|minutes?)$/i.test(columnUnit)) {
+        unit = columnUnit;
+      }
       if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
-      const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+      const cleanLabel = label.replace(/\\s*\\([^)]*\\)\\s*/g,' ').replace(/\\s+/g,' ').trim();
       rows.push({category:currentCategory,specification:cleanLabel,value:value,unit:unit});
     }
   }
@@ -3431,10 +3631,7 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     });
   }
 
-  const requiredCategories = [
-    'Dimensions','Engine','Steering','Chassis','Exterior',
-    'Interior','Convenience','Safety & Security','Hyundai SmartSense'
-  ];
+  const requiredCategories = ['Dimensions','Engine','Steering','Chassis'];
   const tableMissing = requiredCategories.filter(category =>
     !rows.some(row => row.category === category)
   );
@@ -3534,16 +3731,16 @@ function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
 
 function peeGeeHmpCategoryHeader_(label) {
   const value = peeGeeNormalizeKnowledgeText_(label);
-  if (/^dimensions?\s*(?:and|&)\s*weight/.test(value)) return 'Dimensions';
-  if (/^engine$/.test(value)) return 'Engine';
+  if (/^dimensions?(?:\\s*(?:and|&)\\s*weight)?$/.test(value)) return 'Dimensions';
+  if (/^(?:engine|motor)(?:\\s*(?:and|&)\\s*transmission)?$/.test(value)) return 'Engine';
   if (/^transmission$/.test(value)) return 'Transmission';
   if (/^steering$/.test(value)) return 'Steering';
   if (/^chassis$/.test(value)) return 'Chassis';
   if (/^exterior$/.test(value)) return 'Exterior';
-  if (/^interior$/.test(value)) return 'Interior';
+  if (/^interior(?:\\s*(?:and|&)\\s*convenience)?$/.test(value)) return 'Interior';
   if (/^convenience$/.test(value)) return 'Convenience';
-  if (/^safety\s*(?:and|&)\s*security/.test(value)) return 'Safety & Security';
-  if (/^hyundai smartsense/.test(value)) return 'Hyundai SmartSense';
+  if (/^safety\\s*(?:and|&)\\s*security$/.test(value)) return 'Safety & Security';
+  if (/^hyundai smartsense$/.test(value)) return 'Hyundai SmartSense';
   return '';
 }
 
