@@ -2016,6 +2016,120 @@ function runHyundaiOfficialSpecsImport() {
  * Inspects HMP's live specification page source for its trim/spec data endpoint.
  * Diagnostic only: logs page metadata and matching source fragments; no Sheets writes.
  */
+/**
+ * Extract the full HMP initPowertrainTrimList() function and its AJAX config.
+ * Read-only diagnostic; no spreadsheet or Drive writes.
+ */
+function runHyundaiPowertrainTrimFunctionDiagnostic() {
+  const pageUrl = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
+  const response = UrlFetchApp.fetch(pageUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  });
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) {
+    throw new Error('HMP specification page request failed. HTTP ' + status);
+  }
+  const html = response.getContentText();
+  const scripts = [];
+  const regex = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match=regex.exec(html)) !== null) {
+    if (match[1] && match[1].trim()) scripts.push(match[1]);
+  }
+  Logger.log('=== HMP PAGE STATUS ===\n' + status);
+  Logger.log('=== INLINE SCRIPT COUNT ===\n' + scripts.length);
+
+  let found = null;
+  let foundScriptIndex = -1;
+  let nearby = '';
+  const declaration = /\bfunction\s+initPowertrainTrimList\s*\(\s*\)\s*\{/g;
+  for (let i=0;i<scripts.length;i++) {
+    declaration.lastIndex = 0;
+    const m = declaration.exec(scripts[i]);
+    if (m) {
+      found = peeGeeExtractBalancedJsFunction_(scripts[i],m.index,m.index + m[0].lastIndexOf('{'));
+      foundScriptIndex = i;
+      break;
+    }
+    const callIndex = scripts[i].indexOf('initPowertrainTrimList');
+    if (callIndex >= 0 && !nearby) {
+      nearby = scripts[i].slice(Math.max(0,callIndex-1800),Math.min(scripts[i].length,callIndex+9000));
+    }
+  }
+
+  if (!found) {
+    Logger.log('=== FUNCTION DECLARATION NOT FOUND ===');
+    if (nearby) peeGeeLogLongText_('=== NEARBY SOURCE ===',nearby,5500);
+    return {success:false,inlineScriptCount:scripts.length,
+      note:'No complete initPowertrainTrimList() declaration found in inline scripts.'};
+  }
+
+  Logger.log('=== FUNCTION FOUND IN INLINE SCRIPT ===\n' + foundScriptIndex);
+  Logger.log('=== FUNCTION LENGTH ===\n' + found.length);
+  const ajaxMatches = [];
+  const ajaxPattern = /\$\.ajax\s*\(/g;
+  let ajax;
+  while ((ajax=ajaxPattern.exec(found)) !== null) {
+    ajaxMatches.push(found.slice(Math.max(0,ajax.index-500),Math.min(found.length,ajax.index+7500)));
+  }
+  Logger.log('=== AJAX BLOCK COUNT ===\n' + ajaxMatches.length);
+  ajaxMatches.forEach((block,index)=>{
+    peeGeeLogLongText_('=== AJAX BLOCK '+(index+1)+' ===',block,5500);
+  });
+  peeGeeLogLongText_('=== COMPLETE initPowertrainTrimList() FUNCTION ===',found,5500);
+  return {success:true,inlineScriptIndex:foundScriptIndex,
+    functionLength:found.length,ajaxBlockCount:ajaxMatches.length,
+    note:'Read-only diagnostic. No worksheet records were changed.'};
+}
+
+function peeGeeExtractBalancedJsFunction_(source,startIndex,openingBraceIndex) {
+  const text = String(source || '');
+  if (openingBraceIndex < 0 || text.charAt(openingBraceIndex) !== '{') return '';
+  let depth = 0;
+  let quote = '';
+  let lineComment = false;
+  let blockComment = false;
+  let escaped = false;
+  for (let i=openingBraceIndex;i<text.length;i++) {
+    const ch = text.charAt(i);
+    const next = text.charAt(i+1);
+    if (lineComment) {
+      if (ch === '\n' || ch === '\r') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (ch === '*' && next === '/') { blockComment = false; i++; }
+      continue;
+    }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '/' && next === '/') { lineComment = true; i++; continue; }
+    if (ch === '/' && next === '*') { blockComment = true; i++; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return text.slice(startIndex,i+1);
+    }
+  }
+  throw new Error('Could not find the closing brace for initPowertrainTrimList().');
+}
+
+function peeGeeLogLongText_(label,value,chunkSize) {
+  const text = String(value || '');
+  const size = Math.max(1000,Number(chunkSize) || 5000);
+  Logger.log(label + ' (total chars: ' + text.length + ')');
+  for (let i=0;i<text.length;i+=size) {
+    Logger.log('--- SOURCE CHUNK ' + (Math.floor(i/size)+1) + ' ---\n' + text.slice(i,i+size));
+  }
+}
+
 function runHyundaiOfficialSpecsPageDiagnostic() {
   const url = 'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification';
   const response = UrlFetchApp.fetch(url,{
