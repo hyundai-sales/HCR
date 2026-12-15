@@ -3936,6 +3936,7 @@ body.peegee-intro-open #adminManualLock{display:none!important;visibility:hidden
 </style>
 <style id="teamrer-peegee-intro-viewport-lock-v3">
 /* Hard-hide all app chrome while onboarding is active; later header rules cannot override this. */
+html body.peegee-intro-open > header.brand.teamrer-lux-brand,
 html body.peegee-intro-open main.wrap > header.brand.teamrer-lux-brand,
 html body.peegee-intro-open #adminManualLock,
 html body.peegee-intro-open #teamRerEdgeNav,
@@ -20090,6 +20091,8 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
 (function(){
   const root=document.getElementById("peeGeeIntro");
   if(!root)return;
+  // Portal onboarding to body so app-card stacking contexts cannot place it below the fixed global header.
+  if(root.parentElement!==document.body)document.body.appendChild(root);
   const slides=Array.from(root.querySelectorAll(".peegee-intro-slide"));
   const count=document.getElementById("peeGeeIntroCount");
   const progress=document.getElementById("peeGeeIntroProgress");
