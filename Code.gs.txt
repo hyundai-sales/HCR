@@ -2462,8 +2462,27 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
       }
     });
     result.success = result.trimsImported > 0;
-    if (!result.success && !result.trimErrors.length) {
-      result.reason = 'No complete technical specification tables were extracted.';
+    if (!result.success) {
+      const trimFailureText = result.trimErrors.map(item =>
+        item.trim + ': ' + item.reason
+      ).join(' | ');
+      result.reason = trimFailureText ||
+        'No complete technical specification tables were extracted.';
+      const diagnosticText = String(body.getText() || '')
+        .replace(/\s+/g,' ')
+        .slice(0,1800);
+      Logger.log('HMP BROCHURE EXTRACTION DIAGNOSTIC: ' + JSON.stringify({
+        model:model.name,
+        tableCount:body.getTables().length,
+        textLength:String(body.getText() || '').length,
+        detectedVariants:variants,
+        preview:diagnosticText
+      }));
+    } else if (result.trimErrors.length) {
+      Logger.log('HMP BROCHURE PARTIAL TRIM ERRORS: ' + JSON.stringify({
+        model:model.name,
+        errors:result.trimErrors
+      }));
     }
     return result;
   } catch (error) {
