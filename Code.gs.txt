@@ -2982,7 +2982,11 @@ function archivePeeGeeKnowledgeGap_(user, payloadText) {
 function peeGeeAnswerFeedback_(user,payloadText) {
   let payload={}; try { payload=JSON.parse(String(payloadText||'{}')); } catch (_) { throw new Error('Invalid answer feedback.'); }
   if(String(payload.feedback||'').toLowerCase()==='no') {
-    const question=String(payload.question||'').trim(),email=String(user.email||'').trim().toLowerCase();
+    const question=String(payload.question||'').trim(), answer=String(payload.answer||'').trim();
+    if(!question) throw new Error('The original question is required.');
+    // Preserve every thumbs-down event separately for daily engineering review.
+    peeGeeRecordNegativeFeedback_(user,{question:question,answer:answer});
+    const email=String(user.email||'').trim().toLowerCase();
     const sheet=peeGeeKnowledgeGapSheet_(),last=sheet.getLastRow();
     if(last>1){
       const rows=sheet.getRange(2,1,last-1,PEEGEE_GAP_HEADERS_.length).getValues();
@@ -2990,10 +2994,99 @@ function peeGeeAnswerFeedback_(user,payloadText) {
       const existing=rows.find(row=>String(row[3]||'').trim().toLowerCase()===email&&peeGeeNormalizeKnowledgeText_(row[4])===key&&!/^(resolved|archived)$/i.test(String(row[8]||'Pending')));
       if(existing)return {gapId:String(existing[0]),duplicate:true};
     }
-    return peeGeeLogKnowledgeGap_(user,{question:question,answer:payload.answer,reason:'User reported incorrect answer'});
+    return peeGeeLogKnowledgeGap_(user,{question:question,answer:answer,reason:'User reported incorrect answer'});
   }
   if(String(payload.feedback||'').toLowerCase()==='yes') return {success:true,validated:true};
   throw new Error('Select Yes or No.');
+}
+
+/**
+ * Append-only event log. Do not store user email, name, or customer information.
+ * The question and answer are sanitized before they leave the TEAM RER spreadsheet.
+ */
+const PEEGEE_NEGATIVE_FEEDBACK_HEADERS_ = ['Feedback ID','Submitted At','Question','PeeGee Answer'];
+
+function peeGeeNegativeFeedbackSheet_() {
+  const ss=getTeamRerSpreadsheet_();
+  let sheet=ss.getSheetByName('PeeGee Negative Feedback Events');
+  if(!sheet){
+    sheet=ss.insertSheet('PeeGee Negative Feedback Events');
+    sheet.getRange(1,1,1,PEEGEE_NEGATIVE_FEEDBACK_HEADERS_.length).setValues([PEEGEE_NEGATIVE_FEEDBACK_HEADERS_]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,PEEGEE_NEGATIVE_FEEDBACK_HEADERS_.length).setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function peeGeeRedactFeedbackText_(value,maxLength) {
+  return String(value||'').replace(/[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}/g,'[redacted email]')
+    .replace(/(?:\\+?63|0)9\\d{9}\\b/g,'[redacted phone]')
+    .replace(/\\b(?:password|passcode|otp)\\s*[:=]?\\s*\\S+/gi,'[redacted credential]')
+    .slice(0,maxLength);
+}
+
+function peeGeeRecordNegativeFeedback_(user,payload) {
+  const question=peeGeeRedactFeedbackText_(payload.question,1000);
+  const answer=peeGeeRedactFeedbackText_(payload.answer,4000);
+  if(!question) throw new Error('The original question is required.');
+  const id='PGF-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
+  peeGeeNegativeFeedbackSheet_().appendRow([id,new Date(),question,answer]);
+  return {feedbackId:id};
+}
+
+/**
+ * Daily trigger exports the previous Manila-local calendar day to GitHub.
+ * Required Script Properties:
+ *   PEEGEE_GITHUB_TOKEN = fine-grained PAT with Contents: Read and write
+ *   PEEGEE_GITHUB_REPO = hyundai-sales/HCR
+ *   PEEGEE_GITHUB_BRANCH = main
+ */
+function exportPeeGeeNegativeFeedbackToGitHubDaily() {
+  const props=PropertiesService.getScriptProperties();
+  const token=String(props.getProperty('PEEGEE_GITHUB_TOKEN')||'').trim();
+  const repo=String(props.getProperty('PEEGEE_GITHUB_REPO')||'hyundai-sales/HCR').trim();
+  const branch=String(props.getProperty('PEEGEE_GITHUB_BRANCH')||'main').trim();
+  if(!token) throw new Error('Set PEEGEE_GITHUB_TOKEN in Apps Script Project Settings > Script Properties.');
+  if(!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error('Invalid PEEGEE_GITHUB_REPO.');
+  const tz=Session.getScriptTimeZone()||'Asia/Manila';
+  const targetDate=new Date(Date.now()-24*60*60*1000);
+  const day=Utilities.formatDate(targetDate,tz,'yyyy-MM-dd');
+  const sheet=peeGeeNegativeFeedbackSheet_(),last=sheet.getLastRow();
+  const rows=last>1?sheet.getRange(2,1,last-1,PEEGEE_NEGATIVE_FEEDBACK_HEADERS_.length).getValues():[];
+  const entries=rows.filter(row=>{
+    const d=row[1] instanceof Date?row[1]:new Date(row[1]);
+    return d&&!isNaN(d.getTime())&&Utilities.formatDate(d,tz,'yyyy-MM-dd')===day;
+  });
+  let markdown='# PeeGee Negative Feedback — '+day+'\\n\\n';
+  markdown+='Entries: **'+entries.length+'**\\n\\n';
+  if(!entries.length) markdown+='No negative-feedback submissions were recorded for this date.\\n';
+  entries.forEach((row,index)=>{
+    const submitted=row[1] instanceof Date?Utilities.formatDate(row[1],tz,'yyyy-MM-dd HH:mm:ss'):String(row[1]||'');
+    markdown+='## '+(index+1)+'. '+String(row[0]||'Feedback')+'\\n\\n';
+    markdown+='- Submitted: '+submitted+' ('+tz+')\\n\\n';
+    markdown+='**User question**\\n\\n'+String(row[2]||'').replace(/\\r/g,'')+'\\n\\n';
+    markdown+='**PeeGee answer**\\n\\n'+String(row[3]||'').replace(/\\r/g,'')+'\\n\\n---\\n\\n';
+  });
+  const path='peegee-feedback/daily/'+day+'.md';
+  const api='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+  const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const get=UrlFetchApp.fetch(api+'?ref='+encodeURIComponent(branch),{headers:headers,muteHttpExceptions:true});
+  let sha='';
+  if(get.getResponseCode()===200) sha=String((JSON.parse(get.getContentText())||{}).sha||'');
+  else if(get.getResponseCode()!==404) throw new Error('GitHub lookup failed ('+get.getResponseCode()+'): '+get.getContentText().slice(0,500));
+  const payload={message:'chore(peegee): daily negative feedback '+day,content:Utilities.base64Encode(Utilities.newBlob(markdown).getBytes()),branch:branch};
+  if(sha) payload.sha=sha;
+  const put=UrlFetchApp.fetch(api,{method:'put',headers:headers,contentType:'application/json',payload:JSON.stringify(payload),muteHttpExceptions:true});
+  if(put.getResponseCode()<200||put.getResponseCode()>=300) throw new Error('GitHub export failed ('+put.getResponseCode()+'): '+put.getContentText().slice(0,700));
+  return {success:true,path:path,count:entries.length,date:day,branch:branch};
+}
+
+function installPeeGeeNegativeFeedbackDailyExport() {
+  const props=PropertiesService.getScriptProperties();
+  if(!String(props.getProperty('PEEGEE_GITHUB_TOKEN')||'').trim()) throw new Error('Set PEEGEE_GITHUB_TOKEN before installing the daily export.');
+  ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='exportPeeGeeNegativeFeedbackToGitHubDaily').forEach(t=>ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('exportPeeGeeNegativeFeedbackToGitHubDaily').timeBased().everyDays(1).atHour(1).create();
+  Logger.log('Daily PeeGee negative-feedback export installed. Project timezone: '+Session.getScriptTimeZone());
 }
 
 
