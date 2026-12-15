@@ -30482,7 +30482,8 @@ body:has(> #peeGeePanel:not([hidden])) #teamRerEdgeNav {
 body:has(> #peeGeePanel:not([hidden])) #adminManualLock {
   opacity:.24!important;
   filter:grayscale(1)!important;
-  pointer-events:none!important;
+  /* Visual dimming only: preserve the existing lock button click behavior. */
+  pointer-events:auto!important;
   transition:opacity .18s ease,filter .18s ease!important;
 }
 </style>
