@@ -6332,7 +6332,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         const replyRect=latestReply.getBoundingClientRect();
         const visibleBottom=Math.min(logRect.bottom,composerRect.top)-10;
         const overflow=replyRect.bottom-visibleBottom;
-        if(overflow>1){
+        if(Math.abs(overflow)>1){
           const maxScroll=Math.max(0,log.scrollHeight-log.clientHeight);
           log.scrollTo({top:Math.max(0,Math.min(maxScroll,log.scrollTop+overflow)),behavior:"auto"});
         }
