@@ -3384,7 +3384,11 @@ function peeGeeBuildSingleOfficialSpecAnswer_(vehicleLabel,record,sourceUrl) {
 }
 
 function peeGeeOfficialSpecRowGroup_(record) {
+  const specification = peeGeeNormalizeKnowledgeText_(record.specification);
   const text = peeGeeNormalizeKnowledgeText_([record.category,record.specification].join(' '));
+  // Wheel and tire rows are often categorized by HMP under "Wheels / Exterior".
+  // Classify the specification label first so "Exterior" cannot swallow them.
+  if (/\b(?:tires?|tyres?|wheels?)\b/.test(specification)) return 'chassis';
   if (/\b(?:engine|displacement|power|horsepower|torque|cylinder|valve|cam type|rpm)\b/.test(text)) return 'engine';
   if (/\b(?:transmission|gearbox|ivt|dct|automatic|manual)\b/.test(text)) return 'transmission';
   if (/\b(?:dimension|length|width|height|wheelbase|ground clearance|cargo|luggage|boot)\b/.test(text)) return 'dimensions';
@@ -4778,9 +4782,10 @@ function peeGeeIsExplicitVehicleSpecFollowUp_(message) {
 function peeGeeIsVehicleFollowUp_(message, sourceMessage) {
   const text = String(message || '').trim();
   if (!text || text.length > 120) return false;
+  const isExplicitPronounFollowUp = /\b(?:it|its|that|those|these)\b/i.test(text);
   const isShortFollowUp = /^(?:how about|what about|and|same for|same|it|its|that|this|then)\b/i.test(text) ||
-    /^\d{1,2}\s*%?$/.test(text);
-  const hasVehicleAttribute = /%|\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?|variant|model)\b/i.test(text);
+    /^\d{1,2}\s*%?$/.test(text) || isExplicitPronounFollowUp;
+  const hasVehicleAttribute = /%|\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?|variant|model|tires?|tyres?|wheels?)\b/i.test(text);
   const sourceHasVehicleAttribute = /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?)\b/i.test(String(sourceMessage || ''));
   return (isShortFollowUp && hasVehicleAttribute) ||
     (/%/.test(text) && /\b(?:dp|downpayment|down payment|financing)\b/i.test(String(sourceMessage || '')));
