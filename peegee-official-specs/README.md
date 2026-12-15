@@ -1,6 +1,6 @@
 # PeeGee — Hyundai Motor Philippines Live Specifications
 
-PeeGee reads approved technical-specification records from the **Hyundai Official Specs** worksheet. The active importer uses HMP's live Philippines JSON endpoints rather than PDF table reconstruction.
+PeeGee reads approved technical-specification records from the **Hyundai Official Specs** worksheet. The primary importer uses HMP's live Philippines JSON endpoints; a strict official e-Brochure PDF fallback covers models whose current pages no longer expose the legacy specification API selector.
 
 ## Verified HMP data flow
 
@@ -45,10 +45,10 @@ It performs the following:
 3. Tries each model's `/specification`, `/highlights`, then base detail page until it finds a successful HMP page containing that model's `codeType`.
 4. If the model page has no legacy `codeType`, the importer uses a strict, model-specific official HMP e-Brochure PDF fallback for TUCSON, CRETA, KONA Hybrid, VENUE, IONIQ 9, and IONIQ 5 N. It locates the linked PDF on the official HMP page, converts it temporarily through Google Drive, extracts each exact brochure variant, and deletes the temporary converted document. Only complete tables with Dimensions, Engine/Motor, Steering, and Chassis data are written. The IONIQ 9 `Category | Specification | Unit / Subcategory | Variant` layout is parsed separately; the other supported flyers use their corresponding trim-column layouts.
 5. For models with a live `codeType`, requests the HMP Philippines trim list with `loc=PH&lan=en`.
-5. For each trim, takes the sequence ID returned by HMP and requests that trim's specification JSON.
-6. Recursively extracts specification name, value, category, subcategory, and unit.
-7. Writes each exact trim's rows to `Hyundai Official Specs`, retaining the source URL, exact HMP trim label, verification timestamp, import method, and mapping note.
-8. Reports unavailable pages, unsupported models, API errors, and empty specification responses in the execution log instead of guessing missing values.
+6. For each live-API trim, takes the sequence ID returned by HMP and requests that trim's specification JSON.
+7. Recursively extracts specification name, value, category, subcategory, and unit.
+8. Writes each validated trim's rows to `Hyundai Official Specs`, retaining the source URL, exact HMP trim label, verification timestamp, import method, and mapping note.
+9. Reports unavailable pages, unsupported models, API errors, and incomplete brochure tables in the execution log instead of guessing missing values.
 
 A trim/model that already has an active approved source-variant mapping keeps its existing target variant and model-year assignment. This preserves the user-approved STARGAZER `1.5 GL Plus IVT` → `1.5 GL Plus` / `2027 MY` mapping. Other newly discovered trims are stored under the exact HMP trim label.
 
@@ -62,7 +62,7 @@ HMP's live specification JSON response does not provide model-year metadata. The
 - The importer reads only the trim sequence returned for each trim by HMP.
 - It does not borrow values from another trim.
 - It does not import SRP, cash discounts, bank promotions, or inventory.
-- Rows are written only after the trim response is valid JSON and at least one specification record is extracted.
+- Live-API rows are written only after a valid JSON response yields specification records. Brochure rows are written only after the exact variant table is extracted with Dimensions, Engine/Motor, Steering, and Chassis categories.
 - Existing imported rows for the same model/year/target trim are superseded and refreshed; unrelated manual rows are retained.
 - A per-run limit of 100 trims prevents an unexpectedly large HMP lineup response from exceeding the importer safety boundary. Any trims beyond the limit are reported.
 
@@ -108,8 +108,8 @@ The TEAM RER chat renderer turns this into a clickable **View official HMP speci
 | Specification | HMP specification name |
 | Value | HMP specification value |
 | Unit | Unit parsed from the HMP specification label, when supplied |
-| Source URL | Exact official HMP live specification request |
-| Source Title | HMP model, trim, and returned sequence |
+| Source URL | Exact official HMP live specification request or official e-Brochure PDF |
+| Source Title | HMP model, trim, and API sequence or brochure provenance |
 | Verified At | Successful-import timestamp in Asia/Manila |
 | Status | `Active` or `Superseded` |
 | Source Variant | Exact trim label returned by HMP |
