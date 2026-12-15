@@ -3824,6 +3824,15 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 #peeGeePanel .peegee-clarification-no{background:rgba(255,255,255,.1);color:#e8f5ff}
 #peeGeePanel #peeGeeInput:disabled{opacity:.48;cursor:not-allowed}
 </style>
+
+<style id="teamrer-peegee-answer-amber-highlights-v1">
+/* Emphasize verified vehicle identity and offer values without changing answer content. */
+#peeGeePanel .peegee-answer-highlight{
+  color:#ffbf00!important;
+  -webkit-text-fill-color:#ffbf00!important;
+  font-weight:750!important;
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -6542,7 +6551,32 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         {keys:["cpl generate","generate cpl","monthly cpl","retrieve monthly cpl","generate monthly report"],parent:"cplTabBtn",id:"cplModeGenerateBtn",name:"Client Probing Log · GENERATE"}
       ];
       function typePeeGeeMessage(node,message){
+        const text=String(message??"");
+        const escapeRegExp=value=>String(value).replace(/[.*+?^${}()|[\\]\\\\]/g,"\\      function typePeeGeeMessage(node,message){
         node.textContent=String(message??"");
+      }");
+        const highlights=[];
+        const vehicles=[...new Set((Array.isArray(quotationVehicles)?quotationVehicles:[])
+          .map(row=>{
+            const model=String(row?.model||"").trim();
+            const variant=String(row?.variant||"").trim();
+            return model&&variant?(model+" "+variant):"";
+          }).filter(Boolean))].sort((a,b)=>b.length-a.length);
+        vehicles.forEach(name=>highlights.push("(?:Hyundai\\s+)?"+escapeRegExp(name)));
+        highlights.push("\\bALL\\s+BANKS?\\b");
+        highlights.push("\\b(?:BDO|RCBC|BPI|METROBANK|METRO\\s+BANK|CHINABANK|CHINA\\s+BANK|SECURITY\\s+BANK|UNIONBANK|LANDBANK|LAND\\s+BANK|PNB|EASTWEST|EAST\\s+WEST|PSBANK|MAYBANK|AUB|ROBINSONS\\s+BANK|BANK\\s+OF\\s+COMMERCE|CTBC|HSBC|STANDARD\\s+CHARTERED)\\b");
+        highlights.push"        const pattern=new RegExp(highlights.join("|")+"|₱\\s?\\d[\\d,]*(?:\\.\\d+)?|\\b\\d+(?:\\.\\d+)?\\s?%","gi");
+        node.replaceChildren();
+        let cursor=0,match;
+        while((match=pattern.exec(text))){
+          if(match.index>cursor)node.appendChild(document.createTextNode(text.slice(cursor,match.index)));
+          const emphasis=document.createElement("span");
+          emphasis.className="peegee-answer-highlight";
+          emphasis.textContent=match[0];
+          node.appendChild(emphasis);
+          cursor=pattern.lastIndex;
+        }
+        if(cursor<text.length)node.appendChild(document.createTextNode(text.slice(cursor)));
       }
       function addMessage(message,role){
         const node=document.createElement("div");
