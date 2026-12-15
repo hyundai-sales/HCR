@@ -2549,25 +2549,32 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
       result.reason = trimFailureText ||
         'No complete technical specification tables were extracted.';
       const rawDocumentText = String(body.getText() || '');
-      const normalizedDocumentText = rawDocumentText.replace(/\s+/g,' ');
-      const specsIndex = normalizedDocumentText.search(/vehicle specifications|specifications|variant/i);
-      const diagnosticText = normalizedDocumentText.slice(
-        specsIndex >= 0 ? Math.max(0,specsIndex - 250) : 0,
-        specsIndex >= 0 ? Math.min(normalizedDocumentText.length,specsIndex + 5200) : 5200
-      );
-      Logger.log('HMP BROCHURE EXTRACTION DIAGNOSTIC: ' + JSON.stringify({
+      const markerCandidates = [
+        rawDocumentText.lastIndexOf('Variant'),
+        rawDocumentText.lastIndexOf('Specifications'),
+        rawDocumentText.lastIndexOf('Technical Specifications'),
+        ...variants.map(variant=>rawDocumentText.lastIndexOf(variant))
+      ].filter(index=>index >= 0);
+      const tableStart = markerCandidates.length
+        ? Math.min(...markerCandidates.filter(index=>index >= 0 &&
+            (rawDocumentText.slice(index,index+80).toLowerCase().indexOf('variant') >= 0 ||
+             rawDocumentText.slice(index,index+80).toLowerCase().indexOf('specification') >= 0)))
+        : -1;
+      const diagnosticStart = tableStart >= 0 ? Math.max(0,tableStart - 120) :
+        Math.max(0,rawDocumentText.length - 3600);
+      const diagnosticEnd = Math.min(rawDocumentText.length,diagnosticStart + 5200);
+      const tableLines = rawDocumentText.slice(diagnosticStart,diagnosticEnd)
+        .split(/\r?\n/)
+        .map((line,index)=>String(index+1).padStart(3,'0') + ': ' + line)
+        .join('\n');
+      Logger.log('HMP BROCHURE TABLE TEXT DIAGNOSTIC: ' + JSON.stringify({
         model:model.name,
         tableCount:body.getTables().length,
+        paragraphCount:body.getParagraphs().length,
         textLength:rawDocumentText.length,
-        containsNewlines:/\n/.test(rawDocumentText),
-        containsTabs:/\t/.test(rawDocumentText),
-        containsPipes:rawDocumentText.indexOf('|') >= 0,
         detectedVariants:variants,
-        preview:diagnosticText,
-        rawPreview:rawDocumentText.slice(
-          specsIndex >= 0 ? Math.max(0,specsIndex - 250) : 0,
-          specsIndex >= 0 ? Math.min(rawDocumentText.length,specsIndex + 5200) : 5200
-        )
+        tableStartIndex:tableStart,
+        tableText:tableLines
       }));
     } else if (result.trimErrors.length) {
       Logger.log('HMP BROCHURE PARTIAL TRIM ERRORS: ' + JSON.stringify({
@@ -2601,7 +2608,7 @@ function peeGeeFindHmpBrochureUrlForModel_(html,model) {
   const patterns = {
     'tucson':/\/product\/tucson\/HYUNDAI-TUCSON\.pdf(?:[?#]|$)/i,
     'new-creta':/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i,
-    'all-new-kona':/\/product\/kona\/HYUNDAI-KONA\.pdf(?:[?#]|$)/i,
+    'all-new-kona':/\/product\/kona\/ALL-NEW-KONA-FLYER\.pdf(?:[?#]|$)/i,
     'venue':/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i,
     'ioniq9':/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i,
     'ioniq5N':/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i
