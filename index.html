@@ -8005,9 +8005,37 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         setPeeGeeQuickActionsVisible(!peeGeeIsClarificationReply(answer));
       });
       // Quick actions use the same submit/intent router as typed PeeGee messages.
-      // Usage is kept separately per signed-in account on this device; access still comes from app navigation.
+      // Usage ranking is server-backed per authenticated member; module visibility still follows app navigation.
       const quickActions=$("peeGeeQuickActions");
       const quickActionsGrid=quickActions?.querySelector(".peegee-quick-actions-grid");
+      let peeGeeShortcutUsage={};
+      let peeGeeShortcutUsageAccount="";
+      let peeGeeShortcutUsageLoadPromise=null;
+      function readPeeGeeShortcutUsage(){
+        return peeGeeShortcutUsage;
+      }
+      function refreshPeeGeeShortcutUsage(){
+        const account=String(authorizedUser?.email||"").trim().toLowerCase();
+        if(!account)return Promise.resolve();
+        if(peeGeeShortcutUsageAccount!==account){
+          peeGeeShortcutUsageAccount=account;
+          peeGeeShortcutUsage={};
+          syncPeeGeeQuickActionsRole();
+        }
+        if(peeGeeShortcutUsageLoadPromise)return peeGeeShortcutUsageLoadPromise;
+        const request=submitRequest("peeGeeActionUsageGet",{silent:true}).then(result=>{
+          if(peeGeeShortcutUsageAccount!==account)return;
+          const usage=result?.peeGeeActionUsage?.usage;
+          peeGeeShortcutUsage=usage&&typeof usage==="object"&&!Array.isArray(usage)?usage:{};
+          syncPeeGeeQuickActionsRole();
+        }).catch(error=>{
+          console.warn("Unable to load PeeGee Quick Action usage:",error);
+        }).finally(()=>{
+          if(peeGeeShortcutUsageLoadPromise===request)peeGeeShortcutUsageLoadPromise=null;
+        });
+        peeGeeShortcutUsageLoadPromise=request;
+        return request;
+      }
       function setPeeGeeQuickActionsVisible(visible){
         if(!quickActions)return;
         const ready=visible===true&&!input.value.trim()&&form.dataset.processing!=="true"
@@ -8047,34 +8075,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       setPeeGeeQuickActionsVisible(true);
       input.addEventListener("input",()=>{if(input.value.trim())setPeeGeeQuickActionsVisible(false);});
-      let peeGeeShortcutUsage={};
-      let peeGeeShortcutUsageAccount="";
-      let peeGeeShortcutUsageLoadPromise=null;
-      function readPeeGeeShortcutUsage(){
-        return peeGeeShortcutUsage;
-      }
-      function refreshPeeGeeShortcutUsage(){
-        const account=String(authorizedUser?.email||"").trim().toLowerCase();
-        if(!account)return Promise.resolve();
-        if(peeGeeShortcutUsageAccount!==account){
-          peeGeeShortcutUsageAccount=account;
-          peeGeeShortcutUsage={};
-          syncPeeGeeQuickActionsRole();
-        }
-        if(peeGeeShortcutUsageLoadPromise)return peeGeeShortcutUsageLoadPromise;
-        const request=submitRequest("peeGeeActionUsageGet",{silent:true}).then(result=>{
-          if(peeGeeShortcutUsageAccount!==account)return;
-          const usage=result?.peeGeeActionUsage?.usage;
-          peeGeeShortcutUsage=usage&&typeof usage==="object"&&!Array.isArray(usage)?usage:{};
-          syncPeeGeeQuickActionsRole();
-        }).catch(error=>{
-          console.warn("Unable to load PeeGee Quick Action usage:",error);
-        }).finally(()=>{
-          if(peeGeeShortcutUsageLoadPromise===request)peeGeeShortcutUsageLoadPromise=null;
-        });
-        peeGeeShortcutUsageLoadPromise=request;
-        return request;
-      }
       function syncPeeGeeQuickActionsRole(){
         if(!quickActions)return;
         const usage=readPeeGeeShortcutUsage();
