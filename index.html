@@ -6997,7 +6997,9 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           ||/\b(?:reply|respond|choose|select)\b.{0,70}\b(?:option|number|choice|name)\b/i.test(text);
         const numberedChoices=/(?:^|\n)\s*(?:\d+[.)]|[A-C][.)])\s+\S+/m.test(text);
         const multipleBullets=(text.match(/(?:^|\n)\s*[-•]\s+\S+/gm)||[]).length>=2;
-        return asksToChoose&&(numberedChoices||multipleBullets||/\breply with the option\b/i.test(text));
+        const directClarification=/\b(?:which|what)\b.{0,160}\b(?:should i check|should i use|are you asking|do you mean)\b/i.test(text)
+          ||/\bare you asking for\b/i.test(text);
+        return (asksToChoose&&(numberedChoices||multipleBullets||/\breply with the option\b/i.test(text)))||directClarification;
       }
       function showPeeGeeAnswerFeedback(question,answer,responseNode){
         const wrap=document.createElement("div");wrap.className="peegee-answer-feedback";
