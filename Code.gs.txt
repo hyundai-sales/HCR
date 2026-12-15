@@ -3967,6 +3967,7 @@ function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
     /^(?:unit|unit subcategory)$/.test(peeGeeNormalizeKnowledgeText_(headerCells[2] || ''));
   const headerLead = peeGeeNormalizeKnowledgeText_(headerCells[0] || '');
   const variantHeader = /^(?:variant|trim)$/.test(headerLead) || headerLead.indexOf('hyundai ') === 0;
+  const singleVariantHeader = headerCells.slice(1).filter(cell=>String(cell || '').trim()).length === 1;
   const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front\s*\/\s*rear|front rear|front|rear|material|driver|passenger|type|unit)$/i;
   const rows = [];
   let currentCategory = 'General';
@@ -4026,10 +4027,16 @@ function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
     const valueColumn = headerColumn + (hasUnitSlot ? 1 : 0);
     let value = cells[valueColumn] || '';
     if (!value && valueColumn >= cells.length) {
-      // A final merged value is accepted only when it is the sole value cell
-      // after the label/unit fields; otherwise the row cannot be assigned safely.
-      const remaining = cells.slice(2).filter(Boolean);
-      if (remaining.length === 1) value = remaining[0];
+      // A single-variant HMP flyer can flatten a colspan value directly after
+      // the specification label; that value is unambiguous for its sole trim.
+      if (singleVariantHeader) {
+        value = cells.slice(1).filter(Boolean).pop() || '';
+      } else {
+        // For multi-variant brochures, accept a merged value only when it is
+        // the sole remaining value cell; otherwise fail closed.
+        const remaining = cells.slice(2).filter(Boolean);
+        if (remaining.length === 1) value = remaining[0];
+      }
     }
     if (!value) continue;
     if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
