@@ -2511,6 +2511,8 @@ function peeGeeFindHmpBrochureVariants_(body,modelName) {
         start = 1;
       } else if (first === 'specification' && cells.length >= 4) {
         start = 2;
+      } else if (first === 'category' && cells.length >= 4) {
+        start = 3;
       } else if (first.indexOf('hyundai ') === 0 &&
           first.replace(/[^a-z0-9]/g,'').indexOf(normalizedModel.replace(/[^a-z0-9]/g,'')) >= 0) {
         start = 1;
@@ -3567,6 +3569,84 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     const table = tables[t];
     let selectedColumn = -1;
     let tableVariant = '';
+    let structuredHeaderRow = -1;
+
+    // Newer HMP flyers such as IONIQ 9 use:
+    // Category | Specification | Unit / Subcategory | Exact Variant
+    for (let r = 0; r < Math.min(table.getNumRows(),8); r++) {
+      const headerRow = table.getRow(r);
+      const headerCells = [];
+      for (let c = 0; c < headerRow.getNumCells(); c++) {
+        headerCells.push(peeGeeNormalizeKnowledgeText_(
+          headerRow.getCell(c).getText().replace(/\s+/g,' ').trim()
+        ));
+      }
+      const hasStructuredColumns =
+        headerCells[0] === 'category' &&
+        headerCells[1] === 'specification' &&
+        /^(?:unit|unit subcategory)$/.test(headerCells[2] || '');
+      if (!hasStructuredColumns) continue;
+
+      for (let c = 3; c < headerRow.getNumCells(); c++) {
+        const cellText = headerRow.getCell(c).getText().replace(/\s+/g,' ').trim();
+        if (peeGeeNormalizeKnowledgeText_(cellText) === peeGeeNormalizeKnowledgeText_(sourceVariant)) {
+          selectedColumn = c;
+          tableVariant = cellText;
+          structuredHeaderRow = r;
+          break;
+        }
+      }
+      if (selectedColumn >= 0) break;
+    }
+
+    if (structuredHeaderRow >= 0) {
+      matchingTableCount++;
+      if (!detectedVariant) detectedVariant = tableVariant;
+      let currentCategory = 'General';
+
+      for (let r = structuredHeaderRow + 1; r < table.getNumRows(); r++) {
+        const tableRow = table.getRow(r);
+        const cellCount = tableRow.getNumCells();
+        if (cellCount < 2) continue;
+
+        const categoryLabel = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
+        const specification = tableRow.getCell(1).getText().replace(/\s+/g,' ').trim();
+        const unit = cellCount > 2
+          ? tableRow.getCell(2).getText().replace(/\s+/g,' ').trim()
+          : '';
+        if (!specification) {
+          const categoryOnly = peeGeeHmpCategoryHeader_(categoryLabel);
+          if (categoryOnly) currentCategory = categoryOnly;
+          continue;
+        }
+
+        const mappedCategory = peeGeeHmpCategoryHeader_(categoryLabel);
+        if (mappedCategory) currentCategory = mappedCategory;
+
+        const valueIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
+        let value = tableRow.getCell(valueIndex).getText().replace(/\s+/g,' ').trim();
+        if (!value) continue;
+        if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+
+        let cleanUnit = unit;
+        if (!cleanUnit || /^(?:-|—|–|n\/a)$/i.test(cleanUnit)) {
+          cleanUnit = peeGeeHmpUnitForSpec_(specification,currentCategory,'');
+        }
+        const cleanSpecification = specification
+          .replace(/\s*\([^)]*\)\s*/g,' ')
+          .replace(/\s+/g,' ')
+          .trim();
+        rows.push({
+          category:currentCategory,
+          specification:cleanSpecification,
+          value:value,
+          unit:cleanUnit
+        });
+      }
+      continue;
+    }
+
+    // Legacy flyer layout: a Variant/Trim row or one value column per trim.
     for (let r = 0; r < Math.min(table.getNumRows(),8) && selectedColumn < 0; r++) {
       const headerRow = table.getRow(r);
       for (let c = 0; c < headerRow.getNumCells(); c++) {
@@ -3590,8 +3670,6 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       if (cellCount < 1) continue;
       const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
       if (!label) continue;
-      // PDF-to-Docs conversion can represent merged cells with fewer cells
-      // than the header row. For a merged row, its last cell is the shared value.
       const valueCellIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
       let value = cellCount > 1
         ? tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim()
@@ -3635,10 +3713,6 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
   const tableMissing = requiredCategories.filter(category =>
     !rows.some(row => row.category === category)
   );
-
-  // Some Drive PDF imports expose OCR text rather than editable table cells.
-  // Fall back only when OCR preserves clear column separators; otherwise fail
-  // closed and avoid publishing partial or ambiguous specification data.
   if (tableMissing.length) {
     const textResult = peeGeeExtractHmpVariantText_(body.getText(),sourceVariant);
     const textMissing = requiredCategories.filter(category =>
