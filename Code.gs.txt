@@ -3024,33 +3024,72 @@ function peeGeeFindRecentVehicleContext_(messages) {
   const history = Array.isArray(messages) ? messages : [];
   const hasVehicleIntent = text =>
     /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(text || ''));
-  if (!history.some(item => item && item.role === 'user' && hasVehicleIntent(item.content))) return null;
+  let intentIndex = -1;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const item = history[i];
+    if (item && item.role === 'user' && hasVehicleIntent(item.content)) {
+      intentIndex = i;
+      break;
+    }
+  }
+  if (intentIndex < 0) return null;
+
   let vehicles;
   try {
     vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
   } catch (error) {
     return null;
   }
-  for (let i = history.length - 1; i >= 0; i--) {
+
+  // Vehicle names and the request intent are often supplied in separate turns.
+  // Prefer a vehicle supplied after the latest vehicle-related request, then
+  // allow the immediately preceding turns for the reverse order.
+  let selectedVehicle = null;
+  let vehicleMessage = '';
+  for (let i = history.length - 1; i >= intentIndex; i--) {
     const item = history[i];
-    if (!item || item.role !== 'user' || !hasVehicleIntent(item.content)) continue;
+    if (!item || item.role !== 'user') continue;
     const vehicle = peeGeeFindVehicleInText_(item.content, vehicles);
-    if (vehicle) return {
-      model:vehicle.model,
-      variant:vehicle.variant,
-      name:vehicle.name,
-      sourceMessage:String(item.content || ''),
-      vehicles:vehicles
-    };
+    if (vehicle) {
+      selectedVehicle = vehicle;
+      vehicleMessage = String(item.content || '');
+      break;
+    }
   }
-  return null;
+  if (!selectedVehicle) {
+    const earliestPriorIndex = Math.max(0, intentIndex - 6);
+    for (let i = intentIndex - 1; i >= earliestPriorIndex; i--) {
+      const item = history[i];
+      if (!item || item.role !== 'user') continue;
+      const vehicle = peeGeeFindVehicleInText_(item.content, vehicles);
+      if (vehicle) {
+        selectedVehicle = vehicle;
+        vehicleMessage = String(item.content || '');
+        break;
+      }
+    }
+  }
+  if (!selectedVehicle) return null;
+
+  return {
+    model:selectedVehicle.model,
+    variant:selectedVehicle.variant,
+    name:selectedVehicle.name,
+    sourceMessage:String(history[intentIndex].content || ''),
+    vehicleMessage:vehicleMessage,
+    vehicles:vehicles
+  };
 }
 
 function peeGeeVehicleTaskContext_(vehicleContext) {
   const source = String(vehicleContext && vehicleContext.sourceMessage || '');
   const rate = (source.match(/\b\d{1,2}\s*%/) || [])[0] || '';
   if (/\b(?:dp|downpayment|down payment|financing)\b/i.test(source)) {
-    return [/\bprice\s+list\b/i.test(source) ? 'Price List' : '',rate,'DP'].filter(Boolean).join(' ');
+    return [
+      /\bprice\s+list\b/i.test(source) ? 'Price List' : (/\bfinancing\b/i.test(source) ? 'financing' : ''),
+      rate,
+      'DP'
+    ].filter(Boolean).join(' ');
   }
   if (/\bbank\s*p\.?\s*o\.?\b/i.test(source)) return 'BANK P.O. discount';
   if (/\bcash\b/i.test(source) && /\bdiscount\b/i.test(source)) return 'cash discount';
@@ -3076,7 +3115,8 @@ function peeGeeVehicleIntentSuffix_(sourceMessage, followUpMessage) {
   const source = String(sourceMessage || '');
   const followUp = String(followUpMessage || '');
   if (!/\b(?:dp|downpayment|down payment|financing)\b/i.test(source)) return '';
-  return /\bprice\s+list\b/i.test(source) ? 'Price List DP' : 'DP';
+  if (/\bprice\s+list\b/i.test(source)) return 'Price List DP';
+  return /\bfinancing\b/i.test(source) ? 'financing DP' : 'DP';
 }
 
 function peeGeeResolveModuleFollowUp_(message, priorMessages) {
@@ -3179,7 +3219,7 @@ function peeGeeChat_(user, payloadText) {
     } else {
       forcedReply = 'Please reply Yes to keep the previous vehicle, or No to name a different Hyundai model and exact variant.';
     }
-  } else if (/which hyundai model and exact variant would you like me to check/i.test(pendingAssistant)) {
+  } else if (/(?:which|what)\b.{0,140}\b(?:model|variant)\b.{0,140}\b(?:should i check|would you like me to check|would you like me to use|should i use)/i.test(pendingAssistant)) {
     const contextBeforeClarification = peeGeeFindRecentVehicleContext_(priorMessages.slice(0,lastAssistantIndex));
     const followUpUser = priorMessages.slice(0,lastAssistantIndex).reverse().find(item =>
       item && item.role === 'user' && !/^(?:no|nope|not anymore|different vehicle)$/i.test(peeGeeNormalizeKnowledgeText_(item.content))
@@ -3200,7 +3240,7 @@ function peeGeeChat_(user, payloadText) {
       : null;
     const isExplicitlyNewVehicle = currentVehicle &&
       (peeGeeNormalizeKnowledgeText_(currentVehicle.model) !== peeGeeNormalizeKnowledgeText_(vehicleContext && vehicleContext.model) ||
-       (!!currentVehicle.variant && !!vehicleContext.variant &&
+       (!!currentVehicle.variant &&
         peeGeeNormalizeKnowledgeText_(currentVehicle.variant) !== peeGeeNormalizeKnowledgeText_(vehicleContext.variant)));
     if (vehicleContext && !currentVehicle &&
         peeGeeIsVehicleFollowUp_(message,vehicleContext.sourceMessage)) {
