@@ -3731,7 +3731,7 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       headerLeadCell && typeof headerLeadCell.getColSpan === 'function' &&
       Number(headerLeadCell.getColSpan()) > 1;
 
-    const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front\\s*\\/\\s*rear|front rear|front|rear|material|driver|passenger|type|unit)$/i;
+    const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front\s*\/\s*rear|front rear|front|rear|material|driver|passenger|type|unit)$/i;
     let hasSeparateUnitColumn = headerLead === 'specification';
     if (!hasSeparateUnitColumn && !headerReservesUnitColumn &&
         (headerLead === 'variant' || headerLead.indexOf('hyundai ') === 0)) {
