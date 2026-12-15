@@ -3157,7 +3157,19 @@ function peeGeeChat_(user, payloadText) {
   const isYes = /^(?:yes|yeah|yep|correct|thats right|that is right|yes please|sure)$/i.test(normalizedChoice);
   const isNo = /^(?:no|nope|not anymore|different vehicle)$/i.test(normalizedChoice);
 
-  if (/are you still asking about .+ from your previous question/i.test(pendingAssistant)) {
+  const isDpPercentageAnswer = /^\d{1,2}\s*%?$/.test(message);
+  const pendingAskedDpPercentage = /which (?:financing )?dp percentage should i check/i.test(pendingAssistant);
+  const pendingAskedFinancingOrPriceList = /are you asking for the price list downpayment override or a financing downpayment offer/i.test(pendingAssistant);
+  if ((pendingAskedDpPercentage || (pendingAskedFinancingOrPriceList && isDpPercentageAnswer)) && isDpPercentageAnswer && pendingUser) {
+    const vehicleContext = peeGeeFindRecentVehicleContext_(priorMessages.slice(0,lastAssistantIndex));
+    const percentage = message.replace(/\s+/g,'').replace(/%?$/,'%');
+    const pendingQuestion = String(pendingUser.content || '');
+    if (vehicleContext) {
+      effectiveMessage = [vehicleContext.name,percentage,'DP','financing'].join(' ');
+    } else {
+      forcedReply = 'Which Hyundai model and exact variant should I check for the ' + percentage + ' financing DP offer?';
+    }
+  } else if (/are you still asking about .+ from your previous question/i.test(pendingAssistant)) {
     const vehicleContext = peeGeeFindRecentVehicleContext_(priorMessages.slice(0,lastAssistantIndex));
     if (isYes && vehicleContext && pendingUser) {
       const suffix = peeGeeVehicleIntentSuffix_(vehicleContext.sourceMessage,pendingUser.content);
