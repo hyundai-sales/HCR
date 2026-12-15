@@ -1943,6 +1943,231 @@ function peeGeeFormatCashDiscountGroup_(group) {
   return sentences.join(' ');
 }
 
+
+const PEEGEE_HYUNDAI_SPECS_HEADERS_ = [
+  'Model','Model Year','Variant','Category','Specification','Value','Unit',
+  'Source URL','Source Title','Verified At','Status'
+];
+
+function setupHyundaiOfficialSpecs_() {
+  const ss = getTeamRerSpreadsheet_();
+  let sheet = ss.getSheetByName('Hyundai Official Specs');
+  if (!sheet) sheet = ss.insertSheet('Hyundai Official Specs');
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1,1,1,PEEGEE_HYUNDAI_SPECS_HEADERS_.length)
+      .setValues([PEEGEE_HYUNDAI_SPECS_HEADERS_]);
+  } else {
+    const current = sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0]
+      .map(value => peeGeeNormalizeKnowledgeText_(value));
+    const required = PEEGEE_HYUNDAI_SPECS_HEADERS_.map(value => peeGeeNormalizeKnowledgeText_(value));
+    if (!required.every(value => current.indexOf(value) >= 0)) {
+      throw new Error('The Hyundai Official Specs sheet already exists with a different header structure. No cells were changed.');
+    }
+  }
+  sheet.setFrozenRows(1);
+  sheet.getRange(1,1,1,PEEGEE_HYUNDAI_SPECS_HEADERS_.length)
+    .setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold').setWrap(true);
+  [150,90,190,120,220,150,90,360,230,150,100].forEach((width,index) => sheet.setColumnWidth(index+1,width));
+  return {
+    success:true,
+    sheet:'Hyundai Official Specs',
+    headers:PEEGEE_HYUNDAI_SPECS_HEADERS_,
+    instruction:'Add one specification per row. Only mark a row Active after verifying its exact model, model year and variant against a Hyundai Motor Philippines source URL.'
+  };
+}
+
+function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
+  const sheet = ss.getSheetByName('Hyundai Official Specs');
+  if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < PEEGEE_HYUNDAI_SPECS_HEADERS_.length) return [];
+  const values = sheet.getDataRange().getDisplayValues();
+  const headers = (values[0] || []).map(value => peeGeeNormalizeKnowledgeText_(value));
+  const col = name => headers.indexOf(peeGeeNormalizeKnowledgeText_(name));
+  const required = PEEGEE_HYUNDAI_SPECS_HEADERS_.map(name => col(name));
+  if (required.some(index => index < 0)) return [];
+  return values.slice(1).map((row,index) => ({
+    row:index+2,
+    model:String(row[col('Model')] || '').trim(),
+    modelYear:String(row[col('Model Year')] || '').trim(),
+    variant:String(row[col('Variant')] || '').trim(),
+    category:String(row[col('Category')] || '').trim(),
+    specification:String(row[col('Specification')] || '').trim(),
+    value:String(row[col('Value')] || '').trim(),
+    unit:String(row[col('Unit')] || '').trim(),
+    sourceUrl:String(row[col('Source URL')] || '').trim(),
+    sourceTitle:String(row[col('Source Title')] || '').trim(),
+    verifiedAt:String(row[col('Verified At')] || '').trim(),
+    status:String(row[col('Status')] || '').trim()
+  })).filter(record =>
+    record.model && record.variant && record.specification && record.value &&
+    /^(active|published|approved)$/i.test(record.status) &&
+    /^https:\/\/www\.hyundai\.com\/(?:ph\/en\/|content\/dam\/hyundai\/ph\/en\/)/i.test(record.sourceUrl)
+  );
+}
+
+function peeGeeHasOfficialSpecIntent_(message) {
+  const q = String(message || '');
+  if (/\b(?:cash discount|bank p\.?o\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\b/i.test(q)) return false;
+  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\b/i.test(q);
+}
+
+function peeGeeOfficialSpecGroups_(message) {
+  const q = String(message || '');
+  const groups = [];
+  if (/\b(?:engine|horsepower|maximum power|power output|torque|displacement|cylinder|valve|rpm|engine type)\b/i.test(q)) groups.push('engine');
+  if (/\b(?:transmission|gearbox|ivt|dct|automatic|manual)\b/i.test(q)) groups.push('transmission');
+  if (/\b(?:dimension|length|width|height|wheelbase|ground clearance|cargo space|luggage space|boot space)\b/i.test(q)) groups.push('dimensions');
+  if (/\b(?:seating|seats?|passengers?|capacity)\b/i.test(q)) groups.push('seating');
+  if (/\b(?:fuel|fuel economy|fuel consumption|tank|range|emission)\b/i.test(q)) groups.push('fuel');
+  if (/\b(?:safety|smartsense|airbags?|abs|esc|fca|bca|lka|lfa|rcca|hba|tpms|child seat)\b/i.test(q)) groups.push('safety');
+  if (/\b(?:infotainment|apple carplay|android auto|bluetooth|wireless charging|cruise control|sunroof|convenience|interior|exterior|features?|equipment)\b/i.test(q)) groups.push('features');
+  if (/\b(?:brakes?|suspension|steering|tire size|tyre size|wheel size|chassis)\b/i.test(q)) groups.push('chassis');
+  if (/\b(?:warranty|warranties)\b/i.test(q)) groups.push('warranty');
+  return [...new Set(groups)];
+}
+
+function peeGeeOfficialSpecRowGroup_(record) {
+  const text = peeGeeNormalizeKnowledgeText_([record.category,record.specification].join(' '));
+  if (/\b(?:engine|displacement|power|horsepower|torque|cylinder|valve|cam type|rpm)\b/.test(text)) return 'engine';
+  if (/\b(?:transmission|gearbox|ivt|dct|automatic|manual)\b/.test(text)) return 'transmission';
+  if (/\b(?:dimension|length|width|height|wheelbase|ground clearance|cargo|luggage|boot)\b/.test(text)) return 'dimensions';
+  if (/\b(?:seating|seat|passenger)\b/.test(text)) return 'seating';
+  if (/\b(?:fuel|tank|range|consumption|economy|emission)\b/.test(text)) return 'fuel';
+  if (/\b(?:safety|smartsense|airbag|abs|esc|fca|bca|lka|lfa|rcca|hba|tpms|child seat)\b/.test(text)) return 'safety';
+  if (/\b(?:infotainment|carplay|android auto|bluetooth|charging|cruise|sunroof|convenience|interior|exterior|feature|equipment|lamp|headlight|mirror|key|screen|display)\b/.test(text)) return 'features';
+  if (/\b(?:brake|suspension|steering|tire|tyre|wheel|chassis)\b/.test(text)) return 'chassis';
+  if (/\bwarrant/.test(text)) return 'warranty';
+  return 'other';
+}
+
+function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
+  if (!peeGeeHasOfficialSpecIntent_(message)) return null;
+
+  const ss = getTeamRerSpreadsheet_();
+  const records = peeGeeGetHyundaiOfficialSpecRecords_(ss);
+  if (!records.length) {
+    const reply = 'I can answer Hyundai technical-specification questions from official HMP sources, but the verified specification records have not been loaded into my database yet. Which Hyundai model and exact variant are you checking? I will not guess or mix specifications from different trims.';
+    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'Hyundai official specifications are not loaded'}); } catch (_) {}
+    return {reply:reply};
+  }
+
+  let catalog = records.map(record => ({model:record.model,variant:record.variant}));
+  try {
+    catalog = catalog.concat(getQuotationVehicles_(ss).map(vehicle => ({
+      model:String(vehicle.model || '').trim(),
+      variant:String(vehicle.variant || '').trim()
+    })));
+  } catch (_) {}
+  const uniqueCatalog = [];
+  const seenCatalog = new Set();
+  catalog.forEach(vehicle => {
+    const key = peeGeeNormalizeKnowledgeText_([vehicle.model,vehicle.variant].join(' '));
+    if (vehicle.model && !seenCatalog.has(key)) {
+      seenCatalog.add(key);
+      uniqueCatalog.push(vehicle);
+    }
+  });
+
+  let selected = peeGeeFindVehicleInText_(message,uniqueCatalog);
+  if (!selected && Array.isArray(conversationMessages)) {
+    for (let i=conversationMessages.length-1;i>=0 && !selected;i--) {
+      const item = conversationMessages[i];
+      if (!item || item.role !== 'user' || typeof item.content !== 'string') continue;
+      selected = peeGeeFindVehicleInText_(item.content,uniqueCatalog);
+    }
+  }
+  if (!selected || !selected.model) {
+    return {reply:'Which Hyundai model and exact variant should I check? I will use the matching Hyundai Motor Philippines specification source so the figures stay specific to the correct vehicle.'};
+  }
+
+  const modelRows = records.filter(record =>
+    peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(selected.model)
+  );
+  if (!modelRows.length) {
+    const reply = 'I do not have a verified Hyundai Motor Philippines specification record loaded for the ' +
+      selected.name + ' yet. I would rather confirm the correct brochure than give you figures from another model or variant.';
+    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No verified HMP specification record for named model'}); } catch (_) {}
+    return {reply:reply};
+  }
+
+  let selectedVariant = String(selected.variant || '').trim();
+  const availableVariants = [...new Set(modelRows
+    .map(record => record.variant)
+    .filter(value => value && !/^(all|all variants|common)$/i.test(value)))];
+  if (!selectedVariant) {
+    if (availableVariants.length > 1) {
+      return {reply:'Which ' + selected.model + ' variant do you mean? The official specification records distinguish these trims: ' +
+        availableVariants.join(', ') + '. I will keep the answer limited to the variant you select.'};
+    }
+    selectedVariant = availableVariants[0] || 'All variants';
+  }
+
+  let matchingRows = modelRows.filter(record =>
+    /^(all|all variants|common)$/i.test(record.variant) ||
+    peeGeeNormalizeKnowledgeText_(record.variant) === peeGeeNormalizeKnowledgeText_(selectedVariant)
+  );
+  if (!matchingRows.length) {
+    return {reply:'I have official HMP specifications for ' + selected.model + ', but not for the exact ' +
+      selectedVariant + ' variant. Available variants in the verified source are: ' +
+      (availableVariants.join(', ') || 'not listed') + '. Which listed variant should I use?'};
+  }
+
+  const yearMatch = String(message || '').match(/\b(20\d{2}|\d{2}\s*my)\b/i);
+  const availableYears = [...new Set(matchingRows.map(record => record.modelYear).filter(Boolean))];
+  if (yearMatch) {
+    const requestedYear = peeGeeNormalizeKnowledgeText_(yearMatch[1]);
+    matchingRows = matchingRows.filter(record =>
+      peeGeeNormalizeKnowledgeText_(record.modelYear) === requestedYear ||
+      peeGeeNormalizeKnowledgeText_(record.modelYear).replace('my','').replace(/^20/,'') === requestedYear.replace('my','').replace(/^20/,'')
+    );
+    if (!matchingRows.length) {
+      return {reply:'I do not have verified HMP specifications for ' + selected.model + ' ' +
+        selectedVariant + ' in model year ' + yearMatch[1] + '. The indexed model years are: ' +
+        (availableYears.join(', ') || 'not specified') + '.'};
+    }
+  } else if (availableYears.length > 1) {
+    return {reply:'I found more than one model year for the ' + selected.model + ' ' +
+      selectedVariant + ': ' + availableYears.join(', ') + '. Which model year should I use?'};
+  }
+
+  const groups = peeGeeOfficialSpecGroups_(message);
+  let resultRows = matchingRows;
+  if (groups.length) {
+    resultRows = matchingRows.filter(record => groups.indexOf(peeGeeOfficialSpecRowGroup_(record)) >= 0);
+  } else {
+    const queryTokens = peeGeeKnowledgeTokens_(message);
+    const directMatches = matchingRows.filter(record => {
+      const specText = peeGeeNormalizeKnowledgeText_([record.category,record.specification].join(' '));
+      return queryTokens.some(token => specText.includes(token));
+    });
+    if (directMatches.length) resultRows = directMatches;
+    else if (!/\b(?:specs?|specifications?|details|full|complete|all)\b/i.test(message)) resultRows = [];
+  }
+
+  if (!resultRows.length) {
+    const source = matchingRows[0];
+    const reply = 'I could not verify that particular specification for the Hyundai ' +
+      selected.model + ' ' + selectedVariant + ' in the official HMP records currently indexed. I do not want to estimate it.' +
+      (source.sourceUrl ? '\n\nOfficial source: ' + (source.sourceTitle || 'Hyundai Motor Philippines') + ' — ' + source.sourceUrl : '');
+    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'Requested specification is missing from the verified HMP record'}); } catch (_) {}
+    return {reply:reply};
+  }
+
+  resultRows = resultRows.slice(0,16);
+  const vehicleLabel = 'Hyundai ' + selected.model +
+    (availableYears.length === 1 ? ' ' + availableYears[0] : (yearMatch ? ' ' + yearMatch[1] : '')) +
+    ' ' + selectedVariant;
+  const details = resultRows.map(record =>
+    '• ' + record.specification + ': ' + record.value + (record.unit ? ' ' + record.unit : '')
+  );
+  const sourceLines = [...new Set(resultRows.map(record =>
+    (record.sourceTitle || 'Hyundai Motor Philippines') + ' — ' + record.sourceUrl
+  ))];
+  const intro = resultRows.length === 1
+    ? 'For the ' + vehicleLabel + ', Hyundai Motor Philippines lists:'
+    : 'For the ' + vehicleLabel + ', the official Hyundai Motor Philippines specifications list:';
+  return {reply:intro + '\n' + details.join('\n') + '\n\nOfficial source:\n' + sourceLines.join('\n')};
+}
+
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
   let q = peeGeeNormalizeKnowledgeText_(message);
   let ss = null;
@@ -3034,7 +3259,7 @@ function peeGeeFindVehicleInText_(message, vehicles) {
 function peeGeeFindRecentVehicleContext_(messages) {
   const history = Array.isArray(messages) ? messages : [];
   const hasVehicleIntent = text =>
-    /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(text || ''));
+    /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?)\b/i.test(String(text || ''));
   let intentIndex = -1;
   for (let i = history.length - 1; i >= 0; i--) {
     const item = history[i];
@@ -3107,7 +3332,7 @@ function peeGeeVehicleTaskContext_(vehicleContext) {
   if (/\bdiscount\b/i.test(source)) return 'discount';
   if (/\b(?:promo|promotion|freebies|voucher)\b/i.test(source)) return 'promotion';
   if (/\b(?:srp|price|how much)\b/i.test(source)) return 'SRP';
-  if (/\b(?:specs?|specifications?|engine|transmission|colors?)\b/i.test(source)) return 'vehicle specifications';
+  if (/\b(?:specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?)\b/i.test(source)) return 'vehicle specifications';
   return '';
 }
 
@@ -3116,8 +3341,8 @@ function peeGeeIsVehicleFollowUp_(message, sourceMessage) {
   if (!text || text.length > 120) return false;
   const isShortFollowUp = /^(?:how about|what about|and|same for|same|it|its|that|this|then)\b/i.test(text) ||
     /^\d{1,2}\s*%?$/.test(text);
-  const hasVehicleAttribute = /%|\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?|variant|model)\b/i.test(text);
-  const sourceHasVehicleAttribute = /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(sourceMessage || ''));
+  const hasVehicleAttribute = /%|\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?|variant|model)\b/i.test(text);
+  const sourceHasVehicleAttribute = /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|horsepower|power|torque|displacement|fuel|seating|seat|airbag|safety|infotainment|dimensions|wheelbase|ground clearance|warranty|cruise control|colors?)\b/i.test(String(sourceMessage || ''));
   return (isShortFollowUp && hasVehicleAttribute) ||
     (/%/.test(text) && /\b(?:dp|downpayment|down payment|financing)\b/i.test(String(sourceMessage || '')));
 }
@@ -3269,9 +3494,12 @@ function peeGeeChat_(user, payloadText) {
   const liveModuleReply = forcedReply || moduleGuideReply
     ? null
     : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
+  const officialSpecsReply = (forcedReply || moduleGuideReply || liveModuleReply)
+    ? null
+    : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
   const knowledge = forcedReply ? null : moduleGuideReply
     ? {reply:moduleGuideReply}
-    : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
+    : liveModuleReply ? null : officialSpecsReply || peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   // Activity scoring scans the audit log only when no module, live-data or
   // specialist knowledge handler has already answered the question.
   const activityReply = (forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1));
