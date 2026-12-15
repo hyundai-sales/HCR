@@ -4057,6 +4057,29 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
             <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div></header>
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
+            <section id="peeGeeQuickActions" class="peegee-quick-actions" aria-label="PeeGee quick actions">
+              <div class="peegee-quick-actions-heading">QUICK ACTIONS</div>
+              <div class="peegee-quick-actions-grid">
+                <button type="button" class="peegee-quick-action" data-peegee-query="Generate Price List PDF">
+                  <span class="peegee-quick-action-icon" aria-hidden="true">📄</span><span>Price List PDF</span>
+                </button>
+                <button type="button" class="peegee-quick-action" data-peegee-query="Generate Vehicle Quotation PDF">
+                  <span class="peegee-quick-action-icon" aria-hidden="true">🧾</span><span>Vehicle Quotation</span>
+                </button>
+                <button type="button" class="peegee-quick-action" data-peegee-query="Open Promotions and Vehicle Info" data-peegee-superadmin-only hidden>
+                  <span class="peegee-quick-action-icon" aria-hidden="true">🚘</span><span>Promos &amp; Vehicle Info</span>
+                </button>
+                <button type="button" class="peegee-quick-action" data-peegee-query="Open Credit Application" data-peegee-superadmin-only hidden>
+                  <span class="peegee-quick-action-icon" aria-hidden="true">📝</span><span>Credit Application</span>
+                </button>
+                <button type="button" class="peegee-quick-action" data-peegee-query="Open Credit Application History" data-peegee-superadmin-only hidden>
+                  <span class="peegee-quick-action-icon" aria-hidden="true">🗂️</span><span>Application History</span>
+                </button>
+                <button type="button" class="peegee-quick-action" data-peegee-query="Open Client Probing Log" data-peegee-superadmin-only hidden>
+                  <span class="peegee-quick-action-icon" aria-hidden="true">📋</span><span>Client Probing Log</span>
+                </button>
+              </div>
+            </section>
             <section id="peeGeeInsights" class="peegee-content" aria-label="Personal sales intelligence"></section>
             <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
           </section>
@@ -7719,7 +7742,26 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         playPeeGeeResponseSound(responseAudioContext);
         form.dataset.processing="false";
         setPeeGeeComposerLocked(false);
-      });    })();
+      });
+      // Quick actions reuse the exact same submit handler as typed PeeGee messages.
+      // They do not call module, PDF, or backend functions directly.
+      const quickActions=$("peeGeeQuickActions");
+      if(quickActions){
+        const canUseSuperAdminPeeGee=["super admin","superadmin"].includes(normalizedSessionRole());
+        quickActions.querySelectorAll("[data-peegee-superadmin-only]").forEach(button=>{
+          button.hidden=!canUseSuperAdminPeeGee;
+        });
+        quickActions.addEventListener("click",event=>{
+          const button=event.target.closest("button[data-peegee-query]");
+          if(!button||button.hidden||form.dataset.processing==="true"
+            ||peeGeePdfWorkflow||peeGeeQuotationWorkflow||pendingPeeGeeClarification)return;
+          const query=String(button.dataset.peegeeQuery||"").trim();
+          if(!query)return;
+          input.value=query;
+          form.requestSubmit();
+        });
+      }
+    })();
 
     function showLoginError(message) {
       $("loginSection").classList.remove("hidden");
@@ -29878,5 +29920,85 @@ body > #peeGeePanel.is-closing {
   #appSection #peeGeeKnowledgePage .peegee-km-overview > div {
     padding:11px 4px!important;
   }
+}
+</style>
+
+<style id="teamrer-peegee-quick-actions-v1">
+/* Compact launch shortcuts; clicks flow through PeeGee's existing chat submit handler. */
+#peeGeeQuickActions {
+  flex:0 0 auto!important;
+  padding:9px 12px 11px!important;
+  border-bottom:1px solid rgba(255,255,255,.1)!important;
+  background:rgba(4,24,42,.18)!important;
+}
+#peeGeeQuickActions[hidden],
+#peeGeeQuickActions [hidden] {display:none!important}
+#peeGeeQuickActions .peegee-quick-actions-heading {
+  margin:0 0 7px 2px!important;
+  color:#a9c9e2!important;
+  font-size:9px!important;
+  font-weight:800!important;
+  letter-spacing:1.1px!important;
+  line-height:1.2!important;
+}
+#peeGeeQuickActions .peegee-quick-actions-grid {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+#peeGeeQuickActions .peegee-quick-action {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:43px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:7px 9px!important;
+  border:1px solid rgba(139,196,237,.25)!important;
+  border-radius:11px!important;
+  background:linear-gradient(145deg,rgba(32,103,153,.28),rgba(8,43,72,.48))!important;
+  color:#edf8ff!important;
+  font-family:inherit!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  text-align:left!important;
+  white-space:normal!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+  cursor:pointer!important;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease!important;
+}
+#peeGeeQuickActions .peegee-quick-action:hover {
+  border-color:rgba(130,207,255,.62)!important;
+  background:linear-gradient(145deg,rgba(36,126,185,.4),rgba(8,50,83,.62))!important;
+}
+#peeGeeQuickActions .peegee-quick-action:active {transform:scale(.985)!important}
+#peeGeeQuickActions .peegee-quick-action:focus-visible {
+  outline:2px solid #7bcaff!important;
+  outline-offset:2px!important;
+}
+#peeGeeQuickActions .peegee-quick-action-icon {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 27px!important;
+  width:27px!important;
+  height:27px!important;
+  border:1px solid rgba(148,207,245,.18)!important;
+  border-radius:8px!important;
+  background:rgba(147,207,246,.12)!important;
+  font-size:14px!important;
+  line-height:1!important;
+}
+@media(max-width:360px) {
+  #peeGeeQuickActions {padding:8px 9px 10px!important}
+  #peeGeeQuickActions .peegee-quick-actions-grid {gap:6px!important}
+  #peeGeeQuickActions .peegee-quick-action {gap:6px!important;padding:7px 6px!important;font-size:10px!important}
+  #peeGeeQuickActions .peegee-quick-action-icon {flex-basis:24px!important;width:24px!important;height:24px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  #peeGeeQuickActions .peegee-quick-action {transition:none!important}
 }
 </style>
