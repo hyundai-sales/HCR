@@ -3921,6 +3921,19 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
  #peeGeeIntro .peegee-intro-slide,#peeGeeIntro .peegee-intro-track span{transition:none!important}
 }
 </style>
+<style id="teamrer-peegee-intro-clean-stage-v2">
+/* The onboarding is a standalone surface: hide app chrome that sits outside its dialog. */
+body.peegee-intro-open main.wrap > header.brand,
+body.peegee-intro-open #adminManualLock{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Show PeeGee directly on the presentation background, without a decorative card or frame. */
+#peeGeeIntro .peegee-intro-visual.peegee-intro-mascot-stage{min-height:0!important;height:100%!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+#peeGeeIntro .peegee-intro-mascot-stage .peegee-intro-mascot{width:min(78%,420px)!important;max-width:100%!important;max-height:88%!important;object-fit:contain!important;filter:drop-shadow(0 16px 28px rgba(0,0,0,.28))!important}
+#peeGeeIntro .peegee-intro-mascot-stage .peegee-intro-mascot-caption{bottom:2px!important}
+@media(max-width:720px){
+  #peeGeeIntro .peegee-intro-visual.peegee-intro-mascot-stage{min-height:180px!important;height:100%!important}
+  #peeGeeIntro .peegee-intro-mascot-stage .peegee-intro-mascot{width:auto!important;height:min(34vh,260px)!important;max-width:78%!important;max-height:88%!important}
+}
+</style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -4029,7 +4042,7 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
     <div class="peegee-intro-slides" id="peeGeeIntroSlides">
       <section class="peegee-intro-slide is-active" data-slide="0" aria-hidden="false">
         <div class="peegee-intro-copy"><p class="peegee-intro-kicker">Your new sales companion</p><h2>Meet<br>PEEGEE.</h2><p>Your Hyundai sales assistant, built into TEAM RER. Get to know the tools and information PeeGee can help you access.</p><ul class="peegee-intro-points"><li>Hyundai vehicle knowledge</li><li>Model-specific promotions</li><li>Everyday sales tools</li></ul></div>
-        <div class="peegee-intro-visual"><img class="peegee-intro-mascot" src="./assets/peegee_full_body.gif" alt="PeeGee mascot"><div class="peegee-intro-mascot-caption">Here to help you work smarter.</div></div>
+        <div class="peegee-intro-visual peegee-intro-mascot-stage"><img class="peegee-intro-mascot" src="./assets/peegee_focused.gif" alt="PeeGee mascot"><div class="peegee-intro-mascot-caption">Here to help you work smarter.</div></div>
       </section>
       <section class="peegee-intro-slide" data-slide="1" aria-hidden="true">
         <div class="peegee-intro-copy"><p class="peegee-intro-kicker">01 · Vehicle knowledge</p><h2>Get Hyundai<br>answers.</h2><p>Ask in everyday language about specifications, features, and the differences between Hyundai models and variants.</p><ul class="peegee-intro-points"><li>Ask about a specific model</li><li>Keep answers variant-focused</li><li>Review the supporting source</li></ul></div>
@@ -4049,7 +4062,7 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
       </section>
       <section class="peegee-intro-slide" data-slide="5" aria-hidden="true">
         <div class="peegee-intro-copy"><p class="peegee-intro-kicker">Ready when you are</p><h2>Let's get<br>to work.</h2><p>Open PeeGee whenever you need a hand with Hyundai information and the sales tools inside TEAM RER.</p><ul class="peegee-intro-points"><li>Ask clearly and name the variant</li><li>Check sources for important details</li><li>Share feedback when needed</li></ul></div>
-        <div class="peegee-intro-visual"><img class="peegee-intro-mascot" src="./assets/peegee_excited.gif" alt="PeeGee ready to help"><div class="peegee-intro-mascot-caption">I'm ready to help. Let's go!</div></div>
+        <div class="peegee-intro-visual peegee-intro-mascot-stage"><img class="peegee-intro-mascot" src="./assets/peegee_excited.gif" alt="PeeGee ready to help"><div class="peegee-intro-mascot-caption">I'm ready to help. Let's go!</div></div>
       </section>
     </div>
     <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><div class="peegee-intro-actions"><button type="button" class="peegee-intro-back" id="peeGeeIntroBack" disabled>Back</button><button type="button" class="peegee-intro-next" id="peeGeeIntroNext">Next</button></div></div>
@@ -7404,6 +7417,7 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
         setMascotTransformOrigin();void panel.offsetWidth;panel.classList.add("is-opening");
         input.focus({preventScroll:true});
       }
+      window.openPeeGeeChat = openChat;
       function closeChat(){
         if(panel.hidden){
           backdrop.hidden=true;
@@ -20058,6 +20072,14 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const next=document.getElementById("peeGeeIntroNext");
   const skip=document.getElementById("peeGeeIntroSkip");
   let index=0,opened=false,touchStartX=0;
+  function preloadPeeGeeResources(){
+    const assets=["assets/peegee_focused.gif","assets/peegee_excited.gif","assets/peegee_thinking.gif","assets/peegee_concerned.gif"];
+    window.__peeGeeIntroPreloadedAssets=window.__peeGeeIntroPreloadedAssets||{};
+    assets.forEach(src=>{if(window.__peeGeeIntroPreloadedAssets[src])return;const image=new Image();image.decoding="async";image.src=src;window.__peeGeeIntroPreloadedAssets[src]=image;});
+    const panel=document.getElementById("peeGeePanel");
+    if(panel){panel.querySelectorAll("img").forEach(image=>{if(image.loading==="lazy")image.loading="eager";});}
+  }
+  window.preloadPeeGeeForIntro=preloadPeeGeeResources;
   function render(){
     slides.forEach((slide,i)=>{const active=i===index;slide.classList.toggle("is-active",active);slide.setAttribute("aria-hidden",String(!active));});
     count.textContent=String(index+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
@@ -20069,6 +20091,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     if(!opened)return;
     opened=false;root.hidden=true;document.body.classList.remove("peegee-intro-open");
     document.removeEventListener("keydown",onKeydown);
+    requestAnimationFrame(()=>window.openPeeGeeChat?.());
   }
   function onKeydown(event){
     if(!opened)return;
@@ -20084,6 +20107,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   }
   window.showPeeGeeIntro=function(){
     if(opened)return;
+    preloadPeeGeeResources();
     index=0;render();opened=true;root.hidden=false;document.body.classList.add("peegee-intro-open");
     document.addEventListener("keydown",onKeydown);
   };
