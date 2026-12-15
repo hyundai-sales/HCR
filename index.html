@@ -6324,7 +6324,8 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
       if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
       window.__peeGeeSmartCoreV1=true;
       function scrollPeeGeeToLatestReply(){
-        const latestReply=log.querySelector(".peegee-message.assistant:last-of-type");
+        const replies=log.querySelectorAll(".peegee-message.assistant");
+        const latestReply=replies[replies.length-1];
         if(!latestReply)return;
         const logRect=log.getBoundingClientRect();
         const replyRect=latestReply.getBoundingClientRect();
