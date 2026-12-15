@@ -3718,7 +3718,7 @@ function peeGeeBuildSingleOfficialSpecAnswer_(vehicleLabel,record,sourceUrl) {
   }
 
   return {
-    reply:answer + (sourceUrl ? '\n\nSource: Hyundai Motor Philippines — ' + sourceUrl : '')
+    reply:answer + (sourceUrl ? '\n\n[View official HMP specifications](' + sourceUrl + ')' : '')
   };
 }
 
@@ -3922,7 +3922,7 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     const source = matchingRows[0];
     const reply = 'I could not verify that particular specification for the Hyundai ' +
       selected.model + ' ' + selectedVariant + ' in the official HMP records currently indexed. I do not want to estimate it.' +
-      (source.sourceUrl ? '\n\nOfficial source: ' + (source.sourceTitle || 'Hyundai Motor Philippines') + ' — ' + source.sourceUrl : '');
+      (source.sourceUrl ? '\n\n[View official HMP specifications](' + source.sourceUrl + ')' : '');
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'Requested specification is missing from the verified HMP record'}); } catch (_) {}
     return {reply:reply};
   }
@@ -3939,9 +3939,13 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   const details = resultRows.map(record =>
     '• ' + record.specification + ': ' + record.value + (record.unit ? ' ' + record.unit : '')
   );
-  const sourceLines = [...new Set(resultRows.map(record => record.sourceUrl))];
+  const sourceLines = [...new Set(resultRows.map(record => record.sourceUrl).filter(Boolean))];
   const intro = 'For the ' + vehicleLabel + ', Hyundai Motor Philippines lists:';
-  return {reply:intro + '\n' + details.join('\n') + '\n\nOfficial HMP source:\n' + sourceLines.join('\n')};
+  const sourceLinks = sourceLines.map((url,index) =>
+    '[View official HMP specifications' + (sourceLines.length > 1 ? ' ' + (index+1) : '') + '](' + url + ')'
+  );
+  return {reply:intro + '\n' + details.join('\n') +
+    (sourceLinks.length ? '\n\n' + sourceLinks.join('\n') : '')};
 }
 
 function peeGeeKnowledgeReply_(user, message, conversationMessages) {
