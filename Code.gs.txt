@@ -1946,33 +1946,347 @@ function peeGeeFormatCashDiscountGroup_(group) {
 
 const PEEGEE_HYUNDAI_SPECS_HEADERS_ = [
   'Model','Model Year','Variant','Category','Specification','Value','Unit',
-  'Source URL','Source Title','Verified At','Status'
+  'Source URL','Source Title','Verified At','Status',
+  'Source Variant','Import Method','Mapping Note'
 ];
 
 function setupHyundaiOfficialSpecs_() {
   const ss = getTeamRerSpreadsheet_();
   let sheet = ss.getSheetByName('Hyundai Official Specs');
   if (!sheet) sheet = ss.insertSheet('Hyundai Official Specs');
+
+  const requiredHeaders = PEEGEE_HYUNDAI_SPECS_HEADERS_.slice(0,11);
+  const extraHeaders = PEEGEE_HYUNDAI_SPECS_HEADERS_.slice(11);
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1,1,1,PEEGEE_HYUNDAI_SPECS_HEADERS_.length)
       .setValues([PEEGEE_HYUNDAI_SPECS_HEADERS_]);
   } else {
-    const current = sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0]
+    const current = sheet.getRange(1,1,1,Math.max(sheet.getLastColumn(),1)).getDisplayValues()[0]
       .map(value => peeGeeNormalizeKnowledgeText_(value));
-    const required = PEEGEE_HYUNDAI_SPECS_HEADERS_.map(value => peeGeeNormalizeKnowledgeText_(value));
+    const required = requiredHeaders.map(value => peeGeeNormalizeKnowledgeText_(value));
     if (!required.every(value => current.indexOf(value) >= 0)) {
-      throw new Error('The Hyundai Official Specs sheet already exists with a different header structure. No cells were changed.');
+      throw new Error('The Hyundai Official Specs sheet has an unexpected header structure. No existing cells were changed.');
+    }
+    const missingExtras = extraHeaders.filter(value =>
+      current.indexOf(peeGeeNormalizeKnowledgeText_(value)) < 0
+    );
+    if (missingExtras.length) {
+      const firstNewColumn = sheet.getLastColumn() + 1;
+      sheet.getRange(1,firstNewColumn,1,missingExtras.length).setValues([missingExtras]);
     }
   }
+
   sheet.setFrozenRows(1);
   sheet.getRange(1,1,1,PEEGEE_HYUNDAI_SPECS_HEADERS_.length)
     .setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold').setWrap(true);
-  [150,90,190,120,220,150,90,360,230,150,100].forEach((width,index) => sheet.setColumnWidth(index+1,width));
+  [150,90,190,140,240,150,90,360,300,150,100,180,190,460]
+    .forEach((width,index) => sheet.setColumnWidth(index+1,width));
   return {
     success:true,
     sheet:'Hyundai Official Specs',
     headers:PEEGEE_HYUNDAI_SPECS_HEADERS_,
-    instruction:'Add one specification per row. Only mark a row Active after verifying its exact model, model year and variant against a Hyundai Motor Philippines source URL.'
+    instruction:'Run runHyundaiOfficialSpecsImport() to fetch and import the official HMP STARGAZER brochure into this sheet.'
+  };
+}
+
+/**
+ * Public Apps Script Run-menu function for the first HMP import.
+ * Source-column equivalence was explicitly approved by the user:
+ * HMP brochure "1.5 GL IVT" -> New STARGAZER "1.5 GL Plus" (2027 MY).
+ */
+function runHyundaiOfficialSpecsImport() {
+  const result = peeGeeImportHmpPdfSpecifications_({
+    model:'STARGAZER',
+    modelYear:'2027 MY',
+    targetVariant:'1.5 GL Plus',
+    sourceVariant:'1.5 GL IVT',
+    modelPageUrl:'https://www.hyundai.com/ph/en/find-a-car/new-stargazer/specification',
+    fallbackPdfUrl:'https://www.hyundai.com/content/dam/hyundai/ph/en/data/marketing/brochure/product/stargazer/stargazer-ebrochure.pdf'
+  });
+  Logger.log(JSON.stringify(result));
+  return result;
+}
+
+function peeGeeImportHmpPdfSpecifications_(config) {
+  const startedAt = new Date();
+  const modelHtml = peeGeeFetchHmpText_(config.modelPageUrl);
+  const pdfUrl = peeGeeFindHmpBrochureUrl_(modelHtml,config.fallbackPdfUrl);
+  const pdfResponse = UrlFetchApp.fetch(pdfUrl,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  });
+  const pdfStatus = pdfResponse.getResponseCode();
+  const pdfBlob = pdfResponse.getBlob().setName('HMP-STARGAZER-eBrochure.pdf');
+  const pdfBytes = pdfBlob.getBytes();
+  if (pdfStatus < 200 || pdfStatus >= 300 || pdfBytes.length < 1000 ||
+      String.fromCharCode.apply(null,pdfBytes.slice(0,4)) !== '%PDF') {
+    throw new Error('HMP brochure fetch failed or did not return a PDF. HTTP status: ' + pdfStatus);
+  }
+
+  if (typeof Drive === 'undefined' || !Drive.Files || typeof Drive.Files.insert !== 'function') {
+    throw new Error(
+      'One-time setup required: in Apps Script open Services (+), add the Google Drive API v2 service, then run this importer again. ' +
+      'The importer uses Drive conversion to read the specification table from the official HMP PDF.'
+    );
+  }
+
+  let temporaryDocId = '';
+  try {
+    const converted = Drive.Files.insert({
+      title:'TEMP_PeeGee_HMP_STARGAZER_Specs_' + startedAt.getTime(),
+      mimeType:'application/vnd.google-apps.document'
+    },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
+    temporaryDocId = converted && converted.id ? converted.id : '';
+    if (!temporaryDocId) throw new Error('Google Drive did not return the converted document ID.');
+
+    const document = DocumentApp.openById(temporaryDocId);
+    const body = document.getBody();
+    const extracted = peeGeeExtractHmpVariantTable_(body,config.sourceVariant);
+    if (!extracted.rows.length) {
+      throw new Error(
+        'The HMP brochure was downloaded, but its specification table could not be read as a structured table. ' +
+        'No worksheet records were changed.'
+      );
+    }
+
+    const mappingNote =
+      'Source brochure column: ' + config.sourceVariant + '. Mapped to ' + config.targetVariant +
+      ' (' + config.modelYear + ') under the user-approved equivalence instruction. ' +
+      'The HMP brochure itself uses the source variant label; this importer preserves that label and the official PDF URL.';
+    const sourceTitle =
+      'Hyundai Motor Philippines official STARGAZER e-Brochure — source column: ' + config.sourceVariant;
+    const verifiedAt = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone() || 'Asia/Manila',
+      'yyyy-MM-dd HH:mm:ss'
+    );
+    const result = peeGeeUpsertHmpSpecificationRows_({
+      model:config.model,
+      modelYear:config.modelYear,
+      variant:config.targetVariant,
+      sourceVariant:config.sourceVariant,
+      rows:extracted.rows,
+      pdfUrl:pdfUrl,
+      sourceTitle:sourceTitle,
+      verifiedAt:verifiedAt,
+      mappingNote:mappingNote,
+      importMethod:'HMP official PDF auto-import v1'
+    });
+    result.sourcePageUrl = config.modelPageUrl;
+    result.sourcePdfUrl = pdfUrl;
+    result.detectedSourceVariant = extracted.detectedVariant;
+    result.importedCount = extracted.rows.length;
+    result.categoryCount = [...new Set(extracted.rows.map(row => row.category))].length;
+    result.mapping = config.sourceVariant + ' -> ' + config.targetVariant + ' (' + config.modelYear + ')';
+    result.note = 'Only the selected source-variant column and values common to all variants were imported. Other trim columns were ignored.';
+    return result;
+  } finally {
+    if (temporaryDocId) {
+      try {
+        if (Drive.Files.remove) Drive.Files.remove(temporaryDocId);
+        else DriveApp.getFileById(temporaryDocId).setTrashed(true);
+      } catch (cleanupError) {
+        Logger.log('Temporary HMP conversion document cleanup warning: ' + cleanupError.message);
+      }
+    }
+  }
+}
+
+function peeGeeFetchHmpText_(url) {
+  if (!/^https:\/\/www\.hyundai\.com\/ph\/en\//i.test(String(url || ''))) {
+    throw new Error('The HMP model page must use the official Hyundai Philippines domain.');
+  }
+  const response = UrlFetchApp.fetch(url,{
+    muteHttpExceptions:true,
+    followRedirects:true,
+    headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
+  });
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) {
+    throw new Error('Could not fetch the official HMP model page. HTTP status: ' + status);
+  }
+  return response.getContentText();
+}
+
+function peeGeeFindHmpBrochureUrl_(html,fallbackUrl) {
+  const matches = [];
+  const regex = /href\s*=\s*["']([^"']+\.pdf(?:\?[^"']*)?(?:#[^"']*)?)["']/gi;
+  let match;
+  while ((match = regex.exec(String(html || ''))) !== null) {
+    let url = String(match[1] || '').replace(/&amp;/g,'&').trim();
+    if (url.indexOf('//') === 0) url = 'https:' + url;
+    else if (url.charAt(0) === '/') url = 'https://www.hyundai.com' + url;
+    if (/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/ph\/en\//i.test(url) &&
+        /stargazer/i.test(url)) matches.push(url.split('#')[0]);
+  }
+  const unique = [...new Set(matches)];
+  const preferred = unique.find(url => /stargazer-ebrochure\.pdf$/i.test(url)) ||
+    unique.find(url => /stargazer.*\.pdf$/i.test(url));
+  const selected = preferred || fallbackUrl;
+  if (!/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/ph\/en\//i.test(selected)) {
+    throw new Error('No official HMP-hosted STARGAZER brochure URL was found.');
+  }
+  return selected;
+}
+
+function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
+  const tables = body.getTables();
+  let selectedTable = null;
+  let selectedColumn = -1;
+  let detectedVariant = '';
+  for (let t = 0; t < tables.length && !selectedTable; t++) {
+    const table = tables[t];
+    for (let r = 0; r < Math.min(table.getNumRows(),6) && !selectedTable; r++) {
+      const row = table.getRow(r);
+      for (let c = 0; c < row.getNumCells(); c++) {
+        const cellText = row.getCell(c).getText().replace(/\s+/g,' ').trim();
+        if (peeGeeNormalizeKnowledgeText_(cellText) === peeGeeNormalizeKnowledgeText_(sourceVariant)) {
+          selectedTable = table;
+          selectedColumn = c;
+          detectedVariant = cellText;
+          break;
+        }
+      }
+    }
+  }
+  if (!selectedTable) {
+    throw new Error('The official HMP PDF did not contain a table column labelled "' + sourceVariant + '".');
+  }
+
+  const rows = [];
+  let currentCategory = 'General';
+  let dimensionUnit = '';
+  for (let r = 0; r < selectedTable.getNumRows(); r++) {
+    const tableRow = selectedTable.getRow(r);
+    const cellCount = tableRow.getNumCells();
+    if (cellCount < 2) continue;
+    const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
+    if (!label) continue;
+    const category = peeGeeHmpCategoryHeader_(label);
+    if (category) {
+      currentCategory = category;
+      dimensionUnit = /dimension.*\(mm\)|weight.*\(mm\)/i.test(label) ? 'mm' : '';
+      continue;
+    }
+    if (/^(item|category\s*\/\s*specification|hyundai stargazer)$/i.test(label)) continue;
+    const valueCellIndex = selectedColumn < cellCount ? selectedColumn : cellCount - 1;
+    let value = tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim();
+    if (!value && cellCount > 1 && selectedColumn >= cellCount) {
+      value = tableRow.getCell(cellCount-1).getText().replace(/\s+/g,' ').trim();
+    }
+    if (!value) continue;
+    if (/^(?:-|—|–|n\/a)$/i.test(value)) value = 'Not equipped';
+    const unitMatch = label.match(/\(([^)]+)\)/);
+    let unit = unitMatch ? unitMatch[1].trim() : '';
+    if (!unit) unit = peeGeeHmpUnitForSpec_(label,currentCategory,dimensionUnit);
+    const cleanLabel = label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+    rows.push({
+      category:currentCategory,
+      specification:cleanLabel,
+      value:value,
+      unit:unit
+    });
+  }
+  return {rows:rows,detectedVariant:detectedVariant};
+}
+
+function peeGeeHmpCategoryHeader_(label) {
+  const value = peeGeeNormalizeKnowledgeText_(label);
+  if (/^dimensions?\s*(?:and|&)\s*weight/.test(value)) return 'Dimensions';
+  if (/^engine$/.test(value)) return 'Engine';
+  if (/^transmission$/.test(value)) return 'Transmission';
+  if (/^steering$/.test(value)) return 'Steering';
+  if (/^chassis$/.test(value)) return 'Chassis';
+  if (/^exterior$/.test(value)) return 'Exterior';
+  if (/^interior$/.test(value)) return 'Interior';
+  if (/^convenience$/.test(value)) return 'Convenience';
+  if (/^safety\s*(?:and|&)\s*security/.test(value)) return 'Safety & Security';
+  if (/^hyundai smartsense/.test(value)) return 'Hyundai SmartSense';
+  return '';
+}
+
+function peeGeeHmpUnitForSpec_(label,category,dimensionUnit) {
+  const value = peeGeeNormalizeKnowledgeText_(label);
+  if (category === 'Dimensions') return dimensionUnit || 'mm';
+  if (value === 'displacement') return 'cc';
+  if (/maximum power/.test(value)) return 'PS/rpm';
+  if (/maximum torque/.test(value)) return 'kg-m/rpm';
+  if (/fuel tank capacity/.test(value)) return 'L';
+  return '';
+}
+
+function peeGeeUpsertHmpSpecificationRows_(config) {
+  const setup = setupHyundaiOfficialSpecs_();
+  if (!setup || !setup.success) throw new Error('Could not prepare the Hyundai Official Specs worksheet.');
+  const sheet = getTeamRerSpreadsheet_().getSheetByName('Hyundai Official Specs');
+  const headers = sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
+  const col = {};
+  headers.forEach((header,index) => { col[peeGeeNormalizeKnowledgeText_(header)] = index; });
+  const required = PEEGEE_HYUNDAI_SPECS_HEADERS_.map(header => col[peeGeeNormalizeKnowledgeText_(header)]);
+  if (required.some(index => typeof index !== 'number')) {
+    throw new Error('The Hyundai Official Specs worksheet is missing one or more required columns.');
+  }
+  const width = headers.length;
+  const currentRows = sheet.getLastRow() > 1
+    ? sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues()
+    : [];
+  const keyFor = row => [
+    row[col['model']],row[col['model year']],row[col['variant']],
+    row[col['category']],row[col['specification']]
+  ].map(value => peeGeeNormalizeKnowledgeText_(value)).join('|');
+  const targetPrefix = [
+    config.model,config.modelYear,config.variant
+  ].map(value => peeGeeNormalizeKnowledgeText_(value)).join('|') + '|';
+  const rowByKey = {};
+  currentRows.forEach((row,index) => {
+    if (keyFor(row).indexOf(targetPrefix) !== 0) return;
+    const method = String(row[col['import method']] || '');
+    if (/^HMP official PDF auto-import/i.test(method)) {
+      row[col['status']] = 'Superseded';
+      rowByKey[keyFor(row)] = index;
+    }
+  });
+
+  const importedKeys = new Set();
+  config.rows.forEach(record => {
+    const row = new Array(width).fill('');
+    row[col['model']] = config.model;
+    row[col['model year']] = config.modelYear;
+    row[col['variant']] = config.variant;
+    row[col['category']] = record.category;
+    row[col['specification']] = record.specification;
+    row[col['value']] = record.value;
+    row[col['unit']] = record.unit;
+    row[col['source url']] = config.pdfUrl;
+    row[col['source title']] = config.sourceTitle;
+    row[col['verified at']] = config.verifiedAt;
+    row[col['status']] = 'Active';
+    row[col['source variant']] = config.sourceVariant;
+    row[col['import method']] = config.importMethod;
+    row[col['mapping note']] = config.mappingNote;
+    const key = keyFor(row);
+    importedKeys.add(key);
+    if (Object.prototype.hasOwnProperty.call(rowByKey,key)) {
+      currentRows[rowByKey[key]] = row;
+    } else {
+      currentRows.push(row);
+      rowByKey[key] = currentRows.length - 1;
+    }
+  });
+
+  if (currentRows.length) {
+    sheet.getRange(2,1,currentRows.length,width).setValues(currentRows);
+  }
+  return {
+    success:true,
+    worksheet:'Hyundai Official Specs',
+    model:config.model,
+    modelYear:config.modelYear,
+    variant:config.variant,
+    rowsWritten:config.rows.length,
+    sourceVariant:config.sourceVariant,
+    supersededOldImportedRows:Object.keys(rowByKey).length - importedKeys.size
   };
 }
 
