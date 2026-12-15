@@ -6661,11 +6661,39 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            button.style.setProperty("box-sizing","border-box","important");
          });
        }
+       function setPeeGeeChoiceButtonVisualState(button,selected,finalized=false){
+          if(!button)return;
+          button.classList.toggle("selected",!!selected);
+          button.setAttribute("aria-pressed",selected?"true":"false");
+          button.style.setProperty("position","relative","important");
+          button.style.setProperty("padding-right",selected?"36px":"8px","important");
+          button.style.setProperty("border",selected?"2px solid #f5d18d":"1px solid rgba(173,186,199,.5)","important");
+          button.style.setProperty("background",selected
+            ?"linear-gradient(145deg,#fff1cf,#f2ca78)"
+            :"linear-gradient(145deg,rgba(120,134,149,.38),rgba(72,85,101,.52))","important");
+          button.style.setProperty("color",selected?"#63450e":"#d5dee8","important");
+          button.style.setProperty("-webkit-text-fill-color",selected?"#63450e":"#d5dee8","important");
+          button.style.setProperty("box-shadow",selected
+            ?"0 0 0 2px rgba(245,209,141,.28),0 3px 12px rgba(223,164,68,.22)"
+            :"inset 0 1px 0 rgba(255,255,255,.07)","important");
+          button.style.setProperty("opacity",selected?"1":(finalized?".38":".86"),"important");
+          button.style.setProperty("filter",selected?"none":(finalized?"saturate(.5)":"none"),"important");
+          let indicator=button.querySelector(".peegee-choice-selected-indicator");
+          if(selected&&!indicator){
+            indicator=document.createElement("span");
+            indicator.className="peegee-choice-selected-indicator";
+            indicator.textContent="✓";
+            indicator.setAttribute("aria-hidden","true");
+            indicator.style.cssText="position:absolute;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#76500b;color:#fff8e8;font-size:13px;font-weight:900;line-height:1;pointer-events:none;z-index:1";
+            button.appendChild(indicator);
+          }else if(!selected&&indicator){
+            indicator.remove();
+          }
+        }
        function markPeeGeeSingleChoice(choices,selectedButton){
           choices.querySelectorAll("button").forEach(choice=>{
             const selected=choice===selectedButton;
-            choice.classList.toggle("selected",selected);
-            choice.setAttribute("aria-pressed",selected?"true":"false");
+            setPeeGeeChoiceButtonVisualState(choice,selected,true);
             choice.disabled=true;
           });
         }
@@ -6677,6 +6705,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            const button=document.createElement("button");
            button.type="button";button.className="peegee-clarification-yes";button.textContent=item.label;
            button.setAttribute("aria-pressed","false");
+           setPeeGeeChoiceButtonVisualState(button,false);
            button.addEventListener("click",()=>{
              if(!peeGeeQuotationWorkflow)return;
              markPeeGeeSingleChoice(choices,button);
@@ -6994,6 +7023,7 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
            button.className="peegee-clarification-yes";
             button.textContent=choice.label;
             button.setAttribute("aria-pressed","false");
+            setPeeGeeChoiceButtonVisualState(button,false);
             button.addEventListener("click",()=>{
               markPeeGeeSingleChoice(choices,button);
               selectPeeGeePdfWorksheet(choice);
@@ -7629,8 +7659,10 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         choices.setAttribute("aria-label","Confirm PeeGee's understanding");
         const yes=document.createElement("button");
         yes.type="button";yes.className="peegee-clarification-yes";yes.textContent="Yes";yes.setAttribute("aria-pressed","false");
+        setPeeGeeChoiceButtonVisualState(yes,false);
         const no=document.createElement("button");
         no.type="button";no.className="peegee-clarification-no";no.textContent="No";no.setAttribute("aria-pressed","false");
+        setPeeGeeChoiceButtonVisualState(no,false);
         choices.append(yes,no);log.appendChild(choices);scrollPeeGeeToLatestReply();
         setPeeGeeComposerLocked(true);
         form.dataset.processing="true";
@@ -7781,17 +7813,24 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
         items.forEach(value=>{
           const button=document.createElement("button");
           button.type="button";button.className="peegee-clarification-yes";button.textContent=value;
+          button.dataset.peegeeChoiceValue=value;
           button.setAttribute("aria-pressed","false");
+          setPeeGeeChoiceButtonVisualState(button,false);
           button.addEventListener("click",()=>{
-            if(selected.has(value)){selected.delete(value);button.classList.remove("selected");button.setAttribute("aria-pressed","false");}
-            else{selected.add(value);button.classList.add("selected");button.setAttribute("aria-pressed","true");}
+            if(selected.has(value))selected.delete(value);
+            else selected.add(value);
+            setPeeGeeChoiceButtonVisualState(button,selected.has(value));
           });
           choices.appendChild(button);
         });
         const done=document.createElement("button");
         done.type="button";done.className="peegee-clarification-yes peegee-multi-select-done";
         done.textContent="Done";done.addEventListener("click",()=>{
-          choices.querySelectorAll("button").forEach(button=>button.disabled=true);
+          choices.querySelectorAll("button:not(.peegee-multi-select-done)").forEach(button=>{
+            setPeeGeeChoiceButtonVisualState(button,selected.has(button.dataset.peegeeChoiceValue),true);
+            button.disabled=true;
+          });
+          done.disabled=true;
           onDone(items.filter(value=>selected.has(value)));
         });
         choices.appendChild(done);applyPeeGeeChoiceLayout(choices);log.appendChild(choices);scrollPeeGeeToLatestReply();
