@@ -4020,7 +4020,7 @@ function peeGeeExtractHmpVariantText_(documentText,sourceVariant) {
 
     // Variant/trim headers omit the unit column. Specification rows may add
     // a unit or subcategory cell, so shift only when that cell is demonstrable.
-    const hasUnitSlot = variantHeader && headerColumn < 2 &&
+    const hasUnitSlot = variantHeader &&
       (unitPattern.test(secondCell) ||
        (secondCell === '' && cells.length > headerColumn + 1));
     const valueColumn = headerColumn + (hasUnitSlot ? 1 : 0);
