@@ -7470,6 +7470,107 @@ function getTeamRerLoginHistory_(user) {
     .map(row => ({eventId:String(row[0] || ''),timestamp:row[1].getTime(),name:String(row[2] || ''),email:String(row[3] || ''),role:String(row[4] || '')}));
 }
 
+// -----------------------------------------------------------------------------
+// PEEGEE PER-USER QUICK ACTION USAGE
+// Counts successful task/module requests under the verified server-side account.
+// No browser-supplied email or role is accepted.
+// -----------------------------------------------------------------------------
+const PEEGEE_ACTION_USAGE_SHEET_ = 'PeeGee Action Usage';
+const PEEGEE_ACTION_USAGE_HEADERS_ = ['Email Address','Action Key','Use Count','Last Used At'];
+const PEEGEE_ACTION_USAGE_ALLOWED_KEYS_ = [
+  'price-list-pdf','vehicle-quotation','promos','credit-application',
+  'application-history','cpl','cpl-add','cpl-generate'
+];
+
+function ensurePeeGeeActionUsageSheet_() {
+  const ss = getTeamRerSpreadsheet_();
+  let sheet = ss.getSheetByName(PEEGEE_ACTION_USAGE_SHEET_);
+  if (!sheet) sheet = ss.insertSheet(PEEGEE_ACTION_USAGE_SHEET_);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, PEEGEE_ACTION_USAGE_HEADERS_.length)
+      .setValues([PEEGEE_ACTION_USAGE_HEADERS_]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, PEEGEE_ACTION_USAGE_HEADERS_.length)
+      .setBackground('#003b70').setFontColor('#ffffff').setFontWeight('bold');
+    sheet.setColumnWidths(1, 4, 170);
+  }
+  return sheet;
+}
+
+function getPeeGeeActionUsage_(user) {
+  const email = String(user && user.email || '').trim().toLowerCase();
+  if (!email) throw new Error('A verified TEAM RER account is required.');
+  const sheet = ensurePeeGeeActionUsageSheet_();
+  const lastRow = sheet.getLastRow();
+  const usage = {};
+  if (lastRow < 2) return { usage: usage };
+  const rows = sheet.getRange(2, 1, lastRow - 1, PEEGEE_ACTION_USAGE_HEADERS_.length).getValues();
+  rows.forEach(row => {
+    if (String(row[0] || '').trim().toLowerCase() !== email) return;
+    const key = String(row[1] || '').trim();
+    if (PEEGEE_ACTION_USAGE_ALLOWED_KEYS_.indexOf(key) === -1) return;
+    const lastUsed = row[3] instanceof Date ? row[3].getTime() : new Date(row[3]).getTime();
+    usage[key] = {
+      count: Math.max(0, Number(row[2]) || 0),
+      lastUsed: Number.isFinite(lastUsed) ? lastUsed : 0
+    };
+  });
+  return { usage: usage };
+}
+
+function recordPeeGeeActionUsage_(user, actionKey) {
+  const email = String(user && user.email || '').trim().toLowerCase();
+  const key = String(actionKey || '').trim();
+  if (!email || PEEGEE_ACTION_USAGE_ALLOWED_KEYS_.indexOf(key) === -1) return;
+  const keysToUpdate = key === 'cpl-add' || key === 'cpl-generate'
+    ? ['cpl', key] : [key];
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('PeeGee usage tracking is busy. Please retry.');
+  try {
+    const sheet = ensurePeeGeeActionUsageSheet_();
+    const now = new Date();
+    const lastRow = sheet.getLastRow();
+    const rows = lastRow > 1
+      ? sheet.getRange(2, 1, lastRow - 1, PEEGEE_ACTION_USAGE_HEADERS_.length).getValues()
+      : [];
+    keysToUpdate.forEach(targetKey => {
+      let rowNumber = 0;
+      let count = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][0] || '').trim().toLowerCase() === email &&
+            String(rows[i][1] || '').trim() === targetKey) {
+          rowNumber = i + 2;
+          count = Math.max(0, Number(rows[i][2]) || 0);
+          break;
+        }
+      }
+      if (rowNumber) {
+        sheet.getRange(rowNumber, 3, 1, 2).setValues([[Math.min(1000000, count + 1), now]]);
+      } else {
+        sheet.appendRow([email, targetKey, 1, now]);
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getPeeGeeActionUsageKeyForRequest_(params) {
+  const action = String(params && params.action || '');
+  if (action === 'generate' &&
+      ['Price List','Price List (Portrait)','Amortization (Portrait)'].indexOf(String(params.worksheet || '').trim()) !== -1) {
+    return 'price-list-pdf';
+  }
+  if (action === 'vehicleQuotationPdf') return 'vehicle-quotation';
+  if (action === 'creditApplication') return 'credit-application';
+  if (action === 'promoInventoryGet') return 'promos';
+  if (action === 'creditHistoryList') return 'application-history';
+  if (action === 'cplGet') return 'cpl';
+  if (action === 'cplClientSave') return 'cpl-add';
+  if (action === 'cplPdf' || action === 'cplMonthlyPdf') return 'cpl-generate';
+  return '';
+}
+
 function doPost(e) {
   // Reuse one Spreadsheet service handle during this request only.
   TEAM_RER_REQUEST_SPREADSHEET_ = null;
@@ -7579,6 +7680,8 @@ function doPost(e) {
       result.auditLogs = getAuditLogs_(user, params.payload);
     } else if (params.action === 'userActivityLogsGet') {
       result.userActivityLogs = getUserActivityLogs_(user, params.payload);
+    } else if (params.action === 'peeGeeActionUsageGet') {
+      result.peeGeeActionUsage = getPeeGeeActionUsage_(user);
     } else if (params.action === 'peeGeeGet') {
       result.peeGee = getPeeGeeData_(user);
       result.peeGee.conversation = getPeeGeeConversationHistory_(user);
@@ -7634,12 +7737,19 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('handlerMs', handlerStartedAt);
 
+    // Count only completed, server-accepted actions for the authenticated account.
+    const peeGeeUsageKey = getPeeGeeActionUsageKeyForRequest_(params);
+    if (peeGeeUsageKey) {
+      try { recordPeeGeeActionUsage_(user, peeGeeUsageKey); }
+      catch (usageError) { console.warn('[PEEGEE_ACTION_USAGE] ' + String(usageError)); }
+    }
+
     // Dispatch PDF-generation notifications explicitly from the successful request path.
     // The generic bridge is skipped for these PDF actions to prevent duplicate pushes.
     const isPriceListPdf = params.action === 'generate' && String(params.worksheet || '').trim() === 'Price List';
     const isDedicatedPdfAction = params.action === 'vehicleQuotationPdf' || params.action === 'creditApplication';
     const pushStartedAt = Date.now();
-    if (params.action !== 'priceListTemplatePreview' && (isPriceListPdf || isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    if (params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && (isPriceListPdf || isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const notificationAction = isPriceListPdf ? 'priceListPdf' : params.action;
         const pushResult = sendTeamRerPushEvent_(notificationAction, params, auditUser);
@@ -7659,7 +7769,7 @@ function doPost(e) {
 
     if (serverDiag) teamRerServerDiagMark_('pushNotificationMs', pushStartedAt);
     const auditStartedAt = Date.now();
-    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet'].includes(params.action)) {
+    if (!['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'priceListTemplatePreview', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet', 'peeGeeActionUsageGet'].includes(params.action)) {
       recordTeamRerAudit_(user, params.action, params, 'SUCCESS', '');
     }
     if (serverDiag) {
@@ -7678,7 +7788,7 @@ function doPost(e) {
     if (params.action === 'generate' && String(params.worksheet||'').trim()==='Price List' && params.progressRequestId && auditUser) {
       try { updatePriceListPdfProgress_(params.progressRequestId,auditUser,0,error.message||'PDF generation failed','error'); } catch(progressError) { console.warn(String(progressError)); }
     }
-    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet'].includes(params.action)) {
+    if (auditUser && !['announcementGet', 'auditLogsGet', 'userActivityLogsGet', 'userManagementGet', 'vehicleQuotationActivityGet', 'promoInventoryGet', 'creditVariants', 'creditHistoryList', 'creditHistoryGet', 'creditHistoryPdf', 'applicationsDashboardGet', 'cplGet', 'cplReportGet', 'peeGeeGet', 'peeGeeChat', 'peeGeePriceListConsultantsGet', 'peeGeeActionUsageGet'].includes(params.action)) {
       recordTeamRerAudit_(auditUser, params.action || 'unknown', params, 'FAILED', error.message || 'Request failed.');
     }
     const errorResult = {
