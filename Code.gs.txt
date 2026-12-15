@@ -2398,7 +2398,16 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
       trimErrors:[]
     };
     variants.forEach(sourceVariant=>{
-      const extracted = peeGeeExtractHmpVariantTable_(body,sourceVariant);
+      let extracted;
+      try {
+        extracted = peeGeeExtractHmpVariantTable_(body,sourceVariant);
+      } catch (error) {
+        result.trimErrors.push({
+          trim:sourceVariant,
+          reason:String(error && error.message || error)
+        });
+        return;
+      }
       if (!extracted.rows.length) {
         result.trimErrors.push({
           trim:sourceVariant,
@@ -2418,20 +2427,27 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
         'Official HMP Philippines e-Brochure source variant "' + sourceVariant +
         '". Stored under the exact brochure variant label. Model Year is "' + modelYear +
         '" because the brochure/API did not publish a model-year field; no MY was inferred.';
-      peeGeeUpsertHmpSpecificationRows_({
-        model:model.name,
-        modelYear:modelYear,
-        variant:targetVariant,
-        sourceVariant:sourceVariant,
-        rows:extracted.rows,
-        sourceUrl:pdfUrl,
-        sourceTitle:'Hyundai Motor Philippines official e-Brochure — ' + model.name + ' — ' + sourceVariant,
-        verifiedAt:verifiedAt,
-        mappingNote:mappingNote,
-        importMethod:'HMP official PDF auto-import v2'
-      });
-      result.trimsImported++;
-      result.rowsWritten += extracted.rows.length;
+      try {
+        peeGeeUpsertHmpSpecificationRows_({
+          model:model.name,
+          modelYear:modelYear,
+          variant:targetVariant,
+          sourceVariant:sourceVariant,
+          rows:extracted.rows,
+          sourceUrl:pdfUrl,
+          sourceTitle:'Hyundai Motor Philippines official e-Brochure — ' + model.name + ' — ' + sourceVariant,
+          verifiedAt:verifiedAt,
+          mappingNote:mappingNote,
+          importMethod:'HMP official PDF auto-import v2'
+        });
+        result.trimsImported++;
+        result.rowsWritten += extracted.rows.length;
+      } catch (writeError) {
+        result.trimErrors.push({
+          trim:sourceVariant,
+          reason:'Could not write validated specification rows: ' + String(writeError && writeError.message || writeError)
+        });
+      }
     });
     result.success = result.trimsImported > 0;
     if (!result.success && !result.trimErrors.length) {
