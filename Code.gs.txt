@@ -3662,24 +3662,23 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
     }
     if (selectedColumn < 0) continue;
 
-    // Some HMP tables use a Variant row with no unit header, while the
-    // specification rows add a separate unit column after the item label.
-    // Detect that layout before applying the selected trim column.
-    let legacyColumnOffset = 0;
+    // These header layouts can omit a separate unit column from the Variant row,
+    // while specification rows insert one after the item label.
+    let hasMetaColumn = false;
     const variantHeader = table.getRow(selectedHeaderRow);
     const headerLead = peeGeeNormalizeKnowledgeText_(
       variantHeader.getCell(0).getText().replace(/\s+/g,' ').trim()
     );
+    const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front rear|front|rear|material|driver|passenger|type|unit)$/i;
     if (headerLead === 'variant' || headerLead.indexOf('hyundai ') === 0) {
-      const unitPattern = /^(?:mm|cc|ps(?:\s*\/\s*rpm)?|nm(?:\s*\/\s*rpm)?|kg|l|kw|kwh|v|km|front rear|unit)$/i;
       for (let r = selectedHeaderRow + 1; r < table.getNumRows(); r++) {
         const probe = table.getRow(r);
         if (probe.getNumCells() < 3) continue;
         const probeLabel = probe.getCell(0).getText().replace(/\s+/g,' ').trim();
         if (peeGeeHmpCategoryHeader_(probeLabel)) continue;
-        const probeUnit = probe.getCell(1).getText().replace(/\s+/g,' ').trim();
-        if (unitPattern.test(probeUnit)) {
-          legacyColumnOffset = 1;
+        const probeMeta = probe.getCell(1).getText().replace(/\s+/g,' ').trim();
+        if (unitPattern.test(probeMeta)) {
+          hasMetaColumn = true;
           break;
         }
       }
@@ -3695,7 +3694,12 @@ function peeGeeExtractHmpVariantTable_(body,sourceVariant) {
       if (cellCount < 1) continue;
       const label = tableRow.getCell(0).getText().replace(/\s+/g,' ').trim();
       if (!label) continue;
-      const requestedValueCell = selectedColumn + legacyColumnOffset;
+      const secondCell = cellCount > 1
+        ? tableRow.getCell(1).getText().replace(/\s+/g,' ').trim()
+        : '';
+      const addMetaOffset = hasMetaColumn &&
+        (!secondCell || unitPattern.test(secondCell)) ? 1 : 0;
+      const requestedValueCell = selectedColumn + addMetaOffset;
       const valueCellIndex = requestedValueCell < cellCount ? requestedValueCell : cellCount - 1;
       let value = cellCount > 1
         ? tableRow.getCell(valueCellIndex).getText().replace(/\s+/g,' ').trim()
