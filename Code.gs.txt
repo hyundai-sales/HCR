@@ -2995,6 +2995,115 @@ function peeGeeAnswerFeedback_(user,payloadText) {
   throw new Error('Select Yes or No.');
 }
 
+
+function peeGeeFindVehicleInText_(message, vehicles) {
+  const words = new Set(peeGeeNormalizeKnowledgeText_(message).split(/\s+/).filter(Boolean));
+  const models = [...new Set((Array.isArray(vehicles) ? vehicles : [])
+    .map(vehicle => String(vehicle.model || '').trim()).filter(Boolean))]
+    .filter(model => {
+      const modelWords = peeGeeNormalizeKnowledgeText_(model).split(/\s+/).filter(Boolean);
+      return modelWords.length && modelWords.every(word => words.has(word));
+    })
+    .sort((a,b) => peeGeeNormalizeKnowledgeText_(b).length - peeGeeNormalizeKnowledgeText_(a).length);
+  if (!models.length) return null;
+
+  const model = models[0];
+  const variants = (Array.isArray(vehicles) ? vehicles : []).filter(vehicle =>
+    peeGeeNormalizeKnowledgeText_(vehicle.model) === peeGeeNormalizeKnowledgeText_(model)
+  ).filter(vehicle => {
+    const variantWords = peeGeeNormalizeKnowledgeText_(vehicle.variant).split(/\s+/).filter(Boolean);
+    return variantWords.length && variantWords.every(word => words.has(word));
+  }).sort((a,b) => peeGeeNormalizeKnowledgeText_(b.variant).length - peeGeeNormalizeKnowledgeText_(a.variant).length);
+
+  const variant = variants.length ? String(variants[0].variant || '').trim() : '';
+  return {model:model, variant:variant, name:[model,variant].filter(Boolean).join(' ')};
+}
+
+function peeGeeFindRecentVehicleContext_(messages) {
+  const history = Array.isArray(messages) ? messages : [];
+  const hasVehicleIntent = text =>
+    /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(text || ''));
+  let vehicles;
+  try {
+    vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
+  } catch (error) {
+    return null;
+  }
+  for (let i = history.length - 1; i >= 0; i--) {
+    const item = history[i];
+    if (!item || item.role !== 'user' || !hasVehicleIntent(item.content)) continue;
+    const vehicle = peeGeeFindVehicleInText_(item.content, vehicles);
+    if (vehicle) return {
+      model:vehicle.model,
+      variant:vehicle.variant,
+      name:vehicle.name,
+      sourceMessage:String(item.content || ''),
+      vehicles:vehicles
+    };
+  }
+  return null;
+}
+
+function peeGeeIsVehicleFollowUp_(message, sourceMessage) {
+  const text = String(message || '').trim();
+  if (!text || text.length > 120) return false;
+  const isShortFollowUp = /^(?:how about|what about|and|same for|same|it|its|that|this|then)\b/i.test(text) ||
+    /^\d{1,2}\s*%?$/.test(text);
+  const hasVehicleAttribute = /%|\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?|variant|model)\b/i.test(text);
+  const sourceHasVehicleAttribute = /\b(?:dp|downpayment|down payment|financing|promo|promotion|discount|cash|bank|freebies|voucher|srp|price|amortization|monthly|specs?|specifications?|engine|transmission|colors?)\b/i.test(String(sourceMessage || ''));
+  return (isShortFollowUp && hasVehicleAttribute) ||
+    (/%/.test(text) && /\b(?:dp|downpayment|down payment|financing)\b/i.test(String(sourceMessage || '')));
+}
+
+function peeGeeVehicleIntentSuffix_(sourceMessage, followUpMessage) {
+  const source = String(sourceMessage || '');
+  const followUp = String(followUpMessage || '');
+  if (!/\b(?:dp|downpayment|down payment|financing)\b/i.test(source)) return '';
+  return /\bprice\s+list\b/i.test(source) ? 'Price List DP' : 'DP';
+}
+
+function peeGeeResolveModuleFollowUp_(message, priorMessages) {
+  const current = String(message || '').trim();
+  if (!current || current.length > 160 ||
+      !/^(?:how about|what about|and|also|same for|same|then|for|last month|this month|this week|this year|today|yesterday|admins?\b|users?\b|super admins?\b|failed\b|successful\b|portrait\b|landscape\b|amortization\b|monthly\b)/i.test(current)) {
+    return current;
+  }
+  const history = Array.isArray(priorMessages) ? priorMessages : [];
+  const lastAssistantIndex = history.map(item => item && item.role).lastIndexOf('assistant');
+  if (lastAssistantIndex < 0) return current;
+  const previousUser = history.slice(0,lastAssistantIndex).reverse().find(item =>
+    item && item.role === 'user' && typeof item.content === 'string'
+  );
+  if (!previousUser) return current;
+
+  const prior = String(previousUser.content || '').trim();
+  const normalized = peeGeeNormalizeKnowledgeText_(prior);
+  let moduleName = '';
+  if (/\b(?:main dashboard|dashboard|applications submitted|application count)\b/.test(normalized)) moduleName = 'Main Dashboard';
+  else if (/\bcredit application history|saved applications?\b/.test(normalized)) moduleName = 'Credit Application History';
+  else if (/\b(?:user management|user accounts|registered accounts|online users?|who is online|who are online|role breakdown|admin accounts)\b/.test(normalized)) moduleName = 'User Management';
+  else if (/\b(?:activity logs?|audit logs?|audit history)\b/.test(normalized)) moduleName = 'Activity Logs';
+  else if (/\b(?:organizational chart|org chart|reporting structure)\b/.test(normalized)) moduleName = 'Organizational Chart';
+  else if (/\b(?:client probing log|\bcpl\b)\b/.test(normalized)) moduleName = 'Client Probing Log';
+  else if (/\bprice list\b/.test(normalized)) moduleName = 'Price List';
+  else if (/\bvehicle quotation\b/.test(normalized)) moduleName = 'Vehicle Quotation';
+  else if (/\b(?:promotions|vehicle availability|partner banks|banig)\b/.test(normalized)) moduleName = 'Promos and Vehicle Info';
+  if (!moduleName) return current;
+
+  let context = prior;
+  if (/\b(?:today|daily|this week|weekly|week to date|this month|last month|monthly|this year|year to date|ytd|yearly|yesterday)\b/i.test(current)) {
+    context = context.replace(/\b(?:today|daily|this week|weekly|week to date|this month|last month|monthly|this year|year to date|ytd|yearly|yesterday)\b/ig,' ');
+  }
+  if (/\b(?:super admins?|admins?|users?)\b/i.test(current)) {
+    context = context.replace(/\b(?:super admins?|admins?|users?)\b/ig,' ');
+  }
+  if (/\b(?:failed|successful|success|active|inactive|online|offline)\b/i.test(current)) {
+    context = context.replace(/\b(?:failed|successful|success|active|inactive|online|offline)\b/ig,' ');
+  }
+  context = context.replace(/\s+/g,' ').trim();
+  return [moduleName,context,current].filter(Boolean).join(' ').trim();
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -3018,49 +3127,73 @@ function peeGeeChat_(user, payloadText) {
   ).slice(-18) : [];
   messages.push({role:'user',content:message});
 
-  // Resolve a user's short answer against PeeGee's immediately preceding clarification.
-  // Keep the raw reply in the transcript, but send the complete intent to retrieval.
+  // Resolve explicit vehicle confirmations and contextual follow-ups before retrieval.
   let effectiveMessage = message;
-  const lastAssistantIndex = messages.map(item => item.role).lastIndexOf('assistant');
-  const pendingAssistant = lastAssistantIndex >= 0 ? messages[lastAssistantIndex].content : '';
+  let forcedReply = '';
+  const priorMessages = messages.slice(0,-1);
+  const lastAssistantIndex = priorMessages.map(item => item.role).lastIndexOf('assistant');
+  const pendingAssistant = lastAssistantIndex >= 0 ? String(priorMessages[lastAssistantIndex].content || '') : '';
   const pendingUser = lastAssistantIndex >= 0
-    ? messages.slice(0, lastAssistantIndex).slice().reverse().find(item => item.role === 'user')
+    ? priorMessages.slice(0,lastAssistantIndex).reverse().find(item => item.role === 'user')
     : null;
-  const choice = peeGeeNormalizeKnowledgeText_(message);
-  if (pendingUser && /which discount would you like to check/i.test(pendingAssistant)) {
-    const selectedType =
-      /^(?:1|price list(?: discount)?)$/.test(choice) ? 'Price List discount' :
-      /^(?:2|cash(?: promotion)?(?: discount)?|cash promotion discount)$/.test(choice) ? 'cash discount' :
-      /^(?:3|bank p o(?: promotion)?(?: discount)?|bank po(?: promotion)?(?: discount)?)$/.test(choice) ? 'BANK P.O. discount' : '';
-    if (selectedType) effectiveMessage = pendingUser.content + ' ' + selectedType;
-  } else if (pendingUser && /are you asking for the price list downpayment override or a financing downpayment offer/i.test(pendingAssistant)) {
-    // Carry the named vehicle forward when the user clarifies the DP source or percentage.
-    if (/\b(?:price list|financing|dp|downpayment|down payment)\b/.test(choice)) {
-      effectiveMessage = pendingUser.content + ' ' + message;
+  const normalizedChoice = peeGeeNormalizeKnowledgeText_(message);
+  const isYes = /^(?:yes|yeah|yep|correct|thats right|that is right|yes please|sure)$/i.test(normalizedChoice);
+  const isNo = /^(?:no|nope|not anymore|different vehicle)$/i.test(normalizedChoice);
+
+  if (/are you still asking about .+ from your previous question/i.test(pendingAssistant)) {
+    const vehicleContext = peeGeeFindRecentVehicleContext_(priorMessages.slice(0,lastAssistantIndex));
+    if (isYes && vehicleContext && pendingUser) {
+      const suffix = peeGeeVehicleIntentSuffix_(vehicleContext.sourceMessage,pendingUser.content);
+      effectiveMessage = [vehicleContext.name,pendingUser.content,suffix].filter(Boolean).join(' ');
+    } else if (isNo) {
+      forcedReply = 'Which Hyundai model and exact variant would you like me to check? I will keep your previous question and apply it to the vehicle you name.';
+    } else {
+      forcedReply = 'Please reply Yes to keep the previous vehicle, or No to name a different Hyundai model and exact variant.';
     }
-  } else if (pendingUser && /which vehicle (?:model|and variant)|which vehicle are you referring to/i.test(pendingAssistant)) {
-    // User supplied the missing vehicle. Rebuild the original question with it.
-    effectiveMessage = pendingUser.content + ' ' + message;
-  } else if (pendingUser && /\b\d{1,2}% financing downpayment offers?\b/i.test(pendingAssistant) &&
-      /\b(?:what about|and|for)\b/.test(choice)) {
-    // Preserve the last vehicle and DP percentage for a short bank follow-up such as "What about BDO?"
-    effectiveMessage = pendingUser.content + ' ' + message;
+  } else if (/which hyundai model and exact variant would you like me to check/i.test(pendingAssistant)) {
+    const contextBeforeClarification = peeGeeFindRecentVehicleContext_(priorMessages.slice(0,lastAssistantIndex));
+    const followUpUser = priorMessages.slice(0,lastAssistantIndex).reverse().find(item =>
+      item && item.role === 'user' && !/^(?:no|nope|not anymore|different vehicle)$/i.test(peeGeeNormalizeKnowledgeText_(item.content))
+    );
+    const newVehicle = contextBeforeClarification
+      ? peeGeeFindVehicleInText_(message,contextBeforeClarification.vehicles)
+      : null;
+    if (newVehicle && followUpUser) {
+      const suffix = peeGeeVehicleIntentSuffix_(contextBeforeClarification.sourceMessage,followUpUser.content);
+      effectiveMessage = [newVehicle.name,followUpUser.content,suffix].filter(Boolean).join(' ');
+    } else {
+      forcedReply = 'Please provide the Hyundai model and exact variant so I can check the same question against the correct vehicle.';
+    }
+  } else {
+    const vehicleContext = peeGeeFindRecentVehicleContext_(priorMessages);
+    const currentVehicle = vehicleContext
+      ? peeGeeFindVehicleInText_(message,vehicleContext.vehicles)
+      : null;
+    const isExplicitlyNewVehicle = currentVehicle &&
+      peeGeeNormalizeKnowledgeText_(currentVehicle.name) !== peeGeeNormalizeKnowledgeText_(vehicleContext.name);
+    if (vehicleContext && !currentVehicle && !isExplicitlyNewVehicle &&
+        peeGeeIsVehicleFollowUp_(message,vehicleContext.sourceMessage)) {
+      forcedReply = 'Are you still asking about the ' + vehicleContext.name +
+        ' from your previous question? Reply Yes to continue with that vehicle, or No to name a different Hyundai model and exact variant.';
+    } else if (!vehicleContext) {
+      effectiveMessage = peeGeeResolveModuleFollowUp_(message,priorMessages);
+    }
   }
 
-  const moduleGuideReply = peeGeeModuleGuideReply_(effectiveMessage);
-  const liveModuleReply = moduleGuideReply
+  const moduleGuideReply = forcedReply ? null : peeGeeModuleGuideReply_(effectiveMessage);
+  const liveModuleReply = forcedReply || moduleGuideReply
     ? null
     : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
-  const knowledge = moduleGuideReply
+  const knowledge = forcedReply ? null : moduleGuideReply
     ? {reply:moduleGuideReply}
     : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   // Activity scoring scans the audit log only when no module, live-data or
   // specialist knowledge handler has already answered the question.
-  const activityReply = (knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, message, messages.slice(0, -1));
-  const reply = knowledge
+  const activityReply = (forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1));
+  const reply = forcedReply || (knowledge
     ? knowledge.reply
-    : liveModuleReply || activityReply || peeGeeBuildLocalReply_(message, getPeeGeeData_(user));
-  if (!knowledge && !liveModuleReply && !activityReply) {
+    : liveModuleReply || activityReply || peeGeeBuildLocalReply_(effectiveMessage, getPeeGeeData_(user)));
+  if (!forcedReply && !knowledge && !liveModuleReply && !activityReply) {
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match'}); }
     catch (gapError) { console.error('PeeGee unanswered question could not be logged: '+gapError); }
   }
