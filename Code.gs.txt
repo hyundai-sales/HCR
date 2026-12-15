@@ -2609,7 +2609,7 @@ function peeGeeFindHmpBrochureUrlForModel_(html,model) {
   const patterns = {
     'tucson':/\/product\/tucson\/HYUNDAI-TUCSON\.pdf(?:[?#]|$)/i,
     'new-creta':/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i,
-    'all-new-kona':/\/product\/kona\/ALL-NEW-KONA-FLYER\.pdf(?:[?#]|$)/i,
+    'all-new-kona':/\/product\/kona\/(?:HYUNDAI-KONA|ALL-NEW-KONA-FLYER)\.pdf(?:[?#]|$)/i,
     'venue':/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i,
     'ioniq9':/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i,
     'ioniq5N':/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i
