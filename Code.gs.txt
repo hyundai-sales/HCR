@@ -2308,14 +2308,13 @@ function peeGeeKnowledgeReply_(user, message, conversationMessages) {
           const otherPromos = groups.filter(group => !group.cashDiscount && !group.downpaymentOffer);
           const parts = [];
           if (discounts.length) {
-            parts.push('The current ' + (discounts.some(group => group.transactionTypeList.includes('CASH')) ? 'CASH / BANK P.O. ' : '') +
-              'discount offers are ' + discounts.map(peeGeeFormatPromotionGroup_).join(' '));
+            parts.push(discounts.map(peeGeeFormatPromotionGroup_).join(' '));
           }
           if (downpayments.length) {
-            parts.push('The current downpayment offers are ' + downpayments.map(peeGeeFormatPromotionGroup_).join(' '));
+            parts.push(downpayments.map(peeGeeFormatPromotionGroup_).join(' '));
           }
           if (otherPromos.length) {
-            parts.push('Other current promotions include ' + otherPromos.map(peeGeeFormatPromotionGroup_).join(' '));
+            parts.push(otherPromos.map(peeGeeFormatPromotionGroup_).join(' '));
           }
           answers.push('For the Hyundai ' + vehicleName + ', ' + (parts.length ? parts.join(' ') : 'there are no additional promotion details recorded.'));
         });
