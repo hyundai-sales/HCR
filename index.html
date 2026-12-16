@@ -6295,7 +6295,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         $("tokenField").value = "";
         $("nonceField").value = "";
         if (showRequestLoading || action === "cplBlankPdf" || action === "cplMonthlyPdf") hideLoading();
-        if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
+        if (action === "cplBlankPdf" || action === "cplMonthlyPdf") setCplPdfBusy(false);
         if (action === "cplBlankPdf") { const blankBtn = $("cplPrintBlank"); if (blankBtn) blankBtn.disabled = false; }
         if (action === "cplMonthlyPdf") { const monthlyBtn=$("cplPrintSave"); if(monthlyBtn) monthlyBtn.disabled=false; }
         if (action === "generate") { const generateBtn=$("generateBtn"); if(generateBtn) generateBtn.disabled=false; }
@@ -8355,7 +8355,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const error = event.data.error || "Request failed.";
         if (action === "priceListTemplatePreview") return;
         if (["banigGet","banigSave","banigDelete"].includes(action)) return;
-        if (action === "cplBlankPdf" || action === "cplMonthlyPdf" || action === "generate") setCplPdfBusy(false);
+        if (action === "cplBlankPdf" || action === "cplMonthlyPdf") setCplPdfBusy(false);
         if (action === "authorize") {
           authorizationInProgress = false;
           clearCachedAuthorizedUser();
@@ -8437,7 +8437,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
               toast.append(head, copy, actions);
             }
           } else {
-            if (action === "generate") setCplPdfBusy(false);
             setMessage($("resultMessage"), error, "error");
             $("pdfFormFields").classList.remove("hidden");
             $("generateBtn").disabled = false;
@@ -8949,7 +8948,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         priceListPdfGenerationError = null;
         priceListPdfGenerationPromise = null;
         priceListPdfGenerationKey = worksheetName + "|" + String($("consultant").value || "");
-        setCplPdfBusy(false);
         hideTeamRerDynamicIsland();
         if (shouldOpenPreview || !$("previewWrap").classList.contains("hidden")) {
           markPriceListPrinterReady();
@@ -15472,7 +15470,6 @@ body #orgChartEditor #orgCancelBtn {
         $("downloadLink").classList.add("hidden");
         $("viewBtn").disabled = true;
         $("viewBtn").textContent = "Generating PDF...";
-        beginCplPdfGeneration("Preparing " + details.worksheet + " PDF");
         setMessage($("resultMessage"), "Generating " + details.worksheet + " PDF...");
         openPriceListPdfPreview(true);
       }
@@ -15490,8 +15487,6 @@ body #orgChartEditor #orgCancelBtn {
         priceListPdfGenerationError = error;
         priceListPdfGenerationPromise = null;
         priceListPdfOpenWhenReady = false;
-        stopPriceListPrinterSound();
-        setCplPdfBusy(false);
         $("generateBtn").disabled = false;
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
