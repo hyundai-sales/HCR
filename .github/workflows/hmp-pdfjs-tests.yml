@@ -8,7 +8,7 @@ on:
       - "tests/hmp-pdfjs-import.test.mjs"
       - ".github/workflows/hmp-pdfjs-tests.yml"
   push:
-    branches: ["fix/hmp-pdfjs-browser-import"]
+    branches: ["fix/hmp-pdfjs-browser-import", "fix/hmp-pdfjs-large-brochure-range-processing"]
     paths:
       - "hmp-pdfjs-import.js"
       - "tests/hmp-pdfjs-import.test.mjs"
