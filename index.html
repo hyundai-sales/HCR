@@ -8880,8 +8880,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const responseWorksheet = String(result.worksheet || $("worksheet").value || "Price List").trim();
         const responseIsAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
         // USER generation is keyed by the authenticated account, not the visible
-        // consultant dropdown. The backend resolves that identity from its
-        // verified Users-sheet record and does not return a consultant field.
+        // consultant dropdown. The backend returns its resolved consultant identity.
         const responseConsultant = String(
           result.consultant || (responseIsAdmin ? $("consultant").value : authorizedUser && authorizedUser.name) || ""
         ).trim();
