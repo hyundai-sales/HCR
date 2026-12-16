@@ -1031,6 +1031,7 @@ function getTeamRerUsersForManagement_(user) {
   const rows = lastRow >= 2 ? info.sheet.getRange(2, 1, lastRow - 1, info.headers.length).getValues() : [];
   if (TEAM_RER_ACTIVE_SERVER_DIAG_) teamRerServerDiagMark_('userSheetReadMs', userReadStartedAt, { userSourceRows: rows.length });
   const mapStartedAt = Date.now();
+  const seenEmails = new Set();
   const records = rows.map(function(row, i) {
     const values = {};
     info.headers.forEach(function(header, j) {
@@ -1041,7 +1042,10 @@ function getTeamRerUsersForManagement_(user) {
     });
     return { rowNumber: i + 2, values: values };
   }).filter(function(record) {
-    return String(record.values[info.headers[info.normalized.indexOf('email address')]] || '').trim() !== '';
+    const email = String(record.values[info.headers[info.normalized.indexOf('email address')]] || '').trim().toLowerCase();
+    if (!email || seenEmails.has(email)) return false;
+    seenEmails.add(email);
+    return true;
   });
   if (TEAM_RER_ACTIVE_SERVER_DIAG_) teamRerServerDiagMark_('userMapMs', mapStartedAt, { userReturnedRows: records.length });
   return { headers: info.headers, rows: records, roles: ['Super Admin', 'Admin', 'User'] };
