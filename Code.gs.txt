@@ -2857,10 +2857,28 @@ function peeGeeHmpResolvePdfValueSpan_(item,columns) {
       const centerError = Math.abs(item.center-spanCenter)/spanWidth;
       const leftError = Math.abs(item.x-(left+3))/spanWidth;
       const rightError = Math.abs(item.right-(right-3))/spanWidth;
-      const score = Math.min(centerError/0.30,leftError/0.16,rightError/0.16);
-      candidates.push({start:start,end:end,score:score});
+      const edgeError = Math.min(leftError,rightError);
+      candidates.push({
+        start:start,
+        end:end,
+        centerError:centerError,
+        edgeError:edgeError,
+        score:Math.min(centerError/0.30,edgeError/0.16)
+      });
     }
   }
+
+  // Centered text is the strongest signal for a merged PDF cell. Prefer a
+  // unique geometric center match before considering left/right-aligned text.
+  const centered = candidates
+    .filter(candidate=>candidate.centerError<=0.12)
+    .sort((a,b)=>a.centerError-b.centerError);
+  if (centered.length===1) return centered[0];
+  if (centered.length>1) {
+    if (centered[1].centerError-centered[0].centerError<0.025) return null;
+    return centered[0];
+  }
+
   candidates.sort((a,b)=>a.score-b.score);
   if (!candidates.length || candidates[0].score>1) return null;
   if (candidates.length>1 && candidates[1].score-candidates[0].score<0.08) return null;
@@ -2912,6 +2930,8 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
       )
       .sort((a,b)=>b.y-a.y)[0];
     const lowerLimit = nextHeaderBelow ? nextHeaderBelow.y+3 : -Infinity;
+    let currentCategory = 'General';
+    let dimensionUnit = '';
     matchingTableCount++;
 
     page.lines.forEach(line=>{
@@ -2935,9 +2955,9 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
 
       const mappedCategory = peeGeeHmpCategoryHeader_(label);
       if (mappedCategory && mappedCategory!=='Transmission') {
-        header.currentCategory = mappedCategory;
+        currentCategory = mappedCategory;
         if (mappedCategory==='Dimensions') {
-          header.dimensionUnit = /\bmm\b/i.test(label) ? 'mm' : '';
+          dimensionUnit = /\bmm\b/i.test(label) ? 'mm' : '';
         }
         return;
       }
@@ -2947,7 +2967,7 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
         !/^(?:model|variant|trim|specification|category|unit)$/i.test(peeGeeNormalizeKnowledgeText_(item.str))
       );
       if (!actualValues.length) {
-        if (normalizedLabel==='transmission') header.currentCategory='Engine';
+        if (normalizedLabel==='transmission') currentCategory='Engine';
         return;
       }
 
@@ -2968,13 +2988,13 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
 
       const category = normalizedLabel==='transmission'
         ? 'Engine'
-        : (header.currentCategory || 'General');
+        : currentCategory;
       let specification = label;
       const unitItem = leftItems.find(item=>peeGeeHmpIsPdfUnit_(item.str));
       let unit = unitItem ? unitItem.str : '';
       const unitMatch = label.match(/\(([^)]+)\)/);
       if (!unit && unitMatch) unit = unitMatch[1].trim();
-      if (!unit) unit = peeGeeHmpUnitForSpec_(label,category,header.dimensionUnit || '');
+      if (!unit) unit = peeGeeHmpUnitForSpec_(label,category,dimensionUnit);
       specification = specification
         .replace(/\s*\([^)]*\)\s*/g,' ')
         .replace(/\s+/g,' ')
