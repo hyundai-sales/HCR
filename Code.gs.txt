@@ -2008,15 +2008,29 @@ function runHyundaiOfficialSpecsBrochureRetry() {
       extractionEngine:'Google Document AI Layout Parser v3.5'
     };
     peeGeeGetHmpDocumentAiConfig_();
+    let documentAiFatalReason='';
 
     models.forEach(model=>{
+      if (documentAiFatalReason) {
+        summary.modelsSkipped.push({
+          model:model.name,
+          reason:'Not attempted after a shared Document AI service failure: '+documentAiFatalReason
+        });
+        return;
+      }
       try {
         const pageResult = peeGeeFetchHmpModelCodePage_(model.slug,userAgent);
         const pageHtml = (pageResult.htmlCandidates || []).map(item=>String(item.html || '')).join('\n');
         if (!pageHtml) throw new Error('No successful HMP model page was returned for brochure discovery.');
         const result = peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,'Asia/Manila');
         if (!result.success) {
-          summary.modelsSkipped.push({model:model.name,reason:result.reason || 'No complete structured specification tables were extracted.',pageUrl:pageResult.url});
+          const failureReason=String(result.reason || 'No complete structured specification tables were extracted.');
+          summary.modelsSkipped.push({model:model.name,reason:failureReason,pageUrl:pageResult.url});
+          const sharedServiceFailure =
+            /Document AI authorization failed \(HTTP (?:401|403)\)|Document AI Layout Parser failed \(HTTP (?:401|403|404|429|5\d\d)\)|Document AI returned no documentLayout\.blocks/i.test(failureReason) ||
+            (/Document AI Layout Parser failed \(HTTP 400\)/i.test(failureReason) &&
+             !/(?:page|pages|limit|size|too large|15 pages|20 ?MB)/i.test(failureReason));
+          if (sharedServiceFailure) documentAiFatalReason=failureReason;
           return;
         }
         summary.modelsImported++;
@@ -2030,7 +2044,11 @@ function runHyundaiOfficialSpecsBrochureRetry() {
           extractionDiagnostics:result.extractionDiagnostics || []
         });
       } catch(error) {
-        summary.modelsSkipped.push({model:model.name,reason:String(error && error.message || error)});
+        const failureReason=String(error && error.message || error);
+        summary.modelsSkipped.push({model:model.name,reason:failureReason});
+        if (/Document AI authorization failed \(HTTP (?:401|403)\)|Document AI Layout Parser failed \(HTTP (?:401|403|404|429|5\d\d)\)|Document AI returned no documentLayout\.blocks/i.test(failureReason)) {
+          documentAiFatalReason=failureReason;
+        }
       }
     });
     summary.success = summary.modelsImported>0;
