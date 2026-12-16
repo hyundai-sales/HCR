@@ -599,5 +599,6 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
   } finally {
     if (document) await document.destroy();
     else await loadingTask.destroy();
+    localRange.transport.abort();
   }
 }
