@@ -637,24 +637,58 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
 
     // Keep only compact extracted rows; page text objects are discarded after each page.
     const pageResults = [];
+    const pageDiagnostics = [];
     let itemCount = 0;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       const page = await document.getPage(pageNumber);
       try {
         const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
         let items = textContent.items || [];
-        // OCR only pages with little/no selectable text. This supports scanned
-        // brochure pages without paying the OCR cost for normal digital PDFs.
-        if (items.length < 8) {
-          items = await recognizePdfPage(page, pdfjs);
+        const selectableText = items
+          .filter(item => typeof item.str === "string")
+          .map(item => item.str.trim())
+          .filter(Boolean)
+          .join(" ");
+        // Sparse or fragmentary PDF text is not reliable evidence of a digital
+        // specification table. OCR these pages rather than trusting item count.
+        const needsOcr = items.length < 20 || selectableText.replace(/\\s+/g, "").length < 120;
+        let usedOcr = false;
+        if (needsOcr) {
+          const ocrItems = await recognizePdfPage(page, pdfjs);
+          if (ocrItems.length > items.length) {
+            items = ocrItems;
+            usedOcr = true;
+          }
         }
         itemCount += items.length;
         const pageResult = analyzeHmpTextPage(modelKey,{pageNumber:pageNumber,items:items});
         if (pageResult) pageResults.push(pageResult);
+        pageDiagnostics.push({
+          page: pageNumber,
+          selectableItems: textContent.items?.length || 0,
+          selectableCharacters: selectableText.length,
+          ocrUsed: usedOcr,
+          extractedItems: items.length,
+          specificationHeaderFound: Boolean(pageResult)
+        });
       } finally {
         page.cleanup();
       }
       if (localRange.failed) throw new Error("Could not read the selected PDF in small browser-memory-safe ranges: " + localRange.failed.message);
+    }
+
+    if (itemCount < 20 || !pageResults.length) {
+      const summary = pageDiagnostics
+        .map(entry => "p" + entry.page + ": selectable=" + entry.selectableItems +
+          ", OCR=" + (entry.ocrUsed ? "yes" : "no") +
+          ", words=" + entry.extractedItems +
+          ", table=" + (entry.specificationHeaderFound ? "yes" : "no"))
+        .join("; ");
+      throw new Error(file.name + ": " +
+        (itemCount < 20
+          ? "Fewer than 20 readable text items were extracted after OCR."
+          : "No verifiable Variant/Trim specification table was detected.") +
+        " Page diagnostics: " + summary);
     }
 
     return buildHmpPdfResult(modelKey,pageResults,itemCount,{
