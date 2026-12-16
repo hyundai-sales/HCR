@@ -4642,7 +4642,8 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
     const asksBroadEngineSpecs = /\b(?:engine\s+(?:specifications?|specs?|details)|(?:full|complete)\s+engine\s+(?:specifications?|specs?))\b/i.test(String(message || ''));
     if (asksBroadEngineSpecs) {
       const engineProperties = [
-        {name:'Engine type',pattern:/(?:engine\s+type|type\s+of\s+engine)\s*[:：-]?\s*([^.;]{3,90})/i},
+        {name:'Engine type',pattern:/(?:engine\s+type|type\s+of\s+engine)\s*[:：-]?\s*((?:Smartstream|Gamma|Nu|Kappa|CRDi|T-GDi|GDi|MPi)[A-Za-z0-9. -]{0,22})/i},
+        {name:'Cam type',pattern:/cam\s+type\s*[:：-]?\s*([A-Z0-9 -]{3,24}?)(?=\s+(?:maximum\s+power|maximum\s+torque|fuel\s+type|displacement)\b|[.;]|$)/i},
         {name:'Displacement',pattern:/(?:engine\s+displacement|displacement|engine\s+size)\s*[:：-]?\s*([\d,]{3,7}(?:\.\d+)?)\s*(cc|l|litre|liter)?/i},
         {name:'Maximum power',pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:ps|hp|kw)?)/i},
         {name:'Maximum torque',pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:nm|kgf.?m)?)/i},
