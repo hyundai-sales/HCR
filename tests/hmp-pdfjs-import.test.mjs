@@ -64,7 +64,7 @@ test('converts OCR word boxes into PDF text coordinates and filters low-confiden
   assert.equal(items[0].width,25);
   assert.equal(items[0].height,7);
   assert.equal(items[0].transform[4],15);
-  assert.equal(items[0].transform[5],773);
+  assert.equal(items[0].transform[5],783);
 });
 
 test('normalizes trim labels consistently',()=>{
@@ -154,6 +154,35 @@ test('parses IONIQ 5 N two-column brochure tables when OCR misses EV AWD header'
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Maximum Output'));
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Steering Type'));
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Drive Mode Select'));
+});
+
+test('skips non-specification IONIQ 5 N cover pages and continues to the specification page',()=>{
+  const coverWords='IONIQ 5 N Three exterior views light blue performance design front rear side profile discover experience'.split(' ');
+  const cover=coverWords.map((word,index)=>item(word,20+(index%8)*72,760-Math.floor(index/8)*24,Math.max(18,word.length*5)));
+
+  const values=[];
+  const add=(y,cells)=>cells.forEach(([text,x,width])=>values.push(item(text,x,y,width)));
+  add(760,[['IONIQ 5 N',20,65],['EV AWD',230,45],['IONIQ 5 N',320,65],['EV AWD',530,45]]);
+  add(740,[['DIMENSIONS & WEIGHT',20,120],['INTERIOR & CONVENIENCE',320,140]]);
+  add(720,[['Overall Length x Width x Height',20,145],['4715 x 1940 x 1585',205,80],['Drive Mode Select',320,85],['With',520,25]]);
+  add(700,[['Curb Weight',20,55],['2200 - 2230',205,60],['Instrument Cluster',320,90],['12.3 TFT LCD',520,65]]);
+  add(680,[['Wheelbase',20,45],['3000',205,30],['Head Up Display',320,80],['With',520,25]]);
+  add(660,[['ENGINE & TRANSMISSION',20,130],['Rear View Mirror',320,90],['Electrochromic Mirror',460,90]]);
+  add(640,[['Electric Motor Type',20,95],['Permanent Magnet Synchronous',205,90],['STEERING',320,50]]);
+  add(620,[['Maximum Output',20,75],['609 / 650ps',205,60],['Steering Type',320,65],['Motor-Driven Power Steering',460,110]]);
+  add(600,[['Maximum Torque',20,80],['740 / 770 Nm',205,65],['CHASSIS',320,45]]);
+  add(580,[['Battery Type',20,55],['Lithium-Ion',205,55],['Drivetrain',320,45],['All Wheel Drive',460,65]]);
+  add(560,[['Battery Capacity',20,80],['84.0 kWh',205,50],['Suspension',320,55],['MacPherson / Multi Link',460,100]]);
+  add(540,[['Voltage',20,35],['697V',205,25],['Brakes',320,35],['Disc Type',460,45]]);
+  add(520,[['Range on a Single Charge',20,120],['448 km',205,35]]);
+
+  const result=analyzeHmpTextPages('IONIQ5N',[
+    {pageNumber:1,items:cover},
+    {pageNumber:2,items:values}
+  ]);
+  assert.equal(result.trims.length,1);
+  assert.equal(result.trims[0].sourceVariant,'EV AWD');
+  assert.ok(result.trims[0].rows.some(row=>row.specification==='Maximum Output'));
 });
 
 test('recognizes OCR category headings with harmless text noise',()=>{

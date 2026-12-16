@@ -642,22 +642,10 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
     parsedRows += extracted.parsedRows;
     foundTables++;
   }
-  if (!foundTables) {
-    const regionSummary = regions.map(region => {
-      const regionLines = lines.map(line => ({
-        ...line,
-        fragments: line.fragments.filter(fragment =>
-          fragment.center >= region.minX && fragment.center < region.maxX
-        )
-      })).filter(line => line.fragments.length);
-      const candidates = regionLines.slice(0, 18).map(line => {
-        const text = cleanText(line.fragments.map(fragment => fragment.text).join(" "));
-        return detectOcrCategoryHeadingForTest(text) ? detectOcrCategoryHeadingForTest(text) + ": " + text : text;
-      });
-      return region.id + "=[" + candidates.join(" | ").slice(0, 420) + "]";
-    }).join("; ");
-    throw new Error("IONIQ5N / EV AWD: OCR text was found, but no specification section heading was recognized in either table region. Page " + pageNumber + ", width " + Math.round(pageWidth) + ". OCR regions: " + regionSummary);
-  }
+  // Most brochure pages are covers, feature spreads, or photo pages. A page
+  // without a specification band is not a model-level failure; keep scanning
+  // so the actual specification page later in the PDF can be analyzed.
+  if (!foundTables) return null;
 
   const uniqueRows = new Map();
   combinedRows.forEach(row => {
@@ -687,9 +675,16 @@ function analyzeHmpTextPage(modelKey, page) {
     ? analyzeIoniq5NSplitTables(lines, page.pageNumber || 1)
     : null;
   let usedSplitTableFallback = Boolean(extracted);
-  if (!extracted) {
+  // Some single-column IONIQ 5 N flyers do not use the two-region layout.
+  // If the split parser finds headings but cannot extract a viable table,
+  // retry the page-wide parser before rejecting an otherwise valid page.
+  if (!extracted || (modelKey === "IONIQ5N" && extracted.parsedRows < 10)) {
     const header = findHeaderOnPage(lines, modelKey);
-    extracted = header ? parsePageTable(lines, header) : null;
+    const pageWide = header ? parsePageTable(lines, header) : null;
+    if (!extracted || (pageWide && pageWide.parsedRows >= 10)) {
+      extracted = pageWide;
+      usedSplitTableFallback = false;
+    }
   }
   if (!extracted) return null;
   return {
