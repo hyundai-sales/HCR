@@ -324,11 +324,13 @@ function parsePageTable(lines, header) {
   const gaps = columns.slice(1).map((item, index) => item.center - columns[index].center);
   const typicalGap = median(gaps);
   const marker = header.line.fragments.find(item => /^(?:VARIANT|TRIM)$/i.test(cleanText(item.text)));
-  const firstValueBoundary = columns.length > 1
-    ? columns[0].center - typicalGap * 0.46
-    : marker
-      ? marker.right + (columns[0].center - marker.right) * 0.84
-      : columns[0].center * 0.84;
+  const firstValueBoundary = Number.isFinite(header.valueBoundary)
+    ? header.valueBoundary
+    : columns.length > 1
+      ? columns[0].center - typicalGap * 0.46
+      : marker
+        ? marker.right + (columns[0].center - marker.right) * 0.84
+        : columns[0].center * 0.84;
   const rowsByVariant = Object.fromEntries(columns.map(column => [column.variant, new Map()]));
   let currentCategory = "General";
   let currentSpecGroup = "";
@@ -575,18 +577,95 @@ async function recognizePdfPage(page, pdfjs) {
   }
 }
 
+function analyzeIoniq5NSplitTables(lines, pageNumber) {
+  // The official IONIQ 5 N flyer places two independent specification tables
+  // side-by-side. OCR can lose the small "EV AWD" header, so detect the table
+  // bands by their category headings and parse each half independently.
+  const pageWidth = Math.max(0, ...lines.flatMap(line =>
+    line.fragments.map(fragment => fragment.right)
+  ));
+  if (pageWidth < 100) return null;
+  const splitX = pageWidth / 2;
+  const regions = [
+    { id: "left", minX: 0, maxX: splitX, valueBoundary: splitX * 0.57 },
+    { id: "right", minX: splitX, maxX: pageWidth + 1, valueBoundary: splitX + (pageWidth - splitX) * 0.57 }
+  ];
+  const expectedVariant = HMP_PDFJS_MODELS.IONIQ5N.variants[0];
+  const combinedRows = [];
+  let parsedRows = 0;
+  let foundTables = 0;
+
+  for (const region of regions) {
+    const regionLines = lines.map(line => {
+      const fragments = line.fragments.filter(fragment =>
+        fragment.center >= region.minX && fragment.center < region.maxX
+      );
+      return {
+        ...line,
+        fragments,
+        text: cleanText(fragments.map(fragment => fragment.text).join(" "))
+      };
+    });
+    const firstCategoryIndex = regionLines.findIndex(line => mapCategory(line.text));
+    if (firstCategoryIndex < 0) continue;
+    const firstCategoryLine = regionLines[firstCategoryIndex];
+    const header = {
+      lineIndex: firstCategoryIndex - 1,
+      line: { y: firstCategoryLine.y + 5, fragments: [] },
+      occurrences: [{
+        phrase: expectedVariant,
+        x: region.valueBoundary / 0.84,
+        center: region.valueBoundary / 0.84,
+        right: region.valueBoundary / 0.84,
+        width: 0
+      }],
+      valueBoundary: region.valueBoundary
+    };
+    const extracted = parsePageTable(regionLines, header);
+    combinedRows.push(...(extracted.rowsByVariant[expectedVariant] || []));
+    parsedRows += extracted.parsedRows;
+    foundTables++;
+  }
+  if (!foundTables) return null;
+
+  const uniqueRows = new Map();
+  combinedRows.forEach(row => {
+    const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
+    const previous = uniqueRows.get(key);
+    if (previous && normalizePdfText(previous.value) !== normalizePdfText(row.value)) {
+      throw new Error("IONIQ5N / EV AWD: conflicting values were detected between the two brochure tables for " + row.specification + ".");
+    }
+    uniqueRows.set(key, row);
+  });
+  const rows = Array.from(uniqueRows.values());
+  return {
+    variants: [expectedVariant],
+    rowsByVariant: { [expectedVariant]: rows },
+    parsedRows,
+    unresolvedRows: 0,
+    tableRegions: foundTables
+  };
+}
+
 function analyzeHmpTextPage(modelKey, page) {
   const lines = makePageLines(page.items || [], page.pageNumber || 1);
   const header = findHeaderOnPage(lines, modelKey);
-  if (!header) return null;
-  const extracted = parsePageTable(lines, header);
+  let extracted = header ? parsePageTable(lines, header) : null;
+  let usedSplitTableFallback = false;
+  if (!extracted && modelKey === "IONIQ5N") {
+    extracted = analyzeIoniq5NSplitTables(lines, page.pageNumber || 1);
+    usedSplitTableFallback = Boolean(extracted);
+  }
+  if (!extracted) return null;
   return {
     extracted: extracted,
     diagnostic: {
       page: page.pageNumber || 1,
       variants: extracted.variants,
       rows: extracted.parsedRows,
-      unresolvedRows: extracted.unresolvedRows
+      unresolvedRows: extracted.unresolvedRows,
+      splitTableFallback: usedSplitTableFallback,
+      tableRegions: extracted.tableRegions || 1
     }
   };
 }
