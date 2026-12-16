@@ -7492,7 +7492,10 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       const moduleObserver=new MutationObserver(syncModuleCompanion);
       const appSection=$("appSection");
-      if(appSection)moduleObserver.observe(appSection,{subtree:true,attributes:true,attributeFilter:["class"]});
+      const appNav=$("appNav");
+      // Companion placement depends only on the app shell, not every module child.
+      if(appSection)moduleObserver.observe(appSection,{attributes:true,attributeFilter:["class"]});
+      if(appNav)moduleObserver.observe(appNav,{attributes:true,attributeFilter:["class"]});
       syncModuleCompanion();
       function setMascotTransformOrigin(){
         const mascot=(panel.querySelector(".peegee-avatar")||launcher).getBoundingClientRect(),card=panel.getBoundingClientRect();
@@ -16047,9 +16050,12 @@ body #orgChartEditor #orgCancelBtn {
         if (!appNav.classList.contains("hidden")) hideEdge();
         else detectActiveModule();
       }).observe(appNav,{attributes:true,attributeFilter:["class"]});
-      // Watch module page visibility as navigation changes or saved views restore.
-      if (appSection) new MutationObserver(detectActiveModule).observe(appSection,{
-        subtree:true,attributes:true,attributeFilter:["class"]
+      // Watch only module container visibility. Descendant class changes
+      // (for example, typing states and card updates) cannot change the active module.
+      const modulePageObserver = new MutationObserver(detectActiveModule);
+      Object.values(modulePages).forEach(pageId => {
+        const page = document.getElementById(pageId);
+        if (page) modulePageObserver.observe(page,{attributes:true,attributeFilter:["class"]});
       });
 
       detectActiveModule();
