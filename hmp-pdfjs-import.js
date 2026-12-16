@@ -220,7 +220,7 @@ function mapCategory(text) {
   return "";
 }
 
-function detectOcrCategoryHeading(text) {
+export function detectOcrCategoryHeadingForTest(text) {
   const normalized = normalizePdfText(text).replace(/[01]/g, char => char === "0" ? "O" : "I");
   // Avoid treating ordinary specification labels as section bands.
   if (/OVERALL|WHEELBASE|GROUNDCLEARANCE|MAXIMUM|DISPLACEMENT|OUTPUT|TORQUE|SUSPENSION|BRAKES|WHEELS|TIRES|DRIVETRAIN|BATTERYCAPACITY|STEERINGTYPE/.test(normalized)) return "";
@@ -614,7 +614,7 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
         fragment.center >= region.minX && fragment.center < region.maxX
       );
       const text = cleanText(fragments.map(fragment => fragment.text).join(" "));
-      const ocrCategory = detectOcrCategoryHeading(text);
+      const ocrCategory = detectOcrCategoryHeadingForTest(text);
       return {
         ...line,
         fragments,
@@ -652,7 +652,7 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
       })).filter(line => line.fragments.length);
       const candidates = regionLines.slice(0, 18).map(line => {
         const text = cleanText(line.fragments.map(fragment => fragment.text).join(" "));
-        return detectOcrCategoryHeading(text) ? detectOcrCategoryHeading(text) + ": " + text : text;
+        return detectOcrCategoryHeadingForTest(text) ? detectOcrCategoryHeadingForTest(text) + ": " + text : text;
       });
       return region.id + "=[" + candidates.join(" | ").slice(0, 420) + "]";
     }).join("; ");
