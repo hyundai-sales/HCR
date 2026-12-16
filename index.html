@@ -13165,6 +13165,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       peeGeeHmpPdfAnalysis=null;
       peeGeeHmpPdfPayloadText="";
       if(commit)commit.disabled=true;
+      $("peeGeeHmpResults").classList.add("hidden");
       if(!peeGeeHmpPdfFiles.length){
         const empty=document.createElement("div");
         empty.className="peegee-hmp-queue-empty";
@@ -13197,7 +13198,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           select.appendChild(option);
         });
         select.value=peeGeeHmpGuessModel(file.name);
-        select.addEventListener("change",peeGeeHmpRenderQueueState);
+        select.addEventListener("change",()=>{
+          peeGeeHmpPdfAnalysis=null;
+          peeGeeHmpPdfPayloadText="";
+          $("peeGeeHmpCommitBtn").disabled=true;
+          $("peeGeeHmpResults").classList.add("hidden");
+          peeGeeHmpRenderQueueState();
+        });
         row.append(info,select);
         host.appendChild(row);
       });
@@ -13307,6 +13314,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     $("peeGeeHmpPdfFiles").addEventListener("change",event=>{
       peeGeeHmpClearMessage();
       const files=Array.from(event.target.files||[]);
+      event.target.value="";
       if(files.length!==6){
         peeGeeHmpPdfFiles=[];
         $("peeGeeHmpPdfQueue").replaceChildren();
