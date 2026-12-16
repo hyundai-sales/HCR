@@ -597,8 +597,11 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
     }
     throw error;
   } finally {
-    if (document) await document.destroy();
-    else await loadingTask.destroy();
+    // PDFDocumentProxy exposes cleanup(); worker/task teardown belongs to
+    // PDFDocumentLoadingTask.destroy(). Calling document.destroy() throws in
+    // PDF.js 6.x and masks an otherwise successful analysis result.
+    if (document) await document.cleanup();
+    await loadingTask.destroy();
     localRange.transport.abort();
   }
 }
