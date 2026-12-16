@@ -104,6 +104,32 @@ test('rejects a short central value when PDF text positions cannot distinguish a
   );
 });
 
+test('recognizes an exact configured single-trim header without a Variant marker',()=>{
+  const values=[];
+  const add=(y,cells)=>cells.forEach(([text,x,width])=>values.push(item(text,x,y,width)));
+  add(700,[['EV AWD',550,45]]);
+  add(680,[['DIMENSIONS',30,90]]);
+  add(660,[['Overall Length',30,90],['4,715 mm',550,55]]);
+  add(640,[['Overall Width',30,85],['1,940 mm',550,55]]);
+  add(620,[['Overall Height',30,90],['1,585 mm',550,55]]);
+  add(600,[['Wheelbase',30,65],['2,755 mm',550,55]]);
+  add(580,[['ENGINE',30,55]]);
+  add(560,[['Motor Type',30,65],['Dual Motor',550,60]]);
+  add(540,[['Maximum Power',30,85],['650 PS',550,45]]);
+  add(520,[['Maximum Torque',30,85],['770 Nm',550,45]]);
+  add(500,[['Battery Capacity',30,90],['84 kWh',550,45]]);
+  add(480,[['STEERING',30,60]]);
+  add(460,[['Steering Type',30,80],['Rack and Pinion',550,90]]);
+  add(440,[['CHASSIS',30,55]]);
+  add(420,[['Suspension Front',30,90],['MacPherson Strut',550,95]]);
+  add(400,[['Suspension Rear',30,90],['Multi-link',550,60]]);
+  add(380,[['Brakes Front',30,75],['Ventilated Disc',550,90]]);
+  const result=analyzeHmpTextPages('IONIQ5N',[{pageNumber:1,items:values}]);
+  assert.equal(result.trims.length,1);
+  assert.equal(result.trims[0].sourceVariant,'EV AWD');
+  assert.ok(result.trims[0].rows.length>=10);
+});
+
 test('rejects image-only or incomplete PDFs',()=>{
   assert.throws(
     ()=>analyzeHmpTextPages('VENUE',[{pageNumber:1,items:[item('Only a paragraph',30,700)]}]),
