@@ -8878,7 +8878,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       if (action === "generate") {
         const result = event.data;
         const responseWorksheet = String(result.worksheet || $("worksheet").value || "Price List").trim();
-        const responseConsultant = String(result.consultant || $("consultant").value || "").trim();
+        const responseIsAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
+        // USER generation is keyed by the authenticated account, not the visible
+        // consultant dropdown. The backend resolves that identity from its
+        // verified Users-sheet record and does not return a consultant field.
+        const responseConsultant = responseIsAdmin
+          ? String(result.consultant || $("consultant").value || "").trim()
+          : "";
         const responseKey = responseWorksheet + "|" + responseConsultant;
         if (responseKey !== priceListPdfGenerationKey || responseWorksheet !== String($("worksheet").value || "").trim()) return;
         priceListRequestPerfRoundTripMs = priceListRequestPerfStartedAt
