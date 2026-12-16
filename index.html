@@ -8527,9 +8527,15 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         // Start authorized workspace and PeeGee data loading before presenting onboarding.
         // These requests continue asynchronously while the introduction is on screen.
         window.preloadPeeGeeForIntro?.();
-        const appStartupDataPromise = loadAppData().then(()=>loadPeeGee()).catch(error => {
-          console.warn("App/PeeGee startup:",error);
+        const appStartupDataPromise = loadAppData().catch(error => {
+          // Dashboard/org-chart hydration must not suppress PeeGee's independent activity request.
+          console.warn("Workspace startup:",error);
           setMessage($("resultMessage"),error.message,"error");
+        }).then(() => loadPeeGee()).catch(error => {
+          console.warn("PeeGee activity startup:",error);
+          const bubble = $("peeGeeBubble");
+          if (bubble) bubble.textContent = "I'm having trouble loading your activity summary. I'll try again shortly.";
+          setPeeGeeExpression("Concerned");
         });
         if (teamRerShowPeeGeeIntroAfterAuthorization) {
           teamRerShowPeeGeeIntroAfterAuthorization = false;
