@@ -479,6 +479,14 @@ async function loadTesseract() {
   return tesseractPromise;
 }
 
+export function flattenTesseractBlocks(blocks) {
+  return (blocks || []).flatMap(block =>
+    (block.paragraphs || []).flatMap(paragraph =>
+      (paragraph.lines || []).flatMap(line => line.words || [])
+    )
+  );
+}
+
 export function ocrWordsToPdfItems(words, scale = 1, pageHeight = 0) {
   return (words || []).filter(word => {
     const box = word?.bbox;
@@ -513,8 +521,11 @@ async function recognizePdfPage(page, pdfjs) {
   if (!context) throw new Error("The browser could not allocate a canvas for brochure OCR.");
   try {
     await page.render({ canvasContext: context, viewport }).promise;
-    const result = await worker.recognize(canvas);
-    return ocrWordsToPdfItems(result?.data?.words, scale, baseViewport.height);
+    // Tesseract.js v6 disables structured outputs by default. Explicitly
+    // request blocks, then flatten block/paragraph/line/word hierarchy.
+    const result = await worker.recognize(canvas, {}, { blocks: true });
+    const words = flattenTesseractBlocks(result?.data?.blocks);
+    return ocrWordsToPdfItems(words, scale, baseViewport.height);
   } finally {
     canvas.width = 0;
     canvas.height = 0;
