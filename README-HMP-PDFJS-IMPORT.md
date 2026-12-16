@@ -7,6 +7,9 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 - Appears inside PeeGee Knowledge Management (Super Admin only).
 - Retrieves current official brochure URLs from HMP model pages through the authenticated Apps Script backend.
 - Uses the browser's PDF file picker; no Python, Java, Node.js, extension, or desktop application is required.
+- Accepts PDFs up to 200 MiB each (300 MiB combined for all six files).
+- Reads selected files through PDF.js local byte-range transport instead of allocating a full-file ArrayBuffer.
+- Computes SHA-256 fingerprints in 8 MiB slices; only the small hash manifest is sent to Apps Script.
 - Loads the pinned PDF.js ESM build from jsDelivr only when the importer is opened and analysis starts.
 - Extracts selectable PDF text and positional coordinates locally in the browser.
 - Reconstructs row and trim-column assignments. Uncertain merged-cell alignments fail closed.
@@ -37,7 +40,7 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 ## Safety limits
 
 - Exactly six model PDFs per import.
-- Each PDF: 1 KB–25 MB, maximum 40 pages.
+- Each PDF: 1 KB–200 MiB, maximum 40 pages; all six combined: maximum 300 MiB.
 - Only the six pending model families are accepted.
 - 10–250 rows per trim, required Dimensions / Engine / Steering / Chassis categories.
 - Server verifies official HMP PDF URL and SHA-256 for each selected file before writing.
