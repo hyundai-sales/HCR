@@ -33,6 +33,11 @@ function venueFixture(){
   addLine(380,[['Suspension (Front/Rear)',30,130],['MacPherson / Torsion',520,120],['MacPherson / Torsion',670,120],['MacPherson / Torsion',820,120]]);
   addLine(360,[['Brakes (Front/Rear)',30,105],['Disc / Disc',565,65],['Disc / Disc',715,65],['Disc / Drum',865,65]]);
   addLine(340,[['Wheels (Tires)',30,80],['17 Alloy / 205/55R17',555,125],['15 Alloy / 185/65R15',705,125],['15 Steel / 185/65R15',855,125]]);
+  addLine(320,[['INTERIOR & CONVENIENCE',30,180]]);
+  addLine(300,[['Seats',30,35],['Material',230,55],['Fabric',565,40],['Fabric',715,40],['Fabric',865,40]]);
+  addLine(280,[['Driver',230,45],['6-Way Manual Adjust',565,105],['6-Way Manual Adjust',715,105],['6-Way Manual Adjust',865,105]]);
+  addLine(260,[['Passenger',230,65],['4-Way Manual Adjust',565,105],['4-Way Manual Adjust',715,105],['4-Way Manual Adjust',865,105]]);
+  addLine(240,[['Rear',230,35],['6:4 Split (Folding)',565,90],['6:4 Split (Folding)',715,90],['6:4 Split (Folding)',865,90]]);
   return values;
 }
 
@@ -50,11 +55,15 @@ test('extracts a multi-trim VENUE-style table and shares only a visibly wide mer
   const mt=result.trims.find(trim=>trim.sourceVariant==='1.6 GL 6MT');
   assert.ok(mt);
   const map=Object.fromEntries(mt.rows.map(row=>[row.specification,row.value]));
-  assert.equal(map.Overall,'4,040 x 1,770 x 1,565');
+  assert.equal(map['Overall LxWxH'],'4,040 x 1,770 x 1,565');
   assert.equal(map.Wheelbase,'2,520');
   assert.equal(map.Transmission,'6-Speed MT');
-  assert.equal(map.Suspension,'MacPherson / Torsion');
+  assert.equal(map['Suspension Front/Rear'],'MacPherson / Torsion');
   assert.equal(map['Steering Type'],'Motor-Driven Power Steering');
+  assert.equal(map['Seats Material'],'Fabric');
+  assert.equal(map['Seats Driver'],'6-Way Manual Adjust');
+  assert.equal(map['Seats Passenger'],'4-Way Manual Adjust');
+  assert.equal(map['Seats Rear'],'6:4 Split (Folding)');
   for(const category of ['Dimensions','Engine','Steering','Chassis'])assert.ok(mt.rows.some(row=>row.category===category));
   assert.equal(result.sourcePdfSha256,'a'.repeat(64));
 });
@@ -73,7 +82,7 @@ test('extracts a single-variant IONIQ 9 table without misclassifying units as va
   addLine(680,[['DIMENSION & WEIGHT',30,150]]);
   addLine(660,[['Overall (LxWxH)',30,110],['mm',450,14],['5,060 x 1,980 x 1,790',550,160]]);
   addLine(640,[['Wheelbase',30,70],['mm',450,14],['3,130',550,38]]);
-  addLine(620,[['ENGINE & TRANSMISSION',30,170]]);
+  addLine(620,[['MOTOR & TRANSMISSION',30,170]]);
   addLine(600,[['Motor Type',30,70],['Permanent Magnet Synchronous',550,170]]);
   addLine(580,[['Maximum Output',30,95],['kW',450,18],['230',550,30]]);
   addLine(560,[['Maximum Torque',30,95],['Nm',450,18],['605',550,30]]);
@@ -89,7 +98,7 @@ test('extracts a single-variant IONIQ 9 table without misclassifying units as va
   const trim=result.trims[0];
   assert.equal(trim.sourceVariant,'EV Calligraphy AWD Long Range');
   const map=Object.fromEntries(trim.rows.map(row=>[row.specification,row.value]));
-  assert.equal(map.Overall,'5,060 x 1,980 x 1,790');
+  assert.equal(map['Overall LxWxH'],'5,060 x 1,980 x 1,790');
   assert.equal(map['Maximum Output'],'230');
   assert.equal(map['Maximum Torque'],'605');
   assert.ok(trim.rows.some(row=>row.category==='Steering'));
