@@ -17132,10 +17132,12 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
       const inAllowedModule = [credit, promo, audit].some(page => page && !page.classList.contains('hidden'));
       controls.classList.toggle('is-visible', Boolean(appIsOpen && inAllowedModule));
     };
-    new MutationObserver(updateVisibility).observe(app, {subtree:true, attributes:true, attributeFilter:['class']});
-    if (appNav) new MutationObserver(updateVisibility).observe(appNav, {attributes:true, attributeFilter:['class']});
-    const auditPageObserver = document.getElementById('auditPage');
-    if (auditPageObserver) new MutationObserver(updateVisibility).observe(auditPageObserver, {attributes:true, attributeFilter:['class']});
+    // Visibility only depends on these five shell/page states. Do not observe
+    // every descendant class change caused by typing or rendering inside modules.
+    const visibilityObserver = new MutationObserver(updateVisibility);
+    [app, appNav, credit, promo, audit].filter(Boolean).forEach(page => {
+      visibilityObserver.observe(page, {attributes:true, attributeFilter:['class']});
+    });
     updateVisibility();
   })();
 </script>
@@ -18855,7 +18857,15 @@ function setMptReviewStage(show,scroll=false){
   const mappingPreview=`<h3>TEST Bank Mapping Preview — no changes to Promotions</h3><p class="mpt-note">Combined groups are expanded into separate destination rows with identical extracted figures. This is a TEST preview only; it does not write to the live Promotions module.</p><div style="${wrapStyle}"><table style="${tableStyle}"><thead><tr><th style="${blueStyle}">Mapped Bank</th><th style="${blueStyle}">SRP</th>${[20,25,30,35,40,45,50].map(d=>`<th style="${pctStyle}">${d}%</th>`).join('')}<th style="${blueStyle}">Cash</th><th style="${blueStyle}">Bank P.O.</th><th style="${blueStyle}">Mapping</th></tr></thead><tbody>${mappedRows}</tbody></table></div>${unmatched.length?`<p style="color:#b45309!important;font-weight:800!important">Manual mapping required for: ${esc([...new Set(unmatched)].join(', '))}. These rows are shown without automatic expansion.</p>`:`<p style="color:#166534!important;font-weight:800!important">All extracted bank groups matched a TEST mapping rule.</p>`}`;
   el('mptPreview').innerHTML=sourcePreview;
   el('mptPreview').classList.remove('hidden');
- } function status(s){el('mptParseStatus').textContent=s}function sync(){const b=el('promoMptTab');if(b){const ok=ROLE_OK();b.classList.toggle('hidden',!ok);b.setAttribute('aria-hidden',ok?'false':'true')}applyRoleUi();}const retry=()=>{install();sync()};const ob=new MutationObserver(retry);ob.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});document.addEventListener('DOMContentLoaded',retry);retry();setTimeout(retry,1200);setTimeout(retry,3000);setTimeout(retry,6000);
+ } function status(s){el('mptParseStatus').textContent=s}function sync(){const b=el('promoMptTab');if(b){const ok=ROLE_OK();b.classList.toggle('hidden',!ok);b.setAttribute('aria-hidden',ok?'false':'true')}applyRoleUi();}
+ const roleLabel=el('welcomeRoleLabel');
+ if(roleLabel){
+  const roleObserver=new MutationObserver(sync);
+  roleObserver.observe(roleLabel,{attributes:true,attributeFilter:['class']});
+ }
+ const initialize=()=>install();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
+ else initialize();
 })();
 </script>
 
@@ -19009,7 +19019,10 @@ html body #appSection #promoPage:not(.promo-landing-active) #promoStockPanel #pr
     queued=true;
     requestAnimationFrame(rearmWhenMenuReturns);
   });
-  observer.observe(app,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden"]});
+  // Recovery is needed only when the app/menu shell changes visibility.
+  // Descendant edits and carousel content updates must not trigger this work.
+  observer.observe(app,{attributes:true,attributeFilter:["class"]});
+  observer.observe(nav,{attributes:true,attributeFilter:["class"]});
   window.addEventListener("pageshow",rearmWhenMenuReturns);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)rearmWhenMenuReturns()});
   rearmWhenMenuReturns();
