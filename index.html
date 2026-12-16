@@ -7947,7 +7947,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         });
         flush();
         let result=output.join(" ").replace(/\s+/g," ").trim();
-        if(result&&!/[.!?]$/.test(result))result+=".";
+        const endsWithSourceLink=/\]\(https?:\/\/[^)\s]+\)$/.test(result);
+        if(result&&!endsWithSourceLink&&!/[.!?]$/.test(result))result+=".";
         return result;
       }
       function peeGeeCleanReply(answer){
