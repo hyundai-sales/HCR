@@ -1,0 +1,33 @@
+name: Deploy PeeGee AI Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "services/peegee-ai/**"
+      - ".github/workflows/deploy-peegee-ai.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: services/peegee-ai
+          command: deploy
+          secrets: |
+            PEEGEE_API_KEY
+        env:
+          PEEGEE_API_KEY: ${{ secrets.PEEGEE_API_KEY }}
