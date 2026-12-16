@@ -214,9 +214,8 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
     consultantCell.setValue(consultant);
     consultantCellTemporarilySet = true;
 
-    // Web requests now set the worksheet and DP while the script lock is held.
-    // This keeps concurrent users from overwriting one another's selections
-    // and lets all dependent values recalculate in one required flush.
+    // Web requests select the requested source worksheet while the script
+    // lock is held. Its existing formulas remain the sole source of PDF data.
     if (options && options.webWorksheet) {
       if (options.previewOnly) {
         originalPreviewWorksheetValue = control.getRange(PRINT_CONFIG.selectorCell).getValue();
@@ -224,7 +223,6 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         previewSelectorsTemporarilySet = true;
       }
       control.getRange(PRINT_CONFIG.selectorCell).setValue(options.webWorksheet);
-      control.getRange(PRINT_CONFIG.downpaymentCell).setValue(Number(options.webDownpayment));
     }
     if (perf) perf.consultantAndSelectorSetupMs = Date.now() - setupStart;
      if (progressId) {
@@ -258,23 +256,11 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
 
     if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,40,'Preparing worksheet values','processing');
 
-    // Apply promotional figures only for the web Price List request. This is
-    // inside the same script lock as export so concurrent users cannot mix
-    // bank-specific figures in one another's PDFs.
-    // The landscape Price List contains Discount and Downpayment columns.
-    // Price List (Portrait) is an SRP-only layout, so export it as designed
-    // without trying to write promotional values into columns it does not have.
-    const promoPrepStart = Date.now();
-    if (options && options.priceListPromoContext && selectedName === 'Price List') {
-      const promoContext = options.priceListPromoContext;
-      restorePriceList = applyPriceListPromotionsForPdf_(
-        ss, target, promoContext.dpPercent, promoContext.selectedBank, promoContext.promoData
-      );
-    }
-    if (perf) perf.promoCellPreparationMs = Date.now() - promoPrepStart;
-     if (progressId) {
+    // Export the selected source worksheet as-is. Existing worksheet formulas
+    // supply the pricing and promotional values; no cells are overwritten.
+    if (progressId) {
       setPriceListPdfProgress_(
-        progressId, 42, 'Applying current promotion values', 'running'
+        progressId, 42, 'Preparing source worksheet for export', 'running'
       );
     }
 
@@ -8946,10 +8932,8 @@ function generatePdfForWeb_(user, params) {
   const worksheet = String(params.worksheet || '').trim();
   const progressRequestId = String(params.progressRequestId || '').trim();
   if (worksheet === 'Price List') updatePriceListPdfProgress_(progressRequestId,user,5,'Preparing PDF request','processing');
-  // Price List PDF is intentionally fixed to 20% DP and BDO promotion matching.
-  // These values are enforced server-side; client-submitted bank/DP values are ignored.
-  const downpayment = '20';
-  const selectedBank = 'BDO';
+  // The source worksheet is authoritative: its existing formulas provide
+  // all vehicle, pricing, discount, and downpayment values for the PDF.
   if (!PRINT_CONFIG.sheets[worksheet]) throw new Error('Please select a valid worksheet.');
 
   const ss = getTeamRerSpreadsheet_();
@@ -8965,31 +8949,10 @@ function generatePdfForWeb_(user, params) {
     consultant = selectedConsultant.name;
   }
 
-  let priceListPromoContext = null;
-  // Only the landscape Price List has the Discount and Downpayment columns
-  // required for temporary promotional figures. Portrait contains Model,
-  // Variant, and SRP only, and should be exported without promo-cell edits.
   const isPriceListWorksheet = worksheet === 'Price List';
-  if (isPriceListWorksheet) {
-    updatePriceListPdfProgress_(progressRequestId,user,20,'Loading current promotional data','processing');
-    const promoStart = Date.now();
-    const promoData = getPromoInventoryData_();
-    perf.promoLookupMs = Date.now() - promoStart;
-    // BDO is the fixed reference bank for Price List promotional DP figures.
-    // No selector or alternate-bank fallback is used for this PDF.
-    updatePriceListPdfProgress_(progressRequestId,user,30,'Promotional data prepared','processing');
-    priceListPromoContext = {
-      dpPercent: Number(downpayment),
-      selectedBank: selectedBank,
-      promoData: promoData
-    };
-  }
-
   const generatedPdf = generateSelectedSheetPDF_({
     consultant: consultant,
     webWorksheet: worksheet,
-    webDownpayment: Number(downpayment),
-    priceListPromoContext: priceListPromoContext,
     progressRequestId: isPriceListWorksheet ? progressRequestId : '',
     progressUser: isPriceListWorksheet ? user : null,
     returnPdfBase64: true,
