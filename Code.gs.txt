@@ -4885,19 +4885,19 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     // records imported from the live current lineup; otherwise use the newest
     // explicit model year, then the most recently verified source record.
     const currentRows = matchingRows.filter(record =>
-      /^hmp\\s*current$/i.test(String(record.modelYear || '').trim())
+      /^hmp\s*current$/i.test(String(record.modelYear || '').trim())
     );
     if (currentRows.length) {
       matchingRows = currentRows;
     } else {
       const datedYears = availableYears.map(value => ({
         value:value,
-        year:Number((String(value).match(/20\\d{2}/) || [])[0] || 0)
+        year:Number((String(value).match(/20\d{2}/) || [])[0] || 0)
       })).filter(item => item.year > 0).sort((a,b) => b.year-a.year);
       if (datedYears.length) {
         const latestYear = datedYears[0].year;
         matchingRows = matchingRows.filter(record =>
-          Number((String(record.modelYear).match(/20\\d{2}/) || [])[0] || 0) === latestYear
+          Number((String(record.modelYear).match(/20\d{2}/) || [])[0] || 0) === latestYear
         );
       } else {
         const latestVerifiedAt = matchingRows.reduce((latest,record) =>
