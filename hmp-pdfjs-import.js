@@ -675,9 +675,16 @@ function analyzeHmpTextPage(modelKey, page) {
     ? analyzeIoniq5NSplitTables(lines, page.pageNumber || 1)
     : null;
   let usedSplitTableFallback = Boolean(extracted);
-  if (!extracted) {
+  // Some single-column IONIQ 5 N flyers do not use the two-region layout.
+  // If the split parser finds headings but cannot extract a viable table,
+  // retry the page-wide parser before rejecting an otherwise valid page.
+  if (!extracted || (modelKey === "IONIQ5N" && extracted.parsedRows < 10)) {
     const header = findHeaderOnPage(lines, modelKey);
-    extracted = header ? parsePageTable(lines, header) : null;
+    const pageWide = header ? parsePageTable(lines, header) : null;
+    if (!extracted || (pageWide && pageWide.parsedRows >= 10)) {
+      extracted = pageWide;
+      usedSplitTableFallback = false;
+    }
   }
   if (!extracted) return null;
   return {
