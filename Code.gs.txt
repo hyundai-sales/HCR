@@ -2417,6 +2417,35 @@ function peeGeeFetchHmpModelCodePage_(slug,userAgent) {
   };
 }
 
+function peeGeeValidateHmpBrochureExtraction_(extracted,sourceVariant) {
+  const rows = extracted && Array.isArray(extracted.rows) ? extracted.rows : [];
+  const detectedVariant = String(extracted && extracted.detectedVariant || '').trim();
+  if (!detectedVariant ||
+      peeGeeNormalizeKnowledgeText_(detectedVariant) !== peeGeeNormalizeKnowledgeText_(sourceVariant)) {
+    return {valid:false,reason:'The extracted table did not confirm the exact brochure variant header. No records were written.'};
+  }
+  if (rows.length < 10) {
+    return {valid:false,reason:'Only ' + rows.length + ' specification rows were extracted; at least 10 are required for a complete trim import.'};
+  }
+  const categories = [...new Set(rows.map(row=>peeGeeNormalizeKnowledgeText_(row.category)).filter(Boolean))];
+  if (categories.length < 3) {
+    return {valid:false,reason:'The extracted table covered fewer than three specification categories. The PDF may have been only partially converted.'};
+  }
+  const seen = new Set();
+  for (let i=0;i<rows.length;i++) {
+    const row = rows[i] || {};
+    if (!String(row.specification || '').trim() || !String(row.value || '').trim()) {
+      return {valid:false,reason:'The extracted table contains a specification row with a missing label or value.'};
+    }
+    const key = [peeGeeNormalizeKnowledgeText_(row.category),peeGeeNormalizeKnowledgeText_(row.specification)].join('|');
+    if (seen.has(key)) {
+      return {valid:false,reason:'The extracted table contains duplicate specification labels in the same category; column alignment may be unreliable.'};
+    }
+    seen.add(key);
+  }
+  return {valid:true,rowCount:rows.length,categoryCount:categories.length};
+}
+
 function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezone) {
   let temporaryDocId = '';
   try {
@@ -2470,10 +2499,11 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
         });
         return;
       }
-      if (!extracted.rows.length) {
+      const extractionCheck = peeGeeValidateHmpBrochureExtraction_(extracted,sourceVariant);
+      if (!extractionCheck.valid) {
         result.trimErrors.push({
           trim:sourceVariant,
-          reason:'The brochure table was incomplete or could not be extracted safely.'
+          reason:extractionCheck.reason
         });
         return;
       }
@@ -2483,7 +2513,9 @@ function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezon
         peeGeeNormalizeKnowledgeText_(record.sourceVariant || '') === peeGeeNormalizeKnowledgeText_(sourceVariant)
       );
       const targetVariant = priorMapping ? priorMapping.variant : sourceVariant;
-      const modelYear = priorMapping ? priorMapping.modelYear : 'HMP current';
+      // A brochure without an explicit model-year label must not be presented
+      // as the current model year. Preserve an approved existing mapping only.
+      const modelYear = priorMapping ? priorMapping.modelYear : 'Not stated by HMP';
       const verifiedAt = Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
       const mappingNote =
         'Official HMP Philippines e-Brochure source variant "' + sourceVariant +
@@ -2581,6 +2613,7 @@ function peeGeeFindHmpBrochureUrlForModel_(html,model) {
     'new-creta':/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i,
     'all-new-kona':/\/product\/kona\/(?:HYUNDAI-KONA|ALL-NEW-KONA-FLYER)\.pdf(?:[?#]|$)/i,
     'venue':/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i,
+    'new-stargazer':/\/product\/stargazer\/stargazer-ebrochure\.pdf(?:[?#]|$)/i,
     'ioniq9':/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i,
     'ioniq5N':/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i
   };
@@ -2649,10 +2682,34 @@ function peeGeeFindHmpBrochureVariants_(body,modelName,modelSlug) {
   });
   if (variants.length) return variants;
 
-  // Drive's PDF-to-Docs conversion can expose the page as normal paragraphs
-  // instead of DocumentApp tables. In that case, identify only the exact trim
-  // names published in the matching HMP brochure, then let the strict row
-  // extractor validate each trim independently.
+  const brochureText = String(body.getText() || '');
+
+  // Prefer the brochure's own "Available variants" list when Drive converts
+  // the PDF table into paragraphs. This avoids stale trim names in code and
+  // never maps a brochure trim to a similarly named current trim.
+  const availableVariantsMatch = brochureText.match(/available\\s+variants\\s*:?([\\s\\S]{0,900})/i);
+  if (availableVariantsMatch) {
+    const candidateLines = availableVariantsMatch[1].split(/\\r?\\n/);
+    const detected = [];
+    for (let i=0;i<candidateLines.length;i++) {
+      const candidate = candidateLines[i].replace(/^\\s*[•●▪︎\\-*]+\\s*/,'').replace(/\\s+/g,' ').trim();
+      if (!candidate) {
+        if (detected.length) break;
+        continue;
+      }
+      if (/^(?:warranty|specifications?|equipment|features?|exterior|interior|safety|design)\\b/i.test(candidate)) break;
+      if (/^(?:\\d+(?:\\.\\d+)?(?:t|\\s|$)|ev\\s)/i.test(candidate) &&
+          /\\b(?:iv?t|at|mt|dct|awd|fwd|hev|crdi|premium|gls|gl|plus|x)\\b/i.test(candidate)) {
+        if (!detected.some(item=>peeGeeNormalizeKnowledgeText_(item)===peeGeeNormalizeKnowledgeText_(candidate))) detected.push(candidate);
+      } else if (detected.length) {
+        break;
+      }
+    }
+    if (detected.length) return detected;
+  }
+
+  // Legacy HMP brochures may omit a machine-readable variant list. Keep these
+  // exact labels only as a last-resort compatibility map.
   const brochureVariants = {
     'tucson':[
       '1.6T HEV GLS 6AT',
@@ -2683,7 +2740,6 @@ function peeGeeFindHmpBrochureVariants_(body,modelName,modelSlug) {
   };
   const slug = String(modelSlug || '').trim();
   const publishedVariants = brochureVariants[slug] || [];
-  const brochureText = String(body.getText() || '');
   const normalizedText = peeGeeNormalizeKnowledgeText_(brochureText);
   const matched = publishedVariants.filter(variant =>
     normalizedText.indexOf(peeGeeNormalizeKnowledgeText_(variant)) >= 0
