@@ -4625,12 +4625,14 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
 function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   if (!peeGeeHasOfficialSpecIntent_(message)) return null;
-  const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
-  if (liveSearchReply) return liveSearchReply;
-
   const ss = getTeamRerSpreadsheet_();
   const records = peeGeeGetHyundaiOfficialSpecRecords_(ss);
   if (!records.length) {
+    // The approved HMP worksheet is the primary source. Use live research only
+    // when the local verified catalog is empty; provider failures must not
+    // prevent members from receiving answers from records that are available.
+    const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
+    if (liveSearchReply) return liveSearchReply;
     const reply = 'I can answer Hyundai technical-specification questions from official HMP sources, but the verified specification records have not been loaded into my database yet. Which Hyundai model and exact variant are you checking? I will not guess or mix specifications from different trims.';
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'Hyundai official specifications are not loaded'}); } catch (_) {}
     return {reply:reply};
@@ -4681,6 +4683,8 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(selected.model)
   );
   if (!modelRows.length) {
+    const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
+    if (liveSearchReply) return liveSearchReply;
     const reply = 'I do not have a verified Hyundai Motor Philippines specification record loaded for the ' +
       selected.name + ' yet. I would rather confirm the correct brochure than give you figures from another model or variant.';
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No verified HMP specification record for named model'}); } catch (_) {}
@@ -4727,6 +4731,8 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
       peeGeeNormalizeKnowledgeText_(record.sourceVariant) === requestedVariantKey)
   );
   if (!matchingRows.length) {
+    const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
+    if (liveSearchReply) return liveSearchReply;
     const verifiedOptions = [...new Set(modelRows.map(record=>record.variant).filter(Boolean))];
     return {
       reply:'I do not have verified HMP specifications for the ' + selected.model + ' ' +
@@ -4777,6 +4783,8 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   }
 
   if (!resultRows.length) {
+    const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
+    if (liveSearchReply) return liveSearchReply;
     const source = matchingRows[0];
     const reply = 'I could not verify that particular specification for the Hyundai ' +
       selected.model + ' ' + selectedVariant + ' in the official HMP records currently indexed. I do not want to estimate it.' +
