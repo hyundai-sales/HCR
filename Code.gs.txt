@@ -4639,19 +4639,19 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       {name:'airbag count',aliases:['airbag count','airbags','air bag','number of airbags'],pattern:/(\d{1,2})\s*(?:airbags?|air bags?)\b|(?:airbags?|air bags?)[^0-9]{0,40}(\d{1,2})/i},
       {name:'roof rails',aliases:['roof rails','roof rail'],pattern:/\b(yes|no|available|not available|standard|optional)\b[^.]{0,70}\broof\s+rails?\b|\broof\s+rails?\b[^.]{0,70}\b(yes|no|available|not available|standard|optional)\b/i}
     ];
-    const asksBroadEngineSpecs = /\\b(?:engine\\s+(?:specifications?|specs?|details)|(?:full|complete)\\s+engine\\s+(?:specifications?|specs?))\\b/i.test(String(message || ''));
+    const asksBroadEngineSpecs = /\b(?:engine\s+(?:specifications?|specs?|details)|(?:full|complete)\s+engine\s+(?:specifications?|specs?))\b/i.test(String(message || ''));
     if (asksBroadEngineSpecs) {
       const engineProperties = [
-        {name:'Engine type',pattern:/(?:engine\\s+type|type\\s+of\\s+engine)\\s*[:：-]?\\s*([^.;]{3,90})/i},
-        {name:'Displacement',pattern:/(?:engine\\s+displacement|displacement|engine\\s+size)\\s*[:：-]?\\s*(\\d{1,5}(?:\\.\\d+)?)\\s*(cc|l|litre|liter)/i},
-        {name:'Maximum power',pattern:/(?:maximum\\s+power|max(?:imum)?\\s+power|horsepower)\\s*[:：-]?\\s*(\\d{1,4}(?:\\.\\d+)?)\\s*(ps|hp|kw)/i},
-        {name:'Maximum torque',pattern:/(?:maximum\\s+torque|max(?:imum)?\\s+torque|\\btorque\\b)\\s*[:：-]?\\s*(\\d{1,4}(?:\\.\\d+)?)\\s*(nm|kgf.?m)/i},
-        {name:'Cylinder configuration',pattern:/(\\d+\\s*[- ]?cylinder[^.;]{0,50}|(?:inline|in-line|\u0049)\\s*[- ]?\\d)/i},
-        {name:'Valve configuration',pattern:/(\\d+\\s*valve[^.;]{0,35})/i}
+        {name:'Engine type',pattern:/(?:engine\s+type|type\s+of\s+engine)\s*[:：-]?\s*([^.;]{3,90})/i},
+        {name:'Displacement',pattern:/(?:engine\s+displacement|displacement|engine\s+size)\s*[:：-]?\s*(\d{1,5}(?:\.\d+)?)\s*(cc|l|litre|liter)/i},
+        {name:'Maximum power',pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?)\s*(ps|hp|kw)/i},
+        {name:'Maximum torque',pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?)\s*(nm|kgf.?m)/i},
+        {name:'Cylinder configuration',pattern:/(\d+\s*[- ]?cylinder[^.;]{0,50}|(?:inline|in-line|\u0049)\s*[- ]?\d)/i},
+        {name:'Valve configuration',pattern:/(\d+\s*valve[^.;]{0,35})/i}
       ];
       const engineValues = new Map();
       officialResults.forEach(result => {
-        const content = String(result && result.content || '').replace(/\\s+/g,' ').trim();
+        const content = String(result && result.content || '').replace(/\s+/g,' ').trim();
         if (!content) return;
         const normalizedContent = peeGeeNormalizeKnowledgeText_(content);
         if (normalizedContent.indexOf(normalizedModel) < 0 ||
@@ -4684,10 +4684,10 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       const links = [...sourceUrls].slice(0,3).map((url,index) =>
         '[' + (index === 0 ? 'View official Hyundai Philippines source' : 'Additional official source') + '](' + url + ')'
       );
-      return {reply:'For the ' + vehicleLabel + ', the official Hyundai Motor Philippines source confirms:\\n' +
-        verifiedLines.map(line => '• ' + line).join('\\n') +
-        '\\n\\nOnly specifications explicitly present in the official source text are listed.' +
-        (links.length ? '\\n\\n' + links.join('\\n') : '')};
+      return {reply:'For the ' + vehicleLabel + ', the official Hyundai Motor Philippines source confirms:\n' +
+        verifiedLines.map(line => '• ' + line).join('\n') +
+        '\n\nOnly specifications explicitly present in the official source text are listed.' +
+        (links.length ? '\n\n' + links.join('\n') : '')};
     }
 
     const property=properties.find(item=>item.aliases.some(alias=>
