@@ -4774,7 +4774,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
               const legacyEmail = String(record.email || "").trim().toLowerCase();
               const legacyTimestamp = Number(record.last_active || 0);
               if (legacyEmail && Number.isFinite(legacyTimestamp) && legacyTimestamp > 0) {
-                latest.set(legacyEmail, legacyTimestamp);
+                latest.set(legacyEmail, Math.max(latest.get(legacyEmail) || 0, legacyTimestamp));
               }
               // Session records provide both live presence and durable activity.
               userSnapshot.forEach(sessionSnapshot => {
