@@ -2834,8 +2834,8 @@ function peeGeeHmpIsPdfUnit_(value) {
     /^(?:ps|nm)\s*\/\s*rpm$/i.test(String(value || '').trim());
 }
 
-function peeGeeHmpResolvePdfValueSpan_(item,columns) {
-  if (columns.length === 1) return {start:0,end:0,score:0};
+function peeGeeHmpGetPdfSpanCandidates_(item,columns) {
+  if (columns.length===1) return [{start:0,end:0,score:0,centerError:0}];
   const centers = columns.map(column=>column.center);
   const gaps = [];
   for (let i=1;i<centers.length;i++) gaps.push(centers[i]-centers[i-1]);
@@ -2843,7 +2843,7 @@ function peeGeeHmpResolvePdfValueSpan_(item,columns) {
   const typicalGap = sortedGaps.length
     ? sortedGaps[Math.floor(sortedGaps.length/2)]
     : 1;
-  if (!(typicalGap > 0)) return null;
+  if (!(typicalGap>0)) return [];
 
   const candidates = [];
   for (let start=0;start<columns.length;start++) {
@@ -2858,31 +2858,69 @@ function peeGeeHmpResolvePdfValueSpan_(item,columns) {
       const leftError = Math.abs(item.x-(left+3))/spanWidth;
       const rightError = Math.abs(item.right-(right-3))/spanWidth;
       const edgeError = Math.min(leftError,rightError);
-      candidates.push({
-        start:start,
-        end:end,
-        centerError:centerError,
-        edgeError:edgeError,
-        score:Math.min(centerError/0.30,edgeError/0.16)
-      });
+      const score = Math.min(centerError/0.30,edgeError/0.16);
+      if (score<=2.5) {
+        candidates.push({
+          start:start,
+          end:end,
+          score:score,
+          centerError:centerError,
+          edgeError:edgeError
+        });
+      }
     }
   }
+  return candidates.sort((a,b)=>a.score-b.score);
+}
 
-  // Centered text is the strongest signal for a merged PDF cell. Prefer a
-  // unique geometric center match before considering left/right-aligned text.
-  const centered = candidates
-    .filter(candidate=>candidate.centerError<=0.12)
-    .sort((a,b)=>a.centerError-b.centerError);
-  if (centered.length===1) return centered[0];
-  if (centered.length>1) {
-    if (centered[1].centerError-centered[0].centerError<0.025) return null;
-    return centered[0];
-  }
+function peeGeeHmpResolvePdfValueSpans_(items,columns) {
+  if (!items.length) return [];
+  if (columns.length===1) return items.map(()=>({start:0,end:0,score:0}));
 
-  candidates.sort((a,b)=>a.score-b.score);
-  if (!candidates.length || candidates[0].score>1) return null;
-  if (candidates.length>1 && candidates[1].score-candidates[0].score<0.08) return null;
-  return candidates[0];
+  const candidateSets = items.map(item=>peeGeeHmpGetPdfSpanCandidates_(item,columns));
+  if (candidateSets.some(set=>!set.length)) return null;
+
+  let best = null;
+  let secondBestScore = Infinity;
+  const visit = (itemIndex,nextColumn,totalScore,spans)=>{
+    if (itemIndex===items.length) {
+      const trailingGap = Math.max(0,columns.length-nextColumn);
+      const finalScore = totalScore + trailingGap*0.10;
+      if (!best || finalScore<best.score) {
+        if (best) secondBestScore = Math.min(secondBestScore,best.score);
+        best = {score:finalScore,spans:spans.slice()};
+      } else {
+        secondBestScore = Math.min(secondBestScore,finalScore);
+      }
+      return;
+    }
+
+    candidateSets[itemIndex].forEach(candidate=>{
+      if (candidate.start<nextColumn) return;
+      const skippedColumns = candidate.start-nextColumn;
+      const gapPenalty = skippedColumns*0.10;
+      spans.push(candidate);
+      visit(
+        itemIndex+1,
+        candidate.end+1,
+        totalScore+candidate.score+gapPenalty,
+        spans
+      );
+      spans.pop();
+    });
+  };
+  visit(0,0,0,[]);
+  if (!best) return null;
+
+  // When multiple different column assignments are essentially equivalent,
+  // do not guess which trim owns the value.
+  if (secondBestScore-best.score<0.035) return null;
+  return best.spans;
+}
+
+function peeGeeHmpResolvePdfValueSpan_(item,columns) {
+  const spans = peeGeeHmpResolvePdfValueSpans_([item],columns);
+  return spans && spans.length ? spans[0] : null;
 }
 
 function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) {
@@ -2971,15 +3009,17 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
         return;
       }
 
+      actualValues.sort((a,b)=>a.x-b.x);
+      const valueSpans = peeGeeHmpResolvePdfValueSpans_(actualValues,columns);
+      if (!valueSpans) {
+        throw new Error(
+          'Ambiguous PDF column alignment for "' + label +
+          '" in trim "' + sourceVariant + '". No records were written.'
+        );
+      }
       const selectedValues = [];
-      actualValues.forEach(item=>{
-        const span = peeGeeHmpResolvePdfValueSpan_(item,columns);
-        if (!span) {
-          throw new Error(
-            'Ambiguous PDF column alignment for "' + label +
-            '" in trim "' + sourceVariant + '". No records were written.'
-          );
-        }
+      actualValues.forEach((item,index)=>{
+        const span = valueSpans[index];
         if (targetColumn>=span.start && targetColumn<=span.end) {
           selectedValues.push(item.str);
         }
