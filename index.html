@@ -6489,7 +6489,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 12000);
     }
     async function loadPeeGee(isRefresh = false) {
-      if (!currentUser || !authorizedUser || !peeGeeAuthorizationVerified || !["super admin","superadmin"].includes(normalizedSessionRole())) {
+      // The backend scopes activity by authenticated role: organization, team, or individual.
+      if (!currentUser || !authorizedUser || !peeGeeAuthorizationVerified) {
         syncPeeGeeVisibility();
         return;
       }
