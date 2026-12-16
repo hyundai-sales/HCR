@@ -15780,8 +15780,8 @@ body #orgChartEditor #orgCancelBtn {
         $("nonceField").value = "";
       }
       hideLoading();
-      showLoginError("Access verification timed out. Your account was not granted access. Please retry.");
-    }, 35000);
+      showLoginError("Access verification could not be completed because the server did not respond in time. Please retry.");
+    }, 75000);
     const isFreshGoogleSignIn = teamRerFreshGoogleSignInPending;
     teamRerFreshGoogleSignInPending = false;
     teamRerShowPeeGeeIntroAfterAuthorization = isFreshGoogleSignIn;
