@@ -424,29 +424,31 @@ export async function createHmpPdfChunkManifest(file, chunkSize = HMP_PDF_HASH_C
   return { chunkSize, chunkHashes, manifestSha256 };
 }
 
-class LocalFileRangeTransport extends Object {
-  constructor(pdfjs, file) {
-    super();
-    this.transport = new pdfjs.PDFDataRangeTransport(file.size, new Uint8Array(0), false, file.name);
-    this.file = file;
-    this.failed = null;
-  }
+function createLocalFileRangeTransport(pdfjs, file) {
+  const transport = new pdfjs.PDFDataRangeTransport(file.size, null, false, file.name);
+  let failed = null;
+  let aborted = false;
 
-  requestDataRange(begin, end) {
-    this.file.slice(begin, end).arrayBuffer().then(buffer => {
-      if (this.failed) return;
+  transport.requestDataRange = (begin, end) => {
+    file.slice(begin, end).arrayBuffer().then(buffer => {
+      if (aborted) return;
       const bytes = new Uint8Array(buffer);
       if (bytes.length !== end - begin) throw new Error("The browser returned an incomplete local PDF range.");
-      this.transport.onDataRange(begin, bytes);
+      transport.onDataRange(begin, bytes);
     }).catch(error => {
-      this.failed = error instanceof Error ? error : new Error(String(error));
-      this.transport.onDataRange(begin, new Uint8Array(0));
+      failed = error instanceof Error ? error : new Error(String(error));
+      transport.onDataRange(begin, new Uint8Array(0));
     });
-  }
+  };
+  transport.abort = () => {
+    aborted = true;
+    failed = failed || new Error("PDF range loading was aborted.");
+  };
 
-  abort() {
-    this.failed = this.failed || new Error("PDF range loading was aborted.");
-  }
+  return {
+    transport,
+    get failed() { return failed; }
+  };
 }
 
 function analyzeHmpTextPage(modelKey, page) {
@@ -502,6 +504,7 @@ function buildHmpPdfResult(modelKey, pageResults, itemCount, metadata = {}) {
     sourcePdfName:String(metadata.sourcePdfName || modelKey + ".pdf").slice(0,180),
     sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
     sourcePdfManifestSha256:String(metadata.sourcePdfManifestSha256 || "").toLowerCase(),
+    sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
     sourcePdfChunkSize:Number(metadata.sourcePdfChunkSize || 0),
     sourcePdfChunkHashes:Array.isArray(metadata.sourcePdfChunkHashes) ? metadata.sourcePdfChunkHashes.slice() : [],
     sourcePdfSize:Number(metadata.sourcePdfSize || 0),
@@ -541,7 +544,7 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
   // Hash the selected file in bounded slices. Never allocate a full-file ArrayBuffer.
   const manifest = await createHmpPdfChunkManifest(file);
   const pdfjs = await loadPdfJs();
-  const localRange = new LocalFileRangeTransport(pdfjs,file);
+  const localRange = createLocalFileRangeTransport(pdfjs,file);
   const loadingTask = pdfjs.getDocument({
     range: localRange.transport,
     length: file.size,
