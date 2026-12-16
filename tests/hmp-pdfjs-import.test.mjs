@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { analyzeHmpTextPages, normalizePdfText, flattenTesseractBlocks, ocrWordsToPdfItems, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
+import { analyzeHmpTextPages, normalizePdfText, detectOcrCategoryHeadingForTest, flattenTesseractBlocks, ocrWordsToPdfItems, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -154,6 +154,14 @@ test('parses IONIQ 5 N two-column brochure tables when OCR misses EV AWD header'
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Maximum Output'));
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Steering Type'));
   assert.ok(result.trims[0].rows.some(row=>row.specification==='Drive Mode Select'));
+});
+
+test('recognizes OCR category headings with harmless text noise',()=>{
+  assert.equal(detectOcrCategoryHeadingForTest('DIMENSIONS | WEIGHT'),'Dimensions');
+  assert.equal(detectOcrCategoryHeadingForTest('ENGINE & TRANSMISSION'),'Engine');
+  assert.equal(detectOcrCategoryHeadingForTest('STEERING'),'Steering');
+  assert.equal(detectOcrCategoryHeadingForTest('CHASSIS'),'Chassis');
+  assert.equal(detectOcrCategoryHeadingForTest('Maximum Engine Output'),'');
 });
 
 test('recognizes an exact configured single-trim header without a Variant marker',()=>{
