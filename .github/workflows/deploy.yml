@@ -61,10 +61,10 @@ jobs:
             if (p.scriptId !== process.env.SCRIPT_ID) throw new Error("Cloned Script ID mismatch.");
           '
 
-          cp "$GITHUB_WORKSPACE/Code.gs.txt" "$GAS_DIR/Code.gs"
+          cp "$GITHUB_WORKSPACE/Code.gs.txt" "$GAS_DIR/Code.js"
           cp "$GITHUB_WORKSPACE/appsscript.json" "$GAS_DIR/appsscript.json"
-          cp "$GAS_DIR/Code.gs" "$RUNNER_TEMP/Code.gs.js"
-          node --check "$RUNNER_TEMP/Code.gs.js"
+          cp "$GAS_DIR/Code.js" "$RUNNER_TEMP/Code.js"
+          node --check "$RUNNER_TEMP/Code.js"
           node -e 'JSON.parse(require("fs").readFileSync("appsscript.json", "utf8"))'
 
       - name: Push backend to Apps Script
