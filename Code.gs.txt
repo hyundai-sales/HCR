@@ -8945,6 +8945,7 @@ function generatePdfForWeb_(user, params) {
   console.log('[PRICE_LIST_PERF] ' + JSON.stringify(perf));
   if (generatedPdf && generatedPdf.pdfBase64) {
     generatedPdf.performanceMs = perf;
+    generatedPdf.consultant = consultant;
     generatedPdf.pdfTransportDiagnostics = {
       build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
       pdfByteLength: Number(generatedPdf.pdfByteLength || 0),
