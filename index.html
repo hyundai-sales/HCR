@@ -8534,7 +8534,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }).then(() => loadPeeGee()).catch(error => {
           console.warn("PeeGee activity startup:",error);
           const bubble = $("peeGeeBubble");
-          if (bubble) bubble.textContent = "I'm having trouble loading your activity summary. I'll try again shortly.";
+          if (bubble) bubble.textContent = "I couldn't load your activity summary: " + String(error && error.message || "Activity service unavailable.") + ". I'll try again shortly.";
           setPeeGeeExpression("Concerned");
         });
         if (teamRerShowPeeGeeIntroAfterAuthorization) {
