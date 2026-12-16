@@ -95,7 +95,7 @@ test('rejects a short central value when PDF text positions cannot distinguish a
 test('rejects image-only or incomplete PDFs',()=>{
   assert.throws(
     ()=>analyzeHmpTextPages('VENUE',[{pageNumber:1,items:[item('Only a paragraph',30,700)]}]),
-    /not contain enough selectable text/
+    /not contain enough readable text/
   );
 });
 
