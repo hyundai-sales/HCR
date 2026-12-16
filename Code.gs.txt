@@ -1367,15 +1367,21 @@ function getPeeGeeRoleContext_(user) {
   const role = normalizeTeamRerRole_(user && user.role);
   if (role === 'super admin') return { mode: 'team', managerType: 'super-admin' };
   if (role === 'admin') return { mode: 'team', managerType: 'admin' };
-  const orgSheet = getOrgChartSheet_();
-  const last = orgSheet.getLastRow();
-  if (last > 1) {
-    const records = orgSheet.getRange(2, 2, last - 1, 2).getDisplayValues();
-    const name = String(user && user.name || '').trim().toLowerCase();
-    const position = records.find(row => String(row[0] || '').trim().toLowerCase() === name);
-    if (position && /group retail manager/i.test(String(position[1] || ''))) {
-      return { mode: 'team', managerType: 'group-retail-manager' };
+  // Organizational Chart is only needed to identify a USER who is a Group Retail Manager.
+  // If that optional lookup is unavailable, keep the account on its safe individual scope.
+  try {
+    const orgSheet = getOrgChartSheet_();
+    const last = orgSheet.getLastRow();
+    if (last > 1) {
+      const records = orgSheet.getRange(2, 2, last - 1, 2).getDisplayValues();
+      const name = String(user && user.name || '').trim().toLowerCase();
+      const position = records.find(row => String(row[0] || '').trim().toLowerCase() === name);
+      if (position && /group retail manager/i.test(String(position[1] || ''))) {
+        return { mode: 'team', managerType: 'group-retail-manager' };
+      }
     }
+  } catch (orgLookupError) {
+    console.warn('[PEEGEE_ROLE_CONTEXT] Optional Organizational Chart lookup failed; using individual scope: ' + String(orgLookupError));
   }
   return { mode: 'individual', managerType: '' };
 }
