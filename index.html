@@ -13146,6 +13146,12 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     async function peeGeeHmpLoadSources(force) {
       if(!isSuperAdminSession())throw new Error("Team RER Super Admin Access Only.");
       if(!force&&Object.keys(peeGeeHmpPdfSources).length===6)return;
+      if(force){
+        peeGeeHmpPdfAnalysis=null;
+        peeGeeHmpPdfPayloadText="";
+        $("peeGeeHmpCommitBtn").disabled=true;
+        $("peeGeeHmpResults").classList.add("hidden");
+      }
       peeGeeHmpSetMessage("Checking the current official HMP brochure links…","");
       const result=await submitRequest("hmpPdfJsSourcesGet",{silent:true});
       const data=result.hmpPdfJsSources||{};
@@ -13313,6 +13319,10 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     });
     $("peeGeeHmpPdfFiles").addEventListener("change",event=>{
       peeGeeHmpClearMessage();
+      peeGeeHmpPdfAnalysis=null;
+      peeGeeHmpPdfPayloadText="";
+      $("peeGeeHmpCommitBtn").disabled=true;
+      $("peeGeeHmpResults").classList.add("hidden");
       const files=Array.from(event.target.files||[]);
       event.target.value="";
       if(files.length!==6){
