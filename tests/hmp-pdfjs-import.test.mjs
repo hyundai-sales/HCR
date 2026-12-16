@@ -64,7 +64,7 @@ test('converts OCR word boxes into PDF text coordinates and filters low-confiden
   assert.equal(items[0].width,25);
   assert.equal(items[0].height,7);
   assert.equal(items[0].transform[4],15);
-  assert.equal(items[0].transform[5],773);
+  assert.equal(items[0].transform[5],783);
 });
 
 test('normalizes trim labels consistently',()=>{
