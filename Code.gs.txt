@@ -10448,3 +10448,229 @@ function peeGeeGitHubRequest_(method, url, payload, token) {
   }
   return JSON.parse(response.getContentText() || '{}');
 }
+
+
+
+/**
+ * Local open-source HMP brochure import bridge.
+ *
+ * Flow: run this function once to create the Drive intake folder, upload the
+ * local Python tool's JSON export there, then run it again to import the file.
+ * No paid AI/OCR/Document AI services or public web endpoint is used.
+ */
+const HMP_LOCAL_IMPORT_FOLDER_NAME_ = 'TEAM_RER_HMP_LOCAL_IMPORTS';
+const HMP_LOCAL_IMPORT_DONE_IDS_PROPERTY_ = 'HMP_LOCAL_IMPORT_DONE_FILE_IDS_V1';
+
+function runHyundaiOfficialSpecsLocalJsonImport() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('Another Hyundai specifications import is already running.');
+  }
+
+  try {
+    const folders = DriveApp.getFoldersByName(HMP_LOCAL_IMPORT_FOLDER_NAME_);
+    const folder = folders.hasNext()
+      ? folders.next()
+      : DriveApp.createFolder(HMP_LOCAL_IMPORT_FOLDER_NAME_);
+
+    const files = folder.getFiles();
+    const properties = PropertiesService.getScriptProperties();
+    let completedIds = [];
+    try {
+      completedIds = JSON.parse(
+        properties.getProperty(HMP_LOCAL_IMPORT_DONE_IDS_PROPERTY_) || '[]'
+      );
+    } catch (_) {
+      completedIds = [];
+    }
+    if (!Array.isArray(completedIds)) completedIds = [];
+
+    const candidates = [];
+    while (files.hasNext()) {
+      const file = files.next();
+      if (!/^hmp_specs_import_\d{8}_\d{6}\.json$/i.test(file.getName())) continue;
+      if (completedIds.indexOf(file.getId()) !== -1) continue;
+      if (file.getSize() > 5 * 1024 * 1024) {
+        throw new Error('The newest HMP import JSON exceeds the 5 MB safety limit. No rows were changed.');
+      }
+      candidates.push(file);
+    }
+
+    if (!candidates.length) {
+      const result = {
+        success:true,
+        imported:false,
+        folderName:HMP_LOCAL_IMPORT_FOLDER_NAME_,
+        folderUrl:folder.getUrl(),
+        message:'Upload the generated hmp_specs_import_YYYYMMDD_HHMMSS.json file to this Drive folder, then run this function again.'
+      };
+      Logger.log('HMP LOCAL IMPORT READY: ' + JSON.stringify(result));
+      return result;
+    }
+
+    candidates.sort((a,b) => b.getLastUpdated().getTime() - a.getLastUpdated().getTime());
+    const file = candidates[0];
+    const payload = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+    const plan = peeGeeValidateHmpLocalImportPayload_(payload);
+    const spreadsheet = getTeamRerSpreadsheet_();
+    const existingRecords = peeGeeGetHyundaiOfficialSpecRecords_(spreadsheet);
+    const verifiedAtDate = new Date(payload.generatedAt);
+    const verifiedAt = isNaN(verifiedAtDate.getTime())
+      ? Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm:ss')
+      : Utilities.formatDate(verifiedAtDate, 'Asia/Manila', 'yyyy-MM-dd HH:mm:ss');
+
+    // Build every write config before the first sheet mutation.
+    const writeConfigs = [];
+    plan.models.forEach(model => {
+      model.trims.forEach(trim => {
+        const priorMapping = existingRecords.find(record =>
+          peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(model.model) &&
+          peeGeeNormalizeKnowledgeText_(record.sourceVariant || '') === peeGeeNormalizeKnowledgeText_(trim.sourceVariant)
+        );
+        const targetVariant = priorMapping ? priorMapping.variant : trim.sourceVariant;
+        const modelYear = priorMapping ? priorMapping.modelYear : 'Not stated by HMP';
+        writeConfigs.push({
+          model:model.model,
+          modelYear:modelYear,
+          variant:targetVariant,
+          sourceVariant:trim.sourceVariant,
+          rows:trim.rows,
+          sourceUrl:model.sourcePdfUrl,
+          sourceTitle:model.sourceTitle,
+          verifiedAt:verifiedAt,
+          mappingNote:'Extracted locally from the official HMP Philippines e-Brochure using pdfplumber PDF cell geometry with Camelot fallback. Exact source variant preserved. Model Year is "' + modelYear + '" because no model-year field was published by the source; no MY was inferred.',
+          importMethod:'HMP official PDF auto-import local pdfplumber/Camelot v1'
+        });
+      });
+    });
+
+    const writeResults = [];
+    writeConfigs.forEach(config => {
+      writeResults.push(peeGeeUpsertHmpSpecificationRows_(config));
+    });
+
+    completedIds.push(file.getId());
+    if (completedIds.length > 100) completedIds = completedIds.slice(-100);
+    properties.setProperty(HMP_LOCAL_IMPORT_DONE_IDS_PROPERTY_, JSON.stringify(completedIds));
+    file.setDescription(
+      'Imported into TEAM RER / Hyundai Official Specs on ' + verifiedAt +
+      '. Models: ' + plan.models.map(model => model.model).join(', ')
+    );
+
+    const result = {
+      success:true,
+      imported:true,
+      fileName:file.getName(),
+      modelsImported:plan.models.length,
+      trimsImported:writeResults.length,
+      rowsWritten:writeResults.reduce((sum,item) => sum + Number(item.rowsWritten || 0),0),
+      models:plan.models.map(model => ({
+        model:model.model,
+        trims:model.trims.length,
+        rows:model.trims.reduce((sum,trim) => sum + trim.rows.length,0),
+        sourcePdfUrl:model.sourcePdfUrl
+      }))
+    };
+    Logger.log('HMP LOCAL IMPORT SUMMARY: ' + JSON.stringify(result));
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function peeGeeValidateHmpLocalImportPayload_(payload) {
+  const allowed = {
+    IONIQ5N:{slug:'ioniq5N',variants:['EV AWD'],pdf:/\/product\/N\/IONIQ-5-N-FLYER\.pdf(?:[?#]|$)/i},
+    IONIQ9:{slug:'ioniq9',variants:['EV Calligraphy AWD Long Range'],pdf:/\/product\/ioniq9\/HYUNDAI-IONIQ9-FLYER\.pdf(?:[?#]|$)/i},
+    KONA:{slug:'all-new-kona',variants:['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'],pdf:/\/product\/kona\/(?:HYUNDAI-KONA|ALL-NEW-KONA-FLYER)\.pdf(?:[?#]|$)/i},
+    CRETA:{slug:'new-creta',variants:['1.5T N Line 7DCT','1.5 Premium IVT','1.5 GLS IVT','1.5 GL IVT'],pdf:/\/product\/creta\/new-creta-2025\/HYUNDAI-CRETA\.pdf(?:[?#]|$)/i},
+    TUCSON:{slug:'tucson',variants:['1.6T HEV GLS 6AT','2.0 Diesel GLS+ 8AT','2.0 Gas GLS 6AT'],pdf:/\/product\/tucson\/HYUNDAI-TUCSON\.pdf(?:[?#]|$)/i},
+    VENUE:{slug:'venue',variants:['1.6 GLS 6AT','1.6 GL 6AT','1.6 GL 6MT'],pdf:/\/product\/venue\/HYUNDAI-VENUE\.pdf(?:[?#]|$)/i}
+  };
+  const requiredCategories = ['Dimensions','Engine','Steering','Chassis'];
+  const text = value => String(value == null ? '' : value).trim();
+  const normalize = value => peeGeeNormalizeKnowledgeText_(text(value));
+  if (!payload || Number(payload.schemaVersion) !== 1 ||
+      !/^HMP official Philippines e-Brochures; local open-source extraction$/.test(text(payload.source))) {
+    throw new Error('Unsupported HMP local import JSON format. No worksheet records were changed.');
+  }
+  if (!Array.isArray(payload.models) || !payload.models.length || payload.models.length > 6) {
+    throw new Error('The JSON must contain 1–6 validated HMP model entries. No worksheet records were changed.');
+  }
+
+  const seenModels = new Set();
+  let totalTrims = 0;
+  let totalRows = 0;
+  const cleanModels = payload.models.map(model => {
+    const modelName = text(model && model.model);
+    const config = allowed[modelName];
+    if (!config || seenModels.has(modelName)) {
+      throw new Error('Unknown or repeated HMP model in local JSON: ' + modelName + '. No worksheet records were changed.');
+    }
+    seenModels.add(modelName);
+    const sourcePageUrl = text(model.sourcePageUrl);
+    const sourcePdfUrl = text(model.sourcePdfUrl);
+    const expectedPagePrefix = 'https://www.hyundai.com/ph/en/find-a-car/' + config.slug;
+    const validPageUrl = [
+      expectedPagePrefix,
+      expectedPagePrefix + '/specification',
+      expectedPagePrefix + '/highlights'
+    ].indexOf(sourcePageUrl) !== -1;
+    if (!validPageUrl ||
+        !/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/(?:ph\/en|template_en\/en)\/data\/marketing\/brochure\/product\//i.test(sourcePdfUrl) ||
+        !config.pdf.test(sourcePdfUrl)) {
+      throw new Error(modelName + ': source URLs are not the approved official HMP model page and brochure. No worksheet records were changed.');
+    }
+    if (!Array.isArray(model.trims) || !model.trims.length) {
+      throw new Error(modelName + ': no validated trim data found. No worksheet records were changed.');
+    }
+    const seenVariants = new Set();
+    const trims = model.trims.map(trim => {
+      const sourceVariant = text(trim && trim.sourceVariant);
+      const expected = config.variants.find(value => normalize(value) === normalize(sourceVariant));
+      if (!expected || seenVariants.has(normalize(sourceVariant))) {
+        throw new Error(modelName + ': unknown or repeated source variant "' + sourceVariant + '". No worksheet records were changed.');
+      }
+      seenVariants.add(normalize(sourceVariant));
+      if (!Array.isArray(trim.rows) || trim.rows.length < 10) {
+        throw new Error(modelName + ' / ' + sourceVariant + ': fewer than 10 specification rows. No worksheet records were changed.');
+      }
+      const seenSpecifications = new Set();
+      const categories = new Set();
+      const rows = trim.rows.map(row => {
+        const category = text(row && row.category);
+        const specification = text(row && row.specification);
+        const value = text(row && row.value);
+        const unit = text(row && row.unit);
+        if (!category || !specification || !value || category.length > 120 || specification.length > 240 || value.length > 500 || unit.length > 80) {
+          throw new Error(modelName + ' / ' + sourceVariant + ': invalid or oversized specification cell. No worksheet records were changed.');
+        }
+        const key = normalize(category) + '|' + normalize(specification);
+        if (seenSpecifications.has(key)) {
+          throw new Error(modelName + ' / ' + sourceVariant + ': duplicate specification label ' + category + ' / ' + specification + '. No worksheet records were changed.');
+        }
+        seenSpecifications.add(key);
+        categories.add(normalize(category));
+        return {category:category,specification:specification,value:value,unit:unit};
+      });
+      const missing = requiredCategories.filter(category => !categories.has(normalize(category)));
+      if (missing.length) {
+        throw new Error(modelName + ' / ' + sourceVariant + ': missing categories ' + missing.join(', ') + '. No worksheet records were changed.');
+      }
+      totalTrims++;
+      totalRows += rows.length;
+      return {sourceVariant:expected,rows:rows};
+    });
+    return {
+      model:modelName,
+      sourcePageUrl:sourcePageUrl,
+      sourcePdfUrl:sourcePdfUrl,
+      sourceTitle:text(model.sourceTitle) || 'Hyundai Motor Philippines official e-Brochure — ' + modelName,
+      trims:trims
+    };
+  });
+  if (totalTrims > 20 || totalRows > 2000) {
+    throw new Error('The HMP local import exceeds the 20-trim / 2,000-row safety limit. No worksheet records were changed.');
+  }
+  return {models:cleanModels,totalTrims:totalTrims,totalRows:totalRows};
+}
