@@ -4881,8 +4881,33 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
         (availableYears.join(', ') || 'not specified') + '.'};
     }
   } else if (availableYears.length > 1) {
-    return {reply:'I found more than one model year for the ' + selected.model + ' ' +
-      selectedVariant + ': ' + availableYears.join(', ') + '. Which model year should I use?'};
+    // Default to the latest HMP Philippines dataset for every model. Prefer
+    // records imported from the live current lineup; otherwise use the newest
+    // explicit model year, then the most recently verified source record.
+    const currentRows = matchingRows.filter(record =>
+      /^hmp\\s*current$/i.test(String(record.modelYear || '').trim())
+    );
+    if (currentRows.length) {
+      matchingRows = currentRows;
+    } else {
+      const datedYears = availableYears.map(value => ({
+        value:value,
+        year:Number((String(value).match(/20\\d{2}/) || [])[0] || 0)
+      })).filter(item => item.year > 0).sort((a,b) => b.year-a.year);
+      if (datedYears.length) {
+        const latestYear = datedYears[0].year;
+        matchingRows = matchingRows.filter(record =>
+          Number((String(record.modelYear).match(/20\\d{2}/) || [])[0] || 0) === latestYear
+        );
+      } else {
+        const latestVerifiedAt = matchingRows.reduce((latest,record) =>
+          String(record.verifiedAt || '') > latest ? String(record.verifiedAt || '') : latest,''
+        );
+        if (latestVerifiedAt) matchingRows = matchingRows.filter(record =>
+          String(record.verifiedAt || '') === latestVerifiedAt
+        );
+      }
+    }
   }
 
   const groups = peeGeeOfficialSpecGroups_(message);
