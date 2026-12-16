@@ -104,6 +104,34 @@ test('rejects a short central value when PDF text positions cannot distinguish a
   );
 });
 
+test('reassembles an exact single-trim header split across adjacent OCR baselines',()=>{
+  const values=[];
+  const add=(y,cells)=>cells.forEach(([text,x,width])=>values.push(item(text,x,y,width)));
+  add(700,[['HYUNDAI IONIQ 5 N',30,110]]);
+  add(696,[['EV',550,14]]);
+  add(692,[['AWD',570,22]]);
+  add(670,[['DIMENSIONS & WEIGHT',30,140]]);
+  add(650,[['Overall Length x Width x Height',30,180],['4715 x 1940 x 1585',550,120]]);
+  add(630,[['Curb Weight',30,75],['2,200 - 2,230',550,85]]);
+  add(610,[['Wheelbase',30,60],['3000',550,30]]);
+  add(590,[['ENGINE & TRANSMISSION',30,150]]);
+  add(570,[['Electric Motor Type',30,105],['Permanent Magnet Synchronous',550,150]]);
+  add(550,[['Maximum Output',30,90],['609 / 650ps',550,65]]);
+  add(530,[['Maximum Torque',30,90],['740 / 770 Nm',550,70]]);
+  add(510,[['Battery Type',30,65],['Lithium-Ion',550,65]]);
+  add(490,[['Battery Capacity',30,90],['84.0 kWh',550,55]]);
+  add(470,[['STEERING',30,60]]);
+  add(450,[['Steering Type',30,80],['Motor-Driven Power Steering',550,140]]);
+  add(430,[['CHASSIS',30,55]]);
+  add(410,[['Drivetrain',30,60],['All Wheel Drive',550,80]]);
+  add(390,[['Suspension',30,65],['Front/Rear - MacPherson Strut / Multi Link',550,190]]);
+  add(370,[['Brakes',30,40],['Front/Rear - Disc - Type',550,120]]);
+  const result=analyzeHmpTextPages('IONIQ5N',[{pageNumber:1,items:values}]);
+  assert.equal(result.trims.length,1);
+  assert.equal(result.trims[0].sourceVariant,'EV AWD');
+  assert.ok(result.trims[0].rows.length>=10);
+});
+
 test('recognizes an exact configured single-trim header without a Variant marker',()=>{
   const values=[];
   const add=(y,cells)=>cells.forEach(([text,x,width])=>values.push(item(text,x,y,width)));
