@@ -123,6 +123,7 @@ function findHeaderOnPage(lines, modelKey) {
       });
     } else {
       for (let start = 0; start < line.fragments.length; start++) {
+        if (/^(?:VARIANT|TRIM)$/i.test(cleanText(line.fragments[start].text))) continue;
         let text = "";
         for (let end = start; end < Math.min(line.fragments.length, start + 9); end++) {
           text = cleanText(text + " " + line.fragments[end].text);
@@ -263,8 +264,8 @@ function parsePageTable(lines, header) {
   const firstValueBoundary = columns.length > 1
     ? columns[0].center - typicalGap * 0.46
     : marker
-      ? marker.right + (columns[0].center - marker.right) * 0.66
-      : columns[0].center * 0.55;
+      ? marker.right + (columns[0].center - marker.right) * 0.84
+      : columns[0].center * 0.84;
   const rowsByVariant = Object.fromEntries(columns.map(column => [column.variant, new Map()]));
   let currentCategory = "General";
   let parsedRows = 0;
