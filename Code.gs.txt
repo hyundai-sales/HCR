@@ -4336,6 +4336,26 @@ function peeGeeOfficialSpecMatchesExactQuestion_(message,record) {
     record.specification,record.category
   ].join(' '));
 
+  // Exact dimensional questions must never fall back to every row in the
+  // dimensions group (for example, cargo volume is not ground clearance).
+  if (/\bground clearance\b/.test(q)) {
+    return /\bground clearance\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\bwheelbase\b/.test(q)) {
+    return /\bwheelbase\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\boverall length\b|\bvehicle length\b|\blength\b/.test(q)) {
+    return /\blength\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\boverall width\b|\bvehicle width\b|\bwidth\b/.test(q)) {
+    return /\bwidth\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\boverall height\b|\bvehicle height\b|\bheight\b/.test(q)) {
+    return /\bheight\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\b(?:cargo|luggage|boot)\s+(?:area|space|capacity|volume)\b/.test(q)) {
+    return /\b(?:cargo|luggage|boot)\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
   if (/\bdisplacement\b|\bengine cc\b/.test(q)) {
     return /\bdisplacement\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
   }
@@ -4771,7 +4791,9 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
     const exactRows = resultRows.filter(record =>
       peeGeeOfficialSpecMatchesExactQuestion_(message,record)
     );
-    if (exactRows.length) resultRows = exactRows;
+    // Keep only the requested property. An empty exact match must trigger
+    // live research / a verified-not-found response, never unrelated group rows.
+    resultRows = exactRows;
   } else {
     const queryTokens = peeGeeKnowledgeTokens_(message);
     const directMatches = matchingRows.filter(record => {
