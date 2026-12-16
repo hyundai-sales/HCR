@@ -3959,6 +3959,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
   overflow:hidden!important;overscroll-behavior:none!important;
 }
 </style>
+  <style id="teamrer-peegee-voice-input-v1">
+#peeGeeChatForm #peeGeeVoiceButton{flex:0 0 40px;width:40px;min-width:40px;min-height:40px;height:40px;padding:0;border:1px solid rgba(164,199,225,.35);border-radius:11px;background:rgba(255,255,255,.1);color:#eaf7ff;font-size:17px;line-height:1;cursor:pointer}
+#peeGeeChatForm #peeGeeVoiceButton.is-listening{background:#b4232d;border-color:#ff8b91;box-shadow:0 0 0 3px rgba(255,90,100,.2);animation:peeGeeVoicePulse 1.1s ease-in-out infinite}
+#peeGeeChatForm #peeGeeVoiceButton:disabled{opacity:.45;cursor:not-allowed}
+@keyframes peeGeeVoicePulse{50%{box-shadow:0 0 0 7px rgba(255,90,100,0)}}
+@media(prefers-reduced-motion:reduce){#peeGeeChatForm #peeGeeVoiceButton.is-listening{animation:none}}
+  </style>
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -4221,7 +4228,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
                 </button>
               </div>
             </section>
-            <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
+            <form id="peeGeeChatForm" class="peegee-chat-form"><input id="peeGeeInput" type="text" autocomplete="off" placeholder="Ask PeeGee..." aria-label="Message PeeGee"><button id="peeGeeVoiceButton" type="button" aria-label="Speak to PeeGee" title="Speak to PeeGee">🎙</button><button id="peeGeeSend" type="submit" aria-label="Send message">➤</button></form>
           </section>
         </aside>
 
@@ -6479,6 +6486,46 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     // PeeGee Smart Core v1: deterministic intent routing; no paid AI or external API.
     (function initPeeGeeSmartCore(){
       const launcher=$("peeGeeLauncher"),panel=$("peeGeePanel"),form=$("peeGeeChatForm"),input=$("peeGeeInput"),log=$("peeGeeChatLog");
+      const voiceButton=$("peeGeeVoiceButton");
+      const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+      let peeGeeRecognition=null,peeGeeVoiceListening=false;
+      if(voiceButton&&!SpeechRecognition){voiceButton.hidden=true;}
+      if(voiceButton&&SpeechRecognition){
+        peeGeeRecognition=new SpeechRecognition();
+        peeGeeRecognition.lang="en-PH";
+        peeGeeRecognition.continuous=false;
+        peeGeeRecognition.interimResults=false;
+        peeGeeRecognition.maxAlternatives=1;
+        const setVoiceListening=listening=>{
+          peeGeeVoiceListening=listening;
+          voiceButton.classList.toggle("is-listening",listening);
+          voiceButton.setAttribute("aria-label",listening?"Stop listening":"Speak to PeeGee");
+          voiceButton.title=listening?"Listening… tap to stop":"Speak to PeeGee";
+          voiceButton.textContent=listening?"■":"🎙";
+        };
+        voiceButton.addEventListener("click",()=>{
+          if(form.dataset.processing==="true"||voiceButton.disabled)return;
+          if(peeGeeVoiceListening){peeGeeRecognition.stop();return;}
+          try{input.focus();peeGeeRecognition.start();}
+          catch(error){console.warn("PeeGee voice input could not start:",error);}
+        });
+        peeGeeRecognition.onstart=()=>setVoiceListening(true);
+        peeGeeRecognition.onresult=event=>{
+          const transcript=Array.from(event.results||[]).filter(result=>result.isFinal)
+            .map(result=>result[0]?.transcript||"").join(" ").trim();
+          if(!transcript)return;
+          input.value=transcript;
+          input.dispatchEvent(new Event("input",{bubbles:true}));
+          if(form.requestSubmit)form.requestSubmit();
+          else form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
+        };
+        peeGeeRecognition.onerror=event=>{
+          setVoiceListening(false);
+          voiceButton.title=event.error==="not-allowed"?"Microphone permission is blocked":"Voice recognition unavailable; type your message instead";
+          voiceButton.setAttribute("aria-label",voiceButton.title);
+        };
+        peeGeeRecognition.onend=()=>setVoiceListening(false);
+      }
       if(!launcher||!panel||!form||!input||!log||window.__peeGeeSmartCoreV1)return;
       window.__peeGeeSmartCoreV1=true;
       function scrollPeeGeeToLatestReply(){
@@ -7857,6 +7904,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         if(locked)input.blur();
         const sendButton=$("peeGeeSend");
         if(sendButton)sendButton.disabled=locked;
+        if(voiceButton)voiceButton.disabled=locked;
         input.setAttribute("aria-disabled",locked?"true":"false");
       }
       function showPeeGeeClarification(clarification){
