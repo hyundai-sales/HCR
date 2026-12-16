@@ -4290,7 +4290,10 @@ function peeGeeOfficialSpecGroups_(message) {
   const q = String(message || '');
   const groups = [];
   if (/\b(?:engine|horsepower|maximum power|power output|torque|displacement|cylinder|valve|rpm|engine type)\b/i.test(q)) groups.push('engine');
-  if (/\b(?:transmission|gearbox|ivt|dct|automatic|manual)\b/i.test(q)) groups.push('transmission');
+  // IVT/DCT often appears in the variant name itself. Do not treat that
+  // trim token as a transmission question unless transmission is requested.
+  if (/\b(?:transmission|gearbox|automatic|manual|dct)\b/i.test(q) ||
+      /\bwhat(?:'s| is) the transmission\b/i.test(q)) groups.push('transmission');
   if (/\b(?:dimension|length|width|height|wheelbase|ground clearance|cargo space|luggage space|boot space)\b/i.test(q)) groups.push('dimensions');
   if (/\b(?:seating|seats?|passengers?|capacity)\b/i.test(q)) groups.push('seating');
   if (/\b(?:fuel|fuel economy|fuel consumption|tank|range|emission)\b/i.test(q)) groups.push('fuel');
@@ -4332,6 +4335,9 @@ function peeGeeOfficialSpecMatchesExactQuestion_(message,record) {
   }
   if (/\bfog\s+lamps?\b/.test(q)) {
     return /\bfog\s+lamps?\b/.test(spec);
+  }
+  if (/\bairbags?\b/.test(q)) {
+    return /\bairbags?\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
   }
   if (/\b(?:headlamps?|tail lamps?)\b/.test(q)) {
     return /\b(?:headlamps?|tail lamps?)\b/.test(spec);
@@ -4570,7 +4576,9 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       {name:'maximum power',aliases:['maximum power','max power','horsepower','hp'],pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)[^0-9]{0,100}(\d{1,4}(?:\.\d+)?)\s*(ps|hp|kw)/i},
       {name:'maximum torque',aliases:['maximum torque','max torque','torque'],pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)[^0-9]{0,100}(\d{1,4}(?:\.\d+)?)\s*(nm|kgf.?m)/i},
       {name:'fuel tank capacity',aliases:['fuel tank capacity','fuel capacity','tank capacity'],pattern:/(?:fuel\s+tank\s+capacity|fuel\s+capacity|tank\s+capacity)[^0-9]{0,100}(\d{1,3}(?:\.\d+)?)\s*(l|litre|liter)/i},
-      {name:'seating capacity',aliases:['seating capacity','seats','seater'],pattern:/(?:seating\s+capacity|seats?)[^0-9]{0,60}(\d{1,2})\s*(?:persons?|passengers?)?/i}
+      {name:'seating capacity',aliases:['seating capacity','seats','seater'],pattern:/(?:seating\s+capacity|seats?)[^0-9]{0,60}(\d{1,2})\s*(?:persons?|passengers?)?/i},
+      {name:'airbag count',aliases:['airbag count','airbags','air bag','number of airbags'],pattern:/(\d{1,2})\s*(?:airbags?|air bags?)\b|(?:airbags?|air bags?)[^0-9]{0,40}(\d{1,2})/i},
+      {name:'roof rails',aliases:['roof rails','roof rail'],pattern:/\b(yes|no|available|not available|standard|optional)\b[^.]{0,70}\broof\s+rails?\b|\broof\s+rails?\b[^.]{0,70}\b(yes|no|available|not available|standard|optional)\b/i}
     ];
     const property=properties.find(item=>item.aliases.some(alias=>
       question.indexOf(peeGeeNormalizeKnowledgeText_(alias))>=0
@@ -4589,7 +4597,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       if(!match) return;
       const before=content.slice(Math.max(0,match.index-150),Math.min(content.length,match.index+match[0].length+100));
       verified.push({
-        value:match[1]+' '+(match[2] || ''),
+        value:(match[1] || match[2] || '').trim()+' '+(match[3] || ''),
         excerpt:before.trim(),
         url:String(result.url).trim(),
         title:String(result.title || 'Hyundai Motor Philippines').trim()
