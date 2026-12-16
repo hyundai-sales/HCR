@@ -119,5 +119,5 @@ test('detects dynamic KONA trim headers and rejects unrecognized variant text',(
   assert.deepEqual(result.trims.map(trim=>trim.sourceVariant),['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT']);
   const unknown=values.filter(entry=>!['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'].includes(entry.str));
   unknown.push(item('1.6 HEV Luxury 6DCT',550,700,125));
-  assert.throws(()=>analyzeHmpTextPages('KONA',[{pageNumber:1,items:unknown}]),/Variant\\/Trim header/);
+  assert.throws(()=>analyzeHmpTextPages('KONA',[{pageNumber:1,items:unknown}]),/Variant\/Trim header/);
 });
