@@ -3,6 +3,9 @@ const PDFJS_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/bui
 const PDFJS_CMAPS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/cmaps/`;
 const PDFJS_FONTS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`;
 const PDFJS_WASM = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/wasm/`;
+export const HMP_MAX_PDF_BYTES = 200 * 1024 * 1024;
+export const HMP_HASH_CHUNK_BYTES = 8 * 1024 * 1024;
+export const HMP_PDF_RANGE_CHUNK_BYTES = 1024 * 1024;
 let pdfjsPromise;
 
 export const HMP_PDFJS_MODELS = Object.freeze({
@@ -396,6 +399,62 @@ async function sha256Hex(buffer) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
 }
 
+export async function fingerprintHmpPdfFile(file, chunkSize = HMP_HASH_CHUNK_BYTES) {
+  if (!(file instanceof Blob) || !Number.isInteger(chunkSize) || chunkSize < 1024) {
+    throw new Error("A valid PDF file and SHA-256 chunk size are required.");
+  }
+  const chunkHashes = [];
+  for (let offset = 0; offset < file.size; offset += chunkSize) {
+    const end = Math.min(file.size, offset + chunkSize);
+    const chunkBuffer = await file.slice(offset, end).arrayBuffer();
+    chunkHashes.push(await sha256Hex(chunkBuffer));
+  }
+  return { chunkSize, chunkHashes };
+}
+
+export async function createLocalFileRangeTransport(pdfjs, file, initialBytes = 64 * 1024) {
+  if (!pdfjs?.PDFDataRangeTransport || !(file instanceof Blob)) {
+    throw new Error("This browser cannot stream the selected PDF through PDF.js.");
+  }
+  const initialLength = Math.min(file.size, initialBytes);
+  const initialData = new Uint8Array(await file.slice(0, initialLength).arrayBuffer());
+  if (String.fromCharCode(...initialData.slice(0, 5)) !== "%PDF-") {
+    throw new Error((file.name || "Selected file") + " does not contain a valid PDF signature.");
+  }
+
+  const transport = new pdfjs.PDFDataRangeTransport(file.size, initialData, false, file.name || null);
+  let aborted = false;
+  let rejectFailure;
+  const failure = new Promise((_, reject) => { rejectFailure = reject; });
+  failure.catch(() => {});
+  const pending = new Map();
+
+  transport.requestDataRange = (begin, end) => {
+    if (aborted || !Number.isInteger(begin) || !Number.isInteger(end) ||
+        begin < 0 || end <= begin || end > file.size) {
+      if (!aborted) rejectFailure(new Error("PDF.js requested an invalid local file range."));
+      return;
+    }
+    const key = begin + ":" + end;
+    if (pending.has(key)) return;
+    const request = file.slice(begin, end).arrayBuffer().then(buffer => {
+      if (!aborted) {
+        transport.onDataRange(begin, new Uint8Array(buffer));
+        transport.onDataProgress(end, file.size);
+      }
+    }).catch(error => {
+      if (!aborted) rejectFailure(new Error("Could not read a PDF range from " + (file.name || "the selected file") + ": " + (error?.message || error)));
+    }).finally(() => pending.delete(key));
+    pending.set(key, request);
+  };
+  const originalAbort = typeof transport.abort === "function" ? transport.abort.bind(transport) : () => {};
+  transport.abort = () => {
+    aborted = true;
+    originalAbort();
+  };
+  return { transport, failure, abort: () => transport.abort() };
+}
+
 export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
   const config = HMP_PDFJS_MODELS[modelKey];
   if (!config) throw new Error("Unknown HMP model selection.");
@@ -446,6 +505,8 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
     sourcePdfName:String(metadata.sourcePdfName || `${modelKey}.pdf`).slice(0,180),
     sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
     sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
+    sourcePdfChunkSize:Number(metadata.sourcePdfChunkSize || 0),
+    sourcePdfChunkSha256:Array.isArray(metadata.sourcePdfChunkSha256) ? metadata.sourcePdfChunkSha256.slice() : [],
     sourcePdfSize:Number(metadata.sourcePdfSize || 0),
     pdfPages:Number(metadata.pdfPages || pages.length),
     textItems:itemCount,
@@ -459,8 +520,8 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
 export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
   const config = HMP_PDFJS_MODELS[modelKey];
   if (!config) throw new Error("Select a valid Hyundai model for this brochure.");
-  if (!(file instanceof Blob) || file.size < 1000 || file.size > 25 * 1024 * 1024) {
-    throw new Error("Select a valid PDF between 1 KB and 25 MB.");
+  if (!(file instanceof Blob) || file.size < 1000 || file.size > HMP_MAX_PDF_BYTES) {
+    throw new Error("Select a valid PDF between 1 KB and 200 MiB.");
   }
   if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || "")) {
     throw new Error("The selected file is not a PDF.");
@@ -468,38 +529,46 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
   if (!/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/(?:ph\/en|template_en\/en)\/data\/marketing\/brochure\/product\/.+\.pdf(?:[?#].*)?$/i.test(String(sourcePdfUrl || ""))) {
     throw new Error("The official HMP brochure URL has not been verified. Refresh the brochure source list and try again.");
   }
-  const buffer = await file.arrayBuffer();
-  const sourcePdfSha256 = await sha256Hex(buffer);
-  const data = new Uint8Array(buffer);
+
+  // Fingerprint fixed-size slices; never allocate a full-file ArrayBuffer.
+  const fingerprint = await fingerprintHmpPdfFile(file);
   const pdfjs = await loadPdfJs();
-  const loadingTask = pdfjs.getDocument({
-    data,
-    cMapUrl: PDFJS_CMAPS,
-    cMapPacked: true,
-    standardFontDataUrl: PDFJS_FONTS,
-    wasmUrl: PDFJS_WASM,
-    useWorkerFetch: true,
-    isEvalSupported: false,
-    disableFontFace: false
-  });
-  const document = await loadingTask.promise;
+  const rangeSource = await createLocalFileRangeTransport(pdfjs, file);
+  let loadingTask;
+  let document;
+  const awaitRange = promise => Promise.race([promise, rangeSource.failure]);
   try {
+    loadingTask = pdfjs.getDocument({
+      range: rangeSource.transport,
+      rangeChunkSize: HMP_PDF_RANGE_CHUNK_BYTES,
+      cMapUrl: PDFJS_CMAPS,
+      cMapPacked: true,
+      standardFontDataUrl: PDFJS_FONTS,
+      wasmUrl: PDFJS_WASM,
+      useWorkerFetch: true,
+      isEvalSupported: false,
+      disableFontFace: false
+    });
+    document = await awaitRange(loadingTask.promise);
     if (document.numPages > 40) throw new Error("This brochure has more than 40 pages. Refusing a long or unexpected PDF.");
     const pages = [];
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      const page = await document.getPage(pageNumber);
-      const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
+      const page = await awaitRange(document.getPage(pageNumber));
+      const textContent = await awaitRange(page.getTextContent({ includeMarkedContent: false, disableNormalization: false }));
       pages.push({ pageNumber, items:textContent.items });
       page.cleanup();
     }
     return analyzeHmpTextPages(modelKey,pages,{
       sourcePdfName:file.name,
       sourcePdfUrl:sourcePdfUrl,
-      sourcePdfSha256:sourcePdfSha256,
+      sourcePdfChunkSize:fingerprint.chunkSize,
+      sourcePdfChunkSha256:fingerprint.chunkHashes,
       sourcePdfSize:file.size,
       pdfPages:document.numPages
     });
   } finally {
-    await document.destroy();
+    rangeSource.abort();
+    if (document) await document.destroy();
+    else if (loadingTask) await loadingTask.destroy().catch(() => {});
   }
 }

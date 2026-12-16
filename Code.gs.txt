@@ -10484,6 +10484,7 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
   const seenModels=new Set();
   let totalTrims=0;
   let totalRows=0;
+  let totalPdfBytes=0;
   const models=payload.models.map(model=>{
     const name=text(model && model.model);
     const config=allowed[name];
@@ -10494,11 +10495,17 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
     if (sourcePageUrl!==expectedUrl) throw new Error(name+': official HMP source page URL does not match the selected model.');
     const sourcePdfName=text(model.sourcePdfName);
     const sourcePdfUrl=text(model.sourcePdfUrl);
-    const sourcePdfSha256=text(model.sourcePdfSha256).toLowerCase();
+    const sourcePdfChunkSize=Number(model.sourcePdfChunkSize || 0);
+    const sourcePdfChunkSha256=Array.isArray(model.sourcePdfChunkSha256) ? model.sourcePdfChunkSha256.map(value=>text(value).toLowerCase()) : [];
     const sourcePdfSize=Number(model.sourcePdfSize || 0);
     if (!/\.pdf$/i.test(sourcePdfName) || sourcePdfName.length>180) throw new Error(name+': invalid source PDF filename.');
-    if (!/^[a-f0-9]{64}$/.test(sourcePdfSha256)) throw new Error(name+': missing valid SHA-256 fingerprint for the selected PDF.');
-    if (!Number.isInteger(sourcePdfSize) || sourcePdfSize<1000 || sourcePdfSize>25*1024*1024) throw new Error(name+': the selected PDF size is outside the accepted range.');
+    const expectedHashChunks=Math.ceil(sourcePdfSize/(8*1024*1024));
+    if (sourcePdfChunkSize!==8*1024*1024 || sourcePdfChunkSha256.length!==expectedHashChunks || sourcePdfChunkSha256.some(hash=>!/^[a-f0-9]{64}$/.test(hash))) {
+      throw new Error(name+': incomplete SHA-256 chunk manifest. No worksheet rows were changed.');
+    }
+    if (!Number.isInteger(sourcePdfSize) || sourcePdfSize<1000 || sourcePdfSize>200*1024*1024) throw new Error(name+': the selected PDF size is outside the accepted 200 MiB limit.');
+    totalPdfBytes+=sourcePdfSize;
+    if (totalPdfBytes>300*1024*1024) throw new Error('The six selected HMP brochures exceed the combined 300 MiB safety limit. No worksheet rows were changed.');
     if (!Number.isInteger(Number(model.pdfPages)) || Number(model.pdfPages)<1 || Number(model.pdfPages)>40 ||
         !Number.isInteger(Number(model.textItems)) || Number(model.textItems)<80) {
       throw new Error(name+': PDF text/page diagnostics are outside the accepted limits.');
@@ -10553,7 +10560,8 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
       sourcePageUrl:sourcePageUrl,
       sourcePdfName:sourcePdfName,
       sourcePdfUrl:sourcePdfUrl,
-      sourcePdfSha256:sourcePdfSha256,
+      sourcePdfChunkSize:sourcePdfChunkSize,
+      sourcePdfChunkSha256:sourcePdfChunkSha256,
       sourcePdfSize:sourcePdfSize,
       sourceTitle:'Hyundai Motor Philippines official e-Brochure — '+name,
       trims:trims
@@ -10645,8 +10653,20 @@ function getHmpPdfJsOfficialSources_(user) {
   return {success:true,parser:'Mozilla PDF.js 6.5.438',models:models};
 }
 
+function peeGeeSha256HexBytes_(bytes) {
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes);
+  return digest.map(value=>(value<0?value+256:value).toString(16).padStart(2,'0')).join('');
+}
+
+function peeGeeGetResponseHeader_(headers,name) {
+  const target=String(name).toLowerCase();
+  const key=Object.keys(headers || {}).find(value=>String(value).toLowerCase()===target);
+  return key ? String(headers[key]) : '';
+}
+
 function peeGeeVerifyHmpPdfJsSources_(models) {
-  const userAgent='Mozilla/5.0 (compatible; TEAM-RER-PDFJS-Source-Verification/1.0)';
+  const userAgent='Mozilla/5.0 (compatible; TEAM-RER-PDFJS-Range-Verification/1.0)';
+  const chunkSize=8*1024*1024;
   models.forEach(model=>{
     const page=peeGeeFetchHmpModelCodePage_(model.slug,userAgent);
     const matches=new Set();
@@ -10662,22 +10682,50 @@ function peeGeeVerifyHmpPdfJsSources_(models) {
     if (officialPdfUrl!==model.sourcePdfUrl) {
       throw new Error(model.model+': the selected PDF is not the current official HMP brochure. Download the current official brochure and analyze it again.');
     }
-    const response=UrlFetchApp.fetch(officialPdfUrl,{
-      muteHttpExceptions:true,
-      followRedirects:true,
-      headers:{'User-Agent':userAgent,'Accept':'application/pdf,*/*;q=0.8'}
-    });
-    const status=response.getResponseCode();
-    const bytes=response.getBlob().getBytes();
-    if (status<200 || status>=300 || bytes.length<1000 ||
-        bytes.length>25*1024*1024 ||
-        String.fromCharCode.apply(null,bytes.slice(0,4))!=='%PDF') {
-      throw new Error(model.model+': official HMP PDF could not be retrieved or exceeded the size limit. No spreadsheet rows were changed.');
+
+    // Verify every byte in bounded HTTP Range responses. Apps Script URL Fetch
+    // has a 50 MB response ceiling, so never download an entire large brochure.
+    const chunks=model.sourcePdfChunkSha256 || [];
+    const expectedChunks=Math.ceil(model.sourcePdfSize/chunkSize);
+    if (model.sourcePdfChunkSize!==chunkSize || chunks.length!==expectedChunks) {
+      throw new Error(model.model+': invalid PDF chunk-verification manifest. No worksheet rows were changed.');
     }
-    const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes);
-    const actualSha256=digest.map(value=>(value<0?value+256:value).toString(16).padStart(2,'0')).join('');
-    if (actualSha256!==model.sourcePdfSha256 || bytes.length!==model.sourcePdfSize) {
-      throw new Error(model.model+': the selected PDF does not match the current official HMP file (SHA-256/size mismatch). No spreadsheet rows were changed.');
+    for (let index=0;index<chunks.length;index++) {
+      const rangeStart=index*chunkSize;
+      const rangeEnd=Math.min(model.sourcePdfSize,rangeStart+chunkSize)-1;
+      const expectedLength=rangeEnd-rangeStart+1;
+      let response;
+      try {
+        response=UrlFetchApp.fetch(officialPdfUrl,{
+          method:'get',
+          muteHttpExceptions:true,
+          followRedirects:true,
+          timeoutSeconds:60,
+          headers:{
+            'User-Agent':userAgent,
+            'Accept':'application/pdf,*/*;q=0.8',
+            'Range':'bytes='+rangeStart+'-'+rangeEnd
+          }
+        });
+      } catch (error) {
+        throw new Error(model.model+': could not retrieve an official PDF byte range ('+rangeStart+'-'+rangeEnd+'). '+String(error && error.message || error)+'. No worksheet rows were changed.');
+      }
+      const status=response.getResponseCode();
+      const contentRange=peeGeeGetResponseHeader_(response.getAllHeaders(),'Content-Range');
+      const wantedRange='bytes '+rangeStart+'-'+rangeEnd+'/'+model.sourcePdfSize;
+      if (status!==206 || contentRange.toLowerCase()!==wantedRange.toLowerCase()) {
+        throw new Error(model.model+': Hyundai did not honor bounded byte-range verification for chunk '+(index+1)+'/'+chunks.length+'. The import was stopped before any spreadsheet write.');
+      }
+      const bytes=response.getBlob().getBytes();
+      if (bytes.length!==expectedLength) {
+        throw new Error(model.model+': Hyundai returned an incomplete PDF range for chunk '+(index+1)+'. No worksheet rows were changed.');
+      }
+      if (index===0 && String.fromCharCode.apply(null,bytes.slice(0,5))!=='%PDF-') {
+        throw new Error(model.model+': the official source did not return a valid PDF signature. No worksheet rows were changed.');
+      }
+      if (peeGeeSha256HexBytes_(bytes)!==chunks[index]) {
+        throw new Error(model.model+': selected PDF content differs from the current official brochure at chunk '+(index+1)+'. No worksheet rows were changed.');
+      }
     }
     model.verifiedPdfUrl=officialPdfUrl;
   });
@@ -10702,7 +10750,7 @@ function importHmpPdfJsSpecifications_(user,payloadText) {
     configs.push({
       model:model.model,modelYear:modelYear,variant:targetVariant,sourceVariant:trim.sourceVariant,rows:trim.rows,
       sourceUrl:model.verifiedPdfUrl,sourceTitle:model.sourceTitle,verifiedAt:verifiedAt,
-      mappingNote:'Extracted locally in the browser from the official HMP brochure file "'+model.sourcePdfName+'" (SHA-256 '+model.sourcePdfSha256+', '+model.sourcePdfSize+' bytes) using Mozilla PDF.js 6.5.438 text geometry. Exact PDF trim label preserved. Model Year is "'+modelYear+'" because HMP did not publish a model-year field; no MY was inferred.'
+      mappingNote:'Extracted locally in the browser from the official HMP brochure file "'+model.sourcePdfName+'" ('+model.sourcePdfSize+' bytes; '+model.sourcePdfChunkSha256.length+' SHA-256 chunks independently verified against the live HMP PDF) using Mozilla PDF.js 6.5.438 local range extraction. Exact PDF trim label preserved. Model Year is "'+modelYear+'" because HMP did not publish a model-year field; no MY was inferred.'
     });
   }));
   const result=peeGeeUpsertHmpPdfJsBatch_(configs);
