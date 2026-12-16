@@ -13366,7 +13366,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           peeGeeHmpSetMessage("Analyzing "+assignment.model+" ("+(i+1)+"/6)…","");
           const result=await pdfModule.analyzeHmpPdfFile(assignment.file,assignment.model,source.sourcePdfUrl);
           results.push(result);
+          // Drop the browser File references as soon as each PDF.js task completes.
+          assignment.file=null;
+          peeGeeHmpPdfFiles[i]=null;
         }
+        peeGeeHmpPdfFiles=[];
         const ordered=HMP_PDFJS_MODEL_NAMES.map(([key])=>results.find(item=>item.model===key));
         if(ordered.some(item=>!item))throw new Error("One or more HMP models were not analyzed.");
         const payload={schemaVersion:1,parser:"Mozilla PDF.js 6.5.438",generatedAt:new Date().toISOString(),models:ordered};
@@ -13379,6 +13383,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         $("peeGeeHmpCommitBtn").disabled=true;
         peeGeeHmpSetMessage("Extraction complete. Review the detected trim labels and sample values below, then confirm before importing.","success");
       }catch(error){
+        assignments.forEach(item=>{item.file=null;});
+        peeGeeHmpPdfFiles=[];
         peeGeeHmpPdfAnalysis=null;
         peeGeeHmpPdfPayloadText="";
         $("peeGeeHmpCommitBtn").disabled=true;
