@@ -46,6 +46,6 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 
 ## Validation
 
-The tests in tests/hmp-pdfjs-import.test.mjs contain synthetic regression cases for three-trim VENUE-style tables with common merged values, single-trim IONIQ 9 tables with units, dynamic KONA variant detection, and rejection of image-only / incomplete PDFs.
+The tests in tests/hmp-pdfjs-import.test.mjs cover three-trim VENUE-style tables, preserved Seats / Material / Driver / Passenger / Rear subcategory rows, single-trim IONIQ 9 tables and its MOTOR & TRANSMISSION section, dynamic KONA variant detection, image-only / incomplete PDF rejection, and fail-closed handling when a short central value could belong to either one trim or a merged cell. A GitHub Actions workflow runs these tests on branch pushes and PR changes.
 
 Synthetic tests are not a substitute for a live check against the six real HMP PDFs. Keep the PR in draft until those actual brochures have all passed.
