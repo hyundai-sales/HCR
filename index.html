@@ -12151,10 +12151,14 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         return 3;
       };
       const activeHeader = headers[userHeaderIndex("active")];
+      const seenEmails = new Set();
       return (userManagementData.rows || []).filter(record => {
         const values = record.values || {};
+        const email = String(values[emailHeader] || "").trim().toLowerCase();
+        if (!email || seenEmails.has(email)) return false;
+        seenEmails.add(email);
         const isActive = ["true","yes","1","active"].includes(String(values[activeHeader] ?? "").trim().toLowerCase());
-        const isOnline = teamRerOnlineEmails.has(String(values[emailHeader] || "").trim().toLowerCase());
+        const isOnline = teamRerOnlineEmails.has(email);
         if (userManagementStatusFilter === "online" && !isOnline) return false;
         if (userManagementStatusFilter === "active" && !isActive) return false;
         if (!term) return true;
@@ -12174,7 +12178,14 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     function updateUserManagementOverview() {
       const headers = userManagementData.headers || [];
       const activeHeader = headers[userHeaderIndex("active")];
-      const rows = userManagementData.rows || [];
+      const emailHeader = headers[userHeaderIndex("email address")];
+      const seenEmails = new Set();
+      const rows = (userManagementData.rows || []).filter(record => {
+        const email = String(record.values?.[emailHeader] || "").trim().toLowerCase();
+        if (!email || seenEmails.has(email)) return false;
+        seenEmails.add(email);
+        return true;
+      });
       const activeCount = rows.filter(record => ["true","yes","1","active"].includes(String(record.values?.[activeHeader] ?? "").trim().toLowerCase())).length;
       const total = $("userTotalCount"), active = $("userActiveCount"), online = $("userOnlineCount");
       if (total) total.textContent = String(rows.length);
