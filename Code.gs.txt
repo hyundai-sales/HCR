@@ -7747,19 +7747,19 @@ function doPost(e) {
 
     // Dispatch PDF-generation notifications explicitly from the successful request path.
     // The generic bridge is skipped for these PDF actions to prevent duplicate pushes.
-    const isPriceListPdf = params.action === 'generate' && String(params.worksheet || '').trim() === 'Price List';
+    const isPriceListPdfGeneration = params.action === 'generate' && ['Price List','Price List (Portrait)','Amortization (Portrait)'].includes(String(params.worksheet || '').trim());
     const isDedicatedPdfAction = params.action === 'vehicleQuotationPdf' || params.action === 'creditApplication';
     const pushStartedAt = Date.now();
     // Do not block the Price List PDF response on a separate push-sender URL.
     // The PDF payload must reach the browser as soon as generation and audit complete.
-    if (!isPriceListPdf && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    if (!isPriceListPdfGeneration && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser);
         console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' result=' + JSON.stringify(pushResult));
       } catch (pushErr) {
         console.warn('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' skipped/error: ' + String(pushErr));
       }
-    } else if (params.action === 'generate' && !isPriceListPdf) {
+    } else if (params.action === 'generate' && !isPriceListPdfGeneration) {
       // Preserve existing notifications for other worksheet PDF types (e.g. portrait amortization).
       try {
         const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser);
