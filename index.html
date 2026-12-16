@@ -3985,6 +3985,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 @layer teamrer-desktop-perf {
   @media (min-width:901px) and (hover:hover) and (pointer:fine) {
     *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    /* Preserve PeeGee glass effects while the rest of the desktop UI skips expensive backdrop filters. */
+    body > #peeGeeBackdrop{-webkit-backdrop-filter:blur(8px) saturate(112%)!important;backdrop-filter:blur(8px) saturate(112%)!important}
+    body > #peeGeePanel{-webkit-backdrop-filter:blur(24px) saturate(145%)!important;backdrop-filter:blur(24px) saturate(145%)!important}
+    /* Dock the desktop mascot to the right edge; its JS dashboard-bottom anchor remains unchanged. */
+    #peeGeeWidget{left:auto!important;right:clamp(24px,3vw,48px)!important;transform:none!important;justify-content:flex-end!important}
     html body header.brand.teamrer-lux-brand{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
   }
 }
