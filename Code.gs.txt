@@ -2533,7 +2533,7 @@ function peeGeeGetHmpDocumentAiConfig_() {
   if (enabled!=='TRUE') {
     throw new Error('Document AI import is disabled. Set HMP_DOCUMENT_AI_ENABLED=TRUE only after the Google Cloud processor and billing are configured.');
   }
-  if (!/^[a-z][a-z0-9:.-]{4,61}[a-z0-9]$/.test(projectId)) {
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) {
     throw new Error('Set HMP_DOCUMENT_AI_PROJECT_ID to the Google Cloud project ID.');
   }
   if (!/^[a-f0-9-]{10,}$/i.test(processorId)) {
@@ -2549,7 +2549,7 @@ function peeGeeProcessHmpBrochureWithDocumentAi_(pdfBytes,model) {
   const url='https://'+config.location+'-documentai.googleapis.com/v1beta3/'+resource+':process';
   const payload={
     rawDocument:{content:Utilities.base64Encode(pdfBytes),mimeType:'application/pdf'},
-    processOptions:{layoutConfig:{enableTableAnnotation:true,enableImageAnnotation:false}},
+    processOptions:{layoutConfig:{enableTableAnnotation:true,enableImageAnnotation:false,enableLlmLayoutParsing:true}},
     fieldMask:'documentLayout,text'
   };
   const response=UrlFetchApp.fetch(url,{
@@ -2760,7 +2760,13 @@ function peeGeeExtractHmpDocumentAiVariant_(tables,sourceVariant,model) {
       matchingTableCount++;
 
       let currentCategory='General';
-      for (let r=headerRow.index+1;r<table.rows.length;r++) {
+      const nextHeaderRow=table.rows.find(row=>{
+        if (row.index<=headerRow.index) return false;
+        const nextInfo=peeGeeHmpDocumentAiHeaderInfo_(row.cells,model);
+        return !!nextInfo;
+      });
+      const segmentEnd=nextHeaderRow ? nextHeaderRow.index : table.rows.length;
+      for (let r=headerRow.index+1;r<segmentEnd;r++) {
         const row=table.rows[r];
         const labelCell=peeGeeHmpLayoutCellAtColumn_(row.cells,info.specificationColumn);
         const categoryCell=info.structured
