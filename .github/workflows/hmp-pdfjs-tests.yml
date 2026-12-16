@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "hmp-pdfjs-import.js"
+      - "index.html"
+      - "Code.gs.txt"
+      - "README-HMP-PDFJS-IMPORT.md"
       - "tests/hmp-pdfjs-import.test.mjs"
       - ".github/workflows/hmp-pdfjs-tests.yml"
   push:
@@ -25,5 +28,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Syntax-check Apps Script backend
+        run: cp Code.gs.txt /tmp/Code.gs.js && node --check /tmp/Code.gs.js
+      - name: Syntax-check browser parser
+        run: node --check hmp-pdfjs-import.js
       - name: Run parser regression tests
         run: node --test tests/hmp-pdfjs-import.test.mjs
