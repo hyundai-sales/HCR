@@ -7599,7 +7599,6 @@ function doPost(e) {
     // PeeGee chat is available to every authenticated TEAM RER member.
     // Keep private dashboard and knowledge-gap administration Super Admin-only.
     const peeGeeOnlyActions = [
-      'peeGeeGet',
       'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
       'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive'
     ];
