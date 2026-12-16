@@ -504,6 +504,7 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
     sourceTitle:`Hyundai Motor Philippines official e-Brochure — ${modelKey}`,
     sourcePdfName:String(metadata.sourcePdfName || `${modelKey}.pdf`).slice(0,180),
     sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
+    sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
     sourcePdfChunkSize:Number(metadata.sourcePdfChunkSize || 0),
     sourcePdfChunkSha256:Array.isArray(metadata.sourcePdfChunkSha256) ? metadata.sourcePdfChunkSha256.slice() : [],
     sourcePdfSize:Number(metadata.sourcePdfSize || 0),
