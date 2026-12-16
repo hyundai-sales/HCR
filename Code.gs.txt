@@ -5603,7 +5603,9 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const isFollowUp = /^(and|what about|how about|also)\b/.test(lower);
   // Score and achievement questions use the exact same audited scoring engine
   // that drives the PeeGee mascot and dashboard; USER scope is enforced there.
-  const asksForScore = /\b(score|scores|points|activity rating|performance rating|how am i doing|my performance)\b/.test(lower);
+  const asksForScore = /\b(score|scores|points|activity rating|performance rating|performance|how am i doing|how did i do|how did i perform|my performance|my rating|how am i performing)\b/.test(lower) ||
+    /\bwhat(?: is|s) my (?:current )?(?:activity )?score\b/.test(lower) ||
+    /\bhow(?:s| is) my (?:score|performance)\b/.test(lower);
   const asksForAchievement = /\b(achievement|achievements|milestone|milestones|unlocked|earned)\b/.test(lower);
   if (asksForScore || asksForAchievement) {
     const activity = getPeeGeeData_(user);
@@ -6170,25 +6172,30 @@ function peeGeeChat_(user, payloadText) {
     }
   }
 
+  // Score and achievement questions must use the audited scoring engine
+  // before vehicle, module, or knowledge handlers can intercept them.
+  const scoreIntent = /\b(score|scores|points|activity rating|performance rating|performance|how am i doing|how did i do|how did i perform|my performance|my rating|how am i performing|achievement|achievements|milestone|milestones|unlocked|earned)\b/i.test(effectiveMessage) ||
+    /\bwhat(?: is|s) my (?:current )?(?:activity )?score\b/i.test(effectiveMessage);
+  const directActivityReply = forcedReply || !scoreIntent
+    ? null
+    : peeGeeActivityQueryReply_(user,effectiveMessage,messages.slice(0,-1));
   // Vehicle specifications take precedence over generic module and knowledge
-  // handlers so every member reaches the verified HMP catalog and live fallback.
-  const officialSpecsReply = forcedReply
+  // handlers, but never over an explicit request for the member's own score.
+  const officialSpecsReply = (forcedReply || directActivityReply)
     ? null
     : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
-  const moduleGuideReply = (forcedReply || officialSpecsReply)
+  const moduleGuideReply = (forcedReply || directActivityReply || officialSpecsReply)
     ? null
     : peeGeeModuleGuideReply_(effectiveMessage);
-  const liveModuleReply = (forcedReply || officialSpecsReply || moduleGuideReply)
+  const liveModuleReply = (forcedReply || directActivityReply || officialSpecsReply || moduleGuideReply)
     ? null
     : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
-  const knowledge = forcedReply ? null : officialSpecsReply
+  const knowledge = (forcedReply || directActivityReply) ? null : officialSpecsReply
     ? officialSpecsReply
     : moduleGuideReply ? {reply:moduleGuideReply}
     : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
-  // Activity scoring scans the audit log only when no module, live-data or
-  // specialist knowledge handler has already answered the question.
-  const activityReply = (forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1));
-  const reply = forcedReply || (knowledge
+  const activityReply = directActivityReply || ((forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1)));
+  const reply = forcedReply || directActivityReply || (knowledge
     ? knowledge.reply
     : liveModuleReply || activityReply || peeGeeBuildLocalReply_(effectiveMessage, getPeeGeeData_(user)));
   if (!forcedReply && !knowledge && !liveModuleReply && !activityReply) {
