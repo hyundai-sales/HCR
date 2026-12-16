@@ -42,4 +42,4 @@ The Apps Script importer validates the entire JSON before writing. It preserves 
 
 - The 10 already-successful API imports are not downloaded or reprocessed by this script.
 - This is a local extraction step. The Google Sheets write still uses the existing TEAM RER Apps Script project and its configured spreadsheet.
-- Scanned/image-only PDFs are rejected rather than silently imported with guessed OCR. The current HMP brochures should expose a text layer; if a future brochure becomes scan-only, add a local OCR dependency deliberately and validate it separately.
+- Scanned/image-only PDFs are rejected rather than silently imported with guessed OCR. No hosted OCR or paid extraction service is configured.
