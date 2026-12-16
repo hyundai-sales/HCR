@@ -27,7 +27,13 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: services/peegee-ai
           command: deploy
-          secrets: |
-            PEEGEE_API_KEY
+
+      - name: Configure Worker API key
+        if: ${{ secrets.PEEGEE_API_KEY != '' }}
+        working-directory: services/peegee-ai
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PEEGEE_API_KEY: ${{ secrets.PEEGEE_API_KEY }}
+        run: |
+          printf '%s' "$PEEGEE_API_KEY" | npx --yes wrangler@4 secret put PEEGEE_API_KEY --name team-rer-peegee-ai
