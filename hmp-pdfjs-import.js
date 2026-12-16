@@ -649,12 +649,16 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
 
 function analyzeHmpTextPage(modelKey, page) {
   const lines = makePageLines(page.items || [], page.pageNumber || 1);
-  const header = findHeaderOnPage(lines, modelKey);
-  let extracted = header ? parsePageTable(lines, header) : null;
-  let usedSplitTableFallback = false;
-  if (!extracted && modelKey === "IONIQ5N") {
-    extracted = analyzeIoniq5NSplitTables(lines, page.pageNumber || 1);
-    usedSplitTableFallback = Boolean(extracted);
+  // The official IONIQ 5 N specification page always uses two side-by-side
+  // tables. Prefer region-based parsing even if OCR happens to read EV AWD;
+  // a single page-wide parse would mix the two table columns.
+  let extracted = modelKey === "IONIQ5N"
+    ? analyzeIoniq5NSplitTables(lines, page.pageNumber || 1)
+    : null;
+  let usedSplitTableFallback = Boolean(extracted);
+  if (!extracted) {
+    const header = findHeaderOnPage(lines, modelKey);
+    extracted = header ? parsePageTable(lines, header) : null;
   }
   if (!extracted) return null;
   return {
