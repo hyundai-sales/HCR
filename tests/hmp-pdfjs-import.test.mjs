@@ -68,6 +68,16 @@ test('extracts a multi-trim VENUE-style table and shares only a visibly wide mer
   assert.equal(result.sourcePdfSha256,'a'.repeat(64));
 });
 
+test('rejects a short central value when PDF text positions cannot distinguish a merged cell from one trim cell',()=>{
+  const values=venueFixture();
+  values.push(item('Central Door Lock',30,220,100));
+  values.push(item('With',712,220,30));
+  assert.throws(
+    ()=>analyzeHmpTextPages('VENUE',[{pageNumber:1,items:values}]),
+    /multiple plausible trim-column spans/
+  );
+});
+
 test('rejects image-only or incomplete PDFs',()=>{
   assert.throws(
     ()=>analyzeHmpTextPages('VENUE',[{pageNumber:1,items:[item('Only a paragraph',30,700)]}]),
