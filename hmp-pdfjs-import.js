@@ -220,6 +220,19 @@ function mapCategory(text) {
   return "";
 }
 
+function detectOcrCategoryHeading(text) {
+  const normalized = normalizePdfText(text).replace(/[01]/g, char => char === "0" ? "O" : "I");
+  // Avoid treating ordinary specification labels as section bands.
+  if (/OVERALL|WHEELBASE|GROUNDCLEARANCE|MAXIMUM|DISPLACEMENT|OUTPUT|TORQUE|SUSPENSION|BRAKES|WHEELS|TIRES|DRIVETRAIN|BATTERYCAPACITY|STEERINGTYPE/.test(normalized)) return "";
+  if (/^DIMENSIONS?(?:WEIGHT|ANDWEIGHT)?$/.test(normalized) ||
+      /^DIMENSIONS?/.test(normalized) && normalized.length <= 24) return "Dimensions";
+  if (/^(?:ENGINE|MOTOR|POWERTRAIN)/.test(normalized) ||
+      /^(?:ENGINE|MOTOR|POWERTRAIN)(?:TRANSMISSION)?$/.test(normalized)) return "Engine";
+  if (/^STEERING$/.test(normalized)) return "Steering";
+  if (/^CHASSIS$/.test(normalized)) return "Chassis";
+  return "";
+}
+
 function isUnit(text) {
   // Only physical units belong in the unit column. Front/Rear, Material,
   // Driver and Passenger are HMP subcategory labels and must remain in specs.
@@ -600,10 +613,13 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
       const fragments = line.fragments.filter(fragment =>
         fragment.center >= region.minX && fragment.center < region.maxX
       );
+      const text = cleanText(fragments.map(fragment => fragment.text).join(" "));
+      const ocrCategory = detectOcrCategoryHeading(text);
       return {
         ...line,
         fragments,
-        text: cleanText(fragments.map(fragment => fragment.text).join(" "))
+        text: ocrCategory || text,
+        originalOcrText: text
       };
     });
     const firstCategoryIndex = regionLines.findIndex(line => mapCategory(line.text));
@@ -626,7 +642,22 @@ function analyzeIoniq5NSplitTables(lines, pageNumber) {
     parsedRows += extracted.parsedRows;
     foundTables++;
   }
-  if (!foundTables) return null;
+  if (!foundTables) {
+    const regionSummary = regions.map(region => {
+      const regionLines = lines.map(line => ({
+        ...line,
+        fragments: line.fragments.filter(fragment =>
+          fragment.center >= region.minX && fragment.center < region.maxX
+        )
+      })).filter(line => line.fragments.length);
+      const candidates = regionLines.slice(0, 18).map(line => {
+        const text = cleanText(line.fragments.map(fragment => fragment.text).join(" "));
+        return detectOcrCategoryHeading(text) ? detectOcrCategoryHeading(text) + ": " + text : text;
+      });
+      return region.id + "=[" + candidates.join(" | ").slice(0, 420) + "]";
+    }).join("; ");
+    throw new Error("IONIQ5N / EV AWD: OCR text was found, but no specification section heading was recognized in either table region. Page " + pageNumber + ", width " + Math.round(pageWidth) + ". OCR regions: " + regionSummary);
+  }
 
   const uniqueRows = new Map();
   combinedRows.forEach(row => {
