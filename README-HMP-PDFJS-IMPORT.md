@@ -37,11 +37,11 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 ## Safety limits
 
 - Exactly six model PDFs per import.
-- Each PDF: 1 KB–25 MB, maximum 40 pages.
+- Each PDF: 1 KB–220 MiB, maximum 40 pages. The browser reads files in 2 MiB local slices; verification uses 16 MiB source ranges.
 - Only the six pending model families are accepted.
 - 10–250 rows per trim, required Dimensions / Engine / Steering / Chassis categories.
 - Server verifies official HMP PDF URL and SHA-256 for each selected file before writing.
-- A single ambiguous PDF, missing trim, conflicting value, or source mismatch aborts the full batch. No partial write is permitted.
+- A single ambiguous PDF, missing trim, conflicting value, source mismatch, unsupported HTTP byte-range response, or chunk fingerprint mismatch aborts the full batch. No partial write is permitted.
 - Existing ten live-API imports are not reprocessed by this tool.
 
 ## Validation

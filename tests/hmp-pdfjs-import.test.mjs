@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeHmpTextPages, normalizePdfText } from '../hmp-pdfjs-import.js';
+import { createHash } from 'node:crypto';
+import { analyzeHmpTextPages, normalizePdfText, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -139,4 +140,31 @@ test('detects dynamic KONA trim headers and rejects unrecognized variant text',(
   const unknown=values.filter(entry=>!['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'].includes(entry.str));
   unknown.push(item('1.6 HEV Luxury 6DCT',550,700,125));
   assert.throws(()=>analyzeHmpTextPages('KONA',[{pageNumber:1,items:unknown}]),/Variant\/Trim header/);
+});
+
+test('supports the 220 MB brochure ceiling and uses bounded verification chunks',()=>{
+  assert.equal(HMP_PDF_MAX_BYTES,220*1024*1024);
+  assert.equal(HMP_PDF_HASH_CHUNK_SIZE,16*1024*1024);
+});
+
+test('creates ordered SHA-256 chunk manifests without requiring a whole-file read',async()=>{
+  const bytes=new Uint8Array(160000);
+  bytes.set(new TextEncoder().encode('%PDF-'),0);
+  for(let index=5;index<bytes.length;index++)bytes[index]=(index*31)%251;
+  const file=new Blob([bytes],{type:'application/pdf'});
+  const chunkSize=65536;
+  const manifest=await createHmpPdfChunkManifest(file,chunkSize);
+  const expected=[];
+  for(let start=0;start<bytes.length;start+=chunkSize){
+    expected.push(createHash('sha256').update(bytes.subarray(start,Math.min(bytes.length,start+chunkSize))).digest('hex'));
+  }
+  assert.deepEqual(manifest.chunkHashes,expected);
+  const manifestText=['HMP-PDF-CHUNKS-v1',String(file.size),String(chunkSize),...expected].join('\n');
+  assert.equal(manifest.manifestSha256,createHash('sha256').update(manifestText).digest('hex'));
+});
+
+test('rejects files without a real PDF signature even when the filename looks valid',async()=>{
+  const file=new Blob(['not a PDF'.padEnd(2048,'x')],{type:'application/pdf'});
+  Object.defineProperty(file,'name',{value:'HYUNDAI-KONA.pdf'});
+  await assert.rejects(()=>createHmpPdfChunkManifest(file),/valid PDF signature/);
 });

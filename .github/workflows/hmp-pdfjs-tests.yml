@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "hmp-pdfjs-import.js"
+      - "Code.gs.txt"
+      - "index.html"
       - "tests/hmp-pdfjs-import.test.mjs"
       - ".github/workflows/hmp-pdfjs-tests.yml"
   push:
-    branches: ["fix/hmp-pdfjs-browser-import"]
+    branches: ["fix/hmp-pdfjs-browser-import", "fix/hmp-pdfjs-large-brochure-range-processing"]
     paths:
       - "hmp-pdfjs-import.js"
       - "tests/hmp-pdfjs-import.test.mjs"
@@ -27,3 +29,5 @@ jobs:
           node-version: "22"
       - name: Run parser regression tests
         run: node --test tests/hmp-pdfjs-import.test.mjs
+      - name: Check Apps Script backend syntax
+        run: cp Code.gs.txt /tmp/Code.gs.js && node --check /tmp/Code.gs.js

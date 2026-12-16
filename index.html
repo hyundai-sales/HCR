@@ -4424,7 +4424,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             <div class="peegee-hmp-file-pick">
               <label for="peeGeeHmpPdfFiles">Select all six official HMP brochures</label>
               <input id="peeGeeHmpPdfFiles" type="file" accept="application/pdf,.pdf" multiple>
-              <p class="peegee-hmp-help">Choose one PDF each for IONIQ 5 N, IONIQ 9, KONA, CRETA, TUCSON and VENUE. The browser does not upload the PDF files; it extracts their text locally.</p>
+              <p class="peegee-hmp-help">Choose one PDF each for IONIQ 5 N, IONIQ 9, KONA, CRETA, TUCSON and VENUE. Files up to 220 MB are read locally in small slices; the complete PDFs are not uploaded.</p>
             </div>
             <div id="peeGeeHmpPdfQueue" class="peegee-hmp-queue" aria-live="polite"></div>
             <div class="peegee-hmp-actions">
@@ -13333,11 +13333,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         peeGeeHmpSetMessage("Select exactly six PDF files, one for each pending HMP model.","error");
         return;
       }
-      if(files.some(file=>!/\.pdf$/i.test(file.name)||file.size<1000||file.size>25*1024*1024)){
+      if(files.some(file=>!/\.pdf$/i.test(file.name)||file.size<1000||file.size>220*1024*1024)){
         peeGeeHmpPdfFiles=[];
         $("peeGeeHmpAnalyzeBtn").disabled=true;
         $("peeGeeHmpCommitBtn").disabled=true;
-        peeGeeHmpSetMessage("Each file must be a PDF between 1 KB and 25 MB.","error");
+        peeGeeHmpSetMessage("Each file must be a PDF between 1 KB and 220 MB. Files are processed in small local ranges.","error");
         return;
       }
       peeGeeHmpPdfFiles=files;
@@ -13357,7 +13357,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       $("peeGeeHmpCommitBtn").disabled=true;
       $("peeGeeHmpResults").classList.add("hidden");
       try{
-        const pdfModule=await import("https://cdn.jsdelivr.net/gh/hyundai-sales/HCR@7f8b3ad519cac21f14bc6229607da3e43ef4ef16/hmp-pdfjs-import.js");
+        const pdfModule=await import("https://cdn.jsdelivr.net/gh/hyundai-sales/HCR@33df1d7e35614602d5060ea76ee8724bae3b460b/hmp-pdfjs-import.js");
         const results=[];
         for(let i=0;i<assignments.length;i++){
           const assignment=assignments[i];
@@ -13366,7 +13366,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           peeGeeHmpSetMessage("Analyzing "+assignment.model+" ("+(i+1)+"/6)…","");
           const result=await pdfModule.analyzeHmpPdfFile(assignment.file,assignment.model,source.sourcePdfUrl);
           results.push(result);
+          // Drop the browser File references as soon as each PDF.js task completes.
+          assignment.file=null;
+          peeGeeHmpPdfFiles[i]=null;
         }
+        peeGeeHmpPdfFiles=[];
         const ordered=HMP_PDFJS_MODEL_NAMES.map(([key])=>results.find(item=>item.model===key));
         if(ordered.some(item=>!item))throw new Error("One or more HMP models were not analyzed.");
         const payload={schemaVersion:1,parser:"Mozilla PDF.js 6.5.438",generatedAt:new Date().toISOString(),models:ordered};
@@ -13379,6 +13383,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         $("peeGeeHmpCommitBtn").disabled=true;
         peeGeeHmpSetMessage("Extraction complete. Review the detected trim labels and sample values below, then confirm before importing.","success");
       }catch(error){
+        assignments.forEach(item=>{item.file=null;});
+        peeGeeHmpPdfFiles=[];
         peeGeeHmpPdfAnalysis=null;
         peeGeeHmpPdfPayloadText="";
         $("peeGeeHmpCommitBtn").disabled=true;

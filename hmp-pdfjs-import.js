@@ -3,6 +3,9 @@ const PDFJS_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/bui
 const PDFJS_CMAPS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/cmaps/`;
 const PDFJS_FONTS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`;
 const PDFJS_WASM = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/wasm/`;
+export const HMP_PDF_MAX_BYTES = 220 * 1024 * 1024;
+export const HMP_PDF_HASH_CHUNK_SIZE = 16 * 1024 * 1024;
+const PDFJS_RANGE_CHUNK_SIZE = 2 * 1024 * 1024;
 let pdfjsPromise;
 
 export const HMP_PDFJS_MODELS = Object.freeze({
@@ -388,118 +391,214 @@ function validateModelResult(modelKey, modelResult) {
   return modelResult;
 }
 
-async function sha256Hex(buffer) {
+function bytesToHex(bytes) {
+  return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+export async function createHmpPdfChunkManifest(file, chunkSize = HMP_PDF_HASH_CHUNK_SIZE) {
+  if (!(file instanceof Blob) || file.size < 1000 || file.size > HMP_PDF_MAX_BYTES) {
+    throw new Error("Select a valid PDF between 1 KB and 220 MB.");
+  }
+  if (!Number.isInteger(chunkSize) || chunkSize < 64 * 1024 || chunkSize > HMP_PDF_HASH_CHUNK_SIZE) {
+    throw new Error("The PDF verification chunk size is invalid.");
+  }
   if (!globalThis.crypto?.subtle) {
     throw new Error("This browser does not support secure SHA-256 verification. Open TEAM RER over HTTPS in a current browser.");
   }
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
-  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+
+  const chunkHashes = [];
+  for (let offset = 0; offset < file.size; offset += chunkSize) {
+    const end = Math.min(file.size, offset + chunkSize);
+    const buffer = await file.slice(offset, end).arrayBuffer();
+    if (offset === 0) {
+      const signature = new Uint8Array(buffer.slice(0, 5));
+      if (new TextDecoder().decode(signature) !== "%PDF-") {
+        throw new Error("The selected file does not contain a valid PDF signature.");
+      }
+    }
+    chunkHashes.push(bytesToHex(await crypto.subtle.digest("SHA-256", buffer)));
+  }
+
+  const manifestText = ["HMP-PDF-CHUNKS-v1", String(file.size), String(chunkSize), ...chunkHashes].join("\n");
+  const manifestSha256 = bytesToHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(manifestText)));
+  return { chunkSize, chunkHashes, manifestSha256 };
 }
 
-export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
-  const config = HMP_PDFJS_MODELS[modelKey];
-  if (!config) throw new Error("Unknown HMP model selection.");
-  const pageResults = [];
-  const detectedVariants = new Set();
-  const diagnostics = [];
-  let itemCount = 0;
-  pages.forEach(page => {
-    itemCount += (page.items || []).length;
-    const lines = makePageLines(page.items || [], page.pageNumber || 1);
-    const header = findHeaderOnPage(lines, modelKey);
-    if (!header) return;
-    const extracted = parsePageTable(lines, header);
-    extracted.variants.forEach(variant => detectedVariants.add(variant));
-    pageResults.push(extracted);
-    diagnostics.push({
+function createLocalFileRangeTransport(pdfjs, file) {
+  const transport = new pdfjs.PDFDataRangeTransport(file.size, null, false, file.name);
+  let failed = null;
+  let aborted = false;
+
+  transport.requestDataRange = (begin, end) => {
+    file.slice(begin, end).arrayBuffer().then(buffer => {
+      if (aborted) return;
+      const bytes = new Uint8Array(buffer);
+      if (bytes.length !== end - begin) throw new Error("The browser returned an incomplete local PDF range.");
+      transport.onDataRange(begin, bytes);
+    }).catch(error => {
+      failed = error instanceof Error ? error : new Error(String(error));
+      transport.onDataRange(begin, new Uint8Array(0));
+    });
+  };
+  transport.abort = () => {
+    aborted = true;
+    failed = failed || new Error("PDF range loading was aborted.");
+  };
+
+  return {
+    transport,
+    get failed() { return failed; }
+  };
+}
+
+function analyzeHmpTextPage(modelKey, page) {
+  const lines = makePageLines(page.items || [], page.pageNumber || 1);
+  const header = findHeaderOnPage(lines, modelKey);
+  if (!header) return null;
+  const extracted = parsePageTable(lines, header);
+  return {
+    extracted: extracted,
+    diagnostic: {
       page: page.pageNumber || 1,
       variants: extracted.variants,
       rows: extracted.parsedRows,
       unresolvedRows: extracted.unresolvedRows
-    });
-  });
+    }
+  };
+}
+
+function buildHmpPdfResult(modelKey, pageResults, itemCount, metadata = {}) {
+  const config = HMP_PDFJS_MODELS[modelKey];
+  if (!config) throw new Error("Unknown HMP model selection.");
   if (itemCount < 20) throw new Error("The PDF does not contain enough selectable text. Image-only brochures are rejected; no OCR service is used.");
-  if (!pageResults.length) throw new Error(`${modelKey}: PDF.js could not find a verifiable Variant/Trim header. No rows were imported.`);
+  if (!pageResults.length) throw new Error(modelKey + ": PDF.js could not find a verifiable Variant/Trim header. No rows were imported.");
 
   const combined = new Map();
-  detectedVariants.forEach(variant => combined.set(variant, new Map()));
-  pageResults.forEach(page => {
+  const diagnostics = [];
+  pageResults.forEach(pageResult => {
+    const page = pageResult.extracted;
+    diagnostics.push(pageResult.diagnostic);
+    page.variants.forEach(variant => {
+      if (!combined.has(variant)) combined.set(variant, new Map());
+    });
     Object.entries(page.rowsByVariant).forEach(([variant, rows]) => {
       const target = combined.get(variant) || new Map();
       rows.forEach(row => {
         const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
         const prior = target.get(key);
         if (prior && normalizePdfText(prior.value) !== normalizePdfText(row.value)) {
-          throw new Error(`${modelKey} / ${variant}: conflicting values across brochure pages for ${row.specification}.`);
+          throw new Error(modelKey + " / " + variant + ": conflicting values across brochure pages for " + row.specification + ".");
         }
         target.set(key, row);
       });
       combined.set(variant, target);
     });
   });
+
   const trims = Array.from(combined.entries()).map(([sourceVariant, rows]) => ({sourceVariant,rows:Array.from(rows.values())}));
   const result = {
     model:modelKey,
     slug:config.slug,
-    sourcePageUrl:`https://www.hyundai.com/ph/en/find-a-car/${config.slug}`,
-    sourceTitle:`Hyundai Motor Philippines official e-Brochure — ${modelKey}`,
-    sourcePdfName:String(metadata.sourcePdfName || `${modelKey}.pdf`).slice(0,180),
+    sourcePageUrl:"https://www.hyundai.com/ph/en/find-a-car/" + config.slug,
+    sourceTitle:"Hyundai Motor Philippines official e-Brochure — " + modelKey,
+    sourcePdfName:String(metadata.sourcePdfName || modelKey + ".pdf").slice(0,180),
     sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
+    sourcePdfManifestSha256:String(metadata.sourcePdfManifestSha256 || "").toLowerCase(),
     sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
+    sourcePdfChunkSize:Number(metadata.sourcePdfChunkSize || 0),
+    sourcePdfChunkHashes:Array.isArray(metadata.sourcePdfChunkHashes) ? metadata.sourcePdfChunkHashes.slice() : [],
     sourcePdfSize:Number(metadata.sourcePdfSize || 0),
-    pdfPages:Number(metadata.pdfPages || pages.length),
+    pdfPages:Number(metadata.pdfPages || diagnostics.length),
     textItems:itemCount,
-    parser:`Mozilla PDF.js ${PDFJS_VERSION}`,
-    diagnostics,
-    trims
+    parser:"Mozilla PDF.js " + PDFJS_VERSION,
+    diagnostics:diagnostics,
+    trims:trims
   };
   return validateModelResult(modelKey,result);
+}
+
+export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
+  let itemCount = 0;
+  const pageResults = [];
+  pages.forEach(page => {
+    itemCount += (page.items || []).length;
+    const result = analyzeHmpTextPage(modelKey,page);
+    if (result) pageResults.push(result);
+  });
+  return buildHmpPdfResult(modelKey,pageResults,itemCount,metadata);
 }
 
 export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
   const config = HMP_PDFJS_MODELS[modelKey];
   if (!config) throw new Error("Select a valid Hyundai model for this brochure.");
-  if (!(file instanceof Blob) || file.size < 1000 || file.size > 25 * 1024 * 1024) {
-    throw new Error("Select a valid PDF between 1 KB and 25 MB.");
+  if (!(file instanceof Blob) || file.size < 1000 || file.size > HMP_PDF_MAX_BYTES) {
+    throw new Error("Select a valid PDF between 1 KB and 220 MB.");
   }
-  if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || "")) {
-    throw new Error("The selected file is not a PDF.");
+  if (!/\.pdf$/i.test(file.name || "")) {
+    throw new Error("The selected file must have a .pdf filename.");
   }
   if (!/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/(?:ph\/en|template_en\/en)\/data\/marketing\/brochure\/product\/.+\.pdf(?:[?#].*)?$/i.test(String(sourcePdfUrl || ""))) {
     throw new Error("The official HMP brochure URL has not been verified. Refresh the brochure source list and try again.");
   }
-  const buffer = await file.arrayBuffer();
-  const sourcePdfSha256 = await sha256Hex(buffer);
-  const data = new Uint8Array(buffer);
+
+  // Hash the selected file in bounded slices. Never allocate a full-file ArrayBuffer.
+  const manifest = await createHmpPdfChunkManifest(file);
   const pdfjs = await loadPdfJs();
+  const localRange = createLocalFileRangeTransport(pdfjs,file);
   const loadingTask = pdfjs.getDocument({
-    data,
+    range: localRange.transport,
+    length: file.size,
+    rangeChunkSize: PDFJS_RANGE_CHUNK_SIZE,
+    disableStream: true,
+    disableAutoFetch: true,
     cMapUrl: PDFJS_CMAPS,
     cMapPacked: true,
     standardFontDataUrl: PDFJS_FONTS,
     wasmUrl: PDFJS_WASM,
     useWorkerFetch: true,
     isEvalSupported: false,
-    disableFontFace: false
+    disableFontFace: true
   });
-  const document = await loadingTask.promise;
+
+  let document = null;
   try {
+    document = await loadingTask.promise;
     if (document.numPages > 40) throw new Error("This brochure has more than 40 pages. Refusing a long or unexpected PDF.");
-    const pages = [];
+
+    // Keep only compact extracted rows; page text objects are discarded after each page.
+    const pageResults = [];
+    let itemCount = 0;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       const page = await document.getPage(pageNumber);
-      const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
-      pages.push({ pageNumber, items:textContent.items });
-      page.cleanup();
+      try {
+        const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
+        const items = textContent.items || [];
+        itemCount += items.length;
+        const pageResult = analyzeHmpTextPage(modelKey,{pageNumber:pageNumber,items:items});
+        if (pageResult) pageResults.push(pageResult);
+      } finally {
+        page.cleanup();
+      }
+      if (localRange.failed) throw new Error("Could not read the selected PDF in small browser-memory-safe ranges: " + localRange.failed.message);
     }
-    return analyzeHmpTextPages(modelKey,pages,{
+
+    return buildHmpPdfResult(modelKey,pageResults,itemCount,{
       sourcePdfName:file.name,
       sourcePdfUrl:sourcePdfUrl,
-      sourcePdfSha256:sourcePdfSha256,
+      sourcePdfManifestSha256:manifest.manifestSha256,
+      sourcePdfChunkSize:manifest.chunkSize,
+      sourcePdfChunkHashes:manifest.chunkHashes,
       sourcePdfSize:file.size,
       pdfPages:document.numPages
     });
+  } catch (error) {
+    if (localRange.failed) {
+      throw new Error("Browser range reading failed for " + file.name + ": " + localRange.failed.message);
+    }
+    throw error;
   } finally {
-    await document.destroy();
+    if (document) await document.destroy();
+    else await loadingTask.destroy();
+    localRange.transport.abort();
   }
 }
