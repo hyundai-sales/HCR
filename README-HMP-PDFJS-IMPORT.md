@@ -1,0 +1,51 @@
+# TEAM RER — Browser-only HMP brochure importer
+
+This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5.438 running in the TEAM RER browser session.
+
+## What it does
+
+- Appears inside PeeGee Knowledge Management (Super Admin only).
+- Retrieves current official brochure URLs from HMP model pages through the authenticated Apps Script backend.
+- Uses the browser's PDF file picker; no Python, Java, Node.js, extension, or desktop application is required.
+- Loads the pinned PDF.js ESM build from jsDelivr only when the importer is opened and analysis starts.
+- Extracts selectable PDF text and positional coordinates locally in the browser.
+- Reconstructs row and trim-column assignments. Uncertain merged-cell alignments fail closed.
+- Validates all six pending models, expected trim labels (where specified), minimum rows, duplicate specifications, and the four required categories.
+- Computes each selected PDF's SHA-256 in the browser. Before any spreadsheet write, Apps Script independently downloads the current PDF linked from HMP, verifies the official URL, file size, and SHA-256, then stages the complete six-model batch.
+- Writes the validated rows to the existing Hyundai Official Specs sheet in one setValues range operation.
+- Preserves any existing approved Model Year / Variant mapping; otherwise stores Not stated by HMP rather than guessing a model year.
+
+## Use
+
+1. Update Code.gs.txt and index.html in the TEAM RER Apps Script deployment from this branch.
+2. Publish the new hmp-pdfjs-import.js file alongside index.html on the same static host/path.
+3. Sign in as a TEAM RER SUPER ADMIN.
+4. Open PeeGee Knowledge Management, then HMP Brochure Import.
+5. Open each official HMP brochure link, save the PDF, and select all six PDFs together.
+6. Confirm the model assignment for each file, then choose Analyze six brochures.
+7. Review the detected trims and row counts. The import button is enabled only when all six pass browser checks.
+8. Choose Import validated specifications. The server verifies the six file fingerprints against HMP before writing.
+
+## No billing / no installation
+
+- No paid AI, hosted OCR, Document AI, search API, or per-page extraction service.
+- No Python, Java, or Node.js installation for the actual app workflow.
+- PDF.js is loaded on demand from the pinned jsDelivr package. Internet access is required for the first library load.
+- PDF files are not sent to a third-party processing API. The browser sends only normalized rows, file metadata, and SHA-256 fingerprints to TEAM RER.
+- Apps Script's existing Google Sheets / Drive permissions are used; this change does not introduce a paid Google Cloud API.
+
+## Safety limits
+
+- Exactly six model PDFs per import.
+- Each PDF: 1 KB–25 MB, maximum 40 pages.
+- Only the six pending model families are accepted.
+- 10–250 rows per trim, required Dimensions / Engine / Steering / Chassis categories.
+- Server verifies official HMP PDF URL and SHA-256 for each selected file before writing.
+- A single ambiguous PDF, missing trim, conflicting value, or source mismatch aborts the full batch. No partial write is permitted.
+- Existing ten live-API imports are not reprocessed by this tool.
+
+## Validation
+
+The tests in tests/hmp-pdfjs-import.test.mjs contain synthetic regression cases for three-trim VENUE-style tables with common merged values, single-trim IONIQ 9 tables with units, dynamic KONA variant detection, and rejection of image-only / incomplete PDFs.
+
+Synthetic tests are not a substitute for a live check against the six real HMP PDFs. Keep the PR in draft until those actual brochures have all passed.
