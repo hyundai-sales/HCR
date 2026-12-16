@@ -5,11 +5,12 @@ on:
     branches: [main]
     paths:
       - "hmp-pdfjs-import.js"
+      - "index.html"
       - "Code.gs.txt"
       - "tests/hmp-pdfjs-import.test.mjs"
       - ".github/workflows/hmp-pdfjs-tests.yml"
   push:
-    branches: ["fix/hmp-pdfjs-browser-import"]
+    branches: ["fix/hmp-pdfjs-browser-import", "fix/hmp-large-pdfjs-range-import"]
     paths:
       - "hmp-pdfjs-import.js"
       - "tests/hmp-pdfjs-import.test.mjs"
