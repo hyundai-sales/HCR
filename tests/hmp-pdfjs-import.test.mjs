@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { analyzeHmpTextPages, normalizePdfText, ocrWordsToPdfItems, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
+import { analyzeHmpTextPages, normalizePdfText, flattenTesseractBlocks, ocrWordsToPdfItems, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -41,6 +41,18 @@ function venueFixture(){
   addLine(240,[['Rear',230,35],['6:4 Split (Folding)',565,90],['6:4 Split (Folding)',715,90],['6:4 Split (Folding)',865,90]]);
   return values;
 }
+
+test('flattens Tesseract.js v6 structured blocks into positioned words',()=>{
+  const words=flattenTesseractBlocks([{
+    paragraphs:[{lines:[{words:[
+      {text:'VARIANT',confidence:91,bbox:{x0:1,y0:2,x1:30,y1:12}},
+      {text:'1.6',confidence:88,bbox:{x0:35,y0:2,x1:48,y1:12}}
+    ]}]}]
+  }]);
+  assert.equal(words.length,2);
+  assert.equal(words[0].text,'VARIANT');
+  assert.equal(words[1].text,'1.6');
+});
 
 test('converts OCR word boxes into PDF text coordinates and filters low-confidence words',()=>{
   const items=ocrWordsToPdfItems([
