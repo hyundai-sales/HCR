@@ -18,7 +18,7 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 ## Use
 
 1. Update Code.gs.txt and index.html in the TEAM RER Apps Script deployment from this branch.
-2. Publish the new hmp-pdfjs-import.js file alongside index.html on the same static host/path.
+2. Keep hmp-pdfjs-import.js in the HCR repository. The updated Index.html loads that exact file from a commit-pinned jsDelivr URL, so no separate hosting or Apps Script HTML file is required.
 3. Sign in as a TEAM RER SUPER ADMIN.
 4. Open PeeGee Knowledge Management, then HMP Brochure Import.
 5. Open each official HMP brochure link, save the PDF, and select all six PDFs together.
@@ -30,7 +30,7 @@ This importer replaces the local Python/Camelot workflow with Mozilla PDF.js 6.5
 
 - No paid AI, hosted OCR, Document AI, search API, or per-page extraction service.
 - No Python, Java, or Node.js installation for the actual app workflow.
-- PDF.js is loaded on demand from the pinned jsDelivr package. Internet access is required for the first library load.
+- The parser module is loaded on demand from a commit-pinned jsDelivr URL, and PDF.js is loaded from its pinned 6.5.438 jsDelivr package. Internet access is required for those downloads.
 - PDF files are not sent to a third-party processing API. The browser sends only normalized rows, file metadata, and SHA-256 fingerprints to TEAM RER.
 - Apps Script's existing Google Sheets / Drive permissions are used; this change does not introduce a paid Google Cloud API.
 
