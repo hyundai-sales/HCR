@@ -4515,7 +4515,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         include_raw_content:false,
         include_domains:['hyundai.com'],
         include_domains_mode:'restrict',
-        country:'philippines',
+        country:'Philippines',
         language:'en',
         include_usage:true
       }),
@@ -6152,16 +6152,21 @@ function peeGeeChat_(user, payloadText) {
     }
   }
 
-  const moduleGuideReply = forcedReply ? null : peeGeeModuleGuideReply_(effectiveMessage);
-  const liveModuleReply = forcedReply || moduleGuideReply
-    ? null
-    : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
-  const officialSpecsReply = (forcedReply || moduleGuideReply || liveModuleReply)
+  // Vehicle specifications take precedence over generic module and knowledge
+  // handlers so every member reaches the verified HMP catalog and live fallback.
+  const officialSpecsReply = forcedReply
     ? null
     : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
-  const knowledge = forcedReply ? null : moduleGuideReply
-    ? {reply:moduleGuideReply}
-    : liveModuleReply ? null : officialSpecsReply || peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
+  const moduleGuideReply = (forcedReply || officialSpecsReply)
+    ? null
+    : peeGeeModuleGuideReply_(effectiveMessage);
+  const liveModuleReply = (forcedReply || officialSpecsReply || moduleGuideReply)
+    ? null
+    : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
+  const knowledge = forcedReply ? null : officialSpecsReply
+    ? officialSpecsReply
+    : moduleGuideReply ? {reply:moduleGuideReply}
+    : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   // Activity scoring scans the audit log only when no module, live-data or
   // specialist knowledge handler has already answered the question.
   const activityReply = (forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1));
