@@ -167,10 +167,10 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
   const lock = LockService.getScriptLock();
 
   if (!lock.tryLock(10000)) {
-    if (options && options.previewOnly) throw new Error('Another PDF is currently generating. Please try again.');
-    control.getRange('E11')
-      .setValue('WARNING: Another PDF is currently generating.');
-
+    const lockMessage = 'Another PDF is currently generating. Please wait a moment, then retry.';
+    if (progressId) setPriceListPdfProgress_(progressId, 0, lockMessage, 'error');
+    if (options && options.previewOnly) throw new Error(lockMessage);
+    control.getRange('E11').setValue('WARNING: ' + lockMessage);
     return;
   }
 
