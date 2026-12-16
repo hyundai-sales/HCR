@@ -7817,8 +7817,6 @@ function doPost(e) {
       result.peeGeeKnowledgeGapArchive = archivePeeGeeKnowledgeGap_(user, params.payload);
     } else if (params.action === 'hmpPdfJsSourcesGet') {
       result.hmpPdfJsSources = getHmpPdfJsOfficialSources_(user);
-    } else if (params.action === 'hmpPdfJsSourcesGet') {
-      result.hmpPdfJsSources = getHmpPdfJsOfficialSources_(user);
     } else if (params.action === 'hmpPdfJsImport') {
       result.hmpPdfJsImport = importHmpPdfJsSpecifications_(user,params.payload);
     } else if (params.action === 'userManagementGet') {
