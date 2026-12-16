@@ -7866,7 +7866,8 @@ function doPost(e) {
     const pushStartedAt = Date.now();
     // Do not block the Price List PDF response on a separate push-sender URL.
     // The PDF payload must reach the browser as soon as generation and audit complete.
-    if (!isPriceListPdfGeneration && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    // Keep sign-in verification independent of the optional push-notification service.
+    if (!isPriceListPdfGeneration && params.action !== 'authorize' && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser);
         console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' result=' + JSON.stringify(pushResult));
