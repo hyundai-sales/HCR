@@ -3715,19 +3715,19 @@ function peeGeeImportHmpPdfSpecifications_(config) {
 function peeGeeConvertHmpPdfToGoogleDoc_(pdfBlob,temporaryName) {
   const googleDocMimeType = 'application/vnd.google-apps.document';
   if (typeof Drive.Files.insert === 'function') {
-    // Drive API v2: these HMP brochures contain selectable text, so convert
-    // the application/pdf directly without OCR. This avoids the user's Drive OCR
-    // quota and preserves the source text/table flow as supplied in the PDF.
+    // Drive API v2 explicitly enables OCR for image-based PDF pages.
+    // English is the source language for HMP Philippines brochures.
     return Drive.Files.insert({
       title:temporaryName
-    },pdfBlob,{convert:true});
+    },pdfBlob,{convert:true,ocr:true,ocrLanguage:'en'});
   }
   if (typeof Drive.Files.create === 'function') {
-    // Drive API v3: conversion is requested by setting the target Workspace MIME type.
+    // Drive API v3 performs PDF/image import into Docs; provide the OCR
+    // language hint so text embedded in scanned pages can be recognized.
     return Drive.Files.create({
       name:temporaryName,
       mimeType:googleDocMimeType
-    },pdfBlob,{fields:'id,name,mimeType'});
+    },pdfBlob,{fields:'id,name,mimeType',ocrLanguage:'en'});
   }
   throw new Error('The enabled Drive advanced service does not expose a supported file-conversion method.');
 }
