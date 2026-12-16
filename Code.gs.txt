@@ -4631,7 +4631,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       {name:'overall width',aliases:['overall width','vehicle width','width'],pattern:/(?:overall\s+width|vehicle\s+width|\bwidth\b)[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
       {name:'overall height',aliases:['overall height','vehicle height','height'],pattern:/(?:overall\s+height|vehicle\s+height|\bheight\b)[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
       {name:'wheelbase',aliases:['wheelbase','wheel base'],pattern:/wheel\s*base[^0-9]{0,100}(\d{3,5}(?:\.\d+)?)\s*(mm|cm)/i},
-      {name:'engine displacement',aliases:['engine displacement','displacement','engine size'],pattern:/(?:engine\s+displacement|displacement|engine\s+size)[^0-9]{0,100}(\d{1,5}(?:\.\d+)?)\s*(cc|l|litre|liter)/i},
+      {name:'engine displacement',aliases:['engine displacement','displacement','engine size'],pattern:/(?:engine\s+displacement|displacement|engine\s+size)[^0-9]{0,100}([\d,]{1,7}(?:\.\d+)?)\s*(cc|l|litre|liter)/i},
       {name:'maximum power',aliases:['maximum power','max power','horsepower','hp'],pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)[^0-9]{0,100}(\d{1,4}(?:\.\d+)?)\s*(ps|hp|kw)/i},
       {name:'maximum torque',aliases:['maximum torque','max torque','torque'],pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)[^0-9]{0,100}(\d{1,4}(?:\.\d+)?)\s*(nm|kgf.?m)/i},
       {name:'fuel tank capacity',aliases:['fuel tank capacity','fuel capacity','tank capacity'],pattern:/(?:fuel\s+tank\s+capacity|fuel\s+capacity|tank\s+capacity)[^0-9]{0,100}(\d{1,3}(?:\.\d+)?)\s*(l|litre|liter)/i},
