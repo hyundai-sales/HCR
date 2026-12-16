@@ -13851,6 +13851,34 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 <style id="pricelist-preview-top-position-final">
 /* The generated viewer is aligned to the worksheet card's measured viewport box. */
 #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){padding:0!important}
+
+/* Desktop Price List PDF: fit the entire sheet inside the visible preview area. */
+@media (min-width:601px) {
+  body:not(.printing-quote) #previewWrap .preview-dialog {
+    width:min(100%, 1040px)!important;
+    height:100%!important;
+    max-height:100%!important;
+    min-height:0!important;
+  }
+  body:not(.printing-quote) #previewWrap #pdfPages {
+    min-height:0!important;
+    overflow:auto!important;
+    padding:10px!important;
+  }
+  body:not(.printing-quote) #previewWrap #pdfPages .pdf-page-canvas {
+    width:auto!important;
+    height:auto!important;
+    max-width:100%!important;
+    max-height:calc(100dvh - var(--teamrer-global-header-bottom,72px) - 92px)!important;
+    object-fit:contain;
+    margin:0 auto 10px!important;
+  }
+  body:not(.printing-quote) #previewWrap #pdfPages .pdf-printing-stage {
+    min-height:0!important;
+    height:100%!important;
+    padding:12px!important;
+  }
+}
 </style>
 
 
