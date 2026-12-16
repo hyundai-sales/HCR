@@ -4282,7 +4282,8 @@ function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
 function peeGeeHasOfficialSpecIntent_(message) {
   const q = String(message || '');
   if (/\b(?:cash discount|bank p\.?o\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\b/i.test(q)) return false;
-  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\b/i.test(q);
+  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|roof rails?|roof racks?|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space|fog lamps?|headlamps?|tail lamps?|parking sensors?|rear camera|reverse camera)\b/i.test(q) ||
+    /\b(?:does|do|is|are)\b.{0,70}\b(?:have|has|equipped with|include|includes)\b/i.test(q) && /\b(?:vehicle|hyundai|stargazer|staria|tucson|creta|venue|kona|santa fe|palisade|ioniq|accent|elantra|mighty|h100)\b/i.test(q);
 }
 
 function peeGeeOfficialSpecGroups_(message) {
@@ -4294,7 +4295,7 @@ function peeGeeOfficialSpecGroups_(message) {
   if (/\b(?:seating|seats?|passengers?|capacity)\b/i.test(q)) groups.push('seating');
   if (/\b(?:fuel|fuel economy|fuel consumption|tank|range|emission)\b/i.test(q)) groups.push('fuel');
   if (/\b(?:safety|smartsense|airbags?|abs|esc|fca|bca|lka|lfa|rcca|hba|tpms|child seat)\b/i.test(q)) groups.push('safety');
-  if (/\b(?:infotainment|apple carplay|android auto|bluetooth|wireless charging|cruise control|sunroof|convenience|interior|exterior|features?|equipment)\b/i.test(q)) groups.push('features');
+  if (/\b(?:infotainment|apple carplay|android auto|bluetooth|wireless charging|cruise control|sunroof|roof rails?|roof racks?|fog lamps?|headlamps?|tail lamps?|parking sensors?|rear camera|reverse camera|convenience|interior|exterior|features?|equipment)\b/i.test(q)) groups.push('features');
   if (/\b(?:brakes?|suspension|steering|tires?|tyres?|wheels?|tire size|tyre size|wheel size|chassis)\b/i.test(q)) groups.push('chassis');
   if (/\b(?:warranty|warranties)\b/i.test(q)) groups.push('warranty');
   return [...new Set(groups)];
@@ -4322,6 +4323,18 @@ function peeGeeOfficialSpecMatchesExactQuestion_(message,record) {
   }
   if (/\boverall height\b|\bvehicle height\b|\bheight\b/.test(q)) {
     return /\bheight\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\broof\s+rails?\b/.test(q)) {
+    return /\broof\s+rails?\b/.test(spec);
+  }
+  if (/\broof\s+racks?\b/.test(q)) {
+    return /\broof\s+racks?\b/.test(spec);
+  }
+  if (/\bfog\s+lamps?\b/.test(q)) {
+    return /\bfog\s+lamps?\b/.test(spec);
+  }
+  if (/\b(?:headlamps?|tail lamps?)\b/.test(q)) {
+    return /\b(?:headlamps?|tail lamps?)\b/.test(spec);
   }
   if (/\b(?:cargo|luggage|boot)\s+(?:area|space|capacity|volume)\b/.test(q)) {
     return /\b(?:cargo|luggage|boot)\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
