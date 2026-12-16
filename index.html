@@ -15490,14 +15490,22 @@ body #orgChartEditor #orgCancelBtn {
         priceListPdfGenerationError = error;
         priceListPdfGenerationPromise = null;
         priceListPdfOpenWhenReady = false;
+        stopPriceListPrinterSound();
         setCplPdfBusy(false);
+        $("generateBtn").disabled = false;
         $("viewBtn").disabled = false;
         $("viewBtn").textContent = "View PDF";
         if (openWhenReady || !$("previewWrap").classList.contains("hidden")) {
-          const errorNotice = document.createElement("p");
-          errorNotice.style.cssText = "padding:18px;color:#991b1b;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere";
-          errorNotice.textContent = "PDF generation failed.\\n" + (error.message || "Unable to generate the PDF.");
+          const errorNotice = document.createElement("div");
+          errorNotice.style.cssText = "box-sizing:border-box;max-width:520px;margin:36px auto;padding:22px;color:#991b1b;background:#fff;border:1px solid #fecaca;border-radius:12px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere";
+          const errorTitle = document.createElement("strong");
+          errorTitle.textContent = "PDF generation stopped";
+          const errorText = document.createElement("p");
+          errorText.style.cssText = "margin:10px 0 0";
+          errorText.textContent = (error.message || "Unable to generate the PDF.") + "\\nYou can close this preview and try again.";
+          errorNotice.append(errorTitle,errorText);
           $("pdfPages").replaceChildren(errorNotice);
+          $("closePreviewBtn").classList.remove("hidden");
           setMessage($("resultMessage"), error.message || "Unable to generate the PDF.", "error");
         }
         return null;
