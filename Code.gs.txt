@@ -4580,7 +4580,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         max_results:8,
         topic:'general',
         include_answer:false,
-        include_raw_content:false,
+        include_raw_content:true,
         include_domains:['hyundai.com'],
         include_domains_mode:'restrict',
         country:'Philippines',
@@ -4643,15 +4643,15 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
     if (asksBroadEngineSpecs) {
       const engineProperties = [
         {name:'Engine type',pattern:/(?:engine\s+type|type\s+of\s+engine)\s*[:：-]?\s*([^.;]{3,90})/i},
-        {name:'Displacement',pattern:/(?:engine\s+displacement|displacement|engine\s+size)\s*[:：-]?\s*(\d{1,5}(?:\.\d+)?)\s*(cc|l|litre|liter)/i},
-        {name:'Maximum power',pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?)\s*(ps|hp|kw)/i},
-        {name:'Maximum torque',pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?)\s*(nm|kgf.?m)/i},
+        {name:'Displacement',pattern:/(?:engine\s+displacement|displacement|engine\s+size)\s*[:：-]?\s*([\d,]{3,7}(?:\.\d+)?)\s*(cc|l|litre|liter)?/i},
+        {name:'Maximum power',pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:ps|hp|kw)?)/i},
+        {name:'Maximum torque',pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:nm|kgf.?m)?)/i},
         {name:'Cylinder configuration',pattern:/(\d+\s*[- ]?cylinder[^.;]{0,50}|(?:inline|in-line|\u0049)\s*[- ]?\d)/i},
         {name:'Valve configuration',pattern:/(\d+\s*valve[^.;]{0,35})/i}
       ];
       const engineValues = new Map();
       officialResults.forEach(result => {
-        const content = String(result && result.content || '').replace(/\s+/g,' ').trim();
+        const content = String(result && (result.raw_content || result.content) || '').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&ndash;|&#8211;/gi,'-').replace(/&mdash;|&#8212;/gi,'-').replace(/\s+/g,' ').trim();
         if (!content) return;
         const normalizedContent = peeGeeNormalizeKnowledgeText_(content);
         if (normalizedContent.indexOf(normalizedModel) < 0 ||
@@ -4699,7 +4699,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
     const verified=[];
     officialResults.forEach(result=>{
-      const content=String(result && result.content || '').replace(/\s+/g,' ').trim();
+      const content=String(result && (result.raw_content || result.content) || '').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&ndash;|&#8211;/gi,'-').replace(/&mdash;|&#8212;/gi,'-').replace(/\s+/g,' ').trim();
       if(!content) return;
       const normalizedContent=peeGeeNormalizeKnowledgeText_(content);
       if(normalizedContent.indexOf(normalizedModel)<0 || normalizedContent.indexOf(normalizedVariant)<0) return;
