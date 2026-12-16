@@ -2687,19 +2687,19 @@ function peeGeeFindHmpBrochureVariants_(body,modelName,modelSlug) {
   // Prefer the brochure's own "Available variants" list when Drive converts
   // the PDF table into paragraphs. This avoids stale trim names in code and
   // never maps a brochure trim to a similarly named current trim.
-  const availableVariantsMatch = brochureText.match(/available\\s+variants\\s*:?([\\s\\S]{0,900})/i);
+  const availableVariantsMatch = brochureText.match(/available\s+variants\s*:?([\s\S]{0,900})/i);
   if (availableVariantsMatch) {
-    const candidateLines = availableVariantsMatch[1].split(/\\r?\\n/);
+    const candidateLines = availableVariantsMatch[1].split(/\r?\n/);
     const detected = [];
     for (let i=0;i<candidateLines.length;i++) {
-      const candidate = candidateLines[i].replace(/^\\s*[•●▪︎\\-*]+\\s*/,'').replace(/\\s+/g,' ').trim();
+      const candidate = candidateLines[i].replace(/^\s*[•●▪︎\-*]+\s*/,'').replace(/\s+/g,' ').trim();
       if (!candidate) {
         if (detected.length) break;
         continue;
       }
-      if (/^(?:warranty|specifications?|equipment|features?|exterior|interior|safety|design)\\b/i.test(candidate)) break;
-      if (/^(?:\\d+(?:\\.\\d+)?(?:t|\\s|$)|ev\\s)/i.test(candidate) &&
-          /\\b(?:iv?t|at|mt|dct|awd|fwd|hev|crdi|premium|gls|gl|plus|x)\\b/i.test(candidate)) {
+      if (/^(?:warranty|specifications?|equipment|features?|exterior|interior|safety|design)\b/i.test(candidate)) break;
+      if (/^(?:\d+(?:\.\d+)?(?:t|\s|$)|ev\s)/i.test(candidate) &&
+          /\b(?:iv?t|at|mt|dct|awd|fwd|hev|crdi|premium|gls|gl|plus|x)\b/i.test(candidate)) {
         if (!detected.some(item=>peeGeeNormalizeKnowledgeText_(item)===peeGeeNormalizeKnowledgeText_(candidate))) detected.push(candidate);
       } else if (detected.length) {
         break;
