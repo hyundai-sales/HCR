@@ -3994,6 +3994,66 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
   }
 }
 </style>
+<style id="teamrer-peegee-hmp-pdfjs-import-style">
+#peeGeeKnowledgePage.hmp-import-active .peegee-km-overview,
+#peeGeeKnowledgePage.hmp-import-active .peegee-km-toolbar,
+#peeGeeKnowledgePage.hmp-import-active .peegee-km-tabs,
+#peeGeeKnowledgePage.hmp-import-active #peeGeeGapList,
+#peeGeeKnowledgePage.hmp-import-active #peeGeeGapEditor,
+#peeGeeKnowledgePage.hmp-import-active #peeGeeGapMessage{display:none!important}
+#peeGeeHmpImportPanel{margin:16px 0 4px;padding:clamp(14px,2.2vw,22px);border:1px solid rgba(103,174,226,.45);border-radius:19px;background:linear-gradient(145deg,rgba(7,32,58,.94),rgba(8,25,46,.94));box-shadow:0 12px 32px rgba(0,0,0,.2);color:#edf6ff}
+#peeGeeHmpImportPanel[hidden],#peeGeeHmpImportPanel.hidden{display:none!important}
+.peegee-hmp-import-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:14px;border-bottom:1px solid rgba(168,204,235,.16)}
+.peegee-hmp-import-head h3{margin:5px 0;color:#fff;font-size:19px}
+.peegee-hmp-import-head p,.peegee-hmp-import-source p,.peegee-hmp-help{margin:5px 0 0;color:#b7cce0;font-size:12px;line-height:1.55}
+.peegee-hmp-import-kicker{color:#7fc4f4;font-size:9px;font-weight:900;letter-spacing:1.35px}
+.peegee-hmp-import-head>button{width:auto;min-width:72px;min-height:34px;padding:7px 12px;margin:0;font-size:11px}
+.peegee-hmp-import-source{padding:14px 0;border-bottom:1px solid rgba(168,204,235,.16)}
+.peegee-hmp-import-source>strong{display:block;color:#e5f2ff;font-size:12px}
+.peegee-hmp-source-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:11px}
+.peegee-hmp-source-links a{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:8px 10px;border:1px solid rgba(129,184,224,.24);border-radius:9px;background:rgba(255,255,255,.045);color:#a9ddff;text-decoration:none;font-size:11px}
+.peegee-hmp-source-links a:hover{background:rgba(73,148,205,.16)}
+.peegee-hmp-source-links small{color:#8faec7;font-size:9px}
+#peeGeeHmpRefreshSourcesBtn{width:auto;min-height:32px;margin-top:10px;padding:6px 11px;font-size:10px}
+.peegee-hmp-file-pick{padding:14px 0;border-bottom:1px solid rgba(168,204,235,.16)}
+.peegee-hmp-file-pick label{display:block;margin:0 0 7px;color:#e5f2ff;font-size:12px;font-weight:800}
+#peeGeeHmpPdfFiles{display:block;width:100%;min-height:42px;padding:7px;border:1px dashed rgba(138,190,230,.5);border-radius:10px;background:rgba(255,255,255,.045);color:#e8f5ff;font-size:12px}
+#peeGeeHmpPdfFiles::file-selector-button{min-height:28px;margin-right:9px;padding:5px 10px;border:0;border-radius:7px;background:#d8ebfa;color:#123d60;font-size:10px;font-weight:800}
+.peegee-hmp-queue{display:grid;gap:7px;padding:13px 0}
+.peegee-hmp-queue-empty{padding:13px;border:1px dashed rgba(140,181,215,.25);border-radius:10px;color:#91aac0;font-size:11px;text-align:center}
+.peegee-hmp-queue-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);align-items:center;gap:12px;padding:9px 11px;border:1px solid rgba(129,184,224,.18);border-radius:10px;background:rgba(255,255,255,.035)}
+.peegee-hmp-file-name{overflow:hidden;color:#e6f3ff;font-size:11px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.peegee-hmp-file-meta{margin-top:3px;color:#8eabc3;font-size:9px}
+.peegee-hmp-queue-row select{width:100%;min-height:34px;padding:5px 8px;border:1px solid rgba(151,192,224,.3);border-radius:8px;background:#102e4a;color:#f2f8ff;font-size:11px}
+.peegee-hmp-actions{display:flex;flex-wrap:wrap;gap:9px}
+.peegee-hmp-actions button{flex:1 1 220px;min-height:39px;margin:0;padding:9px 12px;font-size:11px}
+#peeGeeHmpAnalyzeBtn{background:#dcefff;color:#123f64}
+#peeGeeHmpCommitBtn{background:linear-gradient(135deg,#0876c4,#064a82);color:#fff}
+.peegee-hmp-results{margin-top:13px;padding:12px;border:1px solid rgba(105,190,150,.28);border-radius:11px;background:rgba(21,110,79,.09);color:#dffbed}
+.peegee-hmp-results strong{font-size:12px}
+.peegee-hmp-results ul{margin:8px 0 0;padding-left:18px;color:#c6e5d7;font-size:11px;line-height:1.65}
+.peegee-hmp-results .peegee-hmp-result-detail{margin-top:9px;color:#a9c8df;font-size:10px;line-height:1.55}
+.peegee-hmp-preview{display:grid;gap:8px;margin-top:13px}
+.peegee-hmp-preview details{border:1px solid rgba(140,190,225,.2);border-radius:9px;background:rgba(4,24,43,.34)}
+.peegee-hmp-preview summary{padding:9px 11px;color:#d8efff;font-size:11px;font-weight:800;cursor:pointer}
+.peegee-hmp-preview table{width:100%;border-collapse:collapse;font-size:10px}
+.peegee-hmp-preview th,.peegee-hmp-preview td{padding:6px 8px;border-top:1px solid rgba(145,185,215,.16);text-align:left;vertical-align:top}
+.peegee-hmp-preview th{color:#9fd2f4;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
+.peegee-hmp-preview td{color:#d4e5f3}
+.peegee-hmp-review-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:13px;padding:11px;border:1px solid rgba(115,190,150,.35);border-radius:9px;background:rgba(21,110,79,.09);color:#dcf8e8;font-size:11px;line-height:1.5}
+.peegee-hmp-review-confirm input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#28aa71}
+#peeGeeHmpMessage{margin-top:12px}
+#peeGeeHmpMessage.success{color:#a9edc7}
+#peeGeeHmpMessage.error{color:#ffc0c0}
+@media(max-width:680px){
+  .peegee-hmp-source-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .peegee-hmp-queue-row{grid-template-columns:1fr;gap:8px}
+  .peegee-hmp-actions{display:grid;grid-template-columns:1fr}
+  .peegee-hmp-import-head h3{font-size:17px}
+}
+@media(max-width:380px){.peegee-hmp-source-links{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <button id="adminManualLock" class="admin-manual-lock hidden" type="button" aria-label="Lock admin workspace" title="Lock admin workspace">
@@ -4324,6 +4384,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           <div class="peegee-km-toolbar">
             <input id="peeGeeGapSearch" type="search" placeholder="Search questions, users or categories..." aria-label="Search knowledge gaps">
             <button id="refreshPeeGeeGapsBtn" type="button" class="secondary">Refresh</button>
+            <button id="peeGeeHmpImportOpenBtn" type="button" class="secondary">HMP Brochure Import</button>
           </div>
           <div class="peegee-km-tabs" role="tablist" aria-label="Knowledge gap status">
             <button type="button" class="active" data-peegee-gap-view="active" aria-selected="true">Needs Review</button>
@@ -4345,6 +4406,34 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             <div id="peeGeeGapEditorMessage" class="message hidden" role="status"></div>
           </div>
           <div id="peeGeeGapMessage" class="message hidden" aria-live="polite"></div>
+          <section id="peeGeeHmpImportPanel" class="peegee-hmp-import hidden" aria-label="Hyundai brochure specification import">
+            <div class="peegee-hmp-import-head">
+              <div>
+                <span class="peegee-hmp-import-kicker">LOCAL BROWSER PROCESSING · NO PAID API</span>
+                <h3>Hyundai brochure importer</h3>
+                <p>PDF.js reads each selected brochure in this browser. Only validated specification rows are sent to TEAM RER.</p>
+              </div>
+              <button id="peeGeeHmpImportCloseBtn" type="button" class="secondary">Close</button>
+            </div>
+            <div class="peegee-hmp-import-source">
+              <strong>Official HMP brochure downloads</strong>
+              <p>Use the current PDFs linked below. The server checks each selected file against the current official HMP PDF before writing.</p>
+              <div id="peeGeeHmpSourceLinks" class="peegee-hmp-source-links"><span>Loading official brochure links…</span></div>
+              <button id="peeGeeHmpRefreshSourcesBtn" type="button" class="secondary">Refresh official links</button>
+            </div>
+            <div class="peegee-hmp-file-pick">
+              <label for="peeGeeHmpPdfFiles">Select all six official HMP brochures</label>
+              <input id="peeGeeHmpPdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+              <p class="peegee-hmp-help">Choose one PDF each for IONIQ 5 N, IONIQ 9, KONA, CRETA, TUCSON and VENUE. The browser does not upload the PDF files; it extracts their text locally.</p>
+            </div>
+            <div id="peeGeeHmpPdfQueue" class="peegee-hmp-queue" aria-live="polite"></div>
+            <div class="peegee-hmp-actions">
+              <button id="peeGeeHmpAnalyzeBtn" type="button" disabled>Analyze six brochures</button>
+              <button id="peeGeeHmpCommitBtn" type="button" disabled>Import validated specifications</button>
+            </div>
+            <div id="peeGeeHmpResults" class="peegee-hmp-results hidden" aria-live="polite"></div>
+            <div id="peeGeeHmpMessage" class="message hidden" role="status" aria-live="polite"></div>
+          </section>
         </section>
 
         <section id="orgChartPage" class="hidden">
@@ -13000,6 +13089,330 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       $("peeGeeKnowledgePage").classList.add("hidden");$("appNav").classList.remove("hidden");saveLastAppView({page:""});
     }));
     $("refreshPeeGeeGapsBtn").addEventListener("click",loadPeeGeeKnowledgeGaps);
+
+    // Super Admin-only, browser-local HMP brochure importer using Mozilla PDF.js.
+    const HMP_PDFJS_MODEL_NAMES = [
+      ["IONIQ5N","IONIQ 5 N"],["IONIQ9","IONIQ 9"],["KONA","KONA"],
+      ["CRETA","CRETA"],["TUCSON","TUCSON"],["VENUE","VENUE"]
+    ];
+    let peeGeeHmpPdfSources = {};
+    let peeGeeHmpPdfFiles = [];
+    let peeGeeHmpPdfAnalysis = null;
+    let peeGeeHmpPdfPayloadText = "";
+
+    function peeGeeHmpSetMessage(message,type) {
+      const node=$("peeGeeHmpMessage");
+      if(!node)return;
+      node.textContent=String(message||"");
+      node.classList.remove("hidden","success","error");
+      if(type)node.classList.add(type);
+    }
+    function peeGeeHmpClearMessage() {
+      const node=$("peeGeeHmpMessage");
+      if(node){node.textContent="";node.classList.add("hidden");node.classList.remove("success","error");}
+    }
+    function peeGeeHmpGuessModel(fileName) {
+      const value=String(fileName||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      if(value.includes("IONIQ5N"))return "IONIQ5N";
+      if(value.includes("IONIQ9"))return "IONIQ9";
+      for(const key of ["KONA","CRETA","TUCSON","VENUE"])if(value.includes(key))return key;
+      return "";
+    }
+    function peeGeeHmpRenderSources() {
+      const host=$("peeGeeHmpSourceLinks");
+      if(!host)return;
+      host.replaceChildren();
+      HMP_PDFJS_MODEL_NAMES.forEach(([key,label])=>{
+        const source=peeGeeHmpPdfSources[key];
+        if(!source){
+          const span=document.createElement("span");
+          span.textContent=label+": source not available";
+          host.appendChild(span);
+          return;
+        }
+        const link=document.createElement("a");
+        link.href=source.sourcePdfUrl;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.title="Open official HMP "+label+" PDF";
+        const name=document.createElement("span");
+        name.textContent=label;
+        const hint=document.createElement("small");
+        hint.textContent="Open PDF ↗";
+        link.append(name,hint);
+        host.appendChild(link);
+      });
+    }
+    async function peeGeeHmpLoadSources(force) {
+      if(!isSuperAdminSession())throw new Error("Team RER Super Admin Access Only.");
+      if(!force&&Object.keys(peeGeeHmpPdfSources).length===6)return;
+      if(force){
+        peeGeeHmpPdfAnalysis=null;
+        peeGeeHmpPdfPayloadText="";
+        $("peeGeeHmpCommitBtn").disabled=true;
+        $("peeGeeHmpResults").classList.add("hidden");
+      }
+      peeGeeHmpSetMessage("Checking the current official HMP brochure links…","");
+      const result=await submitRequest("hmpPdfJsSourcesGet",{silent:true});
+      const data=result.hmpPdfJsSources||{};
+      if(data.success!==true||!Array.isArray(data.models)||data.models.length!==6) {
+        throw new Error("The server did not return all six official HMP brochure links.");
+      }
+      peeGeeHmpPdfSources=Object.fromEntries(data.models.map(item=>[item.model,item]));
+      peeGeeHmpRenderSources();
+      peeGeeHmpClearMessage();
+    }
+    function peeGeeHmpRenderQueue() {
+      const host=$("peeGeeHmpPdfQueue");
+      const analyze=$("peeGeeHmpAnalyzeBtn");
+      const commit=$("peeGeeHmpCommitBtn");
+      if(!host)return;
+      host.replaceChildren();
+      peeGeeHmpPdfAnalysis=null;
+      peeGeeHmpPdfPayloadText="";
+      if(commit)commit.disabled=true;
+      $("peeGeeHmpResults").classList.add("hidden");
+      if(!peeGeeHmpPdfFiles.length){
+        const empty=document.createElement("div");
+        empty.className="peegee-hmp-queue-empty";
+        empty.textContent="No brochures selected yet.";
+        host.appendChild(empty);
+        if(analyze)analyze.disabled=true;
+        return;
+      }
+      peeGeeHmpPdfFiles.forEach((file,index)=>{
+        const row=document.createElement("div");
+        row.className="peegee-hmp-queue-row";
+        const info=document.createElement("div");
+        const name=document.createElement("div");
+        name.className="peegee-hmp-file-name";
+        name.textContent=file.name;
+        const meta=document.createElement("div");
+        meta.className="peegee-hmp-file-meta";
+        meta.textContent=(file.size/1024/1024).toFixed(2)+" MB · awaiting model assignment";
+        info.append(name,meta);
+        const select=document.createElement("select");
+        select.setAttribute("aria-label","Assign model to "+file.name);
+        const blank=document.createElement("option");
+        blank.value="";
+        blank.textContent="Select Hyundai model";
+        select.appendChild(blank);
+        HMP_PDFJS_MODEL_NAMES.forEach(([key,label])=>{
+          const option=document.createElement("option");
+          option.value=key;
+          option.textContent=label;
+          select.appendChild(option);
+        });
+        select.value=peeGeeHmpGuessModel(file.name);
+        select.addEventListener("change",()=>{
+          peeGeeHmpPdfAnalysis=null;
+          peeGeeHmpPdfPayloadText="";
+          $("peeGeeHmpCommitBtn").disabled=true;
+          $("peeGeeHmpResults").classList.add("hidden");
+          peeGeeHmpRenderQueueState();
+        });
+        row.append(info,select);
+        host.appendChild(row);
+      });
+      peeGeeHmpRenderQueueState();
+    }
+    function peeGeeHmpRenderQueueState() {
+      const host=$("peeGeeHmpPdfQueue");
+      const rows=[...host.querySelectorAll(".peegee-hmp-queue-row")];
+      const values=rows.map(row=>row.querySelector("select")?.value||"");
+      const unique=new Set(values.filter(Boolean));
+      const valid=peeGeeHmpPdfFiles.length===6&&values.every(Boolean)&&unique.size===6&&HMP_PDFJS_MODEL_NAMES.every(([key])=>unique.has(key));
+      const analyze=$("peeGeeHmpAnalyzeBtn");
+      if(analyze)analyze.disabled=!valid;
+      if(!valid&&peeGeeHmpPdfFiles.length===6) {
+        peeGeeHmpSetMessage("Assign exactly one PDF to each of the six Hyundai models. Duplicate or missing model assignments are not allowed.","error");
+      } else if(valid) {
+        peeGeeHmpClearMessage();
+      }
+    }
+    function peeGeeHmpRenderAnalysis(results,payloadBytes) {
+      const host=$("peeGeeHmpResults");
+      if(!host)return;
+      host.replaceChildren();
+      const heading=document.createElement("strong");
+      heading.textContent="All six brochures passed browser extraction checks";
+      const list=document.createElement("ul");
+      let trims=0,rows=0;
+      results.forEach(model=>{
+        trims+=model.trims.length;
+        const modelRows=model.trims.reduce((sum,trim)=>sum+trim.rows.length,0);
+        rows+=modelRows;
+        const item=document.createElement("li");
+        item.textContent=model.model+": "+model.trims.length+" trim(s), "+modelRows+" specification rows";
+        list.appendChild(item);
+      });
+      const detail=document.createElement("div");
+      detail.className="peegee-hmp-result-detail";
+      detail.textContent=trims+" trims · "+rows+" rows · "+(payloadBytes/1024).toFixed(1)+" KB validation payload. The server independently verifies each selected PDF against the current official HMP file before writing.";
+      const preview=document.createElement("div");
+      preview.className="peegee-hmp-preview";
+      results.forEach(model=>{
+        const modelDetails=document.createElement("details");
+        const modelSummary=document.createElement("summary");
+        modelSummary.textContent=model.model+" — "+model.trims.length+" trim(s)";
+        modelDetails.appendChild(modelSummary);
+        model.trims.forEach(trim=>{
+          const trimDetails=document.createElement("details");
+          const trimSummary=document.createElement("summary");
+          trimSummary.textContent=trim.sourceVariant+" — "+trim.rows.length+" rows";
+          const table=document.createElement("table");
+          const head=document.createElement("thead");
+          const headRow=document.createElement("tr");
+          ["Category","Specification","Value","Unit"].forEach(label=>{
+            const th=document.createElement("th");th.textContent=label;headRow.appendChild(th);
+          });
+          head.appendChild(headRow);
+          const body=document.createElement("tbody");
+          trim.rows.slice(0,18).forEach(record=>{
+            const row=document.createElement("tr");
+            [record.category,record.specification,record.value,record.unit||"—"].forEach(value=>{
+              const cell=document.createElement("td");cell.textContent=String(value||"—");row.appendChild(cell);
+            });
+            body.appendChild(row);
+          });
+          table.append(head,body);
+          const sampleNote=document.createElement("div");
+          sampleNote.className="peegee-hmp-result-detail";
+          sampleNote.textContent=trim.rows.length>18?"Showing first 18 of "+trim.rows.length+" extracted rows.":"All extracted rows shown.";
+          trimDetails.append(trimSummary,table,sampleNote);
+          modelDetails.appendChild(trimDetails);
+        });
+        preview.appendChild(modelDetails);
+      });
+      const reviewLabel=document.createElement("label");
+      reviewLabel.className="peegee-hmp-review-confirm";
+      const reviewInput=document.createElement("input");
+      reviewInput.type="checkbox";
+      reviewInput.id="peeGeeHmpReviewConfirm";
+      reviewInput.addEventListener("change",()=>{
+        $("peeGeeHmpCommitBtn").disabled=!reviewInput.checked||!peeGeeHmpPdfAnalysis;
+      });
+      const reviewText=document.createElement("span");
+      reviewText.textContent="I reviewed the detected model/trim labels and the extracted specification samples above. Import only these validated values.";
+      reviewLabel.append(reviewInput,reviewText);
+      host.append(heading,list,detail,preview,reviewLabel);
+      host.classList.remove("hidden");
+    }
+    $("peeGeeHmpImportOpenBtn").addEventListener("click",async()=>{
+      if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
+      $("peeGeeKnowledgePage").classList.add("hmp-import-active");
+      $("peeGeeHmpImportPanel").classList.remove("hidden");
+      peeGeeHmpClearMessage();
+      $("peeGeeHmpResults").classList.add("hidden");
+      try{await peeGeeHmpLoadSources(false);}
+      catch(error){peeGeeHmpSetMessage(error.message,"error");}
+    });
+    $("peeGeeHmpImportCloseBtn").addEventListener("click",()=>{
+      $("peeGeeKnowledgePage").classList.remove("hmp-import-active");
+      $("peeGeeHmpImportPanel").classList.add("hidden");
+    });
+    $("peeGeeHmpRefreshSourcesBtn").addEventListener("click",async()=>{
+      $("peeGeeHmpRefreshSourcesBtn").disabled=true;
+      try{await peeGeeHmpLoadSources(true);}
+      catch(error){peeGeeHmpSetMessage(error.message,"error");}
+      finally{$("peeGeeHmpRefreshSourcesBtn").disabled=false;}
+    });
+    $("peeGeeHmpPdfFiles").addEventListener("change",event=>{
+      peeGeeHmpClearMessage();
+      peeGeeHmpPdfAnalysis=null;
+      peeGeeHmpPdfPayloadText="";
+      $("peeGeeHmpCommitBtn").disabled=true;
+      $("peeGeeHmpResults").classList.add("hidden");
+      const files=Array.from(event.target.files||[]);
+      event.target.value="";
+      if(files.length!==6){
+        peeGeeHmpPdfFiles=[];
+        $("peeGeeHmpPdfQueue").replaceChildren();
+        $("peeGeeHmpAnalyzeBtn").disabled=true;
+        $("peeGeeHmpCommitBtn").disabled=true;
+        peeGeeHmpSetMessage("Select exactly six PDF files, one for each pending HMP model.","error");
+        return;
+      }
+      if(files.some(file=>!/\.pdf$/i.test(file.name)||file.size<1000||file.size>25*1024*1024)){
+        peeGeeHmpPdfFiles=[];
+        $("peeGeeHmpAnalyzeBtn").disabled=true;
+        $("peeGeeHmpCommitBtn").disabled=true;
+        peeGeeHmpSetMessage("Each file must be a PDF between 1 KB and 25 MB.","error");
+        return;
+      }
+      peeGeeHmpPdfFiles=files;
+      peeGeeHmpRenderQueue();
+    });
+    $("peeGeeHmpAnalyzeBtn").addEventListener("click",async()=>{
+      if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
+      peeGeeHmpClearMessage();
+      const rows=[...$("peeGeeHmpPdfQueue").querySelectorAll(".peegee-hmp-queue-row")];
+      const assignments=rows.map((row,index)=>({file:peeGeeHmpPdfFiles[index],model:row.querySelector("select").value}));
+      const unique=new Set(assignments.map(item=>item.model));
+      if(assignments.length!==6||unique.size!==6||assignments.some(item=>!item.model)||Object.keys(peeGeeHmpPdfSources).length!==6){
+        peeGeeHmpSetMessage("Assign exactly one PDF to each model and refresh the official source list.","error");return;
+      }
+      const button=$("peeGeeHmpAnalyzeBtn");
+      button.disabled=true;
+      $("peeGeeHmpCommitBtn").disabled=true;
+      $("peeGeeHmpResults").classList.add("hidden");
+      try{
+        const pdfModule=await import("https://cdn.jsdelivr.net/gh/hyundai-sales/HCR@7f8b3ad519cac21f14bc6229607da3e43ef4ef16/hmp-pdfjs-import.js");
+        const results=[];
+        for(let i=0;i<assignments.length;i++){
+          const assignment=assignments[i];
+          const source=peeGeeHmpPdfSources[assignment.model];
+          if(!source)throw new Error("Official HMP brochure source missing for "+assignment.model+".");
+          peeGeeHmpSetMessage("Analyzing "+assignment.model+" ("+(i+1)+"/6)…","");
+          const result=await pdfModule.analyzeHmpPdfFile(assignment.file,assignment.model,source.sourcePdfUrl);
+          results.push(result);
+        }
+        const ordered=HMP_PDFJS_MODEL_NAMES.map(([key])=>results.find(item=>item.model===key));
+        if(ordered.some(item=>!item))throw new Error("One or more HMP models were not analyzed.");
+        const payload={schemaVersion:1,parser:"Mozilla PDF.js 6.5.438",generatedAt:new Date().toISOString(),models:ordered};
+        const payloadText=JSON.stringify(payload);
+        const payloadBytes=new TextEncoder().encode(payloadText).length;
+        if(payloadBytes>450000)throw new Error("The validated result exceeds the secure import payload limit (450 KB). No rows were written.");
+        peeGeeHmpPdfAnalysis=payload;
+        peeGeeHmpPdfPayloadText=payloadText;
+        peeGeeHmpRenderAnalysis(ordered,payloadBytes);
+        $("peeGeeHmpCommitBtn").disabled=true;
+        peeGeeHmpSetMessage("Extraction complete. Review the detected trim labels and sample values below, then confirm before importing.","success");
+      }catch(error){
+        peeGeeHmpPdfAnalysis=null;
+        peeGeeHmpPdfPayloadText="";
+        $("peeGeeHmpCommitBtn").disabled=true;
+        $("peeGeeHmpResults").classList.add("hidden");
+        peeGeeHmpSetMessage(error.message||"Brochure analysis failed. No rows were written.","error");
+      }finally{button.disabled=false;peeGeeHmpRenderQueueState();}
+    });
+    $("peeGeeHmpCommitBtn").addEventListener("click",async()=>{
+      if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
+      if(!peeGeeHmpPdfAnalysis||!peeGeeHmpPdfPayloadText||!$("peeGeeHmpReviewConfirm")?.checked){
+        peeGeeHmpSetMessage("Analyze all six brochures and confirm that you reviewed the extracted values before importing.","error");return;
+      }
+      const totalTrims=peeGeeHmpPdfAnalysis.models.reduce((sum,model)=>sum+model.trims.length,0);
+      const totalRows=peeGeeHmpPdfAnalysis.models.reduce((sum,model)=>sum+model.trims.reduce((count,trim)=>count+trim.rows.length,0),0);
+      if(!window.confirm("Import "+totalTrims+" validated Hyundai trims / "+totalRows+" specification rows into Hyundai Official Specs? The server will verify every file against HMP before any write."))return;
+      const button=$("peeGeeHmpCommitBtn");
+      button.disabled=true;
+      try{
+        peeGeeHmpSetMessage("Verifying official HMP PDFs and writing validated specifications…","");
+        const response=await submitRequest("hmpPdfJsImport",{payload:peeGeeHmpPdfPayloadText,silent:true});
+        const result=response.hmpPdfJsImport||{};
+        if(result.success!==true||result.modelsImported!==6)throw new Error("The server did not confirm a complete six-model import.");
+        peeGeeHmpSetMessage("Import completed: "+result.modelsImported+" models, "+result.trimsImported+" trims and "+result.rowsWritten+" rows written. Official PDF fingerprints were verified.","success");
+        const host=$("peeGeeHmpResults");
+        const detail=document.createElement("div");
+        detail.className="peegee-hmp-result-detail";
+        detail.textContent="Verified at "+result.verifiedAt+". Source: "+result.source+".";
+        host.appendChild(detail);
+      }catch(error){
+        peeGeeHmpSetMessage(error.message||"Import failed. No successful completion was confirmed.","error");
+        button.disabled=false;
+      }
+    });
+
     $("peeGeeGapSearch").addEventListener("input",renderPeeGeeKnowledgeGaps);
     document.querySelectorAll("[data-peegee-gap-view]").forEach(button=>button.addEventListener("click",()=>{
       peeGeeGapView=button.dataset.peegeeGapView;
