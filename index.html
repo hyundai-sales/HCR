@@ -15816,13 +15816,16 @@ body #orgChartEditor #orgCancelBtn {
         }
       };
       const resetAllNavigationScrollToTop = () => {
+        const scrolling = document.scrollingElement || document.documentElement;
+        // Capture only real overflow containers once. Re-querying and writing
+        // scroll positions on every body descendant adds avoidable nav latency.
+        const nodes = Array.from(document.querySelectorAll("body, body *"))
+          .filter(node => node instanceof HTMLElement &&
+            (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1));
         const reset = () => {
-          const scrolling = document.scrollingElement || document.documentElement;
-          const nodes = Array.from(document.querySelectorAll("body, body *"))
-            .filter(node => node instanceof HTMLElement);
           [window, document.documentElement, document.body, scrolling, ...nodes].forEach(node => {
             if (node === window) window.scrollTo({left:0,top:0,behavior:"instant"});
-            else if (node) { node.scrollTop = 0; node.scrollLeft = 0; }
+            else if (node?.isConnected) { node.scrollTop = 0; node.scrollLeft = 0; }
           });
         };
         reset();
