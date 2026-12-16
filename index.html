@@ -8038,8 +8038,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const isNavigationRequest=/\b(open|go to|navigate to|take me to|launch)\b/.test(normalizedPeeGeeMessage)
           && (routes.some(route=>route.keys.some(key=>normalizedPeeGeeMessage.includes(key)))
             ||nestedRoutes.some(route=>route.keys.some(key=>normalizedPeeGeeMessage.includes(key))));
-        const isVehicleSpecRequest = /\\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\\b/i.test(message)
-          && !/\\b(?:cash discount|bank p\\.?o\\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\\b/i.test(message);
+        const isVehicleSpecRequest = /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space)\b/i.test(message)
+          && !/\b(?:cash discount|bank p\.?o\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\b/i.test(message);
         if(!["super admin","superadmin"].includes(normalizedSessionRole())&&!isNavigationRequest&&!isVehicleSpecRequest){
           addMessage("I can answer Hyundai vehicle specification questions, generate Price List PDFs and Vehicle Quotations, and open modules your account is authorized to use. Other PeeGee intelligence remains available to SUPER ADMIN accounts only.","assistant");
           form.dataset.processing="false";
