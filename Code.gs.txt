@@ -7710,7 +7710,7 @@ function doPost(e) {
     const peeGeeOnlyActions = [
       'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
       'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive',
-      'hmpPdfJsImport', 'hmpPdfJsSourcesGet'
+      'hmpPdfJsImport', 'hmpPdfJsSourcesGet', 'hmpPdfJsSourcesGet'
     ];
     if (peeGeeOnlyActions.indexOf(String(params.action || '')) !== -1) {
       requireTeamRerSuperAdminAccess_(user);
@@ -7815,6 +7815,8 @@ function doPost(e) {
       result.peeGeeKnowledgeGapStatus = setPeeGeeKnowledgeGapStatus_(user, params.payload);
     } else if (params.action === 'peeGeeKnowledgeGapArchive') {
       result.peeGeeKnowledgeGapArchive = archivePeeGeeKnowledgeGap_(user, params.payload);
+    } else if (params.action === 'hmpPdfJsSourcesGet') {
+      result.hmpPdfJsSources = getHmpPdfJsOfficialSources_(user);
     } else if (params.action === 'hmpPdfJsSourcesGet') {
       result.hmpPdfJsSources = getHmpPdfJsOfficialSources_(user);
     } else if (params.action === 'hmpPdfJsImport') {
