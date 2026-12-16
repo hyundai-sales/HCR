@@ -141,12 +141,6 @@ function printSelectedSheet() {
 // MAIN PDF GENERATION PROCESS
 function generateSelectedSheetPDF_(options) {
   const progressId = String(options && options.progressRequestId || '');
-  if (progressId) {
-    setPriceListPdfProgress_(
-      progressId, 3, 'Starting PDF generation', 'running'
-    );
-  }
-
   let restorePriceList = null;
   let restoreNumericPrintCells = null;
   let originalPreviewWorksheetValue;
@@ -254,16 +248,8 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       ss.toast('Generating PDF...');
     }
 
-    if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,40,'Preparing worksheet values','processing');
-
     // Export the selected source worksheet as-is. Existing worksheet formulas
     // supply the pricing and promotional values; no cells are overwritten.
-    if (progressId) {
-      setPriceListPdfProgress_(
-        progressId, 42, 'Preparing source worksheet for export', 'running'
-      );
-    }
-
     // Resolve consultant-dependent content before blanking numeric output cells.
     const formulaFlushStart = Date.now();
     SpreadsheetApp.flush();
@@ -293,11 +279,6 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
       SpreadsheetApp.flush();
     }
     if (perf) perf.formulaFlushMs = Date.now() - formulaFlushStart;
-     if (progressId) {
-      setPriceListPdfProgress_(
-        progressId, 58, 'Calculating populated worksheet fields', 'running'
-      );
-    }
     if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,55,'Worksheet ready; exporting PDF','processing');
 
     // GENERATE PDF
@@ -313,8 +294,6 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
         progressId, 84, 'Rendering PDF pages', 'running'
       );
     }
-    if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,85,'PDF export completed','processing');
-
     // Restore the original formulas and values immediately after export,
     // while still holding the script lock.
     if (restoreNumericPrintCells) {
@@ -356,7 +335,6 @@ const ss = SpreadsheetApp.openById(spreadsheetId);
           progressId, 94, 'Packaging generated PDF', 'running'
         );
       }
-      if (options && options.progressRequestId && options.progressUser) updatePriceListPdfProgress_(options.progressRequestId,options.progressUser,95,'PDF data encoded and validated','processing');
       if (perf) perf.base64EncodingMs = Date.now() - encodeStart;
       const verifiedPdfBytes = Utilities.base64Decode(pdfBase64);
       if (verifiedPdfBytes.length !== directPdfLength ||
@@ -8965,7 +8943,6 @@ function generatePdfForWeb_(user, params) {
   perf.backendTotalMs = Date.now() - perf.startedAt;
   console.log('[PRICE_LIST_PERF] ' + JSON.stringify(perf));
   if (generatedPdf && generatedPdf.pdfBase64) {
-    if (isPriceListWorksheet) updatePriceListPdfProgress_(progressRequestId,user,100,'PDF generation complete','complete');
     generatedPdf.performanceMs = perf;
     generatedPdf.pdfTransportDiagnostics = {
       build: 'PRICE_LIST_PDF_TRANSPORT_2026_12_12_A',
