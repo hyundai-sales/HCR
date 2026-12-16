@@ -162,14 +162,15 @@ function findHeaderOnPage(lines, modelKey) {
 
 function mapCategory(text) {
   const value = normalizePdfText(text);
-  if (/DIMENSION|WHEELBASE|OVERALL/.test(value)) return "Dimensions";
-  if (/ENGINE|POWERTRAIN|ELECTRICMOTOR|BATTERY|TRANSMISSION/.test(value)) return "Engine";
-  if (/STEERING/.test(value)) return "Steering";
-  if (/CHASSIS|SUSPENSION|BRAKE|WHEEL/.test(value)) return "Chassis";
-  if (/HYUNDAISMARTSENSE/.test(value)) return "Hyundai SmartSense";
-  if (/EXTERIOR/.test(value)) return "Exterior";
-  if (/INTERIOR|CONVENIENCE/.test(value)) return "Interior & Convenience";
-  if (/SAFETY|SECURITY|AIRBAG/.test(value)) return "Safety & Security";
+  // Match category-band headings only; specification labels are mapped separately.
+  if (/^(?:DIMENSION|DIMENSIONS|DIMENSIONWEIGHT|DIMENSIONSWEIGHT)$/.test(value)) return "Dimensions";
+  if (/^(?:ENGINE|ENGINETRANSMISSION|MOTORENGINE|MOTORENGINETRANSMISSION|POWERTRAIN|POWERTRAINTRANSMISSION|ELECTRICMOTOR|TRANSMISSION)$/.test(value)) return "Engine";
+  if (/^STEERING$/.test(value)) return "Steering";
+  if (/^CHASSIS$/.test(value)) return "Chassis";
+  if (/^HYUNDAISMARTSENSE$/.test(value)) return "Hyundai SmartSense";
+  if (/^EXTERIOR$/.test(value)) return "Exterior";
+  if (/^(?:INTERIOR|INTERIORCONVENIENCE|CONVENIENCE)$/.test(value)) return "Interior & Convenience";
+  if (/^(?:SAFETYSECURITY|SAFETYANDSECURITY)$/.test(value)) return "Safety & Security";
   return "";
 }
 
