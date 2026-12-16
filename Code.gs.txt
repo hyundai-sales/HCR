@@ -6152,6 +6152,54 @@ function peeGeeResolveModuleFollowUp_(message, priorMessages) {
   return [moduleName,context,current].filter(Boolean).join(' ').trim();
 }
 
+function peeGeeWorkersAiAnswer_(question, vehicle, verifiedAnswer) {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = String(props.getProperty('PEEGEE_API_KEY') || '').trim();
+  if (!apiKey || !vehicle || !vehicle.model || !vehicle.variant || !verifiedAnswer) return verifiedAnswer;
+
+  const endpoint = 'https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/answer';
+  try {
+    const response = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + apiKey },
+      payload: JSON.stringify({
+        question: String(question || '').slice(0, 1000),
+        model: String(vehicle.model || ''),
+        variant: String(vehicle.variant || ''),
+        context: [{
+          model: String(vehicle.model || ''),
+          variant: String(vehicle.variant || ''),
+          title: 'Verified TEAM RER Smart Core answer',
+          content: String(verifiedAnswer || '').slice(0, 2200),
+          source: 'TEAM RER Smart Core'
+        }]
+      }),
+      muteHttpExceptions: true
+    });
+    if (response.getResponseCode() !== 200) {
+      console.error('[PEEGEE_WORKERS_AI] HTTP ' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 500));
+      return verifiedAnswer;
+    }
+    const result = JSON.parse(response.getContentText() || '{}');
+    const answer = String(result.answer || '').trim();
+    if (!result.grounded || !answer) return verifiedAnswer;
+
+    // Fail closed if the model changes any numeric facts in the verified source.
+    const numbers = value => String(value || '').match(/\b\d+(?:[,.]\d+)*(?:\s*%|\s*(?:mm|cm|km|cc|hp|ps|kw|nm|kg|l))?\b/gi) || [];
+    const sourceNumbers = numbers(verifiedAnswer).map(value => value.toLowerCase().replace(/\s+/g, ' ')).sort();
+    const answerNumbers = numbers(answer).map(value => value.toLowerCase().replace(/\s+/g, ' ')).sort();
+    if (JSON.stringify(sourceNumbers) !== JSON.stringify(answerNumbers)) {
+      console.warn('[PEEGEE_WORKERS_AI] Numeric fact validation failed; retaining Smart Core answer.');
+      return verifiedAnswer;
+    }
+    return answer;
+  } catch (error) {
+    console.error('[PEEGEE_WORKERS_AI] ' + String(error && error.message || error));
+    return verifiedAnswer;
+  }
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -6275,9 +6323,20 @@ function peeGeeChat_(user, payloadText) {
     : moduleGuideReply ? {reply:moduleGuideReply}
     : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   const activityReply = directActivityReply || ((forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1)));
-  const reply = forcedReply || directActivityReply || (knowledge
+  let reply = forcedReply || directActivityReply || (knowledge
     ? knowledge.reply
     : liveModuleReply || activityReply || peeGeeBuildLocalReply_(effectiveMessage, getPeeGeeData_(user)));
+  if (!forcedReply && knowledge && !officialSpecsReply && !moduleGuideReply && !liveModuleReply && !activityReply) {
+    try {
+      const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
+      const selectedVehicle = peeGeeFindVehicleInText_(effectiveMessage, vehicles);
+      if (selectedVehicle && selectedVehicle.model && selectedVehicle.variant) {
+        reply = peeGeeWorkersAiAnswer_(effectiveMessage, selectedVehicle, reply);
+      }
+    } catch (aiContextError) {
+      console.error('[PEEGEE_WORKERS_AI] Vehicle context unavailable: ' + aiContextError);
+    }
+  }
   if (!forcedReply && !knowledge && !liveModuleReply && !activityReply) {
     try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match'}); }
     catch (gapError) { console.error('PeeGee unanswered question could not be logged: '+gapError); }
