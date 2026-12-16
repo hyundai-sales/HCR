@@ -7709,7 +7709,8 @@ function doPost(e) {
     // Keep private dashboard and knowledge-gap administration Super Admin-only.
     const peeGeeOnlyActions = [
       'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
-      'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive'
+      'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive',
+      'hmpPdfJsImport'
     ];
     if (peeGeeOnlyActions.indexOf(String(params.action || '')) !== -1) {
       requireTeamRerSuperAdminAccess_(user);
@@ -7814,6 +7815,8 @@ function doPost(e) {
       result.peeGeeKnowledgeGapStatus = setPeeGeeKnowledgeGapStatus_(user, params.payload);
     } else if (params.action === 'peeGeeKnowledgeGapArchive') {
       result.peeGeeKnowledgeGapArchive = archivePeeGeeKnowledgeGap_(user, params.payload);
+    } else if (params.action === 'hmpPdfJsImport') {
+      result.hmpPdfJsImport = importHmpPdfJsSpecifications_(user,params.payload);
     } else if (params.action === 'userManagementGet') {
       result.userManagement = getTeamRerUsersForManagement_(user);
     } else if (params.action === 'userManagementSave') {
@@ -10448,4 +10451,168 @@ function peeGeeGitHubRequest_(method, url, payload, token) {
     throw new Error('GitHub API validation failed (' + code + '): ' + response.getContentText().slice(0, 500));
   }
   return JSON.parse(response.getContentText() || '{}');
+}
+
+
+function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  const raw=String(payloadText || '');
+  if (!raw || raw.length>450000) throw new Error('The PDF.js import payload is empty or exceeds the 450 KB safety limit. No worksheet rows were changed.');
+  let payload;
+  try { payload=JSON.parse(raw); }
+  catch (_) { throw new Error('The PDF.js importer sent invalid JSON. No worksheet rows were changed.'); }
+  const allowed={
+    IONIQ5N:{slug:'ioniq5N',variants:['EV AWD']},
+    IONIQ9:{slug:'ioniq9',variants:['EV Calligraphy AWD Long Range']},
+    KONA:{slug:'all-new-kona',variants:null},
+    CRETA:{slug:'new-creta',variants:['1.5T N Line 7DCT','1.5 Premium IVT','1.5 GLS IVT','1.5 GL IVT']},
+    TUCSON:{slug:'tucson',variants:['1.6T HEV GLS 6AT','2.0 Diesel GLS+ 8AT','2.0 Gas GLS 6AT']},
+    VENUE:{slug:'venue',variants:['1.6 GLS 6AT','1.6 GL 6AT','1.6 GL 6MT']}
+  };
+  const normalize=value=>peeGeeNormalizeKnowledgeText_(String(value == null ? '' : value));
+  const text=value=>String(value == null ? '' : value).trim();
+  const allowedCategories=new Set(['dimensions','engine','steering','chassis','transmission','exterior','interior & convenience','safety & security','hyundai smartsense','general','warranty']);
+  const requiredCategories=['Dimensions','Engine','Steering','Chassis'];
+  if (Number(payload.schemaVersion)!==1 || payload.parser!=='Mozilla PDF.js 6.5.438') {
+    throw new Error('Unsupported PDF.js import format or library version. No worksheet rows were changed.');
+  }
+  if (!Array.isArray(payload.models) || payload.models.length!==6) {
+    throw new Error('All six pending HMP models must be included in one validated import. No worksheet rows were changed.');
+  }
+  const seenModels=new Set();
+  let totalTrims=0;
+  let totalRows=0;
+  const models=payload.models.map(model=>{
+    const name=text(model && model.model);
+    const config=allowed[name];
+    if (!config || seenModels.has(name)) throw new Error('Unknown or repeated HMP model: '+name+'. No worksheet rows were changed.');
+    seenModels.add(name);
+    const sourcePageUrl=text(model.sourcePageUrl);
+    const expectedUrl='https://www.hyundai.com/ph/en/find-a-car/'+config.slug;
+    if (sourcePageUrl!==expectedUrl) throw new Error(name+': official HMP source page URL does not match the selected model.');
+    const sourcePdfName=text(model.sourcePdfName);
+    if (!/\.pdf$/i.test(sourcePdfName) || sourcePdfName.length>180) throw new Error(name+': invalid source PDF filename.');
+    const pages=Number(model.pdfPages || 0);
+    const textItems=Number(model.textItems || 0);
+    if (!Number.isInteger(pages) || pages<1 || pages>40 || !Number.isInteger(textItems) || textItems<80) {
+      throw new Error(name+': PDF text/page diagnostics are outside the accepted limits.');
+    }
+    if (!Array.isArray(model.diagnostics) || !model.diagnostics.length) throw new Error(name+': no verified specification table diagnostic was supplied.');
+    if (!Array.isArray(model.trims) || !model.trims.length || model.trims.length>8) throw new Error(name+': no valid trim list or too many detected trims.');
+    const seenVariants=new Set();
+    const trims=model.trims.map(trim=>{
+      const sourceVariant=text(trim && trim.sourceVariant);
+      const variantKey=normalize(sourceVariant);
+      if (!variantKey || seenVariants.has(variantKey)) throw new Error(name+': blank or duplicate variant label.');
+      seenVariants.add(variantKey);
+      if (config.variants) {
+        const expected=config.variants.find(value=>normalize(value)===variantKey);
+        if (!expected) throw new Error(name+': unknown trim label "'+sourceVariant+'".');
+      } else if (!/^(?=.*(?:GLS|GL|PREMIUM|N\s*LINE|CALLIGRAPHY|EV))(?=.*(?:IVT|\d\s*(?:AT|MT|DCT)|HEV|CRDI|AWD|2WD|FWD))[-A-Z0-9 +.]{3,86}$/i.test(sourceVariant)) {
+        throw new Error(name+': the detected trim label "'+sourceVariant+'" does not match HMP model/trim naming rules.');
+      }
+      if (!Array.isArray(trim.rows) || trim.rows.length<10 || trim.rows.length>250) throw new Error(name+' / '+sourceVariant+': expected 10–250 specification rows.');
+      const seenSpecs=new Set();
+      const categories=new Set();
+      const rows=trim.rows.map(row=>{
+        const category=text(row && row.category);
+        const specification=text(row && row.specification);
+        const value=text(row && row.value);
+        const unit=text(row && row.unit);
+        if (!allowedCategories.has(category.toLowerCase()) || !specification || !value || category.length>80 || specification.length>180 || value.length>400 || unit.length>40) {
+          throw new Error(name+' / '+sourceVariant+': invalid specification row detected.');
+        }
+        const rowKey=normalize(category)+'|'+normalize(specification);
+        if (seenSpecs.has(rowKey)) throw new Error(name+' / '+sourceVariant+': duplicate specification '+category+' / '+specification+'.');
+        seenSpecs.add(rowKey);
+        categories.add(category.toLowerCase());
+        return {category:category,specification:specification,value:value,unit:unit};
+      });
+      const missing=requiredCategories.filter(category=>!categories.has(category.toLowerCase()));
+      if (missing.length) throw new Error(name+' / '+sourceVariant+': missing categories '+missing.join(', ')+'.');
+      totalTrims++;
+      totalRows+=rows.length;
+      return {sourceVariant:sourceVariant,rows:rows};
+    });
+    if (config.variants) {
+      const expected=config.variants.map(normalize).sort();
+      const detected=trims.map(trim=>normalize(trim.sourceVariant)).sort();
+      if (expected.length!==detected.length || expected.some((value,index)=>value!==detected[index])) {
+        throw new Error(name+': the PDF.js result did not include every expected official brochure trim.');
+      }
+    }
+    return {model:name,sourcePageUrl:sourcePageUrl,sourcePdfName:sourcePdfName,sourceTitle:'Hyundai Motor Philippines official e-Brochure — '+name,trims:trims};
+  });
+  if (Object.keys(allowed).some(name=>!seenModels.has(name))) throw new Error('The import must include each of the six pending HMP models.');
+  if (totalTrims>20 || totalRows>1600) throw new Error('The import exceeds the 20-trim / 1,600-row safety limit.');
+  return {models:models,totalTrims:totalTrims,totalRows:totalRows};
+}
+
+function peeGeeUpsertHmpPdfJsBatch_(configs) {
+  if (!Array.isArray(configs) || configs.length!==20) {
+    // The caller may have fewer than 20 approved trims; validate the six models separately.
+    if (!Array.isArray(configs) || configs.length<6 || configs.length>20) throw new Error('The HMP import batch has an invalid trim count.');
+  }
+  const setup=setupHyundaiOfficialSpecs_();
+  if (!setup || !setup.success) throw new Error('Could not prepare Hyundai Official Specs.');
+  const sheet=getTeamRerSpreadsheet_().getSheetByName('Hyundai Official Specs');
+  const headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
+  const col={};
+  headers.forEach((value,index)=>{col[peeGeeNormalizeKnowledgeText_(value)]=index;});
+  const required=PEEGEE_HYUNDAI_SPECS_HEADERS_.map(value=>col[peeGeeNormalizeKnowledgeText_(value)]);
+  if (required.some(index=>typeof index!=='number')) throw new Error('The Hyundai Official Specs worksheet is missing required columns.');
+  const width=headers.length;
+  const currentRows=sheet.getLastRow()>1 ? sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues() : [];
+  const keyFor=row=>[row[col['model']],row[col['model year']],row[col['variant']],row[col['category']],row[col['specification']]].map(value=>peeGeeNormalizeKnowledgeText_(value)).join('|');
+  const rowByKey={};
+  const prefixes=configs.map(config=>[config.model,config.modelYear,config.variant].map(value=>peeGeeNormalizeKnowledgeText_(value)).join('|')+'|');
+  currentRows.forEach((row,index)=>{
+    const key=keyFor(row);
+    if (!prefixes.some(prefix=>key.indexOf(prefix)===0)) return;
+    if (/^HMP official (?:PDF|API) auto-import/i.test(String(row[col['import method']] || ''))) {
+      row[col['status']]='Superseded';
+      rowByKey[key]=index;
+    }
+  });
+  let rowsWritten=0;
+  configs.forEach(config=>{
+    config.rows.forEach(record=>{
+      const row=new Array(width).fill('');
+      row[col['model']]=config.model; row[col['model year']]=config.modelYear; row[col['variant']]=config.variant;
+      row[col['category']]=record.category; row[col['specification']]=record.specification; row[col['value']]=record.value; row[col['unit']]=record.unit;
+      row[col['source url']]=config.sourceUrl; row[col['source title']]=config.sourceTitle; row[col['verified at']]=config.verifiedAt;
+      row[col['status']]='Active'; row[col['source variant']]=config.sourceVariant;
+      row[col['import method']]='HMP official PDF auto-import PDF.js v6.5.438'; row[col['mapping note']]=config.mappingNote;
+      const key=keyFor(row);
+      if (Object.prototype.hasOwnProperty.call(rowByKey,key)) currentRows[rowByKey[key]]=row;
+      else {currentRows.push(row);rowByKey[key]=currentRows.length-1;}
+      rowsWritten++;
+    });
+  });
+  if (currentRows.length) sheet.getRange(2,1,currentRows.length,width).setValues(currentRows);
+  return {modelsImported:6,trimsImported:configs.length,rowsWritten:rowsWritten};
+}
+
+function importHmpPdfJsSpecifications_(user,payloadText) {
+  requireTeamRerSuperAdminAccess_(user);
+  const plan=peeGeeValidateHmpPdfJsImportPayload_(user,payloadText);
+  const existing=peeGeeGetHyundaiOfficialSpecRecords_(getTeamRerSpreadsheet_());
+  const verifiedAt=Utilities.formatDate(new Date(),'Asia/Manila','yyyy-MM-dd HH:mm:ss');
+  const configs=[];
+  plan.models.forEach(model=>model.trims.forEach(trim=>{
+    const prior=existing.find(record=>
+      peeGeeNormalizeKnowledgeText_(record.model)===peeGeeNormalizeKnowledgeText_(model.model) &&
+      peeGeeNormalizeKnowledgeText_(record.sourceVariant || '')===peeGeeNormalizeKnowledgeText_(trim.sourceVariant)
+    );
+    const modelYear=prior ? prior.modelYear : 'Not stated by HMP';
+    const targetVariant=prior ? prior.variant : trim.sourceVariant;
+    configs.push({
+      model:model.model,modelYear:modelYear,variant:targetVariant,sourceVariant:trim.sourceVariant,rows:trim.rows,
+      sourceUrl:model.sourcePageUrl,sourceTitle:model.sourceTitle,verifiedAt:verifiedAt,
+      mappingNote:'Extracted locally in the browser from the official HMP brochure file "'+model.sourcePdfName+'" using Mozilla PDF.js 6.5.438 text geometry. Exact PDF trim label preserved. Model Year is "'+modelYear+'" because HMP did not publish a model-year field; no MY was inferred.'
+    });
+  }));
+  const result=peeGeeUpsertHmpPdfJsBatch_(configs);
+  invalidateTeamRerWorksheetCache_();
+  return Object.assign(result,{source:'Official HMP brochures; browser-only Mozilla PDF.js extraction',verifiedAt:verifiedAt});
 }
