@@ -52,19 +52,20 @@ jobs:
         run: |
           GAS_DIR="$RUNNER_TEMP/team-rer-gas"
           mkdir -p "$GAS_DIR"
-          clasp clone "$SCRIPT_ID" --rootDir "$GAS_DIR"
+          cd "$GAS_DIR"
+          clasp clone "$SCRIPT_ID"
 
           node -e '
             const fs = require("fs");
-            const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const p = JSON.parse(fs.readFileSync(".clasp.json", "utf8"));
             if (p.scriptId !== process.env.SCRIPT_ID) throw new Error("Cloned Script ID mismatch.");
-          ' "$GAS_DIR/.clasp.json"
+          '
 
-          cp Code.gs.txt "$GAS_DIR/Code.gs"
-          cp appsscript.json "$GAS_DIR/appsscript.json"
-          cp Code.gs.txt "$RUNNER_TEMP/Code.gs.js"
+          cp "$GITHUB_WORKSPACE/Code.gs.txt" "$GAS_DIR/Code.gs"
+          cp "$GITHUB_WORKSPACE/appsscript.json" "$GAS_DIR/appsscript.json"
+          cp "$GAS_DIR/Code.gs" "$RUNNER_TEMP/Code.gs.js"
           node --check "$RUNNER_TEMP/Code.gs.js"
-          node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$GAS_DIR/appsscript.json"
+          node -e 'JSON.parse(require("fs").readFileSync("appsscript.json", "utf8"))'
 
       - name: Push backend to Apps Script
         working-directory: ${{ runner.temp }}/team-rer-gas
