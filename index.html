@@ -6489,7 +6489,19 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       const voiceButton=$("peeGeeVoiceButton");
       const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
       let peeGeeRecognition=null,peeGeeVoiceListening=false;
-      if(voiceButton&&!SpeechRecognition){voiceButton.hidden=true;}
+      const showVoiceStatus=message=>{
+        const status=document.createElement("div");
+        status.className="peegee-message assistant";
+        status.setAttribute("role","status");
+        status.textContent=message;
+        log.appendChild(status);
+        log.scrollTop=log.scrollHeight;
+      };
+      if(voiceButton&&!SpeechRecognition){
+        voiceButton.disabled=true;
+        voiceButton.title="Voice input is not supported in this browser. Use the text field instead.";
+        voiceButton.setAttribute("aria-label",voiceButton.title);
+      }
       if(voiceButton&&SpeechRecognition){
         peeGeeRecognition=new SpeechRecognition();
         peeGeeRecognition.lang="en-PH";
@@ -6507,13 +6519,16 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           if(form.dataset.processing==="true"||voiceButton.disabled)return;
           if(peeGeeVoiceListening){peeGeeRecognition.stop();return;}
           try{input.focus();peeGeeRecognition.start();}
-          catch(error){console.warn("PeeGee voice input could not start:",error);}
+          catch(error){
+            console.warn("PeeGee voice input could not start:",error);
+            showVoiceStatus("I couldn't start voice input. Check microphone permission, then try again.");
+          }
         });
         peeGeeRecognition.onstart=()=>setVoiceListening(true);
         peeGeeRecognition.onresult=event=>{
           const transcript=Array.from(event.results||[]).filter(result=>result.isFinal)
             .map(result=>result[0]?.transcript||"").join(" ").trim();
-          if(!transcript)return;
+          if(!transcript){showVoiceStatus("I didn't catch that. Tap the microphone and try again.");return;}
           input.value=transcript;
           input.dispatchEvent(new Event("input",{bubbles:true}));
           if(form.requestSubmit)form.requestSubmit();
@@ -6521,8 +6536,17 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         };
         peeGeeRecognition.onerror=event=>{
           setVoiceListening(false);
-          voiceButton.title=event.error==="not-allowed"?"Microphone permission is blocked":"Voice recognition unavailable; type your message instead";
+          const messages={
+            "not-allowed":"Microphone access is blocked. Allow microphone permission for TEAM RER, then try again.",
+            "service-not-allowed":"This browser has blocked voice recognition. Use the text field instead.",
+            "audio-capture":"No microphone was detected. Check your device microphone and try again.",
+            "no-speech":"I didn't hear anything. Tap the microphone and try again.",
+            "network":"Voice recognition couldn't connect. Check your internet connection and try again."
+          };
+          const message=messages[event.error];
+          voiceButton.title=message||"Voice recognition unavailable; type your message instead";
           voiceButton.setAttribute("aria-label",voiceButton.title);
+          if(event.error!=="aborted")showVoiceStatus(message||"Voice input is temporarily unavailable. You can still type your message.");
         };
         peeGeeRecognition.onend=()=>setVoiceListening(false);
       }
@@ -7904,7 +7928,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         if(locked)input.blur();
         const sendButton=$("peeGeeSend");
         if(sendButton)sendButton.disabled=locked;
-        if(voiceButton)voiceButton.disabled=locked;
+        if(voiceButton)voiceButton.disabled=locked||!SpeechRecognition;
         input.setAttribute("aria-disabled",locked?"true":"false");
       }
       function showPeeGeeClarification(clarification){
