@@ -10484,6 +10484,7 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
   const seenModels=new Set();
   let totalTrims=0;
   let totalRows=0;
+  let totalPdfBytes=0;
   const models=payload.models.map(model=>{
     const name=text(model && model.model);
     const config=allowed[name];
@@ -10503,6 +10504,8 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
       throw new Error(name+': incomplete SHA-256 chunk manifest. No worksheet rows were changed.');
     }
     if (!Number.isInteger(sourcePdfSize) || sourcePdfSize<1000 || sourcePdfSize>200*1024*1024) throw new Error(name+': the selected PDF size is outside the accepted 200 MiB limit.');
+    totalPdfBytes+=sourcePdfSize;
+    if (totalPdfBytes>300*1024*1024) throw new Error('The six selected HMP brochures exceed the combined 300 MiB safety limit. No worksheet rows were changed.');
     if (!Number.isInteger(Number(model.pdfPages)) || Number(model.pdfPages)<1 || Number(model.pdfPages)>40 ||
         !Number.isInteger(Number(model.textItems)) || Number(model.textItems)<80) {
       throw new Error(name+': PDF text/page diagnostics are outside the accepted limits.');
