@@ -451,6 +451,74 @@ function createLocalFileRangeTransport(pdfjs, file) {
   };
 }
 
+const TESSERACT_VERSION = "6.0.1";
+const TESSERACT_ESM = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/+esm`;
+const TESSERACT_WORKER = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/dist/worker.min.js`;
+const TESSERACT_CORE = `https://cdn.jsdelivr.net/npm/tesseract.js-core@${TESSERACT_VERSION}`;
+const TESSERACT_LANG = "https://tessdata.projectnaptha.com/4.0.0";
+let tesseractPromise;
+
+async function loadTesseract() {
+  if (!tesseractPromise) {
+    tesseractPromise = import(TESSERACT_ESM).then(async module => {
+      const createWorker = module.createWorker || module.default?.createWorker;
+      if (typeof createWorker !== "function") throw new Error("Tesseract.js OCR could not be initialized.");
+      return createWorker("eng", 1, {
+        workerPath: TESSERACT_WORKER,
+        corePath: TESSERACT_CORE,
+        langPath: TESSERACT_LANG,
+        logger: () => {}
+      });
+    }).catch(error => {
+      tesseractPromise = null;
+      throw new Error("Browser OCR could not be loaded. Check the connection and retry. " + (error?.message || ""));
+    });
+  }
+  return tesseractPromise;
+}
+
+export function ocrWordsToPdfItems(words, scale = 1, pageHeight = 0) {
+  return (words || []).filter(word => {
+    const box = word?.bbox;
+    return typeof word?.text === "string" && word.text.trim() &&
+      Number(word.confidence ?? 0) >= 25 && box &&
+      [box.x0, box.y0, box.x1, box.y1].every(Number.isFinite) &&
+      box.x1 > box.x0 && box.y1 > box.y0;
+  }).map(word => {
+    const box = word.bbox;
+    const x = box.x0 / scale;
+    const top = box.y0 / scale;
+    const width = (box.x1 - box.x0) / scale;
+    const height = (box.y1 - box.y0) / scale;
+    return {
+      str: cleanText(word.text),
+      width,
+      height,
+      transform: [1, 0, 0, 1, x, pageHeight - top - height]
+    };
+  });
+}
+
+async function recognizePdfPage(page, pdfjs) {
+  const worker = await loadTesseract();
+  const baseViewport = page.getViewport({ scale: 1 });
+  const scale = Math.min(1.65, Math.sqrt(4_000_000 / Math.max(1, baseViewport.width * baseViewport.height)));
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(viewport.width));
+  canvas.height = Math.max(1, Math.ceil(viewport.height));
+  const context = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
+  if (!context) throw new Error("The browser could not allocate a canvas for brochure OCR.");
+  try {
+    await page.render({ canvasContext: context, viewport }).promise;
+    const result = await worker.recognize(canvas);
+    return ocrWordsToPdfItems(result?.data?.words, scale, baseViewport.height);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
 function analyzeHmpTextPage(modelKey, page) {
   const lines = makePageLines(page.items || [], page.pageNumber || 1);
   const header = findHeaderOnPage(lines, modelKey);
@@ -572,7 +640,12 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
       const page = await document.getPage(pageNumber);
       try {
         const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
-        const items = textContent.items || [];
+        let items = textContent.items || [];
+        // OCR only pages with little/no selectable text. This supports scanned
+        // brochure pages without paying the OCR cost for normal digital PDFs.
+        if (items.length < 8) {
+          items = await recognizePdfPage(page, pdfjs);
+        }
         itemCount += items.length;
         const pageResult = analyzeHmpTextPage(modelKey,{pageNumber:pageNumber,items:items});
         if (pageResult) pageResults.push(pageResult);
@@ -601,6 +674,9 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
     // PDFDocumentLoadingTask.destroy(). Calling document.destroy() throws in
     // PDF.js 6.x and masks an otherwise successful analysis result.
     if (document) await document.cleanup();
+    const ocrWorker = tesseractPromise ? await tesseractPromise.catch(() => null) : null;
+    if (ocrWorker) await ocrWorker.terminate();
+    tesseractPromise = null;
     await loadingTask.destroy();
     localRange.transport.abort();
   }
