@@ -454,7 +454,9 @@ function createLocalFileRangeTransport(pdfjs, file) {
 const TESSERACT_VERSION = "6.0.1";
 const TESSERACT_ESM = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/+esm`;
 const TESSERACT_WORKER = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESSERACT_VERSION}/dist/worker.min.js`;
-const TESSERACT_CORE = `https://cdn.jsdelivr.net/npm/tesseract.js-core@${TESSERACT_VERSION}`;
+// tesseract.js 6.0.1 depends on tesseract.js-core ^6.0.0; core 6.0.1 does not exist.
+const TESSERACT_CORE_VERSION = "6.0.0";
+const TESSERACT_CORE = `https://cdn.jsdelivr.net/npm/tesseract.js-core@${TESSERACT_CORE_VERSION}`;
 const TESSERACT_LANG = "https://tessdata.projectnaptha.com/4.0.0";
 let tesseractPromise;
 
