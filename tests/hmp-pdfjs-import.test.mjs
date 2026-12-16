@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { analyzeHmpTextPages, normalizePdfText, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
+import { analyzeHmpTextPages, normalizePdfText, ocrWordsToPdfItems, createHmpPdfChunkManifest, HMP_PDF_MAX_BYTES, HMP_PDF_HASH_CHUNK_SIZE } from '../hmp-pdfjs-import.js';
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -41,6 +41,19 @@ function venueFixture(){
   addLine(240,[['Rear',230,35],['6:4 Split (Folding)',565,90],['6:4 Split (Folding)',715,90],['6:4 Split (Folding)',865,90]]);
   return values;
 }
+
+test('converts OCR word boxes into PDF text coordinates and filters low-confidence words',()=>{
+  const items=ocrWordsToPdfItems([
+    {text:'VARIANT',confidence:92,bbox:{x0:30,y0:20,x1:80,y1:34}},
+    {text:'noise',confidence:12,bbox:{x0:90,y0:20,x1:120,y1:34}}
+  ],2,800);
+  assert.equal(items.length,1);
+  assert.equal(items[0].str,'VARIANT');
+  assert.equal(items[0].width,25);
+  assert.equal(items[0].height,7);
+  assert.equal(items[0].transform[4],15);
+  assert.equal(items[0].transform[5],773);
+});
 
 test('normalizes trim labels consistently',()=>{
   assert.equal(normalizePdfText('1.5T N Line 7DCT'),'15TNLINE7DCT');
