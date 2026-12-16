@@ -2556,7 +2556,7 @@ async function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,t
         sourceTitle:'Hyundai Motor Philippines official e-Brochure — ' + model.name + ' — ' + item.sourceVariant,
         verifiedAt:verifiedAt,
         mappingNote:mappingNote,
-        importMethod:'HMP official PDF positioned-text auto-import v3'
+        importMethod:'HMP official PDF auto-import v3 (positioned text)'
       });
       trimsImported++;
       rowsWritten += item.rows.length;
