@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeHmpTextPages, normalizePdfText } from '../hmp-pdfjs-import.js';
+import { analyzeHmpTextPages, normalizePdfText, fingerprintHmpPdfFile, createLocalFileRangeTransport, HMP_HASH_CHUNK_BYTES, HMP_MAX_PDF_BYTES } from '../hmp-pdfjs-import.js';
+import { webcrypto } from 'node:crypto';
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -139,4 +141,60 @@ test('detects dynamic KONA trim headers and rejects unrecognized variant text',(
   const unknown=values.filter(entry=>!['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'].includes(entry.str));
   unknown.push(item('1.6 HEV Luxury 6DCT',550,700,125));
   assert.throws(()=>analyzeHmpTextPages('KONA',[{pageNumber:1,items:unknown}]),/Variant\/Trim header/);
+});
+
+test('supports the observed large KONA brochure size with a 200 MiB per-file ceiling',()=>{
+  assert.equal(HMP_MAX_PDF_BYTES,200*1024*1024);
+  assert.equal(HMP_HASH_CHUNK_BYTES,8*1024*1024);
+  assert.ok(181.83*1024*1024 < HMP_MAX_PDF_BYTES);
+});
+
+test('fingerprints a Blob in bounded chunks including a final partial chunk',async()=>{
+  const bytes=new Uint8Array(2500);
+  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+  const file=new Blob([bytes],{type:'application/pdf'});
+  const result=await fingerprintHmpPdfFile(file,1024);
+  assert.equal(result.chunkSize,1024);
+  assert.equal(result.chunkHashes.length,3);
+  const expected=[];
+  for(let offset=0;offset<bytes.length;offset+=1024){
+    const part=bytes.slice(offset,Math.min(bytes.length,offset+1024));
+    const digest=await crypto.subtle.digest('SHA-256',part);
+    expected.push(Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join(''));
+  }
+  assert.deepEqual(result.chunkHashes,expected);
+});
+
+test('reads requested byte ranges from a local Blob and validates the PDF signature',async()=>{
+  class MockRangeTransport {
+    constructor(length,initialData,progressiveDone,filename){this.length=length;this.initialData=initialData;this.filename=filename;this.ranges=[];}
+    onDataRange(begin,chunk){this.ranges.push({begin,chunk});}
+    onDataProgress(){}
+    abort(){this.aborted=true;}
+  }
+  const bytes=new Uint8Array(256);
+  bytes.set(new TextEncoder().encode('%PDF-1.7'));
+  for(let i=8;i<bytes.length;i++)bytes[i]=i%251;
+  const file=new Blob([bytes],{type:'application/pdf'});
+  Object.defineProperty(file,'name',{value:'range-test.pdf'});
+  const result=await createLocalFileRangeTransport({PDFDataRangeTransport:MockRangeTransport},file,32);
+  assert.equal(result.transport.length,256);
+  assert.equal(String.fromCharCode(...result.transport.initialData.slice(0,5)),'%PDF-');
+  let received;
+  const original=result.transport.onDataRange.bind(result.transport);
+  const delivered=new Promise(resolve=>{
+    result.transport.onDataRange=(begin,chunk)=>{original(begin,chunk);received={begin,chunk};resolve();};
+  });
+  result.transport.requestDataRange(64,96);
+  await delivered;
+  assert.equal(received.begin,64);
+  assert.deepEqual(Array.from(received.chunk),Array.from(bytes.slice(64,96)));
+  result.abort();
+  assert.equal(result.transport.aborted,true);
+});
+
+test('rejects data without a real PDF signature before passing it to PDF.js',async()=>{
+  class MockRangeTransport {constructor(length,initialData){this.length=length;this.initialData=initialData;}}
+  const file=new Blob([new Uint8Array(128)],{type:'application/pdf'});
+  await assert.rejects(createLocalFileRangeTransport({PDFDataRangeTransport:MockRangeTransport},file),/does not contain a valid PDF signature/);
 });
