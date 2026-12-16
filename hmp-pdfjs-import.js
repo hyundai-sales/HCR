@@ -285,6 +285,7 @@ function parsePageTable(lines, header) {
       : columns[0].center * 0.84;
   const rowsByVariant = Object.fromEntries(columns.map(column => [column.variant, new Map()]));
   let currentCategory = "General";
+  let currentSpecGroup = "";
   let parsedRows = 0;
   let unresolvedRows = 0;
 
@@ -299,12 +300,22 @@ function parsePageTable(lines, header) {
     const right = line.fragments.filter(item => item.center >= firstValueBoundary);
     const unitFragments = left.filter(item => isUnit(item.text));
     const labelFragments = left.filter(item => !isUnit(item.text));
-    const label = cleanText(labelFragments.map(item => item.text).join(" "));
+    let label = cleanText(labelFragments.map(item => item.text).join(" "));
     if (!label) continue;
+
+    // HMP brochures use merged parent labels such as "Seats" with child rows
+    // "Material", "Driver", "Passenger" and "Rear". Preserve those children
+    // as distinct specifications instead of dropping them as unit tokens.
+    const groupedChild = label.match(/^(.+?)\s+(Material|Front(?:\s*\/\s*Rear)?|Rear|Driver|Passenger|3rd\s+Row)$/i);
+    const isGroupedChild = /^(?:Material|Front(?:\s*\/\s*Rear)?|Rear|Driver|Passenger|3rd\s+Row)$/i.test(label);
+    if (groupedChild) currentSpecGroup = cleanText(groupedChild[1]);
+    else if (isGroupedChild && currentSpecGroup) label = currentSpecGroup + " " + label;
+    else currentSpecGroup = "";
 
     const categoryResult = inferCategory(label, currentCategory);
     if (categoryResult.isHeading && !right.length) {
       currentCategory = categoryResult.category;
+      currentSpecGroup = "";
       continue;
     }
     const category = categoryResult.category;
