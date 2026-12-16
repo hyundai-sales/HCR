@@ -10704,7 +10704,7 @@ function importHmpPdfJsSpecifications_(user,payloadText) {
     configs.push({
       model:model.model,modelYear:modelYear,variant:targetVariant,sourceVariant:trim.sourceVariant,rows:trim.rows,
       sourceUrl:model.verifiedPdfUrl,sourceTitle:model.sourceTitle,verifiedAt:verifiedAt,
-      mappingNote:'Extracted locally in the browser from the official HMP brochure file "'+model.sourcePdfName+'" using Mozilla PDF.js 6.5.438 text geometry. Exact PDF trim label preserved. Model Year is "'+modelYear+'" because HMP did not publish a model-year field; no MY was inferred.'
+      mappingNote:'Extracted locally in the browser from the official HMP brochure file "'+model.sourcePdfName+'" (SHA-256 '+model.sourcePdfSha256+', '+model.sourcePdfSize+' bytes) using Mozilla PDF.js 6.5.438 text geometry. Exact PDF trim label preserved. Model Year is "'+modelYear+'" because HMP did not publish a model-year field; no MY was inferred.'
     });
   }));
   const result=peeGeeUpsertHmpPdfJsBatch_(configs);
