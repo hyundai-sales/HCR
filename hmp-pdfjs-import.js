@@ -166,6 +166,42 @@ function findHeaderOnPage(lines, modelKey) {
 
     candidates.push({ lineIndex, line, occurrences: unique, confidence: unique.length * 10 + (hasVariantMarker ? 5 : 0) + (hasModelMarker ? 2 : 0) });
   });
+  // OCR can split a short single-trim header (for example "EV AWD") into
+  // adjacent reconstructed lines because individual word boxes have slightly
+  // different baselines. Reassemble only nearby words and require the exact
+  // configured trim plus the model name before accepting this fallback.
+  if (!candidates.length && Array.isArray(config.variants) && config.variants.length === 1) {
+    for (let anchorIndex = 0; anchorIndex < lines.length; anchorIndex++) {
+      const anchorLine = lines[anchorIndex];
+      const nearbyIndexes = [];
+      lines.forEach((line, index) => {
+        if (Math.abs(line.y - anchorLine.y) <= 12) nearbyIndexes.push(index);
+      });
+      if (nearbyIndexes.length < 2) continue;
+      const fragments = nearbyIndexes
+        .flatMap(index => lines[index].fragments)
+        .sort((a, b) => a.x - b.x);
+      const synthetic = {
+        pageNumber: anchorLine.pageNumber,
+        y: anchorLine.y,
+        fragments,
+        text: cleanText(fragments.map(item => item.text).join(" "))
+      };
+      const occurrence = phraseOccurrence(synthetic, config.variants[0]);
+      const hasModelMarker = normalizePdfText(synthetic.text).includes(normalizePdfText(modelKey)) ||
+        normalizePdfText(synthetic.text).includes("HYUNDAI" + normalizePdfText(modelKey));
+      if (!occurrence || !hasModelMarker) continue;
+      const headerLineIndex = Math.min(...nearbyIndexes);
+      candidates.push({
+        lineIndex: headerLineIndex,
+        line: synthetic,
+        occurrences: [occurrence],
+        confidence: 12
+      });
+      break;
+    }
+  }
+
   candidates.sort((a, b) => b.confidence - a.confidence || b.line.y - a.line.y);
   return candidates[0] || null;
 }
@@ -681,13 +717,15 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
         itemCount += items.length;
         const pageResult = analyzeHmpTextPage(modelKey,{pageNumber:pageNumber,items:items});
         if (pageResult) pageResults.push(pageResult);
+        const reconstructedLines = makePageLines(items, pageNumber);
         pageDiagnostics.push({
           page: pageNumber,
           selectableItems: textContent.items?.length || 0,
           selectableCharacters: selectableText.length,
           ocrUsed: usedOcr,
           extractedItems: items.length,
-          specificationHeaderFound: Boolean(pageResult)
+          specificationHeaderFound: Boolean(pageResult),
+          textPreview: reconstructedLines.slice(0, 24).map(line => line.text).join(" | ").slice(0, 520)
         });
       } finally {
         page.cleanup();
@@ -700,7 +738,8 @@ export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
         .map(entry => "p" + entry.page + ": selectable=" + entry.selectableItems +
           ", OCR=" + (entry.ocrUsed ? "yes" : "no") +
           ", words=" + entry.extractedItems +
-          ", table=" + (entry.specificationHeaderFound ? "yes" : "no"))
+          ", table=" + (entry.specificationHeaderFound ? "yes" : "no") +
+          ", text=" + (entry.textPreview || ""))
         .join("; ");
       throw new Error(file.name + ": " +
         (itemCount < 20
