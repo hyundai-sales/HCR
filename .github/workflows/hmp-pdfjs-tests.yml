@@ -1,0 +1,29 @@
+name: HMP PDF.js parser tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "hmp-pdfjs-import.js"
+      - "tests/hmp-pdfjs-import.test.mjs"
+      - ".github/workflows/hmp-pdfjs-tests.yml"
+  push:
+    branches: ["fix/hmp-pdfjs-browser-import"]
+    paths:
+      - "hmp-pdfjs-import.js"
+      - "tests/hmp-pdfjs-import.test.mjs"
+      - ".github/workflows/hmp-pdfjs-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run parser regression tests
+        run: node --test tests/hmp-pdfjs-import.test.mjs
