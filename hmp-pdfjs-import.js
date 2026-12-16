@@ -1,0 +1,473 @@
+const PDFJS_VERSION = "6.5.438";
+const PDFJS_BASE = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/build/\`;
+const PDFJS_CMAPS = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/cmaps/\`;
+const PDFJS_FONTS = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/standard_fonts/\`;
+const PDFJS_WASM = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/wasm/\`;
+let pdfjsPromise;
+
+export const HMP_PDFJS_MODELS = Object.freeze({
+  IONIQ5N: { slug: "ioniq5N", variants: ["EV AWD"] },
+  IONIQ9: { slug: "ioniq9", variants: ["EV Calligraphy AWD Long Range"] },
+  KONA: { slug: "all-new-kona", variants: null },
+  CRETA: { slug: "new-creta", variants: ["1.5T N Line 7DCT", "1.5 Premium IVT", "1.5 GLS IVT", "1.5 GL IVT"] },
+  TUCSON: { slug: "tucson", variants: ["1.6T HEV GLS 6AT", "2.0 Diesel GLS+ 8AT", "2.0 Gas GLS 6AT"] },
+  VENUE: { slug: "venue", variants: ["1.6 GLS 6AT", "1.6 GL 6AT", "1.6 GL 6MT"] }
+});
+
+export function normalizePdfText(value) {
+  return String(value || "")
+    .normalize("NFKC")
+    .toUpperCase()
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/[^A-Z0-9]+/g, "");
+}
+
+function cleanText(value) {
+  return String(value || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function loadPdfJs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import(\`\${PDFJS_BASE}pdf.mjs\`).then(pdfjs => {
+      pdfjs.GlobalWorkerOptions.workerSrc = \`\${PDFJS_BASE}pdf.worker.mjs\`;
+      return pdfjs;
+    }).catch(error => {
+      pdfjsPromise = null;
+      throw new Error("Mozilla PDF.js could not be loaded from jsDelivr. Check your internet connection and try again. " + (error?.message || ""));
+    });
+  }
+  return pdfjsPromise;
+}
+
+function makePageLines(items, pageNumber) {
+  const normalized = (items || []).filter(item => typeof item.str === "string" && item.str.trim()).map(item => {
+    const transform = item.transform && typeof item.transform.length === "number" && item.transform.length >= 6
+      ? item.transform
+      : [];
+    const x = Number(transform[4]) || 0;
+    const y = Number(transform[5]) || 0;
+    const height = Math.max(4, Math.hypot(Number(transform[2]) || 0, Number(transform[3]) || 0));
+    const width = Math.max(0, Number(item.width) || cleanText(item.str).length * height * 0.42);
+    return { str: cleanText(item.str), x, y, right: x + width, center: x + width / 2, width, height, pageNumber };
+  }).sort((a, b) => b.y - a.y || a.x - b.x);
+
+  const rawLines = [];
+  normalized.forEach(item => {
+    let line = rawLines.length ? rawLines[rawLines.length - 1] : null;
+    const tolerance = line ? Math.max(2.1, Math.min(4.2, Math.max(line.height, item.height) * 0.34)) : 2.7;
+    if (!line || Math.abs(line.y - item.y) > tolerance) {
+      line = { pageNumber, y: item.y, height: item.height, items: [] };
+      rawLines.push(line);
+    }
+    line.items.push(item);
+    line.y = line.items.reduce((sum, entry) => sum + entry.y, 0) / line.items.length;
+    line.height = Math.max(line.height, item.height);
+  });
+
+  return rawLines.map(line => {
+    line.items.sort((a, b) => a.x - b.x);
+    const fragments = [];
+    line.items.forEach(item => {
+      const prior = fragments.length ? fragments[fragments.length - 1] : null;
+      const gap = prior ? item.x - prior.right : Infinity;
+      const maxWordGap = Math.max(2.3, Math.min(5.5, line.height * 0.30));
+      if (prior && gap <= maxWordGap) {
+        prior.text = cleanText(prior.text + " " + item.str);
+        prior.right = Math.max(prior.right, item.right);
+        prior.width = prior.right - prior.x;
+        prior.center = (prior.x + prior.right) / 2;
+      } else {
+        fragments.push({ text: item.str, x: item.x, right: item.right, center: item.center, width: item.width, height: item.height });
+      }
+    });
+    return { pageNumber, y: line.y, height: line.height, fragments, text: cleanText(fragments.map(item => item.text).join(" ")) };
+  });
+}
+
+function phraseOccurrence(line, phrase) {
+  const target = normalizePdfText(phrase);
+  const fragments = line.fragments || [];
+  for (let start = 0; start < fragments.length; start++) {
+    let joined = "";
+    for (let end = start; end < Math.min(fragments.length, start + 12); end++) {
+      joined = cleanText(joined + " " + fragments[end].text);
+      const current = normalizePdfText(joined);
+      if (current === target) {
+        const first = fragments[start];
+        const last = fragments[end];
+        return { phrase, start, end, x: first.x, right: last.right, center: (first.x + last.right) / 2, width: last.right - first.x };
+      }
+      if (current.length > target.length + 10) break;
+    }
+  }
+  return null;
+}
+
+function isVariantCandidate(value) {
+  const text = cleanText(value);
+  if (!text || text.length > 86) return false;
+  const modelLevel = /\b(?:GL|GLS|PREMIUM|N\s*LINE|CALLIGRAPHY|X|EV)\b/i.test(text);
+  const powertrain = /\b(?:IVT|\d\s*(?:AT|MT|DCT)|HEV|CRDI|AWD|2WD|FWD|LONG\s+RANGE)\b/i.test(text);
+  return modelLevel && powertrain;
+}
+
+function findHeaderOnPage(lines, modelKey) {
+  const config = HMP_PDFJS_MODELS[modelKey];
+  const candidates = [];
+  lines.forEach((line, lineIndex) => {
+    const occurrences = [];
+    if (config.variants) {
+      config.variants.forEach(variant => {
+        const occurrence = phraseOccurrence(line, variant);
+        if (occurrence) occurrences.push(occurrence);
+      });
+    } else {
+      for (let start = 0; start < line.fragments.length; start++) {
+        let text = "";
+        for (let end = start; end < Math.min(line.fragments.length, start + 9); end++) {
+          text = cleanText(text + " " + line.fragments[end].text);
+          if (isVariantCandidate(text)) {
+            const first = line.fragments[start];
+            const last = line.fragments[end];
+            occurrences.push({ phrase: text, start, end, x: first.x, right: last.right, center: (first.x + last.right) / 2, width: last.right - first.x });
+            start = end;
+            break;
+          }
+          if (normalizePdfText(text).length > 92) break;
+        }
+      }
+    }
+    if (!occurrences.length) return;
+
+    const nearby = lines.filter(other => Math.abs(other.y - line.y) <= 22);
+    const hasVariantMarker = nearby.some(other => /\b(?:VARIANT|TRIM)\b/i.test(other.text));
+    const hasModelMarker = nearby.some(other => {
+      const text = normalizePdfText(other.text);
+      return text.includes(normalizePdfText(modelKey)) || /SPECIFICATION|TECHNICALDATA|VEHICLESPECIFICATION/i.test(text);
+    });
+    const unique = [];
+    occurrences.sort((a, b) => a.center - b.center).forEach(item => {
+      if (!unique.some(existing => normalizePdfText(existing.phrase) === normalizePdfText(item.phrase))) unique.push(item);
+    });
+    if (!hasVariantMarker && !hasModelMarker && unique.length < 2) return;
+    if (config.variants && unique.length !== config.variants.length) return;
+    if (!config.variants && !hasVariantMarker && unique.length < 2) return;
+
+    candidates.push({ lineIndex, line, occurrences: unique, confidence: unique.length * 10 + (hasVariantMarker ? 5 : 0) + (hasModelMarker ? 2 : 0) });
+  });
+  candidates.sort((a, b) => b.confidence - a.confidence || b.line.y - a.line.y);
+  return candidates[0] || null;
+}
+
+function mapCategory(text) {
+  const value = normalizePdfText(text);
+  if (/DIMENSION|WHEELBASE|OVERALL/.test(value)) return "Dimensions";
+  if (/ENGINE|POWERTRAIN|ELECTRICMOTOR|BATTERY|TRANSMISSION/.test(value)) return "Engine";
+  if (/STEERING/.test(value)) return "Steering";
+  if (/CHASSIS|SUSPENSION|BRAKE|WHEEL/.test(value)) return "Chassis";
+  if (/HYUNDAISMARTSENSE/.test(value)) return "Hyundai SmartSense";
+  if (/EXTERIOR/.test(value)) return "Exterior";
+  if (/INTERIOR|CONVENIENCE/.test(value)) return "Interior & Convenience";
+  if (/SAFETY|SECURITY|AIRBAG/.test(value)) return "Safety & Security";
+  return "";
+}
+
+function isUnit(text) {
+  return /^(?:MM|CM|M|CC|PS(?:\s*\/\s*RPM)?|NM(?:\s*\/\s*RPM)?|KG(?:-M)?|L|KW|KWH|V|KM|RPM|FRONT\s*\/\s*REAR|FRONT|REAR|DRIVER|PASSENGER|MATERIAL|TYPE|UNIT)$/i.test(cleanText(text));
+}
+
+function inferCategory(label, currentCategory) {
+  const heading = mapCategory(label);
+  if (heading) return { category: heading, isHeading: true };
+  const value = normalizePdfText(label);
+  if (/OVERALL|WHEELBASE|GROUND CLEARANCE|LENGTH|WIDTH|HEIGHT/.test(value)) return { category: "Dimensions", isHeading: false };
+  if (/DISPLACEMENT|MAXIMUMOUTPUT|MAXIMUMPOWER|MAXIMUMTORQUE|ENGINETYPE|MOTORTYPE|TRANSMISSION|BATTERYCAPACITY|DRIVETRAIN/.test(value)) return { category: "Engine", isHeading: false };
+  if (/STEERING/.test(value)) return { category: "Steering", isHeading: false };
+  if (/SUSPENSION|BRAKES|WHEELS|TIRES/.test(value)) return { category: "Chassis", isHeading: false };
+  return { category: currentCategory || "General", isHeading: false };
+}
+
+function median(values) {
+  const sorted = values.filter(value => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!sorted.length) return 1;
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+function assignValueSpans(fragments, columns) {
+  if (!fragments.length) return [];
+  if (columns.length === 1) return fragments.map(() => [0]);
+
+  const centers = columns.map(item => item.center);
+  const typicalGap = median(centers.slice(1).map((center, index) => center - centers[index]));
+  if (fragments.length === 1) {
+    const fragment = fragments[0];
+    const allColumnsCenter = centers.reduce((sum, center) => sum + center, 0) / centers.length;
+    const nearest = centers.map((center, index) => ({ index, error: Math.abs(fragment.center - center) }))
+      .sort((a, b) => a.error - b.error);
+    const isWideSharedCell = Math.abs(fragment.center - allColumnsCenter) <= typicalGap * 0.14 &&
+      fragment.width >= typicalGap * 0.62;
+    if (isWideSharedCell) return [columns.map((_, index) => index)];
+    if (nearest[0].error <= typicalGap * 0.18 &&
+        (nearest.length === 1 || nearest[1].error - nearest[0].error >= typicalGap * 0.12)) {
+      return [[nearest[0].index]];
+    }
+    throw new Error("A single value is centered between multiple trim columns and its cell span cannot be verified from PDF text positions.");
+  }
+  const candidateSets = fragments.map(fragment => {
+    const options = [];
+    for (let start = 0; start < centers.length; start++) {
+      for (let end = start; end < centers.length; end++) {
+        const expected = (centers[start] + centers[end]) / 2;
+        const error = Math.abs(fragment.center - expected);
+        if (error <= typicalGap * 0.34) {
+          options.push({ start, end, error, score: error / Math.max(1, typicalGap) });
+        }
+      }
+    }
+    return options.sort((a, b) => a.score - b.score);
+  });
+  if (candidateSets.some(options => !options.length)) {
+    throw new Error("A specification value could not be aligned to a variant column. Review the brochure table before importing.");
+  }
+
+  let best = null;
+  let second = Infinity;
+  const walk = (index, nextColumn, score, picked) => {
+    if (index === fragments.length) {
+      const total = score + Math.max(0, columns.length - nextColumn) * 0.025;
+      if (!best || total < best.score) {
+        if (best) second = Math.min(second, best.score);
+        best = { score: total, spans: picked.slice() };
+      } else second = Math.min(second, total);
+      return;
+    }
+    candidateSets[index].forEach(candidate => {
+      if (candidate.start < nextColumn) return;
+      picked.push(candidate);
+      walk(index + 1, candidate.end + 1, score + candidate.score + (candidate.start - nextColumn) * 0.025, picked);
+      picked.pop();
+    });
+  };
+  walk(0, 0, 0, []);
+  if (!best || second - best.score < 0.035) {
+    throw new Error("The brochure contains an ambiguous merged-cell assignment. No rows from this PDF can be imported safely.");
+  }
+  return best.spans.map(span => Array.from({ length: span.end - span.start + 1 }, (_, offset) => span.start + offset));
+}
+
+function parsePageTable(lines, header) {
+  const columns = header.occurrences.map(item => ({ variant: item.phrase, center: item.center, x: item.x }));
+  const gaps = columns.slice(1).map((item, index) => item.center - columns[index].center);
+  const typicalGap = median(gaps);
+  const marker = header.line.fragments.find(item => /^(?:VARIANT|TRIM)$/i.test(cleanText(item.text)));
+  const firstValueBoundary = columns.length > 1
+    ? columns[0].center - typicalGap * 0.46
+    : marker
+      ? marker.right + (columns[0].center - marker.right) * 0.66
+      : columns[0].center * 0.55;
+  const rowsByVariant = Object.fromEntries(columns.map(column => [column.variant, new Map()]));
+  let currentCategory = "General";
+  let parsedRows = 0;
+  let unresolvedRows = 0;
+
+  for (let index = header.lineIndex + 1; index < lines.length; index++) {
+    const line = lines[index];
+    if (line.y >= header.line.y - 2) continue;
+    const text = cleanText(line.text);
+    if (!text) continue;
+    if (/^(?:HYUNDAI|www\.hyundai\.com|PHOTOS? MAY VARY|MANUFACTURER RESERVES|DEALER STAMP)/i.test(text)) break;
+
+    const left = line.fragments.filter(item => item.center < firstValueBoundary);
+    const right = line.fragments.filter(item => item.center >= firstValueBoundary);
+    const unitFragments = left.filter(item => isUnit(item.text));
+    const labelFragments = left.filter(item => !isUnit(item.text));
+    const label = cleanText(labelFragments.map(item => item.text).join(" "));
+    if (!label) continue;
+
+    const categoryResult = inferCategory(label, currentCategory);
+    if (categoryResult.isHeading && !right.length) {
+      currentCategory = categoryResult.category;
+      continue;
+    }
+    const category = categoryResult.category;
+    if (!right.length || /^(?:VARIANT|TRIM|SPECIFICATION|UNIT|CATEGORY|MODEL)$/i.test(label)) continue;
+    if (/^(?:PHOTOS? MAY VARY|MANUFACTURER RESERVES|COPYRIGHT|HYUNDAI MOTOR PHILIPPINES)$/i.test(label)) continue;
+
+    const valueSpans = assignValueSpans(right, columns);
+    const unit = unitFragments.map(item => item.text).join(" ") || (category === "Dimensions" ? "mm" : "");
+    const specification = label.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    if (!specification) continue;
+
+    right.forEach((fragment, valueIndex) => {
+      const value = cleanText(fragment.text).replace(/^(?:-|—|–|N\/A)$/i, "Not equipped");
+      if (!value) return;
+      valueSpans[valueIndex].forEach(columnIndex => {
+        const variant = columns[columnIndex].variant;
+        const key = normalizePdfText(category) + "|" + normalizePdfText(specification);
+        const current = rowsByVariant[variant].get(key);
+        if (current && normalizePdfText(current.value) !== normalizePdfText(value)) {
+          throw new Error(\`Conflicting values for \${variant}: \${category} / \${specification}.\`);
+        }
+        rowsByVariant[variant].set(key, { category, specification, value, unit });
+      });
+    });
+    parsedRows++;
+  }
+
+  return {
+    variants: columns.map(column => column.variant),
+    rowsByVariant: Object.fromEntries(Object.entries(rowsByVariant).map(([variant, rows]) => [variant, Array.from(rows.values())])),
+    parsedRows,
+    unresolvedRows
+  };
+}
+
+function validateModelResult(modelKey, modelResult) {
+  const config = HMP_PDFJS_MODELS[modelKey];
+  if (!config) throw new Error("Unknown HMP model selection.");
+  const detected = modelResult.trims.map(trim => trim.sourceVariant);
+  if (config.variants) {
+    const expected = config.variants.map(normalizePdfText).sort();
+    const actual = detected.map(normalizePdfText).sort();
+    if (expected.length !== actual.length || expected.some((value, index) => value !== actual[index])) {
+      throw new Error(\`\${modelKey}: detected brochure trims do not exactly match the expected HMP variants. Detected: \${detected.join(", ") || "none"}.\`);
+    }
+  } else {
+    if (!detected.length || detected.some(value => !isVariantCandidate(value))) {
+      throw new Error(\`\${modelKey}: no valid trim labels could be confirmed from the brochure header.\`);
+    }
+  }
+
+  const required = ["Dimensions", "Engine", "Steering", "Chassis"];
+  modelResult.trims.forEach(trim => {
+    if (trim.rows.length < 10) throw new Error(\`\${modelKey} / \${trim.sourceVariant}: only \${trim.rows.length} specification rows were extracted (minimum 10).\`);
+    const categories = new Set(trim.rows.map(row => row.category));
+    const missing = required.filter(category => !categories.has(category));
+    if (missing.length) throw new Error(\`\${modelKey} / \${trim.sourceVariant}: required categories are missing: \${missing.join(", ")}.\`);
+    const seen = new Set();
+    trim.rows.forEach(row => {
+      const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
+      if (!row.category || !row.specification || !row.value || seen.has(key)) {
+        throw new Error(\`\${modelKey} / \${trim.sourceVariant}: blank or duplicate specification data was detected.\`);
+      }
+      seen.add(key);
+    });
+  });
+  return modelResult;
+}
+
+async function sha256Hex(buffer) {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("This browser does not support secure SHA-256 verification. Open TEAM RER over HTTPS in a current browser.");
+  }
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
+  const config = HMP_PDFJS_MODELS[modelKey];
+  if (!config) throw new Error("Unknown HMP model selection.");
+  const pageResults = [];
+  const detectedVariants = new Set();
+  const diagnostics = [];
+  let itemCount = 0;
+  pages.forEach(page => {
+    itemCount += (page.items || []).length;
+    const lines = makePageLines(page.items || [], page.pageNumber || 1);
+    const header = findHeaderOnPage(lines, modelKey);
+    if (!header) return;
+    const extracted = parsePageTable(lines, header);
+    extracted.variants.forEach(variant => detectedVariants.add(variant));
+    pageResults.push(extracted);
+    diagnostics.push({
+      page: page.pageNumber || 1,
+      variants: extracted.variants,
+      rows: extracted.parsedRows,
+      unresolvedRows: extracted.unresolvedRows
+    });
+  });
+  if (itemCount < 20) throw new Error("The PDF does not contain enough selectable text. Image-only brochures are rejected; no OCR service is used.");
+  if (!pageResults.length) throw new Error(\`\${modelKey}: PDF.js could not find a verifiable Variant/Trim header. No rows were imported.\`);
+
+  const combined = new Map();
+  detectedVariants.forEach(variant => combined.set(variant, new Map()));
+  pageResults.forEach(page => {
+    Object.entries(page.rowsByVariant).forEach(([variant, rows]) => {
+      const target = combined.get(variant) || new Map();
+      rows.forEach(row => {
+        const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
+        const prior = target.get(key);
+        if (prior && normalizePdfText(prior.value) !== normalizePdfText(row.value)) {
+          throw new Error(\`\${modelKey} / \${variant}: conflicting values across brochure pages for \${row.specification}.\`);
+        }
+        target.set(key, row);
+      });
+      combined.set(variant, target);
+    });
+  });
+  const trims = Array.from(combined.entries()).map(([sourceVariant, rows]) => ({sourceVariant,rows:Array.from(rows.values())}));
+  const result = {
+    model:modelKey,
+    slug:config.slug,
+    sourcePageUrl:\`https://www.hyundai.com/ph/en/find-a-car/\${config.slug}\`,
+    sourceTitle:\`Hyundai Motor Philippines official e-Brochure — \${modelKey}\`,
+    sourcePdfName:String(metadata.sourcePdfName || \`\${modelKey}.pdf\`).slice(0,180),
+    sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
+    sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
+    sourcePdfSize:Number(metadata.sourcePdfSize || 0),
+    pdfPages:Number(metadata.pdfPages || pages.length),
+    textItems:itemCount,
+    parser:\`Mozilla PDF.js \${PDFJS_VERSION}\`,
+    diagnostics,
+    trims
+  };
+  return validateModelResult(modelKey,result);
+}
+
+export async function analyzeHmpPdfFile(file, modelKey, sourcePdfUrl) {
+  const config = HMP_PDFJS_MODELS[modelKey];
+  if (!config) throw new Error("Select a valid Hyundai model for this brochure.");
+  if (!(file instanceof Blob) || file.size < 1000 || file.size > 25 * 1024 * 1024) {
+    throw new Error("Select a valid PDF between 1 KB and 25 MB.");
+  }
+  if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || "")) {
+    throw new Error("The selected file is not a PDF.");
+  }
+  if (!/^https:\/\/www\.hyundai\.com\/content\/dam\/hyundai\/(?:ph\/en|template_en\/en)\/data\/marketing\/brochure\/product\/.+\.pdf(?:[?#].*)?$/i.test(String(sourcePdfUrl || ""))) {
+    throw new Error("The official HMP brochure URL has not been verified. Refresh the brochure source list and try again.");
+  }
+  const buffer = await file.arrayBuffer();
+  const sourcePdfSha256 = await sha256Hex(buffer);
+  const data = new Uint8Array(buffer);
+  const pdfjs = await loadPdfJs();
+  const loadingTask = pdfjs.getDocument({
+    data,
+    cMapUrl: PDFJS_CMAPS,
+    cMapPacked: true,
+    standardFontDataUrl: PDFJS_FONTS,
+    wasmUrl: PDFJS_WASM,
+    useWorkerFetch: true,
+    isEvalSupported: false,
+    disableFontFace: false
+  });
+  const document = await loadingTask.promise;
+  try {
+    if (document.numPages > 40) throw new Error("This brochure has more than 40 pages. Refusing a long or unexpected PDF.");
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+      const page = await document.getPage(pageNumber);
+      const textContent = await page.getTextContent({ includeMarkedContent: false, disableNormalization: false });
+      pages.push({ pageNumber, items:textContent.items });
+      page.cleanup();
+    }
+    return analyzeHmpTextPages(modelKey,pages,{
+      sourcePdfName:file.name,
+      sourcePdfUrl:sourcePdfUrl,
+      sourcePdfSha256:sourcePdfSha256,
+      sourcePdfSize:file.size,
+      pdfPages:document.numPages
+    });
+  } finally {
+    await document.destroy();
+  }
+}
