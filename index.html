@@ -4033,6 +4033,15 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 .peegee-hmp-results strong{font-size:12px}
 .peegee-hmp-results ul{margin:8px 0 0;padding-left:18px;color:#c6e5d7;font-size:11px;line-height:1.65}
 .peegee-hmp-results .peegee-hmp-result-detail{margin-top:9px;color:#a9c8df;font-size:10px;line-height:1.55}
+.peegee-hmp-preview{display:grid;gap:8px;margin-top:13px}
+.peegee-hmp-preview details{border:1px solid rgba(140,190,225,.2);border-radius:9px;background:rgba(4,24,43,.34)}
+.peegee-hmp-preview summary{padding:9px 11px;color:#d8efff;font-size:11px;font-weight:800;cursor:pointer}
+.peegee-hmp-preview table{width:100%;border-collapse:collapse;font-size:10px}
+.peegee-hmp-preview th,.peegee-hmp-preview td{padding:6px 8px;border-top:1px solid rgba(145,185,215,.16);text-align:left;vertical-align:top}
+.peegee-hmp-preview th{color:#9fd2f4;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
+.peegee-hmp-preview td{color:#d4e5f3}
+.peegee-hmp-review-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:13px;padding:11px;border:1px solid rgba(115,190,150,.35);border-radius:9px;background:rgba(21,110,79,.09);color:#dcf8e8;font-size:11px;line-height:1.5}
+.peegee-hmp-review-confirm input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#28aa71}
 #peeGeeHmpMessage{margin-top:12px}
 #peeGeeHmpMessage.success{color:#a9edc7}
 #peeGeeHmpMessage.error{color:#ffc0c0}
@@ -13226,8 +13235,54 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       });
       const detail=document.createElement("div");
       detail.className="peegee-hmp-result-detail";
-      detail.textContent=trims+" trims · "+rows+" rows · "+(payloadBytes/1024).toFixed(1)+" KB validation payload. The server will independently verify each selected PDF against the current official HMP file before writing.";
-      host.append(heading,list,detail);
+      detail.textContent=trims+" trims · "+rows+" rows · "+(payloadBytes/1024).toFixed(1)+" KB validation payload. The server independently verifies each selected PDF against the current official HMP file before writing.";
+      const preview=document.createElement("div");
+      preview.className="peegee-hmp-preview";
+      results.forEach(model=>{
+        const modelDetails=document.createElement("details");
+        const modelSummary=document.createElement("summary");
+        modelSummary.textContent=model.model+" — "+model.trims.length+" trim(s)";
+        modelDetails.appendChild(modelSummary);
+        model.trims.forEach(trim=>{
+          const trimDetails=document.createElement("details");
+          const trimSummary=document.createElement("summary");
+          trimSummary.textContent=trim.sourceVariant+" — "+trim.rows.length+" rows";
+          const table=document.createElement("table");
+          const head=document.createElement("thead");
+          const headRow=document.createElement("tr");
+          ["Category","Specification","Value","Unit"].forEach(label=>{
+            const th=document.createElement("th");th.textContent=label;headRow.appendChild(th);
+          });
+          head.appendChild(headRow);
+          const body=document.createElement("tbody");
+          trim.rows.slice(0,18).forEach(record=>{
+            const row=document.createElement("tr");
+            [record.category,record.specification,record.value,record.unit||"—"].forEach(value=>{
+              const cell=document.createElement("td");cell.textContent=String(value||"—");row.appendChild(cell);
+            });
+            body.appendChild(row);
+          });
+          table.append(head,body);
+          const sampleNote=document.createElement("div");
+          sampleNote.className="peegee-hmp-result-detail";
+          sampleNote.textContent=trim.rows.length>18?"Showing first 18 of "+trim.rows.length+" extracted rows.":"All extracted rows shown.";
+          trimDetails.append(trimSummary,table,sampleNote);
+          modelDetails.appendChild(trimDetails);
+        });
+        preview.appendChild(modelDetails);
+      });
+      const reviewLabel=document.createElement("label");
+      reviewLabel.className="peegee-hmp-review-confirm";
+      const reviewInput=document.createElement("input");
+      reviewInput.type="checkbox";
+      reviewInput.id="peeGeeHmpReviewConfirm";
+      reviewInput.addEventListener("change",()=>{
+        $("peeGeeHmpCommitBtn").disabled=!reviewInput.checked||!peeGeeHmpPdfAnalysis;
+      });
+      const reviewText=document.createElement("span");
+      reviewText.textContent="I reviewed the detected model/trim labels and the extracted specification samples above. Import only these validated values.";
+      reviewLabel.append(reviewInput,reviewText);
+      host.append(heading,list,detail,preview,reviewLabel);
       host.classList.remove("hidden");
     }
     $("peeGeeHmpImportOpenBtn").addEventListener("click",async()=>{
@@ -13303,8 +13358,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         peeGeeHmpPdfAnalysis=payload;
         peeGeeHmpPdfPayloadText=payloadText;
         peeGeeHmpRenderAnalysis(ordered,payloadBytes);
-        $("peeGeeHmpCommitBtn").disabled=false;
-        peeGeeHmpSetMessage("Extraction complete. No spreadsheet rows have been changed yet.","success");
+        $("peeGeeHmpCommitBtn").disabled=true;
+        peeGeeHmpSetMessage("Extraction complete. Review the detected trim labels and sample values below, then confirm before importing.","success");
       }catch(error){
         peeGeeHmpPdfAnalysis=null;
         peeGeeHmpPdfPayloadText="";
@@ -13315,8 +13370,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     });
     $("peeGeeHmpCommitBtn").addEventListener("click",async()=>{
       if(!isSuperAdminSession()){showAccessDenied("Team RER Super Admin Access Only.");return;}
-      if(!peeGeeHmpPdfAnalysis||!peeGeeHmpPdfPayloadText){
-        peeGeeHmpSetMessage("Analyze and validate all six brochures before importing.","error");return;
+      if(!peeGeeHmpPdfAnalysis||!peeGeeHmpPdfPayloadText||!$("peeGeeHmpReviewConfirm")?.checked){
+        peeGeeHmpSetMessage("Analyze all six brochures and confirm that you reviewed the extracted values before importing.","error");return;
       }
       const totalTrims=peeGeeHmpPdfAnalysis.models.reduce((sum,model)=>sum+model.trims.length,0);
       const totalRows=peeGeeHmpPdfAnalysis.models.reduce((sum,model)=>sum+model.trims.reduce((count,trim)=>count+trim.rows.length,0),0);
