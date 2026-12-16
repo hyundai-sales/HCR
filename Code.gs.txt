@@ -4647,7 +4647,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         {name:'Displacement',pattern:/(?:engine\s+displacement|displacement|engine\s+size)\s*[:：-]?\s*([\d,]{3,7}(?:\.\d+)?)\s*(cc|l|litre|liter)?/i},
         {name:'Maximum power',pattern:/(?:maximum\s+power|max(?:imum)?\s+power|horsepower)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:ps|hp|kw)?)/i},
         {name:'Maximum torque',pattern:/(?:maximum\s+torque|max(?:imum)?\s+torque|\btorque\b)(?:\s*\([^)]*\))?\s*[:：-]?\s*(\d{1,4}(?:\.\d+)?\s*\/\s*[\d,]+\s*(?:nm|kgf.?m)?)/i},
-        {name:'Cylinder configuration',pattern:/(\d+\s*[- ]?cylinder[^.;]{0,50}|(?:inline|in-line|\u0049)\s*[- ]?\d)/i},
+        {name:'Cylinder configuration',pattern:/\b(?:(?:cylinder(?:\s+(?:configuration|layout|arrangement))?|number of cylinders?|engine cylinders?)\s*[:：-]?\s*(\d{1,2})(?:\s*cylinders?)?|\b(\d{1,2}\s*[- ]\s*cylinders?)|\b((?:inline|in-line|v|w)\s*[- ]?\d(?:\s*[- ]?\s*cylinders?)?))\b/i},
         {name:'Valve configuration',pattern:/(\d+\s*valve[^.;]{0,35})/i}
       ];
       const engineValues = new Map();
@@ -4660,7 +4660,9 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         engineProperties.forEach(item => {
           const match = item.pattern.exec(content);
           if (!match) return;
-          const value = (match[1] || '').trim() + (match[2] ? ' ' + match[2] : '');
+          const value = item.name === 'Cylinder configuration'
+            ? String(match.slice(1).find(part => String(part || '').trim()) || '').trim()
+            : (match[1] || '').trim() + (match[2] ? ' ' + match[2] : '');
           if (!value) return;
           if (!engineValues.has(item.name)) engineValues.set(item.name,new Map());
           const key = value.toLowerCase();
@@ -4707,8 +4709,12 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       const match=property.pattern.exec(content);
       if(!match) return;
       const before=content.slice(Math.max(0,match.index-150),Math.min(content.length,match.index+match[0].length+100));
+      const matchedValue = String(match[1] || match[2] || '').trim();
+      const matchedUnit = match.slice(2).map(part => String(part || '').trim()).find(part =>
+        /^(?:mm|cm|cc|l|litres?|liters?|ps|hp|kw|nm|kgf[-.\\s]?m)$/i.test(part)
+      ) || '';
       verified.push({
-        value:(match[1] || match[2] || '').trim()+' '+(match[3] || ''),
+        value:[matchedValue,matchedUnit].filter(Boolean).join(' '),
         excerpt:before.trim(),
         url:String(result.url).trim(),
         title:String(result.title || 'Hyundai Motor Philippines').trim()
