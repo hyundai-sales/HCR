@@ -1,8 +1,8 @@
 const PDFJS_VERSION = "6.5.438";
-const PDFJS_BASE = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/build/\`;
-const PDFJS_CMAPS = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/cmaps/\`;
-const PDFJS_FONTS = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/standard_fonts/\`;
-const PDFJS_WASM = \`https://cdn.jsdelivr.net/npm/pdfjs-dist@\${PDFJS_VERSION}/wasm/\`;
+const PDFJS_BASE = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/`;
+const PDFJS_CMAPS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/cmaps/`;
+const PDFJS_FONTS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`;
+const PDFJS_WASM = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/wasm/`;
 let pdfjsPromise;
 
 export const HMP_PDFJS_MODELS = Object.freeze({
@@ -28,8 +28,8 @@ function cleanText(value) {
 
 async function loadPdfJs() {
   if (!pdfjsPromise) {
-    pdfjsPromise = import(\`\${PDFJS_BASE}pdf.mjs\`).then(pdfjs => {
-      pdfjs.GlobalWorkerOptions.workerSrc = \`\${PDFJS_BASE}pdf.worker.mjs\`;
+    pdfjsPromise = import(`${PDFJS_BASE}pdf.mjs`).then(pdfjs => {
+      pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}pdf.worker.mjs`;
       return pdfjs;
     }).catch(error => {
       pdfjsPromise = null;
@@ -308,7 +308,7 @@ function parsePageTable(lines, header) {
         const key = normalizePdfText(category) + "|" + normalizePdfText(specification);
         const current = rowsByVariant[variant].get(key);
         if (current && normalizePdfText(current.value) !== normalizePdfText(value)) {
-          throw new Error(\`Conflicting values for \${variant}: \${category} / \${specification}.\`);
+          throw new Error(`Conflicting values for ${variant}: ${category} / ${specification}.`);
         }
         rowsByVariant[variant].set(key, { category, specification, value, unit });
       });
@@ -332,25 +332,25 @@ function validateModelResult(modelKey, modelResult) {
     const expected = config.variants.map(normalizePdfText).sort();
     const actual = detected.map(normalizePdfText).sort();
     if (expected.length !== actual.length || expected.some((value, index) => value !== actual[index])) {
-      throw new Error(\`\${modelKey}: detected brochure trims do not exactly match the expected HMP variants. Detected: \${detected.join(", ") || "none"}.\`);
+      throw new Error(`${modelKey}: detected brochure trims do not exactly match the expected HMP variants. Detected: ${detected.join(", ") || "none"}.`);
     }
   } else {
     if (!detected.length || detected.some(value => !isVariantCandidate(value))) {
-      throw new Error(\`\${modelKey}: no valid trim labels could be confirmed from the brochure header.\`);
+      throw new Error(`${modelKey}: no valid trim labels could be confirmed from the brochure header.`);
     }
   }
 
   const required = ["Dimensions", "Engine", "Steering", "Chassis"];
   modelResult.trims.forEach(trim => {
-    if (trim.rows.length < 10) throw new Error(\`\${modelKey} / \${trim.sourceVariant}: only \${trim.rows.length} specification rows were extracted (minimum 10).\`);
+    if (trim.rows.length < 10) throw new Error(`${modelKey} / ${trim.sourceVariant}: only ${trim.rows.length} specification rows were extracted (minimum 10).`);
     const categories = new Set(trim.rows.map(row => row.category));
     const missing = required.filter(category => !categories.has(category));
-    if (missing.length) throw new Error(\`\${modelKey} / \${trim.sourceVariant}: required categories are missing: \${missing.join(", ")}.\`);
+    if (missing.length) throw new Error(`${modelKey} / ${trim.sourceVariant}: required categories are missing: ${missing.join(", ")}.`);
     const seen = new Set();
     trim.rows.forEach(row => {
       const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
       if (!row.category || !row.specification || !row.value || seen.has(key)) {
-        throw new Error(\`\${modelKey} / \${trim.sourceVariant}: blank or duplicate specification data was detected.\`);
+        throw new Error(`${modelKey} / ${trim.sourceVariant}: blank or duplicate specification data was detected.`);
       }
       seen.add(key);
     });
@@ -389,7 +389,7 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
     });
   });
   if (itemCount < 20) throw new Error("The PDF does not contain enough selectable text. Image-only brochures are rejected; no OCR service is used.");
-  if (!pageResults.length) throw new Error(\`\${modelKey}: PDF.js could not find a verifiable Variant/Trim header. No rows were imported.\`);
+  if (!pageResults.length) throw new Error(`${modelKey}: PDF.js could not find a verifiable Variant/Trim header. No rows were imported.`);
 
   const combined = new Map();
   detectedVariants.forEach(variant => combined.set(variant, new Map()));
@@ -400,7 +400,7 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
         const key = normalizePdfText(row.category) + "|" + normalizePdfText(row.specification);
         const prior = target.get(key);
         if (prior && normalizePdfText(prior.value) !== normalizePdfText(row.value)) {
-          throw new Error(\`\${modelKey} / \${variant}: conflicting values across brochure pages for \${row.specification}.\`);
+          throw new Error(`${modelKey} / ${variant}: conflicting values across brochure pages for ${row.specification}.`);
         }
         target.set(key, row);
       });
@@ -411,15 +411,15 @@ export function analyzeHmpTextPages(modelKey, pages, metadata = {}) {
   const result = {
     model:modelKey,
     slug:config.slug,
-    sourcePageUrl:\`https://www.hyundai.com/ph/en/find-a-car/\${config.slug}\`,
-    sourceTitle:\`Hyundai Motor Philippines official e-Brochure — \${modelKey}\`,
-    sourcePdfName:String(metadata.sourcePdfName || \`\${modelKey}.pdf\`).slice(0,180),
+    sourcePageUrl:`https://www.hyundai.com/ph/en/find-a-car/${config.slug}`,
+    sourceTitle:`Hyundai Motor Philippines official e-Brochure — ${modelKey}`,
+    sourcePdfName:String(metadata.sourcePdfName || `${modelKey}.pdf`).slice(0,180),
     sourcePdfUrl:String(metadata.sourcePdfUrl || ""),
     sourcePdfSha256:String(metadata.sourcePdfSha256 || "").toLowerCase(),
     sourcePdfSize:Number(metadata.sourcePdfSize || 0),
     pdfPages:Number(metadata.pdfPages || pages.length),
     textItems:itemCount,
-    parser:\`Mozilla PDF.js \${PDFJS_VERSION}\`,
+    parser:`Mozilla PDF.js ${PDFJS_VERSION}`,
     diagnostics,
     trims
   };
