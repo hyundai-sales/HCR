@@ -7604,8 +7604,10 @@ function doPost(e) {
     const user = authorizeTeamRerUser_(params.idToken);
     if (serverDiag) teamRerServerDiagMark_('authorizationMs', authStartedAt);
     auditUser = user;
+    // PeeGee chat is available to every authenticated TEAM RER member.
+    // Keep private dashboard and knowledge-gap administration Super Admin-only.
     const peeGeeOnlyActions = [
-      'peeGeeGet', 'peeGeeChat', 'peeGeeAnswerFeedback', 'peeGeeKnowledgeGapLog',
+      'peeGeeGet',
       'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
       'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive'
     ];
