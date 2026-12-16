@@ -13382,7 +13382,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         $("peeGeeHmpCommitBtn").disabled=true;
         peeGeeHmpSetMessage("Extraction complete. Review the detected trim labels and sample values below, then confirm before importing.","success");
       }catch(error){
-        assignments.forEach(item=>{item.file=null;});
         peeGeeHmpPdfFiles=[];
         peeGeeHmpPdfAnalysis=null;
         peeGeeHmpPdfPayloadText="";
