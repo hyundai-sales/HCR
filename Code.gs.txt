@@ -4711,7 +4711,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       const before=content.slice(Math.max(0,match.index-150),Math.min(content.length,match.index+match[0].length+100));
       const matchedValue = String(match[1] || match[2] || '').trim();
       const matchedUnit = match.slice(2).map(part => String(part || '').trim()).find(part =>
-        /^(?:mm|cm|cc|l|litres?|liters?|ps|hp|kw|nm|kgf[-.\\s]?m)$/i.test(part)
+        /^(?:mm|cm|cc|l|litres?|liters?|ps|hp|kw|nm|kgf[-.]?m)$/i.test(part)
       ) || '';
       verified.push({
         value:[matchedValue,matchedUnit].filter(Boolean).join(' '),
