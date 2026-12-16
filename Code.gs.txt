@@ -10491,10 +10491,14 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
     const expectedUrl='https://www.hyundai.com/ph/en/find-a-car/'+config.slug;
     if (sourcePageUrl!==expectedUrl) throw new Error(name+': official HMP source page URL does not match the selected model.');
     const sourcePdfName=text(model.sourcePdfName);
+    const sourcePdfUrl=text(model.sourcePdfUrl);
+    const sourcePdfSha256=text(model.sourcePdfSha256).toLowerCase();
+    const sourcePdfSize=Number(model.sourcePdfSize || 0);
     if (!/\.pdf$/i.test(sourcePdfName) || sourcePdfName.length>180) throw new Error(name+': invalid source PDF filename.');
-    const pages=Number(model.pdfPages || 0);
-    const textItems=Number(model.textItems || 0);
-    if (!Number.isInteger(pages) || pages<1 || pages>40 || !Number.isInteger(textItems) || textItems<80) {
+    if (!/^[a-f0-9]{64}$/.test(sourcePdfSha256)) throw new Error(name+': missing valid SHA-256 fingerprint for the selected PDF.');
+    if (!Number.isInteger(sourcePdfSize) || sourcePdfSize<1000 || sourcePdfSize>25*1024*1024) throw new Error(name+': the selected PDF size is outside the accepted range.');
+    if (!Number.isInteger(Number(model.pdfPages)) || Number(model.pdfPages)<1 || Number(model.pdfPages)>40 ||
+        !Number.isInteger(Number(model.textItems)) || Number(model.textItems)<80) {
       throw new Error(name+': PDF text/page diagnostics are outside the accepted limits.');
     }
     if (!Array.isArray(model.diagnostics) || !model.diagnostics.length) throw new Error(name+': no verified specification table diagnostic was supplied.');
