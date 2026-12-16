@@ -163,8 +163,8 @@ function findHeaderOnPage(lines, modelKey) {
 function mapCategory(text) {
   const value = normalizePdfText(text);
   // Match category-band headings only; specification labels are mapped separately.
-  if (/^(?:DIMENSION|DIMENSIONS|DIMENSIONWEIGHT|DIMENSIONSWEIGHT)$/.test(value)) return "Dimensions";
-  if (/^(?:ENGINE|ENGINETRANSMISSION|MOTORENGINE|MOTORENGINETRANSMISSION|POWERTRAIN|POWERTRAINTRANSMISSION|ELECTRICMOTOR|TRANSMISSION)$/.test(value)) return "Engine";
+  if (/^(?:DIMENSION|DIMENSIONS|DIMENSIONWEIGHT|DIMENSIONSWEIGHT|DIMENSIONANDWEIGHT|DIMENSIONSANDWEIGHT)$/.test(value)) return "Dimensions";
+  if (/^(?:ENGINE|ENGINETRANSMISSION|MOTORTRANSMISSION|MOTORENGINE|MOTORENGINETRANSMISSION|POWERTRAIN|POWERTRAINTRANSMISSION|ELECTRICMOTOR|TRANSMISSION)$/.test(value)) return "Engine";
   if (/^STEERING$/.test(value)) return "Steering";
   if (/^CHASSIS$/.test(value)) return "Chassis";
   if (/^HYUNDAISMARTSENSE$/.test(value)) return "Hyundai SmartSense";
@@ -175,7 +175,9 @@ function mapCategory(text) {
 }
 
 function isUnit(text) {
-  return /^(?:MM|CM|M|CC|PS(?:\s*\/\s*RPM)?|NM(?:\s*\/\s*RPM)?|KG(?:-M)?|L|KW|KWH|V|KM|RPM|FRONT\s*\/\s*REAR|FRONT|REAR|DRIVER|PASSENGER|MATERIAL|TYPE|UNIT)$/i.test(cleanText(text));
+  // Only physical units belong in the unit column. Front/Rear, Material,
+  // Driver and Passenger are HMP subcategory labels and must remain in specs.
+  return /^(?:MM|CM|M|CC|PS(?:\s*\/\s*RPM)?|NM(?:\s*\/\s*RPM)?|KG(?:-M)?|L|KW|KWH|V|KM|RPM|UNIT)$/i.test(cleanText(text));
 }
 
 function inferCategory(label, currentCategory) {
@@ -204,16 +206,30 @@ function assignValueSpans(fragments, columns) {
   if (fragments.length === 1) {
     const fragment = fragments[0];
     const allColumnsCenter = centers.reduce((sum, center) => sum + center, 0) / centers.length;
-    const nearest = centers.map((center, index) => ({ index, error: Math.abs(fragment.center - center) }))
-      .sort((a, b) => a.error - b.error);
     const isWideSharedCell = Math.abs(fragment.center - allColumnsCenter) <= typicalGap * 0.14 &&
       fragment.width >= typicalGap * 0.62;
     if (isWideSharedCell) return [columns.map((_, index) => index)];
-    if (nearest[0].error <= typicalGap * 0.18 &&
-        (nearest.length === 1 || nearest[1].error - nearest[0].error >= typicalGap * 0.12)) {
-      return [[nearest[0].index]];
+
+    const candidates = [];
+    for (let start = 0; start < centers.length; start++) {
+      for (let end = start; end < centers.length; end++) {
+        const expected = centers.slice(start, end + 1).reduce((sum, center) => sum + center, 0) / (end - start + 1);
+        const error = Math.abs(fragment.center - expected);
+        if (error <= typicalGap * 0.18) candidates.push({ start, end, error });
+      }
     }
-    throw new Error("A single value is centered between multiple trim columns and its cell span cannot be verified from PDF text positions.");
+    candidates.sort((a, b) => a.error - b.error || (b.end - b.start) - (a.end - a.start));
+    const best = candidates[0];
+    const competing = candidates[1];
+    if (!best) throw new Error("A single value could not be aligned to a trim column.");
+    // If a central trim center is also the midpoint of a merged span, text
+    // coordinates alone cannot tell which cells the PDF merged. Reject instead
+    // of assigning a common value to one trim or copying a trim-specific value.
+    if (competing && competing.error - best.error <= typicalGap * 0.035 &&
+        (competing.start !== best.start || competing.end !== best.end)) {
+      throw new Error("A single value has multiple plausible trim-column spans. Its merged-cell boundary cannot be verified from PDF text positions.");
+    }
+    return [Array.from({ length: best.end - best.start + 1 }, (_, offset) => best.start + offset)];
   }
   const candidateSets = fragments.map(fragment => {
     const options = [];
@@ -297,7 +313,10 @@ function parsePageTable(lines, header) {
 
     const valueSpans = assignValueSpans(right, columns);
     const unit = unitFragments.map(item => item.text).join(" ") || (category === "Dimensions" ? "mm" : "");
-    const specification = label.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    const specification = label
+      .replace(/\s*\(([^)]*)\)\s*/g, (match, detail) => isUnit(detail) ? " " : " " + detail + " ")
+      .replace(/\s+/g, " ")
+      .trim();
     if (!specification) continue;
 
     right.forEach((fragment, valueIndex) => {
