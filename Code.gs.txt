@@ -7710,7 +7710,7 @@ function doPost(e) {
     const peeGeeOnlyActions = [
       'peeGeeKnowledgeGapsGet', 'peeGeeKnowledgeGapSave',
       'peeGeeKnowledgeGapStatus', 'peeGeeKnowledgeGapArchive',
-      'hmpPdfJsImport', 'hmpPdfJsSourcesGet', 'hmpPdfJsSourcesGet'
+      'hmpPdfJsImport', 'hmpPdfJsSourcesGet'
     ];
     if (peeGeeOnlyActions.indexOf(String(params.action || '')) !== -1) {
       requireTeamRerSuperAdminAccess_(user);
@@ -10549,7 +10549,17 @@ function peeGeeValidateHmpPdfJsImportPayload_(user,payloadText) {
         throw new Error(name+': the PDF.js result did not include every expected official brochure trim.');
       }
     }
-    return {model:name,sourcePageUrl:sourcePageUrl,sourcePdfName:sourcePdfName,sourceTitle:'Hyundai Motor Philippines official e-Brochure — '+name,trims:trims};
+    return {
+      model:name,
+      slug:config.slug,
+      sourcePageUrl:sourcePageUrl,
+      sourcePdfName:sourcePdfName,
+      sourcePdfUrl:sourcePdfUrl,
+      sourcePdfSha256:sourcePdfSha256,
+      sourcePdfSize:sourcePdfSize,
+      sourceTitle:'Hyundai Motor Philippines official e-Brochure — '+name,
+      trims:trims
+    };
   });
   if (Object.keys(allowed).some(name=>!seenModels.has(name))) throw new Error('The import must include each of the six pending HMP models.');
   if (totalTrims>20 || totalRows>1600) throw new Error('The import exceeds the 20-trim / 1,600-row safety limit.');
