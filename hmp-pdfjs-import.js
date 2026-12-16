@@ -153,7 +153,14 @@ function findHeaderOnPage(lines, modelKey) {
     occurrences.sort((a, b) => a.center - b.center).forEach(item => {
       if (!unique.some(existing => normalizePdfText(existing.phrase) === normalizePdfText(item.phrase))) unique.push(item);
     });
-    if (!hasVariantMarker && !hasModelMarker && unique.length < 2) return;
+    const isSingleConfiguredTrim = Array.isArray(config.variants) &&
+      config.variants.length === 1 && unique.length === 1 &&
+      normalizePdfText(unique[0].phrase) === normalizePdfText(config.variants[0]);
+    // Single-trim flyers often print the exact powertrain/trim without a
+    // "Variant" column marker or a nearby "Specifications" heading. Permit
+    // that exact configured label as the anchor; strict row/category checks
+    // still decide whether the page is importable.
+    if (!hasVariantMarker && !hasModelMarker && unique.length < 2 && !isSingleConfiguredTrim) return;
     if (config.variants && unique.length !== config.variants.length) return;
     if (!config.variants && !hasVariantMarker && unique.length < 2) return;
 
