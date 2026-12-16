@@ -57,7 +57,7 @@ export default {
       if (targetModel && normalize(item.model) !== normalize(targetModel)) return false;
       if (targetVariant && normalize(item.variant) !== normalize(targetVariant)) return false;
       return true;
-    });
+    }).map((item, index) => ({ ...item, index: index + 1 }));
     if (!scoped.length) {
       return json({
         answer: "I couldn't find a verified answer in the available Hyundai records. Please specify the exact model and variant, or ask an administrator to update PeeGee's knowledge base.",
