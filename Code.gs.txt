@@ -2892,7 +2892,7 @@ function peeGeeExtractHmpPdfVariantFromLayout_(layout,allHeaders,sourceVariant) 
     const firstCenter = columns[0].center;
     const secondCenter = columns.length>1 ? columns[1].center : null;
     const firstValueBoundary = columns.length>1
-      ? (firstCenter+secondCenter)/2
+      ? firstCenter - (secondCenter-firstCenter)/2
       : header.marker.right + (firstCenter-header.marker.right)*0.68;
 
     const pageHeaders = allHeaders.filter(item=>item.pageIndex===header.pageIndex);
