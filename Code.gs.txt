@@ -1989,10 +1989,7 @@ function runHyundaiOfficialSpecsFullImport() {
  */
 function runHyundaiOfficialSpecsBrochureRetry() {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) {
-    throw new Error('Another Hyundai specifications import is already running.');
-  }
-
+  if (!lock.tryLock(10000)) throw new Error('Another Hyundai specifications import is already running.');
   try {
     const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36';
     const spreadsheet = getTeamRerSpreadsheet_();
@@ -2006,63 +2003,45 @@ function runHyundaiOfficialSpecsBrochureRetry() {
       {name:'VENUE',slug:'venue'}
     ];
     const summary = {
-      success:true,
-      modelsAttempted:models.length,
-      modelsImported:0,
-      modelsSkipped:[],
-      trimsImported:0,
-      rowsWritten:0,
-      modelResults:[]
+      success:false,modelsAttempted:models.length,modelsImported:0,
+      modelsSkipped:[],trimsImported:0,rowsWritten:0,modelResults:[],
+      extractionEngine:'Google Document AI Layout Parser v3.5'
     };
+    peeGeeGetHmpDocumentAiConfig_();
 
     models.forEach(model=>{
       try {
         const pageResult = peeGeeFetchHmpModelCodePage_(model.slug,userAgent);
-        const pageHtml = (pageResult.htmlCandidates || [])
-          .map(item=>String(item.html || '')).join('\n');
-        if (!pageHtml) {
-          throw new Error('No successful HMP model page was returned for brochure discovery.');
-        }
-        const result = peeGeeImportHmpBrochureFallback_(
-          model,pageHtml,existingRecords,'Asia/Manila'
-        );
+        const pageHtml = (pageResult.htmlCandidates || []).map(item=>String(item.html || '')).join('\n');
+        if (!pageHtml) throw new Error('No successful HMP model page was returned for brochure discovery.');
+        const result = peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,'Asia/Manila');
         if (!result.success) {
-          summary.modelsSkipped.push({
-            model:model.name,
-            reason:result.reason || 'No brochure trims were imported.',
-            pageUrl:pageResult.url
-          });
+          summary.modelsSkipped.push({model:model.name,reason:result.reason || 'No complete structured specification tables were extracted.',pageUrl:pageResult.url});
           return;
         }
         summary.modelsImported++;
         summary.trimsImported += result.trimsImported;
         summary.rowsWritten += result.rowsWritten;
         summary.modelResults.push({
-          model:model.name,
-          slug:model.slug,
-          sourceMethod:'HMP official e-Brochure PDF (no OCR conversion)',
-          sourcePageUrl:pageResult.url,
-          sourcePdfUrl:result.sourcePdfUrl,
-          trimsImported:result.trimsImported,
-          rowsWritten:result.rowsWritten,
-          trimErrors:result.trimErrors
+          model:model.name,slug:model.slug,
+          sourceMethod:'HMP official e-Brochure PDF — Google Document AI Layout Parser v3.5',
+          sourcePageUrl:pageResult.url,sourcePdfUrl:result.sourcePdfUrl,
+          trimsImported:result.trimsImported,rowsWritten:result.rowsWritten,
+          extractionDiagnostics:result.extractionDiagnostics || []
         });
-      } catch (error) {
-        summary.modelsSkipped.push({
-          model:model.name,
-          reason:String(error && error.message || error)
-        });
+      } catch(error) {
+        summary.modelsSkipped.push({model:model.name,reason:String(error && error.message || error)});
       }
     });
-
-    summary.success = summary.modelsImported > 0;
-    Logger.log('HMP BROCHURE RETRY SUMMARY: ' + JSON.stringify(summary));
+    summary.success = summary.modelsImported>0;
+    summary.completedAt = Utilities.formatDate(new Date(),'Asia/Manila','yyyy-MM-dd HH:mm:ss');
+    summary.note = 'Document AI structured table cells and explicit rowSpan/colSpan data are used. Every detected trim for a model is validated before one worksheet range write. If a trim or cell association is ambiguous, no rows for that model are written.';
+    Logger.log('HMP DOCUMENT AI BROCHURE RETRY SUMMARY: '+JSON.stringify(summary));
     return summary;
   } finally {
     lock.releaseLock();
   }
 }
-
 function peeGeeImportAllHmpLiveSpecifications_(config) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
@@ -2447,164 +2426,431 @@ function peeGeeValidateHmpBrochureExtraction_(extracted,sourceVariant) {
 }
 
 function peeGeeImportHmpBrochureFallback_(model,pageHtml,existingRecords,timezone) {
-  let temporaryDocId = '';
   try {
     const pdfUrl = peeGeeFindHmpBrochureUrlForModel_(pageHtml,model);
     const pdfResponse = UrlFetchApp.fetch(pdfUrl,{
-      muteHttpExceptions:true,
-      followRedirects:true,
+      muteHttpExceptions:true,followRedirects:true,
       headers:{'User-Agent':'Mozilla/5.0 (compatible; TEAM-RER-PeeGee/1.0)'}
     });
     const pdfStatus = pdfResponse.getResponseCode();
-    const pdfBlob = pdfResponse.getBlob().setName('HMP-' + model.slug + '-Specifications.pdf');
+    const pdfBlob = pdfResponse.getBlob().setName('HMP-'+model.slug+'-Specifications.pdf');
     const pdfBytes = pdfBlob.getBytes();
-    if (pdfStatus < 200 || pdfStatus >= 300 || pdfBytes.length < 1000 ||
-        String.fromCharCode.apply(null,pdfBytes.slice(0,4)) !== '%PDF') {
-      throw new Error('Official brochure fetch did not return a valid PDF (HTTP ' + pdfStatus + ').');
+    if (pdfStatus<200 || pdfStatus>=300 || pdfBytes.length<1000 ||
+        String.fromCharCode.apply(null,pdfBytes.slice(0,4))!=='%PDF') {
+      throw new Error('Official brochure fetch did not return a valid PDF (HTTP '+pdfStatus+').');
+    }
+    if (pdfBytes.length>20*1024*1024) {
+      throw new Error('The official brochure exceeds Document AI Layout Parser online limit of 20 MB. No worksheet records were changed.');
     }
 
-    if (typeof Drive === 'undefined' || !Drive.Files ||
-        (typeof Drive.Files.create !== 'function' && typeof Drive.Files.insert !== 'function')) {
-      throw new Error('Google Drive API service is not enabled; add it under Apps Script Services (+) to read the official PDF.');
+    const document = peeGeeProcessHmpBrochureWithDocumentAi_(pdfBytes,model);
+    const parsed = peeGeeFindHmpDocumentAiVariantHeaders_(document,model);
+    if (!parsed.variants.length) {
+      throw new Error('Document AI did not return a structured table header containing recognizable HMP trim labels. No records were written.');
     }
 
-    const converted = peeGeeConvertHmpPdfToGoogleDoc_(
-      pdfBlob,'TEMP_PeeGee_HMP_' + model.slug + '_Specs_' + Date.now()
-    );
-    temporaryDocId = converted && converted.id ? converted.id : '';
-    if (!temporaryDocId) throw new Error('Google Drive did not return the converted document ID.');
-
-    const document = DocumentApp.openById(temporaryDocId);
-    const body = document.getBody();
-    const variants = peeGeeFindHmpBrochureVariants_(body,model.name,model.slug);
-    if (!variants.length) {
-      throw new Error('The HMP brochure did not expose a recognizable variant header. No records were written.');
-    }
-
-    const result = {
-      success:false,
-      sourcePdfUrl:pdfUrl,
-      trimsImported:0,
-      rowsWritten:0,
-      trimErrors:[]
-    };
-    variants.forEach(sourceVariant=>{
-      let extracted;
+    const staged=[];
+    const trimErrors=[];
+    const diagnostics=[];
+    parsed.variants.forEach(sourceVariant=>{
       try {
-        extracted = peeGeeExtractHmpVariantTable_(body,sourceVariant);
-      } catch (error) {
-        result.trimErrors.push({
-          trim:sourceVariant,
-          reason:String(error && error.message || error)
-        });
-        return;
-      }
-      const extractionCheck = peeGeeValidateHmpBrochureExtraction_(extracted,sourceVariant);
-      if (!extractionCheck.valid) {
-        result.trimErrors.push({
-          trim:sourceVariant,
-          reason:extractionCheck.reason
-        });
-        return;
-      }
-
-      const priorMapping = existingRecords.find(record =>
-        peeGeeNormalizeKnowledgeText_(record.model) === peeGeeNormalizeKnowledgeText_(model.name) &&
-        peeGeeNormalizeKnowledgeText_(record.sourceVariant || '') === peeGeeNormalizeKnowledgeText_(sourceVariant)
-      );
-      const targetVariant = priorMapping ? priorMapping.variant : sourceVariant;
-      // A brochure without an explicit model-year label must not be presented
-      // as the current model year. Preserve an approved existing mapping only.
-      const modelYear = priorMapping ? priorMapping.modelYear : 'Not stated by HMP';
-      const verifiedAt = Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
-      const mappingNote =
-        'Official HMP Philippines e-Brochure source variant "' + sourceVariant +
-        '". Stored under the exact brochure variant label. Model Year is "' + modelYear +
-        '" because the brochure/API did not publish a model-year field; no MY was inferred.';
-      try {
-        peeGeeUpsertHmpSpecificationRows_({
-          model:model.name,
-          modelYear:modelYear,
-          variant:targetVariant,
+        const extracted=peeGeeExtractHmpDocumentAiVariant_(parsed.tables,sourceVariant);
+        const check=peeGeeValidateHmpBrochureExtraction_(extracted,sourceVariant);
+        if (!check.valid) {
+          trimErrors.push({trim:sourceVariant,reason:check.reason});
+          return;
+        }
+        const required=['Dimensions','Engine','Steering','Chassis'];
+        const missing=required.filter(category=>!extracted.rows.some(row=>row.category===category));
+        if (missing.length) {
+          trimErrors.push({trim:sourceVariant,reason:'Structured table is missing required categories: '+missing.join(', ')+'.'});
+          return;
+        }
+        const prior=existingRecords.find(record=>
+          peeGeeNormalizeKnowledgeText_(record.model)===peeGeeNormalizeKnowledgeText_(model.name) &&
+          peeGeeNormalizeKnowledgeText_(record.sourceVariant || '')===peeGeeNormalizeKnowledgeText_(sourceVariant)
+        );
+        staged.push({
           sourceVariant:sourceVariant,
-          rows:extracted.rows,
-          sourceUrl:pdfUrl,
-          sourceTitle:'Hyundai Motor Philippines official e-Brochure — ' + model.name + ' — ' + sourceVariant,
-          verifiedAt:verifiedAt,
-          mappingNote:mappingNote,
-          importMethod:'HMP official PDF auto-import v2'
+          targetVariant:prior ? prior.variant : sourceVariant,
+          modelYear:prior ? prior.modelYear : 'Not stated by HMP',
+          rows:extracted.rows
         });
-        result.trimsImported++;
-        result.rowsWritten += extracted.rows.length;
-      } catch (writeError) {
-        result.trimErrors.push({
-          trim:sourceVariant,
-          reason:'Could not write validated specification rows: ' + String(writeError && writeError.message || writeError)
+        diagnostics.push({
+          trim:sourceVariant,rows:extracted.rows.length,
+          categories:[...new Set(extracted.rows.map(row=>row.category))],
+          matchedTableSegments:extracted.matchingTableCount,
+          extractionMode:extracted.extractionMode
         });
+      } catch(error) {
+        trimErrors.push({trim:sourceVariant,reason:String(error && error.message || error)});
       }
     });
-    result.success = result.trimsImported > 0;
-    if (!result.success) {
-      const trimFailureText = result.trimErrors.map(item =>
-        item.trim + ': ' + item.reason
-      ).join(' | ');
-      result.reason = trimFailureText ||
-        'No complete technical specification tables were extracted.';
-      const rawDocumentText = String(body.getText() || '');
-      const tableMarkers = [
-        rawDocumentText.lastIndexOf('\nVariant\n'),
-        rawDocumentText.lastIndexOf('\nTechnical Specifications\n'),
-        rawDocumentText.lastIndexOf('\nVehicle Specifications\n'),
-        rawDocumentText.lastIndexOf('\nSpecifications\n')
-      ].filter(index=>index >= 0);
-      const variantMarkers = variants
-        .map(variant=>rawDocumentText.lastIndexOf(variant))
-        .filter(index=>index >= 0);
-      const tableStart = tableMarkers.length
-        ? Math.max(...tableMarkers)
-        : (variantMarkers.length ? Math.max(...variantMarkers) : -1);
-      const diagnosticStart = tableStart >= 0 ? Math.max(0,tableStart - 700) :
-        Math.max(0,rawDocumentText.length - 3600);
-      const diagnosticEnd = Math.min(rawDocumentText.length,diagnosticStart + 3600);
-      const tableLines = rawDocumentText.slice(diagnosticStart,diagnosticEnd)
-        .split(/\r?\n/)
-        .map((line,index)=>String(index+1).padStart(3,'0') + ': ' + line)
-        .join('\n');
-      Logger.log('HMP BROCHURE TABLE TEXT DIAGNOSTIC: ' + JSON.stringify({
-        model:model.name,
-        tableCount:body.getTables().length,
-        paragraphCount:body.getParagraphs().length,
-        textLength:rawDocumentText.length,
-        detectedVariants:variants,
-        tableStartIndex:tableStart,
-        tableText:tableLines
-      }));
-    } else if (result.trimErrors.length) {
-      Logger.log('HMP BROCHURE PARTIAL TRIM ERRORS: ' + JSON.stringify({
-        model:model.name,
-        errors:result.trimErrors
-      }));
+
+    if (trimErrors.length || staged.length!==parsed.variants.length) {
+      return {
+        success:false,sourcePdfUrl:pdfUrl,trimsImported:0,rowsWritten:0,
+        trimErrors:trimErrors,
+        reason:trimErrors.map(item=>item.trim+': '+item.reason).join(' | ') ||
+          'Not every detected trim passed validation; no records were written.'
+      };
     }
-    return result;
-  } catch (error) {
+
+    const verifiedAt=Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd HH:mm:ss');
+    const configs=staged.map(item=>({
+      model:model.name,modelYear:item.modelYear,variant:item.targetVariant,
+      sourceVariant:item.sourceVariant,rows:item.rows,sourceUrl:pdfUrl,
+      sourceTitle:'Hyundai Motor Philippines official e-Brochure — '+model.name+' — '+item.sourceVariant,
+      verifiedAt:verifiedAt,
+      mappingNote:'Official HMP Philippines e-Brochure source variant "'+item.sourceVariant+
+        '". Stored under the exact brochure variant label. Model Year is "'+item.modelYear+
+        '" because the brochure/API did not publish a model-year field; no MY was inferred.',
+      importMethod:'HMP official PDF auto-import v3 (Document AI Layout Parser)'
+    }));
+    const written=peeGeeUpsertHmpSpecificationRowsBatch_(configs);
     return {
-      success:false,
-      reason:String(error && error.message || error),
-      sourcePdfUrl:'',
-      trimsImported:0,
-      rowsWritten:0,
-      trimErrors:[]
+      success:true,sourcePdfUrl:pdfUrl,trimsImported:staged.length,
+      rowsWritten:written.rowsWritten,trimErrors:[],extractionDiagnostics:diagnostics
     };
-  } finally {
-    if (temporaryDocId) {
-      try {
-        if (Drive.Files.remove) Drive.Files.remove(temporaryDocId);
-        else DriveApp.getFileById(temporaryDocId).setTrashed(true);
-      } catch (cleanupError) {
-        Logger.log('Temporary HMP brochure conversion cleanup warning: ' + cleanupError.message);
-      }
-    }
+  } catch(error) {
+    return {success:false,reason:String(error && error.message || error),sourcePdfUrl:'',trimsImported:0,rowsWritten:0,trimErrors:[]};
   }
+}
+
+/**
+ * Billable Google Cloud integration. Configure these Script Properties only
+ * after creating a Layout Parser processor and enabling billing:
+ * HMP_DOCUMENT_AI_ENABLED=TRUE
+ * HMP_DOCUMENT_AI_PROJECT_ID=<Google Cloud project ID>
+ * HMP_DOCUMENT_AI_PROCESSOR_ID=<Layout Parser processor ID>
+ * Layout Parser v3.5 currently supports US/EU locations; this code pins US.
+ */
+function peeGeeGetHmpDocumentAiConfig_() {
+  const p=PropertiesService.getScriptProperties();
+  const enabled=String(p.getProperty('HMP_DOCUMENT_AI_ENABLED') || '').trim().toUpperCase();
+  const projectId=String(p.getProperty('HMP_DOCUMENT_AI_PROJECT_ID') || '').trim();
+  const processorId=String(p.getProperty('HMP_DOCUMENT_AI_PROCESSOR_ID') || '').trim();
+  if (enabled!=='TRUE') {
+    throw new Error('Document AI import is disabled. Set HMP_DOCUMENT_AI_ENABLED=TRUE only after the Google Cloud processor and billing are configured.');
+  }
+  if (!/^[a-z][a-z0-9:.-]{4,61}[a-z0-9]$/.test(projectId)) {
+    throw new Error('Set HMP_DOCUMENT_AI_PROJECT_ID to the Google Cloud project ID.');
+  }
+  if (!/^[a-f0-9-]{10,}$/i.test(processorId)) {
+    throw new Error('Set HMP_DOCUMENT_AI_PROCESSOR_ID to the Layout Parser processor ID.');
+  }
+  return {projectId:projectId,processorId:processorId,location:'us',version:'pretrained-layout-parser-v3.5-2026-07-09'};
+}
+
+function peeGeeProcessHmpBrochureWithDocumentAi_(pdfBytes,model) {
+  const config=peeGeeGetHmpDocumentAiConfig_();
+  const resource='projects/'+config.projectId+'/locations/'+config.location+
+    '/processors/'+config.processorId+'/processorVersions/'+config.version;
+  const url='https://'+config.location+'-documentai.googleapis.com/v1beta3/'+resource+':process';
+  const payload={
+    rawDocument:{content:Utilities.base64Encode(pdfBytes),mimeType:'application/pdf'},
+    processOptions:{layoutConfig:{enableTableAnnotation:true,enableImageAnnotation:false}},
+    fieldMask:'documentLayout,text'
+  };
+  const response=UrlFetchApp.fetch(url,{
+    method:'post',contentType:'application/json',payload:JSON.stringify(payload),
+    headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},
+    muteHttpExceptions:true
+  });
+  const status=response.getResponseCode();
+  const body=response.getContentText();
+  if (status<200 || status>=300) {
+    let detail=body;
+    try {
+      const errorJson=JSON.parse(body);
+      detail=errorJson.error && errorJson.error.message ? errorJson.error.message : body;
+    } catch(ignored) {}
+    if (status===401 || status===403) {
+      throw new Error('Document AI authorization failed (HTTP '+status+'): '+detail+
+        ' Add https://www.googleapis.com/auth/cloud-platform to the Apps Script manifest and grant the executing account Document AI access.');
+    }
+    throw new Error('Document AI Layout Parser failed (HTTP '+status+'): '+detail);
+  }
+  let result;
+  try { result=JSON.parse(body); }
+  catch(error) { throw new Error('Document AI returned invalid JSON for '+model.name+'.'); }
+  const document=result.document || result;
+  if (!document || !document.documentLayout || !Array.isArray(document.documentLayout.blocks)) {
+    throw new Error('Document AI returned no documentLayout.blocks for '+model.name+'. Confirm table annotation is enabled and the processor version is Layout Parser v3.5.');
+  }
+  return document;
+}
+
+function peeGeeDocumentAiBlockText_(blocks) {
+  if (!Array.isArray(blocks)) return '';
+  const parts=[];
+  blocks.forEach(block=>{
+    if (!block) return;
+    if (block.textBlock && block.textBlock.text) parts.push(String(block.textBlock.text));
+    if (block.imageBlock && block.imageBlock.imageText) parts.push(String(block.imageBlock.imageText));
+    if (block.textBlock && Array.isArray(block.textBlock.blocks)) parts.push(peeGeeDocumentAiBlockText_(block.textBlock.blocks));
+    if (block.listBlock && Array.isArray(block.listBlock.listEntries)) {
+      block.listBlock.listEntries.forEach(entry=>parts.push(peeGeeDocumentAiBlockText_(entry.blocks)));
+    }
+  });
+  return parts.join(' ').replace(/\s+/g,' ').trim();
+}
+
+function peeGeeCollectDocumentAiTables_(blocks,output) {
+  if (!Array.isArray(blocks)) return output;
+  blocks.forEach(block=>{
+    if (!block) return;
+    if (block.tableBlock) {
+      output.push(peeGeeBuildDocumentAiTableGrid_(block.tableBlock));
+      const allRows=[].concat(block.tableBlock.headerRows || [],block.tableBlock.bodyRows || []);
+      allRows.forEach(row=>(row.cells || []).forEach(cell=>peeGeeCollectDocumentAiTables_(cell.blocks,output)));
+    }
+    if (block.textBlock && Array.isArray(block.textBlock.blocks)) peeGeeCollectDocumentAiTables_(block.textBlock.blocks,output);
+    if (block.listBlock && Array.isArray(block.listBlock.listEntries)) {
+      block.listBlock.listEntries.forEach(entry=>peeGeeCollectDocumentAiTables_(entry.blocks,output));
+    }
+  });
+  return output;
+}
+
+function peeGeeBuildDocumentAiTableGrid_(tableBlock) {
+  const sourceRows=[].concat(tableBlock.headerRows || [],tableBlock.bodyRows || []);
+  const occupiedUntil={};
+  const rows=[];
+  sourceRows.forEach((sourceRow,rowIndex)=>{
+    const cells=[];
+    let cursor=0;
+    (sourceRow.cells || []).forEach(sourceCell=>{
+      const span=Math.max(1,Number(sourceCell.colSpan) || 1);
+      const rowSpan=Math.max(1,Number(sourceCell.rowSpan) || 1);
+      let start=cursor;
+      let overlap=true;
+      while (overlap) {
+        overlap=false;
+        for (let col=start;col<start+span;col++) {
+          if (occupiedUntil[col] && occupiedUntil[col]>=rowIndex) {
+            start=col+1;overlap=true;break;
+          }
+        }
+      }
+      const end=start+span-1;
+      cells.push({text:peeGeeDocumentAiBlockText_(sourceCell.blocks),start:start,end:end,colSpan:span,rowSpan:rowSpan});
+      if (rowSpan>1) {
+        for (let col=start;col<=end;col++) occupiedUntil[col]=Math.max(occupiedUntil[col] || 0,rowIndex+rowSpan-1);
+      }
+      cursor=end+1;
+    });
+    rows.push({index:rowIndex,cells:cells.sort((a,b)=>a.start-b.start)});
+  });
+  return {rows:rows,caption:String(tableBlock.caption || '')};
+}
+
+function peeGeeHmpKnownPdfVariants_(slug) {
+  const variants={
+    'tucson':['1.6T HEV GLS 6AT','2.0 Diesel GLS+ 8AT','2.0 Gas GLS 6AT'],
+    'new-creta':['1.5T N Line 7DCT','1.5 Premium IVT','1.5 GLS IVT','1.5 GL IVT'],
+    'all-new-kona':['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'],
+    'venue':['1.6 GLS 6AT','1.6 GL 6AT','1.6 GL 6MT'],
+    'ioniq9':['EV Calligraphy AWD Long Range'],
+    'ioniq5N':['EV AWD']
+  };
+  return (variants[String(slug || '').trim()] || []).slice();
+}
+
+function peeGeeHmpLooksLikeBrochureVariant_(value) {
+  const text=String(value || '').replace(/\s+/g,' ').trim();
+  if (!text || text.length>90) return false;
+  if (/^ev\b/i.test(text)) return /\b(?:awd|2wd|fwd|long range|standard range)\b/i.test(text);
+  return /\b(?:ivt|(?:6|7|8)\s*(?:at|mt|dct)|hev|crdi)\b/i.test(text) &&
+    /\b(?:gls|gl|premium|n\s*line|calligraphy|plus|x)\b/i.test(text);
+}
+
+function peeGeeFindHmpDocumentAiVariantHeaders_(document,model) {
+  const tables=peeGeeCollectDocumentAiTables_(document.documentLayout.blocks,[]);
+  const known=peeGeeHmpKnownPdfVariants_(model.slug);
+  const variants=[];
+  const headers=[];
+  tables.forEach((table,tableIndex)=>{
+    table.rows.forEach(row=>{
+      const cells=row.cells;
+      if (!cells.length) return;
+      const labels=cells.map(cell=>peeGeeNormalizeKnowledgeText_(cell.text));
+      const marker=labels.findIndex(value=>value==='variant' || value==='trim');
+      let variantStart=-1;
+      if (marker>=0) variantStart=cells[marker].end+1;
+      else if (labels[0]==='category' && labels[1]==='specification' &&
+          /^(?:unit|unit subcategory)$/.test(labels[2] || '')) variantStart=cells[2].end+1;
+      else if (labels[0]==='specification' &&
+          /^(?:unit|unit subcategory)$/.test(labels[1] || '')) variantStart=cells[1].end+1;
+      if (variantStart<0) return;
+
+      const columns=[];
+      cells.filter(cell=>cell.start>=variantStart).forEach(cell=>{
+        const candidate=String(cell.text || '').replace(/\s+/g,' ').trim();
+        const key=peeGeeNormalizeKnowledgeText_(candidate);
+        const isKnown=known.some(value=>peeGeeNormalizeKnowledgeText_(value)===key);
+        if (!key || (!isKnown && !peeGeeHmpLooksLikeBrochureVariant_(candidate))) return;
+        if (!columns.some(item=>peeGeeNormalizeKnowledgeText_(item.variant)===key)) {
+          columns.push({variant:candidate,start:cell.start,end:cell.end});
+        }
+      });
+      if (!columns.length) return;
+      columns.sort((a,b)=>a.start-b.start);
+      headers.push({tableIndex:tableIndex,rowIndex:row.index,cells:cells,columns:columns});
+      columns.forEach(column=>{
+        if (!variants.some(value=>peeGeeNormalizeKnowledgeText_(value)===peeGeeNormalizeKnowledgeText_(column.variant))) {
+          variants.push(column.variant);
+        }
+      });
+    });
+  });
+  return {tables:tables,headers:headers,variants:variants};
+}
+
+function peeGeeHmpLayoutCellAtColumn_(cells,column) {
+  return cells.find(cell=>column>=cell.start && column<=cell.end) || null;
+}
+
+function peeGeeExtractHmpDocumentAiVariant_(tables,sourceVariant) {
+  const key=peeGeeNormalizeKnowledgeText_(sourceVariant);
+  const rows=[];
+  let matchingTableCount=0;
+
+  tables.forEach(table=>{
+    table.rows.forEach(headerRow=>{
+      const cells=headerRow.cells;
+      const labels=cells.map(cell=>peeGeeNormalizeKnowledgeText_(cell.text));
+      const marker=labels.findIndex(value=>value==='variant' || value==='trim');
+      let variantStart=-1;
+      let structured=false;
+      let specificationColumn=0;
+      let categoryColumn=-1;
+      let unitColumn=-1;
+      if (marker>=0) variantStart=cells[marker].end+1;
+      else if (labels[0]==='category' && labels[1]==='specification' &&
+          /^(?:unit|unit subcategory)$/.test(labels[2] || '')) {
+        structured=true;categoryColumn=0;specificationColumn=1;unitColumn=2;
+        variantStart=cells[2].end+1;
+      } else if (labels[0]==='specification' &&
+          /^(?:unit|unit subcategory)$/.test(labels[1] || '')) {
+        specificationColumn=0;unitColumn=1;variantStart=cells[1].end+1;
+      }
+      if (variantStart<0) return;
+      const selected=cells.find(cell=>cell.start>=variantStart && peeGeeNormalizeKnowledgeText_(cell.text)===key);
+      if (!selected) return;
+      matchingTableCount++;
+
+      let currentCategory='General';
+      for (let r=headerRow.index+1;r<table.rows.length;r++) {
+        const row=table.rows[r];
+        const labelCell=peeGeeHmpLayoutCellAtColumn_(row.cells,specificationColumn);
+        const categoryCell=structured ? peeGeeHmpLayoutCellAtColumn_(row.cells,categoryColumn) : null;
+        const unitCell=unitColumn>=0
+          ? peeGeeHmpLayoutCellAtColumn_(row.cells,unitColumn)
+          : peeGeeHmpLayoutCellAtColumn_(row.cells,1);
+        const valueCell=row.cells.find(cell=>
+          cell.start<=selected.start && cell.end>=selected.start &&
+          cell.start>=(structured ? 3 : variantStart)
+        );
+        if (!labelCell) continue;
+
+        const label=String(labelCell.text || '').replace(/\s+/g,' ').trim();
+        const categoryLabel=categoryCell ? String(categoryCell.text || '').replace(/\s+/g,' ').trim() : '';
+        const mapped=peeGeeHmpCategoryHeader_(categoryLabel || label);
+        const transmission=peeGeeNormalizeKnowledgeText_(label)==='transmission' && !!valueCell;
+        if (mapped && !transmission) {
+          currentCategory=mapped;
+          if (!structured || !label) continue;
+        }
+        if (!label || /^(?:item|category|specification|variant|trim|unit|unit subcategory)$/i.test(peeGeeNormalizeKnowledgeText_(label))) continue;
+        if (!valueCell || !String(valueCell.text || '').trim()) continue;
+
+        const category=transmission ? 'Engine' : currentCategory;
+        let value=String(valueCell.text || '').replace(/\s+/g,' ').trim();
+        if (/^(?:-|—|–|n\/a)$/i.test(value)) value='Not equipped';
+        let unit=unitCell && unitCell.start!==selected.start
+          ? String(unitCell.text || '').replace(/\s+/g,' ').trim()
+          : '';
+        if (!unit || /^(?:-|—|–|n\/a)$/i.test(unit)) unit=peeGeeHmpUnitForSpec_(label,category,'');
+        const specification=label.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+        rows.push({category:category,specification:specification,value:value,unit:unit});
+      }
+    });
+  });
+
+  const unique=[];
+  const indexByKey={};
+  rows.forEach(row=>{
+    const rowKey=[peeGeeNormalizeKnowledgeText_(row.category),peeGeeNormalizeKnowledgeText_(row.specification)].join('|');
+    if (!Object.prototype.hasOwnProperty.call(indexByKey,rowKey)) {
+      indexByKey[rowKey]=unique.length;unique.push(row);return;
+    }
+    const prior=unique[indexByKey[rowKey]];
+    if (peeGeeNormalizeKnowledgeText_(prior.value)!==peeGeeNormalizeKnowledgeText_(row.value) ||
+        peeGeeNormalizeKnowledgeText_(prior.unit)!==peeGeeNormalizeKnowledgeText_(row.unit)) {
+      throw new Error('Conflicting repeated table values for "'+row.specification+'" in trim "'+sourceVariant+'". No records were written.');
+    }
+  });
+  return {
+    rows:unique,detectedVariant:sourceVariant,matchingTableCount:matchingTableCount,
+    extractionMode:'Document AI structured table cells with rowSpan/colSpan'
+  };
+}
+
+function peeGeeUpsertHmpSpecificationRowsBatch_(configs) {
+  if (!Array.isArray(configs) || !configs.length) throw new Error('No validated HMP specification trims were supplied for writing.');
+  const setup=setupHyundaiOfficialSpecs_();
+  if (!setup || !setup.success) throw new Error('Could not prepare the Hyundai Official Specs worksheet.');
+  const sheet=getTeamRerSpreadsheet_().getSheetByName('Hyundai Official Specs');
+  const headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getDisplayValues()[0];
+  const col={};
+  headers.forEach((header,index)=>{col[peeGeeNormalizeKnowledgeText_(header)]=index;});
+  const required=PEEGEE_HYUNDAI_SPECS_HEADERS_.map(header=>col[peeGeeNormalizeKnowledgeText_(header)]);
+  if (required.some(index=>typeof index!=='number')) throw new Error('The Hyundai Official Specs worksheet is missing one or more required columns.');
+  const width=headers.length;
+  const currentRows=sheet.getLastRow()>1 ? sheet.getRange(2,1,sheet.getLastRow()-1,width).getValues() : [];
+  const keyFor=row=>[
+    row[col['model']],row[col['model year']],row[col['variant']],row[col['category']],row[col['specification']]
+  ].map(value=>peeGeeNormalizeKnowledgeText_(value)).join('|');
+  const rowByKey={};
+
+  configs.forEach(config=>{
+    const prefix=[config.model,config.modelYear,config.variant].map(value=>peeGeeNormalizeKnowledgeText_(value)).join('|')+'|';
+    currentRows.forEach((row,index)=>{
+      if (keyFor(row).indexOf(prefix)!==0) return;
+      if (/^HMP official (?:PDF|API) auto-import/i.test(String(row[col['import method']] || ''))) {
+        row[col['status']]='Superseded';
+        rowByKey[keyFor(row)]=index;
+      }
+    });
+  });
+
+  let rowsWritten=0;
+  configs.forEach(config=>{
+    config.rows.forEach(record=>{
+      const row=new Array(width).fill('');
+      row[col['model']]=config.model;
+      row[col['model year']]=config.modelYear;
+      row[col['variant']]=config.variant;
+      row[col['category']]=record.category;
+      row[col['specification']]=record.specification;
+      row[col['value']]=record.value;
+      row[col['unit']]=record.unit;
+      row[col['source url']]=config.sourceUrl;
+      row[col['source title']]=config.sourceTitle;
+      row[col['verified at']]=config.verifiedAt;
+      row[col['status']]='Active';
+      row[col['source variant']]=config.sourceVariant;
+      row[col['import method']]=config.importMethod;
+      row[col['mapping note']]=config.mappingNote;
+      const rowKey=keyFor(row);
+      if (Object.prototype.hasOwnProperty.call(rowByKey,rowKey)) currentRows[rowByKey[rowKey]]=row;
+      else {currentRows.push(row);rowByKey[rowKey]=currentRows.length-1;}
+      rowsWritten++;
+    });
+  });
+  if (currentRows.length) sheet.getRange(2,1,currentRows.length,width).setValues(currentRows);
+  return {success:true,model:configs[0].model,trimsWritten:configs.length,rowsWritten:rowsWritten};
 }
 
 function peeGeeFindHmpBrochureUrlForModel_(html,model) {
