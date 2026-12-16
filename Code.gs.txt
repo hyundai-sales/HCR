@@ -6326,7 +6326,10 @@ function peeGeeChat_(user, payloadText) {
   let reply = forcedReply || directActivityReply || (knowledge
     ? knowledge.reply
     : liveModuleReply || activityReply || peeGeeBuildLocalReply_(effectiveMessage, getPeeGeeData_(user)));
-  if (!forcedReply && knowledge && !officialSpecsReply && !moduleGuideReply && !liveModuleReply && !activityReply) {
+  // Keep transactional pricing and promotion answers deterministic. Workers AI is
+  // reserved for vehicle knowledge and must not rewrite cash discounts or DP offers.
+  const isCommercialOfferQuery = /\b(?:cash\s+discount|cash\s+promotion|bank\s*p\.?\s*o\.?|promotion|promotions|promo|freebies|voucher|downpayment|down\s+payment|financing\s+dp|price\s+list|srp|amortization|monthly)\b/i.test(effectiveMessage);
+  if (!forcedReply && knowledge && !officialSpecsReply && !moduleGuideReply && !liveModuleReply && !activityReply && !isCommercialOfferQuery) {
     try {
       const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
       const selectedVehicle = peeGeeFindVehicleInText_(effectiveMessage, vehicles);
