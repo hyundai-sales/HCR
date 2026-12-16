@@ -8882,9 +8882,9 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         // USER generation is keyed by the authenticated account, not the visible
         // consultant dropdown. The backend resolves that identity from its
         // verified Users-sheet record and does not return a consultant field.
-        const responseConsultant = responseIsAdmin
-          ? String(result.consultant || $("consultant").value || "").trim()
-          : "";
+        const responseConsultant = String(
+          result.consultant || (responseIsAdmin ? $("consultant").value : authorizedUser && authorizedUser.name) || ""
+        ).trim();
         const responseKey = responseWorksheet + "|" + responseConsultant;
         if (responseKey !== priceListPdfGenerationKey || responseWorksheet !== String($("worksheet").value || "").trim()) return;
         priceListRequestPerfRoundTripMs = priceListRequestPerfStartedAt
@@ -15444,8 +15444,11 @@ body #orgChartEditor #orgCancelBtn {
       const worksheet = String($("worksheet").value || "").trim();
       if (!worksheet) return { error:"Please select a worksheet." };
       const isAdmin = authorizedUser && ["admin","super admin","superadmin"].includes(String(authorizedUser.role || "").toLowerCase().replace(/[_-]+/g," "));
-      const consultant = isAdmin ? String($("consultant").value || "").trim() : "";
-      if (isAdmin && !consultant) return { error:"Please select a sales consultant." };
+      // Use the same consultant identity the server will resolve for each role.
+      const consultant = isAdmin
+        ? String($("consultant").value || "").trim()
+        : String(authorizedUser && authorizedUser.name || "").trim();
+      if (!consultant) return { error:isAdmin ? "Please select a sales consultant." : "Your sales consultant profile could not be resolved. Please sign in again." };
       return { worksheet, consultant, key:worksheet + "|" + consultant };
     }
 
