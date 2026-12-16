@@ -51,7 +51,10 @@ test('extracts a multi-trim VENUE-style table and shares only a visibly wide mer
   assert.ok(mt);
   const map=Object.fromEntries(mt.rows.map(row=>[row.specification,row.value]));
   assert.equal(map.Overall,'4,040 x 1,770 x 1,565');
+  assert.equal(map.Wheelbase,'2,520');
   assert.equal(map.Transmission,'6-Speed MT');
+  assert.equal(map.Suspension,'MacPherson / Torsion');
+  assert.equal(map['Steering Type'],'Motor-Driven Power Steering');
   for(const category of ['Dimensions','Engine','Steering','Chassis'])assert.ok(mt.rows.some(row=>row.category===category));
   assert.equal(result.sourcePdfSha256,'a'.repeat(64));
 });
