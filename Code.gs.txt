@@ -5601,6 +5601,32 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
     .filter(item => item && item.role === 'user')
     .slice(-6).map(item => String(item.content || '')).join(' ');
   const isFollowUp = /^(and|what about|how about|also)\b/.test(lower);
+  // Score and achievement questions use the exact same audited scoring engine
+  // that drives the PeeGee mascot and dashboard; USER scope is enforced there.
+  const asksForScore = /\b(score|scores|points|activity rating|performance rating|how am i doing|my performance)\b/.test(lower);
+  const asksForAchievement = /\b(achievement|achievements|milestone|milestones|unlocked|earned)\b/.test(lower);
+  if (asksForScore || asksForAchievement) {
+    const activity = getPeeGeeData_(user);
+    const isIndividual = activity.mode === 'individual';
+    const subject = isIndividual ? 'your' : 'the team’s';
+    const lines = [];
+    if (asksForScore) {
+      lines.push(subject.charAt(0).toUpperCase() + subject.slice(1) + ' current ' + activity.scoreLabel.toLowerCase() + ' is ' + activity.score + '/100.');
+      lines.push('This score uses qualifying activity from the last 7 days and follows the same scoring rules as your PeeGee mascot.');
+      lines.push('Recorded qualifying activities: ' + activity.summary.current7 + ' in the last 7 days.');
+    }
+    if (asksForAchievement) {
+      const milestones = Array.isArray(activity.milestones) ? activity.milestones : [];
+      lines.push(milestones.length
+        ? 'Achievements and milestones: ' + milestones.join(' ')
+        : 'There are no unlocked milestones in the current 7-day evaluation period yet.');
+    }
+    if (asksForScore && Array.isArray(activity.analytics && activity.analytics.recommendations) && activity.analytics.recommendations.length) {
+      lines.push('To improve: ' + activity.analytics.recommendations.slice(0,2).join(' '));
+    }
+    return lines.join(' ');
+  }
+
   const asksForCount = /\b(how many|count|counts|total|number of|generated|created|made|produce|produced)\b/.test(lower) ||
     (/^(and|what about|how about|also)\b/.test(lower) && /\b(how many|count|counts|total|number of|generated|created)\b/i.test(priorText));
   const mentionsMetric = /\b(application|applications|credit app|credit apps|quotation|quotations|vehicle quote|vehicle quotes|price list|amortization|pdfs?)\b/.test(lower);
