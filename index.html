@@ -26,6 +26,15 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">
   <title>TEAM RER | Hyundai Sales Tools</title>
 
+  <!-- Start critical Firebase module and service connections before the app markup is parsed. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+  <link rel="preconnect" href="https://securetoken.googleapis.com">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js" crossorigin>
+
   <style>
     @font-face {
       font-family: "Hyundai Sans Head KR";
