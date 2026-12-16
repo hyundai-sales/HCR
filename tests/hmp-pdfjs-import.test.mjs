@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeHmpTextPages, normalizePdfText } from '../hmp-pdfjs-import.js';
+import { analyzeHmpTextPages, normalizePdfText, HMP_PDF_MAX_BYTES, HMP_PDF_FINGERPRINT_CHUNK_BYTES, validateHmpPdfFileSize } from '../hmp-pdfjs-import.js';
 
 function item(str,x,y,width=Math.max(18,str.length*5.2),height=8){
   return {str,width,height,transform:[1,0,0,1,x,y]};
@@ -49,7 +49,7 @@ test('normalizes trim labels consistently',()=>{
 test('extracts a multi-trim VENUE-style table and shares only a visibly wide merged value',()=>{
   const result=analyzeHmpTextPages('VENUE',[{pageNumber:1,items:venueFixture()}],{
     sourcePdfName:'HMP-VENUE.pdf',sourcePdfUrl:'https://www.hyundai.com/content/dam/hyundai/ph/en/data/marketing/brochure/product/venue/HYUNDAI-VENUE.pdf',
-    sourcePdfSha256:'a'.repeat(64),sourcePdfSize:12000,pdfPages:1
+    sourcePdfFingerprint:'a'.repeat(64),sourcePdfChunkSize:HMP_PDF_FINGERPRINT_CHUNK_BYTES,sourcePdfChunkSha256:['b'.repeat(64)],sourcePdfSize:12000,pdfPages:1
   });
   assert.equal(result.trims.length,3);
   const mt=result.trims.find(trim=>trim.sourceVariant==='1.6 GL 6MT');
@@ -65,7 +65,7 @@ test('extracts a multi-trim VENUE-style table and shares only a visibly wide mer
   assert.equal(map['Seats Passenger'],'4-Way Manual Adjust');
   assert.equal(map['Seats Rear'],'6:4 Split (Folding)');
   for(const category of ['Dimensions','Engine','Steering','Chassis'])assert.ok(mt.rows.some(row=>row.category===category));
-  assert.equal(result.sourcePdfSha256,'a'.repeat(64));
+  assert.equal(result.sourcePdfFingerprint,'a'.repeat(64));\n  assert.equal(result.sourcePdfChunkSha256.length,1);
 });
 
 test('rejects a short central value when PDF text positions cannot distinguish a merged cell from one trim cell',()=>{
@@ -139,4 +139,13 @@ test('detects dynamic KONA trim headers and rejects unrecognized variant text',(
   const unknown=values.filter(entry=>!['1.6 HEV Premium 6DCT','1.6 HEV GLS 6DCT'].includes(entry.str));
   unknown.push(item('1.6 HEV Luxury 6DCT',550,700,125));
   assert.throws(()=>analyzeHmpTextPages('KONA',[{pageNumber:1,items:unknown}]),/Variant\/Trim header/);
+});
+
+test('accepts large official brochure files up to 200 MiB without accepting oversized files',()=>{
+  assert.equal(HMP_PDF_MAX_BYTES,200*1024*1024);
+  assert.equal(HMP_PDF_FINGERPRINT_CHUNK_BYTES,20*1024*1024);
+  assert.equal(validateHmpPdfFileSize(Math.round(181.83*1024*1024)),true);
+  assert.equal(validateHmpPdfFileSize(Math.round(41.29*1024*1024)),true);
+  assert.throws(()=>validateHmpPdfFileSize(200*1024*1024+1),/between 1 KB and 200 MB/);
+  assert.throws(()=>validateHmpPdfFileSize(999),/between 1 KB and 200 MB/);
 });
