@@ -538,7 +538,7 @@ function analyzeHmpTextPage(modelKey, page) {
 function buildHmpPdfResult(modelKey, pageResults, itemCount, metadata = {}) {
   const config = HMP_PDFJS_MODELS[modelKey];
   if (!config) throw new Error("Unknown HMP model selection.");
-  if (itemCount < 20) throw new Error("The PDF does not contain enough selectable text. Image-only brochures are rejected; no OCR service is used.");
+  if (itemCount < 20) throw new Error("The PDF does not contain enough readable text after selectable-text extraction and browser OCR. No verifiable specification table was found.");
   if (!pageResults.length) throw new Error(modelKey + ": PDF.js could not find a verifiable Variant/Trim header. No rows were imported.");
 
   const combined = new Map();
