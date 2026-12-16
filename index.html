@@ -139,12 +139,12 @@
       box-shadow:0 7px 18px rgba(13,32,50,.22); overflow:hidden;
     }
     #pdfPages .pdf-print-paper.is-feeding { transition:height var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1),transform var(--feed-duration, 10000ms) cubic-bezier(.22,.61,.36,1); }
-    #pdfPages .pdf-print-paper.is-feeding.is-complete { height:300px; transform:translate(-50%,0); opacity:1; transition-duration:900ms; }
+    #pdfPages .pdf-print-paper.is-feeding.is-complete { height:300px; transform:translate(-50%,0); opacity:1; transition-duration:450ms; }
     /* Price List is A4 landscape; portrait worksheets retain the existing paper geometry. */
     #pdfPages .pdf-printing-stage.is-landscape .pdf-print-paper {
       width:min(82%,300px); height:calc(212px * var(--feed-progress, 0.15));
     }
-    #pdfPages .pdf-printing-stage.is-landscape .pdf-print-paper.is-feeding.is-complete { height:212px; }
+    #pdfPages .pdf-printing-stage.is-landscape .pdf-print-paper.is-feeding.is-complete { height:212px; transition-duration:450ms; }
     #pdfPages .pdf-print-paper img { position:absolute; left:0; bottom:0; display:block; width:100%; height:auto; max-width:none; filter:blur(1.35px); transform:scale(1.015); transform-origin:bottom center; }
     #pdfPages .pdf-printer { margin-top:12px; }
     #pdfPages .pdf-printer-action {
@@ -15011,14 +15011,14 @@ body #orgChartEditor #orgCancelBtn {
           openPriceListPdfPreview(false, readyPdfBytes);
         }
       };
-      renderPriceListPrinterPaperFromPdf().finally(() => {
-        if (paper && !paper.classList.contains("is-complete")) {
-          paper.classList.add("is-complete");
-          window.setTimeout(finishToPreview, 950);
-        } else {
-          finishToPreview();
-        }
-      });
+      // The printer feed is decorative. Do not parse and rasterize the PDF here:
+      // the actual preview renderer will process the document once, after this transition.
+      if (paper && !paper.classList.contains("is-complete")) {
+        paper.classList.add("is-complete");
+        window.setTimeout(finishToPreview, 470);
+      } else {
+        finishToPreview();
+      }
     }
 
     async function openPriceListPdfPreview(deferRender = false, sourcePdfBytes = null) {
