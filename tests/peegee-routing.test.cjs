@@ -30,6 +30,7 @@ const cases = [
   ['What are the colors of STARGAZER 1.5 GLS Plus X IVT?', 'vehicle_specs'],
   ['What is the cash discount for STARGAZER?', 'commercial'],
   ['What is the difference between IVT and CVT?', 'general_automotive'],
+  ['How does engine braking work?', 'general_automotive'],
   ['Compare Mitsubishi Xpander with Toyota Veloz.', 'general_automotive'],
   ['How do I use Credit Application?', 'module'],
   ['Hello PeeGee!', 'conversation']
