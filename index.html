@@ -8738,13 +8738,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         // Load PeeGee's own visual and data sources first. Only after they are ready,
         // load the remaining workspace assets and app data concurrently.
         const appStartupDataPromise = (async()=>{
-          window.setPeeGeeIntroLoadState?.("Downloading PeeGee resources",0,22,false);
+          window.setPeeGeeIntroLoadState?.("Downloading PeeGee resources",0,19,false);
           await Promise.all([
             window.preloadPeeGeeForIntro?.() || Promise.resolve(),
             Promise.resolve(window.preloadPeeGeeKnowledgeSources?.()).then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee knowledge sources ready")),
             loadPeeGee().then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee activity data ready"))
           ]);
-          window.setPeeGeeIntroLoadState?.("Downloading TEAM RER resources",12,22,false);
+          window.setPeeGeeIntroLoadState?.("Downloading TEAM RER resources",12,19,false);
           await Promise.all([
             window.preloadTeamRerAssetsForIntro?.() || Promise.resolve(),
             loadAppData().then(()=>window.bumpPeeGeeIntroLoadState?.("Workspace data ready")).catch(error=>{
@@ -8753,7 +8753,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
               throw error;
             })
           ]);
-          window.setPeeGeeIntroLoadState?.("All required resources are ready",22,22,true);
+          window.setPeeGeeIntroLoadState?.("All required resources are ready",19,19,true);
         })().catch(error=>{
           console.warn("Onboarding preload:",error);
           window.setPeeGeeIntroLoadState?.("Some resources could not be loaded. Retry to continue.",0,1,false,true);
@@ -20906,7 +20906,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   window.setPeeGeeIntroLoadState=setLoadState;
   window.bumpPeeGeeIntroLoadState=label=>{
     introLoadDone++;
-    setLoadState(label,introLoadDone,22,false,false);
+    setLoadState(label,introLoadDone,19,false,false);
   };
   async function preloadAsset(src){
     const absolute=new URL(src,location.href).href;
@@ -20927,17 +20927,25 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     return src;
   }
   async function preloadAssetGroup(assets,label){
-    await Promise.all(assets.map(src=>preloadAsset(src).then(()=>{
-      window.bumpPeeGeeIntroLoadState?.(label);
-    })));
+    await Promise.all(assets.map(async src=>{
+      const shortName=src.split("/").pop();
+      setLoadState("Downloading "+shortName,introLoadDone,19,false,false);
+      await preloadAsset(src);
+      window.bumpPeeGeeIntroLoadState?.("Downloaded "+shortName);
+    }));
   }
   function preloadPeeGeeResources(){
     const assets=["assets/peegee_focused.gif","assets/peegee_excited.gif","assets/peegee_thinking.gif","assets/peegee_concerned.gif","assets/peegee_confused.gif","assets/peegee_happy.gif","assets/peegee_celebrating.gif","assets/peegee_full_body.gif","assets/peegee_sleeping.gif","assets/peegee_surprised.gif"];
     return preloadAssetGroup(assets,"Downloading PeeGee resources");
   }
   function preloadTeamRerResources(){
-    const assets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","hyundai-cainta-cover.jpg","assets/alex_jauk-printer-sound-197880.mp3","assets/universfield-new-notification-036-485897.mp3","assets/hyundai_sound.mp3","icons/team-rer-192.png","icons/team-rer-512.png"];
-    return preloadAssetGroup(assets,"Downloading TEAM RER resources");
+    const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","hyundai-cainta-cover.jpg","icons/team-rer-192.png","icons/team-rer-512.png"];
+    const optionalAudio=["assets/alex_jauk-printer-sound-197880.mp3","assets/universfield-new-notification-036-485897.mp3","assets/hyundai_sound.mp3"];
+    const optionalCache=Promise.allSettled(optionalAudio.map(src=>preloadAsset(src)));
+    optionalCache.then(results=>results.forEach((result,index)=>{
+      if(result.status==="rejected")console.warn("Optional sound preload skipped:",optionalAudio[index],result.reason);
+    }));
+    return preloadAssetGroup(requiredAssets,"Downloading TEAM RER resources");
   }
   window.preloadPeeGeeForIntro=preloadPeeGeeResources;
   window.preloadTeamRerAssetsForIntro=preloadTeamRerResources;
