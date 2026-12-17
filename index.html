@@ -6994,6 +6994,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           replay.title="Replay PeeGee's answer";
           replay.setAttribute("aria-label","Replay PeeGee's answer");
           replay.addEventListener("click",()=>{
+            node.dataset.peegeeCatchupQueued="true";
             if(!peeGeeSpeechEnabled)voiceOutputButton?.click();
             queuePeeGeeReplyText(message);
           });
@@ -8030,7 +8031,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       if(!document.getElementById("peeGeeReplayButtonStyles")){
         const style=document.createElement("style");
         style.id="peeGeeReplayButtonStyles";
-        style.textContent="#peeGeeLog .peegee-message.assistant{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}#peeGeeLog .peegee-message-content{flex:1 1 100%;min-width:0}#peeGeeLog .peegee-replay-button{align-self:flex-end;display:inline-grid;place-items:center;width:28px;min-width:28px;height:26px;min-height:26px;padding:0;border:1px solid rgba(150,205,239,.28);border-radius:8px;background:rgba(40,126,180,.2);color:#d9efff;font-size:13px;line-height:1;cursor:pointer}#peeGeeLog .peegee-replay-button:active{background:rgba(40,126,180,.5)}";
+        style.textContent="#peeGeeChatLog .peegee-message.assistant{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}#peeGeeChatLog .peegee-message-content{flex:1 1 100%;min-width:0}#peeGeeChatLog .peegee-replay-button{appearance:none;align-self:flex-end;display:inline-grid;place-items:center;flex:0 0 28px;width:28px;min-width:28px;height:26px;min-height:26px;padding:0!important;border:1px solid rgba(150,205,239,.28)!important;border-radius:8px;background:rgba(40,126,180,.2)!important;color:#d9efff!important;font-size:13px;line-height:1;cursor:pointer}#peeGeeChatLog .peegee-replay-button:active{background:rgba(40,126,180,.5)!important}";
         document.head.appendChild(style);
       }
       let peeGeeSpeechWorker=null,peeGeeSpeechEnabled=false,peeGeeSpeechReady=false,peeGeeSpeechBusy=false,peeGeeSpeechQueue=[],peeGeeSpeechSource=null;
@@ -8058,10 +8059,9 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         peeGeeSpeechQueue.push(text.slice(0,1200));
         pumpPeeGeeSpeech();
       }
-      function speakPeeGeeReply(value){
+      function speakPeeGeeReply(value,node){
         if(!peeGeeSpeechEnabled)return;
-        const latest=log.querySelector(".peegee-message.assistant:last-of-type");
-        if(latest)latest.dataset.peegeeCatchupQueued="true";
+        if(node)node.dataset.peegeeCatchupQueued="true";
         queuePeeGeeReplyText(value);
       }
       function catchUpPeeGeeReplies(){
@@ -8229,7 +8229,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         const answerNode=addMessage(answer,"assistant");
-        speakPeeGeeReply(answer);
+        speakPeeGeeReply(answer,answerNode);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(clarification.query))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(clarification.query,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
@@ -8313,7 +8313,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           answer=peeGeeNoValidatedAnswerMessage;
         }
         const answerNode=addMessage(answer,"assistant");
-        speakPeeGeeReply(answer);
+        speakPeeGeeReply(answer,answerNode);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(message))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(message,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
