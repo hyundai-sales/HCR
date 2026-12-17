@@ -6315,7 +6315,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
   if (!/\b(?:compar(?:e|ison|ing)|versus|vs|competitor|competition|rival|alternative|equivalent)\b/i.test(question)) return null;
   const key = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
   const aiKey = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
-  if (!key || !aiKey) return null;
+  if (!key || !aiKey) return {reply:'I can compare those models, but the live research service is unavailable right now. Please try again shortly.'};
   try {
     const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
     let selected = peeGeeFindVehicleInText_(question,vehicles);
@@ -6342,10 +6342,10 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
         include_answer:false,include_raw_content:true,country:'Philippines',language:'en',include_usage:true}),
       muteHttpExceptions:true
     });
-    if(search.getResponseCode()<200||search.getResponseCode()>=300) return null;
+    if(search.getResponseCode()<200||search.getResponseCode()>=300) return {reply:'I couldn’t retrieve current Philippine-market competitor information just now. Please try again shortly.'};
     const data=JSON.parse(search.getContentText()||'{}');
     const results=(Array.isArray(data.results)?data.results:[]).filter(x=>x&&/^https?:\\/\\//i.test(String(x.url||''))&&String(x.raw_content||x.content||'').trim());
-    if(!results.length) return null;
+    if(!results.length) return {reply:'I couldn’t find enough reliable Philippine-market sources to name a closest rival confidently. I won’t guess.'};
     const context=results.slice(0,8).map(x=>({model:'',variant:'',title:String(x.title||'Automotive reference').slice(0,180),
       content:String(x.raw_content||x.content||'').slice(0,2200),source:String(x.url||'').slice(0,300)}));
     const endpoint='https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/answer';
@@ -6354,10 +6354,10 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
       payload:JSON.stringify({question:'Compare the Philippine-market '+label+' with its closest direct competitors. Identify competing models and equivalent variants if none are named. Explain meaningful buyer differences. Use only facts supported by the research. Distinguish model years and trims. Omit unverified prices or specifications. User question: '+question,
         context:context,responseStyle:'natural, casual, concise, helpful automotive sales consultant'}),
       muteHttpExceptions:true});
-    if(aiResponse.getResponseCode()!==200) return null;
+    if(aiResponse.getResponseCode()!==200) return {reply:'I found competitor references, but the comparison service did not return a usable answer. Please try again shortly.'};
     const ai=JSON.parse(aiResponse.getContentText()||'{}');
     const answer=String(ai.answer||'').trim();
-    if(!answer||!ai.grounded) return null;
+    if(!answer||!ai.grounded) return {reply:'I found some references, but they do not yet support a reliable head-to-head comparison. I’d rather not guess at the closest competitor.'};
     const urls=[...new Set((ai.sources||[]).map(x=>String(x.source||'').trim()).filter(x=>/^https?:\\/\\//i.test(x)))];
     if(!urls.length) results.slice(0,4).forEach(x=>urls.push(String(x.url)));
     const links=urls.slice(0,5).map((url,i)=>'['+(i?'Additional source':'Sources')+']('+url+')');
