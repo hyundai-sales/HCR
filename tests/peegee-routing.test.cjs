@@ -32,6 +32,8 @@ const cases = [
   ['What is the difference between IVT and CVT?', 'general_automotive'],
   ['How does engine braking work?', 'general_automotive'],
   ['Compare Mitsubishi Xpander with Toyota Veloz.', 'general_automotive'],
+  ['What are the colors of the Toyota Veloz?', 'general_automotive'],
+  ['What is the engine displacement of the Mitsubishi Xpander?', 'general_automotive'],
   ['How do I use Credit Application?', 'module'],
   ['Hello PeeGee!', 'conversation']
 ];
