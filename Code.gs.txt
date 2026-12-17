@@ -6400,7 +6400,7 @@ function peeGeeClassifyIntent_(message) {
   if (generalConcept) return 'general_automotive';
   if (peeGeeHasOfficialSpecIntent_(message)) return 'vehicle_specs';
   if (/\b(?:team rer|dashboard|credit application|application history|vehicle quotation|client probing|activity logs|organizational chart|user management|knowledge management|price list pdf|how do i use|how can i use|where can i find)\b/.test(q)) return 'module';
-  if (/\b(?:car|cars|vehicle|vehicles|automotive|automobile|engine|transmission|gearbox|hybrid|electric vehicle|ev|turbo|diesel|gasoline|petrol|cvt|ivt|dct|abs|airbag|horsepower|torque|fuel economy|fuel consumption|maintenance|driving|braking|suspension|competitor|compare|versus|vs\.?|mpv|suv|sedan|pickup|hatchback|xpander|veloz|avanza|ertiga|brv|rush|livina|carens|innova|fortuner|montero|terra|navara|hilux|raize|yaris cross|seltos|sonet)\b/.test(q)) return 'general_automotive';
+  if (/\b(?:car|cars|vehicle|vehicles|automotive|automobile|engine|transmission|gearbox|hybrid|electric vehicle|ev|turbo|diesel|gasoline|petrol|cvt|ivt|dct|abs|airbag|horsepower|torque|fuel economy|fuel consumption|maintenance|driving|braking|suspension|performance|perform|ride quality|handling|highway|competitor|compare|versus|vs\.?|mpv|suv|sedan|pickup|hatchback|xpander|veloz|avanza|ertiga|brv|rush|livina|carens|innova|fortuner|montero|terra|navara|hilux|raize|yaris cross|seltos|sonet)\b/.test(q)) return 'general_automotive';
   return 'conversation';
 }
 
