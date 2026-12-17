@@ -7741,6 +7741,38 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }).filter(record=>record.email);
 
 
+        const cleanPersonName=value=>String(value||"")
+          .replace(/^(?:the )?(?:sales consultant|consultant|team member|user|account)(?: named)? /,"")
+          .replace(/\b(?:please|right now|currently)\b/g," ")
+          .replace(/\s+/g," ").trim();
+        const normalizePersonName=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
+        const findPerson=value=>{
+          const needle=normalizePersonName(cleanPersonName(value));
+          if(!needle)return [];
+          const exact=records.filter(record=>normalizePersonName(record.name)===needle||record.email===needle);
+          if(exact.length)return exact;
+          const tokens=needle.split(" ").filter(Boolean);
+          const partial=records.filter(record=>{
+            const name=normalizePersonName(record.name);
+            const email=record.email.replace(/[^a-z0-9]+/g," ");
+            const nameTokens=name.split(" ");
+            return name.includes(needle)||email.includes(needle)||tokens.every(token=>nameTokens.some(part=>part.startsWith(token))||email.split(" ").some(part=>part.startsWith(token)));
+          });
+          if(partial.length)return partial;
+          const distance=(a,b)=>{
+            if(Math.abs(a.length-b.length)>2)return 3;
+            let row=Array.from({length:b.length+1},(_,i)=>i);
+            for(let i=1;i<=a.length;i++){
+              const next=[i];
+              for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
+              row=next;
+            }
+            return row[b.length];
+          };
+          return records.filter(record=>normalizePersonName(record.name).split(" ").some(part=>part.length>=3&&tokens.some(token=>token.length>=3&&distance(part,token)<=2)));
+        };
+        const renderAmbiguous=matches=>"I found multiple or similar matching accounts:\n"+matches.slice(0,10).map(record=>"- "+record.name+" — "+record.email+" — "+record.role).join("\n")+"\nWhich person did you mean?";
+
         if(consultantActivityMatch){
           const target=cleanPersonName(consultantActivityMatch[1]);
           const matches=findPerson(target);
@@ -7796,37 +7828,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           return "User Management currently lists "+active.length+" active accounts:\n"+active.map((record,index)=>(index+1)+". "+record.name+(record.role?" — "+record.role:"")).join("\n");
         }
 
-        const cleanPersonName=value=>String(value||"")
-          .replace(/^(?:the )?(?:sales consultant|consultant|team member|user|account)(?: named)? /,"")
-          .replace(/\b(?:please|right now|currently)\b/g," ")
-          .replace(/\s+/g," ").trim();
-        const normalizePersonName=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
-        const findPerson=value=>{
-          const needle=normalizePersonName(cleanPersonName(value));
-          if(!needle)return [];
-          const exact=records.filter(record=>normalizePersonName(record.name)===needle||record.email===needle);
-          if(exact.length)return exact;
-          const tokens=needle.split(" ").filter(Boolean);
-          const partial=records.filter(record=>{
-            const name=normalizePersonName(record.name);
-            const email=record.email.replace(/[^a-z0-9]+/g," ");
-            const nameTokens=name.split(" ");
-            return name.includes(needle)||email.includes(needle)||tokens.every(token=>nameTokens.some(part=>part.startsWith(token))||email.split(" ").some(part=>part.startsWith(token)));
-          });
-          if(partial.length)return partial;
-          const distance=(a,b)=>{
-            if(Math.abs(a.length-b.length)>2)return 3;
-            let row=Array.from({length:b.length+1},(_,i)=>i);
-            for(let i=1;i<=a.length;i++){
-              const next=[i];
-              for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
-              row=next;
-            }
-            return row[b.length];
-          };
-          return records.filter(record=>normalizePersonName(record.name).split(" ").some(part=>part.length>=3&&tokens.some(token=>token.length>=3&&distance(part,token)<=2)));
-        };
-        const renderAmbiguous=matches=>"I found multiple or similar matching accounts:\n"+matches.slice(0,10).map(record=>"- "+record.name+" — "+record.email+" — "+record.role).join("\n")+"\nWhich person did you mean?";
 
         if(personSearchMatch){
           const target=cleanPersonName(personSearchMatch[1]);
