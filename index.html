@@ -7693,7 +7693,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const asksAllUsers=/\b(?:list|show|display) (?:all )?(?:registered )?(?:users|accounts|team members|sales consultants)\b/.test(q)||/\b(?:list|show) (?:all )?users? and (?:their )?(?:email|email addresses)\b/.test(q)||/\bwho are (?:all )?(?:the )?(?:registered )?users\b/.test(q);
         const asksAllLastActive=/\b(?:show|list|display)\b.*\b(?:last active|last-active|last activity)\b/.test(q)||/\bindividual last-active timestamps\b/.test(q);
         const personSearchMatch=q.match(/\b(?:find|search(?: for)?|look up|show|display) (?:the )?(?:user|account|team member|sales consultant) (?:named )?(.+?)(?:\s+(?:account|details|record))?$/);
-        const consultantActivityMatch=q.match(/(?:(?:what|which) )?modules? (?:did|has|have) (.+?) (?:access|accessed|open|opened|use|used) (?:in )?today/);
+        const consultantActivityMatch=q.match(/\b(?:what|which) modules? (?:did|has|have) (.+?) (?:access|accessed|open|opened|use|used) today\b/);
         const asksNoRecent=/\b(?:who|which (?:users|consultants|team members|sales consultants))\b.*\b(?:have not|has not|haven t|hasn t|not)\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|active)\b/.test(q)||/\b(?:inactive|no activity)\b.*\b(?:users|consultants|team members)\b/.test(q);
         const asksRecent=/\bwho\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|login)\b.*\b(?:recently|latest|last|today|yesterday)\b/.test(q)||/\blast (?:\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\b/.test(q)||/\brecent (?:sign ins|logins|activity)\b/.test(q);
         const personOnlineMatch=q.match(/(?:^|\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\b)/);
@@ -7805,9 +7805,28 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           const needle=normalizePersonName(cleanPersonName(value));
           if(!needle)return [];
           const exact=records.filter(record=>normalizePersonName(record.name)===needle||record.email===needle);
-          return exact.length?exact:records.filter(record=>normalizePersonName(record.name).includes(needle)||record.email.includes(needle));
+          if(exact.length)return exact;
+          const tokens=needle.split(" ").filter(Boolean);
+          const partial=records.filter(record=>{
+            const name=normalizePersonName(record.name);
+            const email=record.email.replace(/[^a-z0-9]+/g," ");
+            const nameTokens=name.split(" ");
+            return name.includes(needle)||email.includes(needle)||tokens.every(token=>nameTokens.some(part=>part.startsWith(token))||email.split(" ").some(part=>part.startsWith(token)));
+          });
+          if(partial.length)return partial;
+          const distance=(a,b)=>{
+            if(Math.abs(a.length-b.length)>2)return 3;
+            let row=Array.from({length:b.length+1},(_,i)=>i);
+            for(let i=1;i<=a.length;i++){
+              const next=[i];
+              for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
+              row=next;
+            }
+            return row[b.length];
+          };
+          return records.filter(record=>normalizePersonName(record.name).split(" ").some(part=>part.length>=3&&tokens.some(token=>token.length>=3&&distance(part,token)<=2)));
         };
-        const renderAmbiguous=matches=>"I found more than one matching account:\n"+matches.slice(0,8).map(record=>"- "+record.name+" — "+record.role).join("\n")+"\nWhich person did you mean?";
+        const renderAmbiguous=matches=>"I found multiple or similar matching accounts:\n"+matches.slice(0,10).map(record=>"- "+record.name+" — "+record.email+" — "+record.role).join("\n")+"\nWhich person did you mean?";
 
         if(personSearchMatch){
           const target=cleanPersonName(personSearchMatch[1]);
