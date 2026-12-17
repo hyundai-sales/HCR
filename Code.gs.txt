@@ -4341,7 +4341,7 @@ function peeGeeGetHyundaiOfficialSpecRecords_(ss) {
 function peeGeeHasOfficialSpecIntent_(message) {
   const q = String(message || '');
   if (/\b(?:cash discount|bank p\.?o\.?|promotion|promotions|promo|freebies|voucher|srp|price list|downpayment|down payment|financing dp)\b/i.test(q)) return false;
-  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|roof rails?|roof racks?|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space|fog lamps?|headlamps?|tail lamps?|parking sensors?|rear camera|reverse camera)\b/i.test(q) ||
+  return /\b(?:specs?|specifications?|engine|horsepower|maximum power|torque|displacement|cylinder|transmission|gearbox|fuel|fuel economy|fuel consumption|seating|seats?|passengers?|airbags?|safety|smartsense|dimensions?|length|width|height|wheelbase|ground clearance|infotainment|apple carplay|android auto|cruise control|sunroof|roof rails?|roof racks?|warranty|brakes?|suspension|tires?|tyres?|wheels?|tire size|tyre size|wheel size|cargo space|luggage space|boot space|colors?|colours?|paint colors?|paint colours?|fog lamps?|headlamps?|tail lamps?|parking sensors?|rear camera|reverse camera)\b/i.test(q) ||
     /\b(?:does|do|is|are)\b.{0,70}\b(?:have|has|equipped with|include|includes)\b/i.test(q) && /\b(?:vehicle|hyundai|stargazer|staria|tucson|creta|venue|kona|santa fe|palisade|ioniq|accent|elantra|mighty|h100)\b/i.test(q);
 }
 
@@ -4360,6 +4360,7 @@ function peeGeeOfficialSpecGroups_(message) {
   if (/\b(?:infotainment|apple carplay|android auto|bluetooth|wireless charging|cruise control|sunroof|roof rails?|roof racks?|fog lamps?|headlamps?|tail lamps?|parking sensors?|rear camera|reverse camera|convenience|interior|exterior|features?|equipment)\b/i.test(q)) groups.push('features');
   if (/\b(?:brakes?|suspension|steering|tires?|tyres?|wheels?|tire size|tyre size|wheel size|chassis)\b/i.test(q)) groups.push('chassis');
   if (/\b(?:warranty|warranties)\b/i.test(q)) groups.push('warranty');
+  if (/\b(?:colors?|colours?|paint colors?|paint colours?)\b/i.test(q)) groups.push('colors');
   return [...new Set(groups)];
 }
 
@@ -4397,6 +4398,9 @@ function peeGeeOfficialSpecMatchesExactQuestion_(message,record) {
   }
   if (/\bairbags?\b/.test(q)) {
     return /\bairbags?\b/.test(peeGeeNormalizeKnowledgeText_(record.specification));
+  }
+  if (/\b(?:colors?|colours?|paint colors?|paint colours?)\b/.test(q)) {
+    return /\b(?:colors?|colours?|paint|body color|exterior color)\b/.test(spec);
   }
   if (/\b(?:headlamps?|tail lamps?)\b/.test(q)) {
     return /\b(?:headlamps?|tail lamps?)\b/.test(spec);
@@ -4478,6 +4482,7 @@ function peeGeeOfficialSpecRowGroup_(record) {
   if (/\b(?:infotainment|carplay|android auto|bluetooth|charging|cruise|sunroof|convenience|interior|exterior|feature|equipment|lamp|headlight|mirror|key|screen|display)\b/.test(text)) return 'features';
   if (/\b(?:brake|suspension|steering|tire|tyre|wheel|chassis)\b/.test(text)) return 'chassis';
   if (/\bwarrant/.test(text)) return 'warranty';
+  if (/\b(?:colors?|colours?|paint|body color|exterior color)\b/.test(text)) return 'colors';
   return 'other';
 }
 
@@ -4589,7 +4594,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
     const yearMatch=String(message || '').match(/(20[0-9]{2}|[0-9]{2}[ ]*MY)/i);
     const vehicleLabel=[selected.model,yearMatch?yearMatch[1]: '',variant].filter(Boolean).join(' ');
-    const query=['site:hyundai.com/ph/en',vehicleLabel,String(message || '').slice(0,700),'Hyundai Motor Philippines official specifications'].join(' ');
+    const query=['site:hyundai.com/ph/en',vehicleLabel,String(message || '').slice(0,700),'Hyundai Motor Philippines official specifications exterior paint colors available colours'].join(' ');
 
     const response=UrlFetchApp.fetch('https://api.tavily.com/search',{
       method:'post',
@@ -4659,6 +4664,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       {name:'fuel tank capacity',aliases:['fuel tank capacity','fuel capacity','tank capacity'],pattern:/(?:fuel\s+tank\s+capacity|fuel\s+capacity|tank\s+capacity)[^0-9]{0,100}(\d{1,3}(?:\.\d+)?)\s*(l|litre|liter)/i},
       {name:'seating capacity',aliases:['seating capacity','seats','seater'],pattern:/(?:seating\s+capacity|seats?)[^0-9]{0,60}(\d{1,2})\s*(?:persons?|passengers?)?/i},
       {name:'airbag count',aliases:['airbag count','airbags','air bag','number of airbags'],pattern:/(\d{1,2})\s*(?:airbags?|air bags?)\b|(?:airbags?|air bags?)[^0-9]{0,40}(\d{1,2})/i},
+      {name:'exterior colors',aliases:['colors','color','colours','colour','paint colors','paint colours','exterior colors','body colors'],pattern:/(?:available\s+)?(?:exterior\s+)?colou?rs?\s*[:：-]\s*([^.;\n]{3,180})/i},
       {name:'roof rails',aliases:['roof rails','roof rail'],pattern:/\b(yes|no|available|not available|standard|optional)\b[^.]{0,70}\broof\s+rails?\b|\broof\s+rails?\b[^.]{0,70}\b(yes|no|available|not available|standard|optional)\b/i}
     ];
     const asksBroadEngineSpecs = /\b(?:engine\s+(?:specifications?|specs?|details)|(?:full|complete)\s+engine\s+(?:specifications?|specs?))\b/i.test(String(message || ''));
