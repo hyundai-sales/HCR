@@ -8177,6 +8177,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         let answer=peeGeeNoValidatedAnswerMessage;
         let timedOut=false;
         try{
+          // The intro can be dismissed before startup finishes; hold the first answer until it is ready.
+          await (window.__peeGeeStartupReady || Promise.resolve());
           const result=await getPeeGeeAnswerWithTimeout(message);
           timedOut=result.timedOut;
           answer=result.answer;
@@ -8632,6 +8634,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           if (bubble) bubble.textContent = "I couldn't load your activity summary: " + String(error && error.message || "Activity service unavailable.") + ". I'll try again shortly.";
           setPeeGeeExpression("Concerned");
         });
+        // PeeGee chat must not answer until workspace hydration and score/mood data finish.
+        window.__peeGeeStartupReady = appStartupDataPromise;
         if (teamRerShowPeeGeeIntroAfterAuthorization) {
           teamRerShowPeeGeeIntroAfterAuthorization = false;
           window.showPeeGeeIntro?.();
