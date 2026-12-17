@@ -8738,27 +8738,22 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         // Load PeeGee's own visual and data sources first. Only after they are ready,
         // load the remaining workspace assets and app data concurrently.
         const appStartupDataPromise = (async()=>{
-          const peeGeeTasks = [
+          window.setPeeGeeIntroLoadState?.("Downloading PeeGee resources",0,22,false);
+          await Promise.all([
             window.preloadPeeGeeForIntro?.() || Promise.resolve(),
-            window.preloadPeeGeeKnowledgeSources?.() || Promise.resolve(),
-            loadPeeGee()
-          ];
-          let peeGeeDone = 0;
-          window.setPeeGeeIntroLoadState?.("Preparing PeeGee",0,peeGeeTasks.length + 1,false);
-          await Promise.all(peeGeeTasks.map(task=>Promise.resolve(task).then(()=>{
-            peeGeeDone++;
-            window.setPeeGeeIntroLoadState?.("Preparing PeeGee",peeGeeDone,peeGeeTasks.length + 1,false);
-          })));
-          window.setPeeGeeIntroLoadState?.("Loading TEAM RER modules",peeGeeDone,peeGeeTasks.length + 1 + 9,false);
+            Promise.resolve(window.preloadPeeGeeKnowledgeSources?.()).then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee knowledge sources ready")),
+            loadPeeGee().then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee activity data ready"))
+          ]);
+          window.setPeeGeeIntroLoadState?.("Downloading TEAM RER resources",12,22,false);
           await Promise.all([
             window.preloadTeamRerAssetsForIntro?.() || Promise.resolve(),
-            loadAppData().catch(error=>{
+            loadAppData().then(()=>window.bumpPeeGeeIntroLoadState?.("Workspace data ready")).catch(error=>{
               console.warn("Workspace startup:",error);
               setMessage($("resultMessage"),error.message,"error");
               throw error;
             })
           ]);
-          window.setPeeGeeIntroLoadState?.("All resources ready",peeGeeTasks.length + 1 + 9,peeGeeTasks.length + 1 + 9,true);
+          window.setPeeGeeIntroLoadState?.("All required resources are ready",22,22,true);
         })().catch(error=>{
           console.warn("Onboarding preload:",error);
           window.setPeeGeeIntroLoadState?.("Some resources could not be loaded. Retry to continue.",0,1,false,true);
@@ -20897,25 +20892,22 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const loadCount=document.getElementById("peeGeeIntroLoadCount");
   const loadBar=document.getElementById("peeGeeIntroLoadBar");
   const introCacheName="team-rer-static-v13";
-  let introReady=false;
+  let introReady=false,introFailed=false,introLoadDone=0;
   function setLoadState(label,done,total,ready=false,failed=false){
     const percent=ready?100:Math.max(0,Math.min(99,Math.round((Number(done||0)/Math.max(1,Number(total||1)))*100)));
     if(loadLabel)loadLabel.textContent=label;
     if(loadCount)loadCount.textContent=percent+"%";
     if(loadBar)loadBar.style.width=percent+"%";
-    if(ready){
-      introReady=true;
-      next.disabled=false;
-      next.textContent="START CHAT";
-      next.classList.add("is-ready");
-    }else{
-      introReady=false;
-      next.disabled=true;
-      next.textContent=failed?"RETRY DOWNLOADS":"Loading resources…";
-      next.classList.remove("is-ready");
-    }
+    introReady=!!ready;introFailed=!!failed;
+    next.disabled=index===slides.length-1&&!introReady&&!introFailed;
+    next.textContent=index===slides.length-1?(introReady?"START CHAT":introFailed?"RETRY DOWNLOADS":"Loading resources…"):"Next";
+    next.classList.toggle("is-ready",introReady);
   }
   window.setPeeGeeIntroLoadState=setLoadState;
+  window.bumpPeeGeeIntroLoadState=label=>{
+    introLoadDone++;
+    setLoadState(label,introLoadDone,22,false,false);
+  };
   async function preloadAsset(src){
     const absolute=new URL(src,location.href).href;
     const response=await fetch(absolute,{cache:"force-cache",credentials:"same-origin"});
@@ -20935,10 +20927,8 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     return src;
   }
   async function preloadAssetGroup(assets,label){
-    let done=0;
     await Promise.all(assets.map(src=>preloadAsset(src).then(()=>{
-      done++;
-      setLoadState(label,done,assets.length,false);
+      window.bumpPeeGeeIntroLoadState?.(label);
     })));
   }
   function preloadPeeGeeResources(){
@@ -20984,11 +20974,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   }
   window.showPeeGeeIntro=function(){
     if(opened)return;
-    setLoadState("Preparing PeeGee",0,1,false);
-    preloadPeeGeeResources().catch(error=>{
-      console.warn("PeeGee visual preload:",error);
-      setLoadState("PeeGee resources could not be downloaded. Retry to continue.",0,1,false,true);
-    });
     index=0;render();opened=true;root.hidden=false;
     lockOnboardingViewport();
     document.addEventListener("keydown",onKeydown,true);
@@ -20997,8 +20982,9 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   };
   back.addEventListener("click",()=>advance(-1));
   next.addEventListener("click",()=>{
-    if(next.textContent==="RETRY DOWNLOADS"){location.reload();return;}
-    if(introReady)advance(1);
+    if(introFailed){location.reload();return;}
+    if(index===slides.length-1){if(introReady)close();return;}
+    advance(1);
   });
   root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
   root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
