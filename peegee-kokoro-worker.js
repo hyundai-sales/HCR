@@ -2,6 +2,32 @@ let kokoro=null;
 let loading=null;
 let TextSplitterStreamClass=null;
 const activeStreams=new Map();
+function flushSpeechSegments(state,final=false){
+  while(state.pending){
+    const punctuation=state.pending.search(/[.!?;:,](?:\\s|$)/);
+    if(punctuation>=0){
+      const end=punctuation+1;
+      state.splitter.push(state.pending.slice(0,end).trim()+" ");
+      state.pending=state.pending.slice(end).trimStart();
+      continue;
+    }
+    if(final){
+      state.splitter.push(state.pending.trim());
+      state.pending="";
+      break;
+    }
+    if(state.pending.length>=48){
+      const limit=Math.min(state.pending.length,76);
+      const boundary=state.pending.lastIndexOf(" ",limit);
+      if(boundary>=30){
+        state.splitter.push(state.pending.slice(0,boundary).trim()+", ");
+        state.pending=state.pending.slice(boundary).trimStart();
+        continue;
+      }
+    }
+    break;
+  }
+}
 self.onmessage=async({data})=>{
   try{
     if(data.type==="load"){
@@ -27,12 +53,16 @@ self.onmessage=async({data})=>{
         }
         self.postMessage({type:"streamComplete",requestId:data.requestId});
       })();
-      activeStreams.set(data.requestId,{splitter,task});return;
+      activeStreams.set(data.requestId,{splitter,task,pending:""});return;
     }
-    if(data.type==="streamText"){activeStreams.get(data.requestId)?.splitter.push(String(data.text||""));return;}
+    if(data.type==="streamText"){
+      const active=activeStreams.get(data.requestId);
+      if(active){active.pending+=String(data.text||"");flushSpeechSegments(active);}
+      return;
+    }
     if(data.type==="streamEnd"){
       const active=activeStreams.get(data.requestId);
-      if(active){active.splitter.close();await active.task;activeStreams.delete(data.requestId);}
+      if(active){flushSpeechSegments(active,true);active.splitter.close();await active.task;activeStreams.delete(data.requestId);}
       return;
     }
     if(data.type==="generate"){
