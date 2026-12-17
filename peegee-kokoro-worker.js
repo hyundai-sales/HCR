@@ -34,27 +34,34 @@ async function loadTts(){
 }
 async function startStream(requestId){
   if(!tts)throw new Error("MediaPipe Kokoro Heart has not finished loading.");
-  const stream=await tts.openStream("",{voiceId:"af_heart"},false);
-  const state={stream,pushChain:Promise.resolve(),closed:false};
-  state.task=(async()=>{
-    try{
-      for await(const chunk of stream){
-        const samples=chunk.samples instanceof Float32Array?chunk.samples:new Float32Array(chunk.samples);
-        const transferable=samples.slice().buffer;
-        self.postMessage({type:"audio",requestId,samples:transferable,sampleRate:chunk.sampleRateHz||24000},[transferable]);
-      }
-      self.postMessage({type:"streamComplete",requestId});
-    }catch(error){
-      self.postMessage({type:"error",requestId,message:error?.message||String(error)});
-    }finally{
-      activeStreams.delete(requestId);
-    }
-  })();
+  const state={stream:null,ready:null,pushChain:Promise.resolve(),closed:false};
   activeStreams.set(requestId,state);
+  state.ready=tts.openStream("",{voiceId:"af_heart"},false).then(stream=>{
+    state.stream=stream;
+    state.task=(async()=>{
+      try{
+        for await(const chunk of stream){
+          const samples=chunk.samples instanceof Float32Array?chunk.samples:new Float32Array(chunk.samples);
+          const transferable=samples.slice().buffer;
+          self.postMessage({type:"audio",requestId,samples:transferable,sampleRate:chunk.sampleRateHz||24000},[transferable]);
+        }
+        self.postMessage({type:"streamComplete",requestId});
+      }catch(error){
+        self.postMessage({type:"error",requestId,message:error?.message||String(error)});
+      }finally{
+        activeStreams.delete(requestId);
+      }
+    })();
+    return state;
+  });
+  await state.ready;
   return state;
 }
 function pushText(state,text){
-  state.pushChain=state.pushChain.then(()=>state.stream.pushText(String(text||"")));
+  state.pushChain=state.pushChain.then(async()=>{
+    await state.ready;
+    return state.stream.pushText(String(text||""));
+  });
   return state.pushChain;
 }
 self.onmessage=async({data})=>{
@@ -77,6 +84,7 @@ self.onmessage=async({data})=>{
       const state=activeStreams.get(data.requestId);
       if(state&&!state.closed){
         state.closed=true;
+        await state.ready;
         await state.pushChain;
         await state.stream.finishInput();
       }
