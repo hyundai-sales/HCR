@@ -8212,10 +8212,23 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechQueue.length=0;peeGeeSpeechEnabled=false;
             if(peeGeeSpeechWorker){peeGeeSpeechWorker.terminate();peeGeeSpeechWorker=null;}
             setPeeGeeSpeechButton();
-            const errorMessage="PeeGee voice couldn't load. Text chat is still available.";
+            const detail=String(data.message||"Unknown model error").replace(/\s+/g," ").slice(0,220);
+            const errorMessage="PeeGee voice couldn't load: "+detail;
             setPeeGeeSpeechStatus(errorMessage,"error");
-            if(voiceOutputButton)voiceOutputButton.title="PeeGee voice unavailable: "+(data.message||"model error");
+            if(voiceOutputButton)voiceOutputButton.title=errorMessage;
           }
+        });
+        peeGeeSpeechWorker.addEventListener("error",event=>{
+          const detail=String(event.message||"Worker script failed to load").slice(0,180);
+          console.error("PeeGee voice worker error:",event);
+          peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechEnabled=false;
+          if(peeGeeSpeechWorker){peeGeeSpeechWorker.terminate();peeGeeSpeechWorker=null;}
+          setPeeGeeSpeechButton();
+          setPeeGeeSpeechStatus("PeeGee voice worker failed: "+detail,"error");
+        });
+        peeGeeSpeechWorker.addEventListener("messageerror",event=>{
+          console.error("PeeGee voice worker message error:",event);
+          setPeeGeeSpeechStatus("PeeGee voice worker returned an unreadable message.","error");
         });
         peeGeeSpeechWorker.postMessage({type:"load"});
       }
