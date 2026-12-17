@@ -6385,7 +6385,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
 
 function peeGeeClassifyIntent_(message) {
   const q = String(message || '').toLowerCase();
-  const hasVehicleName = /\b(?:hyundai|stargazer|staria|tucson|creta|venue|kona|santa fe|palisade|ioniq|accent|elantra|mighty|h100|xpander|veloz|avanza|ertiga|brv|rush|livina|carens|innova|fortuner|montero|terra|navara|hilux|raize|yaris cross|seltos|sonet)\b/.test(q);
+  const hasHyundaiVehicle = /\b(?:hyundai|stargazer|staria|tucson|creta|venue|kona|santa fe|palisade|ioniq|accent|elantra|mighty|h100)\b/.test(q);
   const asksOwnActivity = /\b(?:my|me|i am|i'm|am i|how did i|how have i|our team|the team|team's|teams)\b.{0,70}\b(?:score|points|performance|rating|achievement|milestone|activity|progress|doing|performing)\b/.test(q) ||
     /\b(?:score|points|performance|rating|achievement|milestone|activity)\b.{0,55}\b(?:my|mine|me|our team|the team)\b/.test(q) ||
     /\bhow (?:am i|did i|have i) (?:been )?(?:doing|performing)\b/.test(q);
@@ -6395,7 +6395,7 @@ function peeGeeClassifyIntent_(message) {
   if (isCommercial) return 'commercial';
 
   const comparisonWords = /\b(?:compar(?:e|ison|ing)|versus|vs\.?|competitor|competition|rival|alternative|equivalent)\b/.test(q);
-  if (comparisonWords && hasVehicleName) return 'competitor';
+  if (comparisonWords && hasHyundaiVehicle) return 'competitor';
   if (peeGeeHasOfficialSpecIntent_(message)) return 'vehicle_specs';
   if (/\b(?:team rer|dashboard|credit application|application history|vehicle quotation|client probing|activity logs|organizational chart|user management|knowledge management|price list pdf|how do i use|how can i use|where can i find)\b/.test(q)) return 'module';
   if (/\b(?:car|cars|vehicle|vehicles|automotive|automobile|engine|transmission|gearbox|hybrid|electric vehicle|ev|turbo|diesel|gasoline|petrol|cvt|ivt|dct|abs|airbag|horsepower|torque|fuel economy|fuel consumption|maintenance|driving|braking|suspension|competitor|compare|versus|vs\.?|mpv|suv|sedan|pickup|hatchback)\b/.test(q)) return 'general_automotive';
