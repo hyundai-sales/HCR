@@ -6600,16 +6600,21 @@ function peeGeeChat_(user, payloadText) {
   const officialSpecsReply = (forcedReply || directActivityReply || competitorComparisonReply || intent !== 'vehicle_specs')
     ? null
     : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
-  const moduleGuideReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply)
+  const moduleGuideReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply || intent !== 'module')
     ? null
     : peeGeeModuleGuideReply_(effectiveMessage);
-  const liveModuleReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply || moduleGuideReply)
+  const liveModuleReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply || moduleGuideReply || intent !== 'module')
     ? null
     : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
+  const generalAutomotiveReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply || moduleGuideReply || liveModuleReply || intent !== 'general_automotive')
+    ? null
+    : peeGeeGeneralAutomotiveReply_(effectiveMessage);
   const knowledge = (forcedReply || directActivityReply) ? null : competitorComparisonReply ? competitorComparisonReply : officialSpecsReply
     ? officialSpecsReply
     : moduleGuideReply ? {reply:moduleGuideReply}
-    : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
+    : liveModuleReply ? null
+    : generalAutomotiveReply ? generalAutomotiveReply
+    : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   const activityReply = directActivityReply || ((forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1)));
   let reply = forcedReply || directActivityReply || (knowledge
     ? knowledge.reply
