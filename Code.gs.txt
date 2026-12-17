@@ -6350,15 +6350,23 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
     });
     if(search.getResponseCode()<200||search.getResponseCode()>=300) return {reply:'I couldn’t retrieve current Philippine-market competitor information just now. Please try again shortly.'};
     const data=JSON.parse(search.getContentText()||'{}');
-    const results=(Array.isArray(data.results)?data.results:[]).filter(x=>x&&/^https?:\/\//i.test(String(x.url||''))&&String(x.raw_content||x.content||'').trim());
-    if(!results.length) return {reply:'I couldn’t find enough reliable Philippine-market sources to name a closest rival confidently. I won’t guess.'};
+    const trustedDomains=['hyundai.com','toyota.com.ph','honda.com.ph','mitsubishi-motors.com.ph','nissan.ph','suzuki.com.ph','kia.com','autodeal.com.ph','zigwheels.ph','topgear.com.ph','autoindustriya.com'];
+    const results=(Array.isArray(data.results)?data.results:[]).filter(item=>{
+      const url=String(item&&item.url||'').trim();
+      const host=(url.match(/^https?:\/\/([^/:?#]+)/i)||[])[1]||'';
+      const domain=host.toLowerCase().replace(/^www\./,'');
+      return /^https?:\/\//i.test(url) &&
+        trustedDomains.some(root=>domain===root||domain.endsWith('.'+root)) &&
+        String(item.raw_content||item.content||'').trim().length>=120;
+    });
+    if(!results.length) return {reply:'I couldn’t find enough reliable Philippine-market manufacturer or automotive references to name a closest rival confidently. I won’t guess.'};
     const context=results.slice(0,8).map(x=>({model:'',variant:'',title:String(x.title||'Automotive reference').slice(0,180),
       content:String(x.raw_content||x.content||'').slice(0,2200),source:String(x.url||'').slice(0,300)}));
     const endpoint='https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/answer';
     const aiResponse=UrlFetchApp.fetch(endpoint,{method:'post',contentType:'application/json',
       headers:{Authorization:'Bearer '+aiKey},
       payload:JSON.stringify({question:'Compare the Philippine-market '+label+' with its closest direct competitors. Identify competing models and equivalent variants if none are named. Explain meaningful buyer differences. Use only facts supported by the research. Distinguish model years and trims. Omit unverified prices or specifications. User question: '+question,
-        context:context,responseStyle:'natural, casual, concise, helpful automotive sales consultant'}),
+        context:context,requireCitations:true,responseStyle:'natural, casual, concise, helpful automotive sales consultant'}),
       muteHttpExceptions:true});
     if(aiResponse.getResponseCode()!==200) return {reply:'I found competitor references, but the comparison service did not return a usable answer. Please try again shortly.'};
     const ai=JSON.parse(aiResponse.getContentText()||'{}');
