@@ -6331,6 +6331,23 @@ function peeGeeResolveModuleFollowUp_(message, priorMessages) {
   return [moduleName,context,current].filter(Boolean).join(' ').trim();
 }
 
+function peeGeeCreateSignedStreamRequest_(question, vehicle, verifiedAnswer) {
+  const key = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
+  if (!key || !vehicle || !vehicle.model || !vehicle.variant || !verifiedAnswer || /\d/.test(String(verifiedAnswer))) return null;
+  const payload = {
+    question: String(question || '').slice(0, 1000),
+    model: String(vehicle.model || ''),
+    variant: String(vehicle.variant || ''),
+    context: [{ model: String(vehicle.model || ''), variant: String(vehicle.variant || ''),
+      title: 'Verified TEAM RER Smart Core answer', content: String(verifiedAnswer || '').slice(0, 2200),
+      source: 'TEAM RER Smart Core' }],
+    issuedAt: Date.now(), nonce: Utilities.getUuid()
+  };
+  const serialized = JSON.stringify(payload);
+  const signature = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(serialized, key)).replace(/=+$/,'');
+  return { payload: serialized, signature: signature };
+}
+
 function peeGeeWorkersAiAnswer_(question, vehicle, verifiedAnswer) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = String(props.getProperty('PEEGEE_API_KEY') || '').trim();
@@ -6691,6 +6708,7 @@ function peeGeeChat_(user, payloadText) {
     : generalAutomotiveReply ? generalAutomotiveReply
     : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
   const activityReply = directActivityReply || ((forcedReply || knowledge || liveModuleReply) ? null : peeGeeActivityQueryReply_(user, effectiveMessage, messages.slice(0, -1)));
+  let streamRequest = null;
   let reply = forcedReply || directActivityReply || (knowledge
     ? knowledge.reply
     : liveModuleReply || activityReply || peeGeeBuildLocalReply_(effectiveMessage, getPeeGeeData_(user)));
@@ -6702,7 +6720,8 @@ function peeGeeChat_(user, payloadText) {
       const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
       const selectedVehicle = peeGeeFindVehicleInText_(effectiveMessage, vehicles);
       if (selectedVehicle && selectedVehicle.model && selectedVehicle.variant) {
-        reply = peeGeeWorkersAiAnswer_(effectiveMessage, selectedVehicle, reply);
+        streamRequest = peeGeeCreateSignedStreamRequest_(effectiveMessage, selectedVehicle, reply);
+        if (!streamRequest) reply = peeGeeWorkersAiAnswer_(effectiveMessage, selectedVehicle, reply);
       }
     } catch (aiContextError) {
       console.error('[PEEGEE_WORKERS_AI] Vehicle context unavailable: ' + aiContextError);
@@ -6730,7 +6749,7 @@ function peeGeeChat_(user, payloadText) {
   const output = [String(user.email || '').toLowerCase(),scope,new Date(),JSON.stringify(messages)];
   if (rowIndex >= 0) sheet.getRange(rowIndex + 2,1,1,4).setValues([output]);
   else sheet.appendRow(output);
-  return {reply:reply};
+  return {reply:reply, stream:streamRequest};
 }
 
 /**
