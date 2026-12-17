@@ -6263,7 +6263,19 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 
     // Single-slot iframe bridge: serialize EVERY request so background/module
     // requests cannot overwrite the nonce, action, or resolve/reject handlers.
-    let bridgeRequestQueue = Promise.resolve();
+    const bridgeRequestQueue = [];
+    let bridgeRequestRunning = false;
+    let bridgeRequestSequence = 0;
+    function drainBridgeRequestQueue() {
+      if (bridgeRequestRunning || !bridgeRequestQueue.length) return;
+      bridgeRequestQueue.sort((a,b) => a.priority - b.priority || a.sequence - b.sequence);
+      const task = bridgeRequestQueue.shift();
+      bridgeRequestRunning = true;
+      Promise.resolve().then(task.run).then(task.resolve,task.reject).finally(() => {
+        bridgeRequestRunning = false;
+        drainBridgeRequestQueue();
+      });
+    }
     // Temporary Phase 5 diagnostics: timings only; no request payloads, tokens,
     // user data, or authorization details are recorded.
     const TEAM_RER_DIAG_ACTIONS = new Set([
@@ -6309,26 +6321,31 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
     window.teamRerSubmitRequest = (action, extra = {}) => submitRequest(action, extra);
     function submitRequest(action, extra = {}) {
       const queuedAt = performance.now();
-      const run = () => {
-        const startedAt = performance.now();
-        const diagnostic = TEAM_RER_DIAG_ACTIONS.has(action) ? {
-          action, queueWaitMs: startedAt - queuedAt, tokenMs: 0,
-          serverRoundTripMs: 0, totalMs: 0, outcome: "completed"
-        } : null;
-        return submitRequestImmediate(action, extra, diagnostic).catch(error => {
-          if (diagnostic && diagnostic.outcome === "completed") diagnostic.outcome = "client-error";
-          throw error;
-        }).finally(() => {
-          if (diagnostic) {
-            diagnostic.totalMs = performance.now() - queuedAt;
-            if (teamRerActiveRequestDiagnostic === diagnostic) teamRerActiveRequestDiagnostic = null;
-            recordTeamRerRequestTiming(diagnostic);
-          }
+      return new Promise((resolve,reject) => {
+        const run = () => {
+          const startedAt = performance.now();
+          const diagnostic = TEAM_RER_DIAG_ACTIONS.has(action) ? {
+            action, queueWaitMs: startedAt - queuedAt, tokenMs: 0,
+            serverRoundTripMs: 0, totalMs: 0, outcome: "completed"
+          } : null;
+          return submitRequestImmediate(action, extra, diagnostic).catch(error => {
+            if (diagnostic && diagnostic.outcome === "completed") diagnostic.outcome = "client-error";
+            throw error;
+          }).finally(() => {
+            if (diagnostic) {
+              diagnostic.totalMs = performance.now() - queuedAt;
+              if (teamRerActiveRequestDiagnostic === diagnostic) teamRerActiveRequestDiagnostic = null;
+              recordTeamRerRequestTiming(diagnostic);
+            }
+          });
+        };
+        bridgeRequestQueue.push({
+          priority: action === "peeGeeChat" ? 0 : 1,
+          sequence: bridgeRequestSequence++,
+          run,resolve,reject
         });
-      };
-      const task = bridgeRequestQueue.then(run, run);
-      bridgeRequestQueue = task.catch(() => undefined);
-      return task;
+        drainBridgeRequestQueue();
+      });
     }
     async function submitRequestImmediate(action, extra = {}, diagnostic = null) {
       if (!currentUser) throw new Error("Please sign in again.");
@@ -8205,7 +8222,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         await new Promise(resolve=>setTimeout(resolve,520));
         let answer=peeGeeNoValidatedAnswerMessage,answerStream=null,timedOut=false;
         try{
-          await (window.__peeGeeStartupReady || Promise.resolve());
           const result=await getPeeGeeAnswerWithTimeout(message);
           timedOut=result.timedOut;answer=result.answer;answerStream=result.stream||null;
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
