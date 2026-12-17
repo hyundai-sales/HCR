@@ -6333,7 +6333,8 @@ function peeGeeResolveModuleFollowUp_(message, priorMessages) {
 
 function peeGeeCreateSignedStreamRequest_(question, vehicle, verifiedAnswer) {
   const key = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
-  if (!key || !vehicle || !vehicle.model || !vehicle.variant || !verifiedAnswer || /\d/.test(String(verifiedAnswer))) return null;
+  const numericFacts = String(verifiedAnswer || '').split(String(vehicle && vehicle.model || '')).join('').split(String(vehicle && vehicle.variant || '')).join('');
+  if (!key || !vehicle || !vehicle.model || !vehicle.variant || !verifiedAnswer || /\d/.test(numericFacts)) return null;
   const payload = {
     question: String(question || '').slice(0, 1000),
     model: String(vehicle.model || ''),
