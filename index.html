@@ -7693,7 +7693,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const asksAllUsers=/\b(?:list|show|display) (?:all )?(?:registered )?(?:users|accounts|team members|sales consultants)\b/.test(q)||/\b(?:list|show) (?:all )?users? and (?:their )?(?:email|email addresses)\b/.test(q)||/\bwho are (?:all )?(?:the )?(?:registered )?users\b/.test(q);
         const asksAllLastActive=/\b(?:show|list|display)\b.*\b(?:last active|last-active|last activity)\b/.test(q)||/\bindividual last-active timestamps\b/.test(q);
         const personSearchMatch=q.match(/\b(?:find|search(?: for)?|look up|show|display) (?:the )?(?:user|account|team member|sales consultant) (?:named )?(.+?)(?:\s+(?:account|details|record))?$/);
-        const consultantActivityMatch=q.match(/\b(?:what|which) modules? (?:did|has|have) (.+?) (?:access|accessed|open|opened|use|used) today\b/);
+        const consultantActivityMatch=q.match(/\b(?:what|which) modules?\b.*?\b(?:did|has|have)\s+(.+?)\s+\b(?:access|accessed|open|opened|use|used)\b.*?\btoday\b/);
         const asksNoRecent=/\b(?:who|which (?:users|consultants|team members|sales consultants))\b.*\b(?:have not|has not|haven t|hasn t|not)\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|active)\b/.test(q)||/\b(?:inactive|no activity)\b.*\b(?:users|consultants|team members)\b/.test(q);
         const asksRecent=/\bwho\b.*\b(?:sign(?:ed)? in|log(?:ged)? in|login)\b.*\b(?:recently|latest|last|today|yesterday)\b/.test(q)||/\blast (?:\d+|two|three|four|five|six|seven|eight|nine|ten) users? to (?:sign|log) in\b/.test(q)||/\brecent (?:sign ins|logins|activity)\b/.test(q);
         const personOnlineMatch=q.match(/(?:^|\b)is (.+?) (?:currently )?online(?: right now)?(?:$|\b)/);
