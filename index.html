@@ -20940,11 +20940,8 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   }
   function preloadTeamRerResources(){
     const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","hyundai-cainta-cover.jpg","icons/team-rer-192.png","icons/team-rer-512.png"];
-    const optionalAudio=["assets/alex_jauk-printer-sound-197880.mp3","assets/universfield-new-notification-036-485897.mp3","assets/hyundai_sound.mp3"];
-    const optionalCache=Promise.allSettled(optionalAudio.map(src=>preloadAsset(src)));
-    optionalCache.then(results=>results.forEach((result,index)=>{
-      if(result.status==="rejected")console.warn("Optional sound preload skipped:",optionalAudio[index],result.reason);
-    }));
+    // Audio is fetched and cached on first actual playback; it must not compete
+    // with startup downloads or delay entry into the app.
     return preloadAssetGroup(requiredAssets,"Downloading TEAM RER resources");
   }
   window.preloadPeeGeeForIntro=preloadPeeGeeResources;
