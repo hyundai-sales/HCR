@@ -8094,7 +8094,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       async function streamPeeGeeAiAnswer(streamRequest,node,fallbackAnswer){
         const content=node?.querySelector(".peegee-message-content");
         if(!content||!streamRequest?.payload||!streamRequest?.signature)return;
-        if(node)node.dataset.peegeeCatchupQueued="true";
+        if(node&&peeGeeSpeechEnabled)node.dataset.peegeeCatchupQueued="true";
         const speechId=beginPeeGeeSpeechStream();
         let fullText="",buffer="";
         try{
