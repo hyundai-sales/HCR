@@ -6312,7 +6312,7 @@ function peeGeeWorkersAiAnswer_(question, vehicle, verifiedAnswer) {
 
 function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
   const question = String(message || '').trim();
-  if (!/\\b(?:compar(?:e|ison|ing)|versus|vs|competitor|competition|rival|alternative|equivalent)\\b/i.test(question)) return null;
+  if (!/\b(?:compar(?:e|ison|ing)|versus|vs|competitor|competition|rival|alternative|equivalent)\b/i.test(question)) return null;
   const key = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
   const aiKey = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
   if (!key || !aiKey) return null;
@@ -6331,7 +6331,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
       const variants=[...new Set(vehicles.filter(v=>peeGeeNormalizeKnowledgeText_(v.model)===peeGeeNormalizeKnowledgeText_(selected.model)).map(v=>String(v.variant||'').trim()).filter(Boolean))];
       return {reply:'Which '+selected.model+' variant should I compare? I want to match it against the right competitors.'+(variants.length?' Available variants include: '+variants.join(', ')+'.':'')};
     }
-    const year=(question.match(/\\b20\\d{2}\\b|\\b\\d{2}\\s*MY\\b/i)||[])[0]||'';
+    const year=(question.match(/\b20\d{2}\b|\b\d{2}\s*MY\b/i)||[])[0]||'';
     const label=[selected.model,year,variant].filter(Boolean).join(' ');
     const searchQuery=['Philippines market automotive comparison',label,question,
       'closest direct competitors equivalent variants Toyota Honda Mitsubishi Nissan Suzuki Kia',
@@ -6362,7 +6362,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
     if(!urls.length) results.slice(0,4).forEach(x=>urls.push(String(x.url)));
     const links=urls.slice(0,5).map((url,i)=>'['+(i?'Additional source':'Sources')+']('+url+')');
     console.log('[PEEGEE_COMPETITOR_RESEARCH] '+label+' sources='+links.length+' credits='+((data.usage&&data.usage.credits)||'unknown'));
-    return {reply:answer+(links.length?'\\n\\n'+links.join('\\n'):'')};
+    return {reply:answer+(links.length?'\n\n'+links.join('\n'):'')};
   } catch(error) {
     console.error('[PEEGEE_COMPETITOR_RESEARCH] '+String(error&&error.message||error));
     return null;
