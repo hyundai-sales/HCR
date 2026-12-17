@@ -4188,7 +4188,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         <div class="peegee-intro-visual peegee-intro-mascot-stage"><img class="peegee-intro-mascot" src="./assets/peegee_excited.gif" alt="PeeGee ready to help"><div class="peegee-intro-mascot-caption">I'm ready to help. Let's go!</div></div>
       </section>
     </div>
-    <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><div class="peegee-intro-actions"><button type="button" class="peegee-intro-back" id="peeGeeIntroBack" disabled>Back</button><button type="button" class="peegee-intro-next" id="peeGeeIntroNext">Next</button></div></div>
+    <div class="peegee-intro-download" aria-live="polite">
+      <div class="peegee-intro-download-meta"><span class="peegee-intro-download-label" id="peeGeeIntroLoadLabel">Preparing PeeGee</span><span class="peegee-intro-download-count" id="peeGeeIntroLoadCount">0%</span></div>
+      <div class="peegee-intro-download-track"><span id="peeGeeIntroLoadBar"></span></div>
+    </div>
+    <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><div class="peegee-intro-actions"><button type="button" class="peegee-intro-back" id="peeGeeIntroBack" disabled>Back</button><button type="button" class="peegee-intro-next" id="peeGeeIntroNext" disabled>Loading resources…</button></div></div>
   </div>
 </div>
 
@@ -6772,6 +6776,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }).finally(()=>{peeGeeVehicleCatalogPromise=null;});
         return peeGeeVehicleCatalogPromise;
       }
+      window.preloadPeeGeeKnowledgeSources=()=>ensurePeeGeeVehicleCatalog();
       function peeGeeModelPrefixLength(value,model){
         const text=String(value||"").toLocaleLowerCase();
         const name=String(model||"").toLocaleLowerCase();
@@ -8730,20 +8735,35 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           }
         }
         $("appSection").classList.remove("hidden");
-        // Start authorized workspace and PeeGee data loading before presenting onboarding.
-        // These requests continue asynchronously while the introduction is on screen.
-        window.preloadPeeGeeForIntro?.();
-        const appStartupDataPromise = loadAppData().catch(error => {
-          // Dashboard/org-chart hydration must not suppress PeeGee's independent activity request.
-          console.warn("Workspace startup:",error);
-          setMessage($("resultMessage"),error.message,"error");
-        }).then(() => loadPeeGee()).catch(error => {
-          console.warn("PeeGee activity startup:",error);
-          const bubble = $("peeGeeBubble");
-          if (bubble) bubble.textContent = "I couldn't load your activity summary: " + String(error && error.message || "Activity service unavailable.") + ". I'll try again shortly.";
-          setPeeGeeExpression("Concerned");
+        // Load PeeGee's own visual and data sources first. Only after they are ready,
+        // load the remaining workspace assets and app data concurrently.
+        const appStartupDataPromise = (async()=>{
+          const peeGeeTasks = [
+            window.preloadPeeGeeForIntro?.() || Promise.resolve(),
+            window.preloadPeeGeeKnowledgeSources?.() || Promise.resolve(),
+            loadPeeGee()
+          ];
+          let peeGeeDone = 0;
+          window.setPeeGeeIntroLoadState?.("Preparing PeeGee",0,peeGeeTasks.length + 1,false);
+          await Promise.all(peeGeeTasks.map(task=>Promise.resolve(task).then(()=>{
+            peeGeeDone++;
+            window.setPeeGeeIntroLoadState?.("Preparing PeeGee",peeGeeDone,peeGeeTasks.length + 1,false);
+          })));
+          window.setPeeGeeIntroLoadState?.("Loading TEAM RER modules",peeGeeDone,peeGeeTasks.length + 1 + 9,false);
+          await Promise.all([
+            window.preloadTeamRerAssetsForIntro?.() || Promise.resolve(),
+            loadAppData().catch(error=>{
+              console.warn("Workspace startup:",error);
+              setMessage($("resultMessage"),error.message,"error");
+              throw error;
+            })
+          ]);
+          window.setPeeGeeIntroLoadState?.("All resources ready",peeGeeTasks.length + 1 + 9,peeGeeTasks.length + 1 + 9,true);
+        })().catch(error=>{
+          console.warn("Onboarding preload:",error);
+          window.setPeeGeeIntroLoadState?.("Some resources could not be loaded. Retry to continue.",0,1,false,true);
+          throw error;
         });
-        // PeeGee chat must not answer until workspace hydration and score/mood data finish.
         window.__peeGeeStartupReady = appStartupDataPromise;
         if (teamRerShowPeeGeeIntroAfterAuthorization) {
           teamRerShowPeeGeeIntroAfterAuthorization = false;
@@ -20799,6 +20819,44 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
 #peeGeePanel .peegee-color-single-select>button.selected::after{content:"✓";position:absolute;top:50%;right:9px;transform:translateY(-50%);display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#dff5ff;color:#07558f;font-size:11px;font-weight:900;line-height:1}
 </style>
 
+<style id="teamrer-peegee-intro-hd-v4">
+#peeGeeIntro{padding:clamp(8px,2vw,24px)!important;background:radial-gradient(ellipse at 72% 18%,rgba(20,139,207,.36),transparent 34%),radial-gradient(ellipse at 12% 88%,rgba(9,77,129,.35),transparent 38%),linear-gradient(135deg,#020d1a 0%,#062744 48%,#031323 100%)!important}
+#peeGeeIntro:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(160,213,246,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(160,213,246,.08) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,transparent,#000 55%,transparent)}
+#peeGeeIntro .peegee-intro-shell{width:min(1440px,100%)!important;height:min(900px,100%)!important;padding:clamp(18px,3.2vw,48px)!important;border:1px solid rgba(160,215,250,.24)!important;border-radius:30px!important;background:linear-gradient(135deg,rgba(8,39,66,.96),rgba(3,19,35,.97))!important;box-shadow:0 32px 100px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.1)!important;backdrop-filter:blur(22px)}
+#peeGeeIntro .peegee-intro-brand{font-size:11px!important;letter-spacing:2.2px!important;color:#c4e8ff!important}
+#peeGeeIntro .peegee-intro-brand:before{width:9px!important;height:9px!important;box-shadow:0 0 18px #55c9ff}
+#peeGeeIntro .peegee-intro-slides{flex:1;min-height:0}
+#peeGeeIntro .peegee-intro-slide{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;gap:clamp(24px,5vw,76px)!important;align-items:center!important}
+#peeGeeIntro .peegee-intro-copy h2{font-size:clamp(38px,6.1vw,76px)!important;letter-spacing:-2.6px!important;line-height:.99!important}
+#peeGeeIntro .peegee-intro-kicker{font-size:11px!important;letter-spacing:2.2px!important;color:#73d2ff!important}
+#peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){font-size:clamp(14px,1.45vw,17px)!important;line-height:1.75!important;color:#c2d8e9!important}
+#peeGeeIntro .peegee-intro-points{gap:12px!important;margin-top:27px!important}
+#peeGeeIntro .peegee-intro-points li{font-size:13px!important;color:#e5f4ff!important}
+#peeGeeIntro .peegee-intro-visual{min-height:300px!important;border-color:rgba(131,202,245,.2)!important;border-radius:25px!important;background:radial-gradient(ellipse at 50% 35%,rgba(32,132,193,.25),transparent 62%),linear-gradient(145deg,rgba(12,58,91,.6),rgba(3,22,40,.4))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 22px 55px rgba(0,0,0,.16)!important}
+#peeGeeIntro .peegee-intro-mascot{width:min(72%,440px)!important;max-height:92%!important;filter:drop-shadow(0 22px 36px rgba(0,0,0,.38))!important}
+#peeGeeIntro .peegee-intro-download{flex:0 0 auto;margin-top:clamp(12px,2vh,22px);padding:11px 14px 12px;border:1px solid rgba(132,197,234,.16);border-radius:13px;background:rgba(1,14,26,.46)}
+#peeGeeIntro .peegee-intro-download-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+#peeGeeIntro .peegee-intro-download-label{color:#c6e3f6;font-size:11px;font-weight:650;letter-spacing:.25px}
+#peeGeeIntro .peegee-intro-download-count{color:#8bd8ff;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+#peeGeeIntro .peegee-intro-download-track{height:3px;overflow:hidden;border-radius:9px;background:rgba(190,220,241,.14)}
+#peeGeeIntro .peegee-intro-download-track span{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#1689cf,#7be0ff);box-shadow:0 0 13px rgba(74,197,255,.75);transition:width .22s ease}
+#peeGeeIntro .peegee-intro-bottom{margin-top:14px!important}
+#peeGeeIntro .peegee-intro-actions button{min-height:44px!important;border-radius:12px!important;font-weight:750!important;letter-spacing:.5px}
+#peeGeeIntro .peegee-intro-actions button:disabled{opacity:.42!important;filter:saturate(.55);cursor:wait!important}
+#peeGeeIntro .peegee-intro-actions button.is-ready{box-shadow:0 7px 22px rgba(14,132,204,.26)}
+@media(max-width:720px){
+ #peeGeeIntro .peegee-intro-shell{height:100%!important;border-radius:19px!important;padding:16px!important}
+ #peeGeeIntro .peegee-intro-slide{grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr) minmax(145px,.78fr)!important;gap:10px!important}
+ #peeGeeIntro .peegee-intro-copy h2{font-size:clamp(34px,9vw,52px)!important}
+ #peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){margin-top:10px!important;font-size:12px!important;line-height:1.5!important}
+ #peeGeeIntro .peegee-intro-points{grid-template-columns:1fr 1fr!important;gap:7px!important;margin-top:12px!important}
+ #peeGeeIntro .peegee-intro-points li{font-size:10px!important;gap:6px!important}
+ #peeGeeIntro .peegee-intro-points li:before{width:16px;height:16px;flex-basis:16px;font-size:9px}
+ #peeGeeIntro .peegee-intro-visual{min-height:0!important;height:100%!important;padding:9px!important}
+ #peeGeeIntro .peegee-intro-download{margin-top:8px;padding:8px 10px}
+ #peeGeeIntro .peegee-intro-bottom{margin-top:9px!important}
+}
+</style>
 <script>
 (function(){
   const root=document.getElementById("peeGeeIntro");
@@ -20835,14 +20893,64 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   function blockOnboardingScroll(event){
     if(opened){event.preventDefault();event.stopPropagation();}
   }
+  const loadLabel=document.getElementById("peeGeeIntroLoadLabel");
+  const loadCount=document.getElementById("peeGeeIntroLoadCount");
+  const loadBar=document.getElementById("peeGeeIntroLoadBar");
+  const introCacheName="team-rer-static-v13";
+  let introReady=false;
+  function setLoadState(label,done,total,ready=false,failed=false){
+    const percent=ready?100:Math.max(0,Math.min(99,Math.round((Number(done||0)/Math.max(1,Number(total||1)))*100)));
+    if(loadLabel)loadLabel.textContent=label;
+    if(loadCount)loadCount.textContent=percent+"%";
+    if(loadBar)loadBar.style.width=percent+"%";
+    if(ready){
+      introReady=true;
+      next.disabled=false;
+      next.textContent="START CHAT";
+      next.classList.add("is-ready");
+    }else{
+      introReady=false;
+      next.disabled=true;
+      next.textContent=failed?"RETRY DOWNLOADS":"Loading resources…";
+      next.classList.remove("is-ready");
+    }
+  }
+  window.setPeeGeeIntroLoadState=setLoadState;
+  async function preloadAsset(src){
+    const absolute=new URL(src,location.href).href;
+    const response=await fetch(absolute,{cache:"force-cache",credentials:"same-origin"});
+    if(!response.ok)throw new Error("Unable to download "+src);
+    if("caches" in window){
+      try{const cache=await caches.open(introCacheName);await cache.put(absolute,response.clone());}catch(error){console.warn("Asset cache skipped:",src,error);}
+    }
+    if(/\.(?:gif|png|jpe?g|webp|svg)$/i.test(src)){
+      const image=new Image();image.decoding="async";
+      const blob=await response.blob();
+      const objectUrl=URL.createObjectURL(blob);
+      try{image.src=objectUrl;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});}
+      finally{URL.revokeObjectURL(objectUrl);}
+      window.__peeGeeIntroPreloadedAssets=window.__peeGeeIntroPreloadedAssets||{};
+      window.__peeGeeIntroPreloadedAssets[src]=image;
+    }
+    return src;
+  }
+  async function preloadAssetGroup(assets,label){
+    let done=0;
+    await Promise.all(assets.map(src=>preloadAsset(src).then(()=>{
+      done++;
+      setLoadState(label,done,assets.length,false);
+    })));
+  }
   function preloadPeeGeeResources(){
-    const assets=["assets/peegee_focused.gif","assets/peegee_excited.gif","assets/peegee_thinking.gif","assets/peegee_concerned.gif"];
-    window.__peeGeeIntroPreloadedAssets=window.__peeGeeIntroPreloadedAssets||{};
-    assets.forEach(src=>{if(window.__peeGeeIntroPreloadedAssets[src])return;const image=new Image();image.decoding="async";image.src=src;window.__peeGeeIntroPreloadedAssets[src]=image;});
-    const panel=document.getElementById("peeGeePanel");
-    if(panel){panel.querySelectorAll("img").forEach(image=>{if(image.loading==="lazy")image.loading="eager";});}
+    const assets=["assets/peegee_focused.gif","assets/peegee_excited.gif","assets/peegee_thinking.gif","assets/peegee_concerned.gif","assets/peegee_confused.gif","assets/peegee_happy.gif","assets/peegee_celebrating.gif","assets/peegee_full_body.gif","assets/peegee_sleeping.gif","assets/peegee_surprised.gif"];
+    return preloadAssetGroup(assets,"Downloading PeeGee resources");
+  }
+  function preloadTeamRerResources(){
+    const assets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","hyundai-cainta-cover.jpg","assets/alex_jauk-printer-sound-197880.mp3","assets/universfield-new-notification-036-485897.mp3","assets/hyundai_sound.mp3","icons/team-rer-192.png","icons/team-rer-512.png"];
+    return preloadAssetGroup(assets,"Downloading TEAM RER resources");
   }
   window.preloadPeeGeeForIntro=preloadPeeGeeResources;
+  window.preloadTeamRerAssetsForIntro=preloadTeamRerResources;
   function render(){
     slides.forEach((slide,i)=>{const active=i===index;slide.classList.toggle("is-active",active);slide.setAttribute("aria-hidden",String(!active));});
     count.textContent=String(index+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
@@ -20851,7 +20959,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     next.textContent=index===slides.length-1?"START CHATTING":"Next";
   }
   function close(){
-    if(!opened)return;
+    if(!opened||!introReady)return;
     opened=false;root.hidden=true;
     document.removeEventListener("keydown",onKeydown,true);
     document.removeEventListener("touchmove",blockOnboardingScroll,{capture:true});
@@ -20871,12 +20979,16 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   function advance(delta){
     const target=index+delta;
     if(target<0)return;
-    if(target>=slides.length){close();return;}
+    if(target>=slides.length){if(introReady)close();return;}
     index=target;render();
   }
   window.showPeeGeeIntro=function(){
     if(opened)return;
-    preloadPeeGeeResources();
+    setLoadState("Preparing PeeGee",0,1,false);
+    preloadPeeGeeResources().catch(error=>{
+      console.warn("PeeGee visual preload:",error);
+      setLoadState("PeeGee resources could not be downloaded. Retry to continue.",0,1,false,true);
+    });
     index=0;render();opened=true;root.hidden=false;
     lockOnboardingViewport();
     document.addEventListener("keydown",onKeydown,true);
@@ -20884,7 +20996,10 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     document.addEventListener("wheel",blockOnboardingScroll,{capture:true,passive:false});
   };
   back.addEventListener("click",()=>advance(-1));
-  next.addEventListener("click",()=>advance(1));
+  next.addEventListener("click",()=>{
+    if(next.textContent==="RETRY DOWNLOADS"){location.reload();return;}
+    if(introReady)advance(1);
+  });
   root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
   root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
   render();
