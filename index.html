@@ -7543,7 +7543,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Rate PeeGee's answer");
         const makeButton=(value,label,paths)=>{
           const button=document.createElement("button");button.type="button";
-          button.className="peegee-feedback-button peegee-feedback-"+(value==="yes"?"up":value==="no"?"down":value==="replay"?"replay":"copy");
+          button.className="peegee-feedback-button peegee-feedback-"+(value==="yes"?"up":value==="no"?"down":"copy");
           button.setAttribute("aria-label",label);button.setAttribute("aria-pressed","false");button.title=label;
           const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
           svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
@@ -31168,4 +31168,4 @@ body:has(> #peeGeePanel:not([hidden])) #adminManualLock {
   transition:opacity .18s ease,filter .18s ease!important;
 }
 </style>
-<!-- Pages redeploy trigger: publish PeeGee Kokoro speaker control -->
+<!-- Pages redeploy trigger: PeeGee chat-only build -->
