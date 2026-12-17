@@ -4153,10 +4153,16 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       </header>
 
     <div class="card">
-      <section id="loginSection">
-        <h2 class="login-welcome-title">Welcome Back</h2>
-        <button id="loginBtn" class="google" type="button">Sign in with Google</button>
-        <div id="loginMessage" class="message">Sign in using your authorized HCR Sales Google account.</div>
+      <section id="loginSection" class="teamrer-login">
+        <div class="teamrer-login-eyebrow"><span></span> TEAM RER · SECURE ACCESS</div>
+        <div class="teamrer-login-emblem"><img src="https://cdn.simpleicons.org/hyundai/FFFFFF" alt="Hyundai"></div>
+        <p class="teamrer-login-overline">HYUNDAI CAINTA</p>
+        <h2 class="login-welcome-title">Your sales workspace.<br><span>One secure sign-in.</span></h2>
+        <p class="teamrer-login-description">Access your sales tools, vehicle information, promotions, and team resources in one place.</p>
+        <div class="teamrer-login-divider"><span>AUTHORIZED TEAM MEMBERS</span></div>
+        <button id="loginBtn" class="google" type="button"><span class="teamrer-google-mark" aria-hidden="true">G</span><span>Continue with Google</span><span class="teamrer-login-arrow" aria-hidden="true">→</span></button>
+        <div id="loginMessage" class="message">Use your authorized HCR Sales Google account to continue.</div>
+        <div class="teamrer-login-security"><span aria-hidden="true">▣</span> Secure authentication powered by Google</div>
       </section>
 
       <div id="peeGeeIntro" hidden role="dialog" aria-modal="true" aria-label="Meet PeeGee introduction">
@@ -14419,6 +14425,34 @@ body:not(.printing-quote) #quotePreviewWrap #quotePreview .quote-line strong.quo
 #orgChartTree[aria-busy="true"] .org-level-connector{height:18px!important;margin:8px auto 7px!important}
 </style>
 
+<style id="teamrer-branded-google-signin-v1">
+body:has(#loginSection:not(.hidden)){background:radial-gradient(ellipse at 50% 18%,rgba(19,112,177,.22),transparent 42%),linear-gradient(145deg,#03172a 0%,#062b4b 52%,#031425 100%)!important}
+body:has(#loginSection:not(.hidden)) .wrap{width:min(100% - 28px,560px)!important;margin:clamp(18px,6vh,70px) auto 24px!important}
+body:has(#loginSection:not(.hidden)) .brand{justify-content:center!important;margin-bottom:22px!important;padding:0!important}
+body:has(#loginSection:not(.hidden)) .teamrer-brand-lockup{justify-content:center!important}
+body:has(#loginSection:not(.hidden)) .teamrer-brand-copy h1{color:#f3f9ff!important}
+body:has(#loginSection:not(.hidden)) .teamrer-brand-copy .app-caption{color:#9dc8e8!important}
+body:has(#loginSection:not(.hidden)) .card{position:relative!important;overflow:hidden!important;padding:clamp(25px,6vw,44px)!important;border:1px solid rgba(158,209,243,.23)!important;border-radius:28px!important;background:linear-gradient(150deg,rgba(9,43,72,.96),rgba(3,22,40,.98))!important;box-shadow:0 28px 75px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important}
+body:has(#loginSection:not(.hidden)) .card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#46b8f2,#d7f2ff,#46b8f2,transparent)}
+body:has(#loginSection:not(.hidden)) #loginSection{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:17px!important;text-align:center!important}
+body:has(#loginSection:not(.hidden)) .teamrer-login-eyebrow{display:flex;align-items:center;justify-content:center;gap:9px;color:#9ec9e7;font-size:10px;font-weight:800;letter-spacing:2px}
+body:has(#loginSection:not(.hidden)) .teamrer-login-eyebrow span{width:7px;height:7px;border-radius:50%;background:#48c5ff;box-shadow:0 0 14px #48c5ff}
+body:has(#loginSection:not(.hidden)) .teamrer-login-emblem{display:grid;place-items:center;width:76px;height:76px;margin:8px auto 0;border:1px solid rgba(172,220,249,.25);border-radius:23px;background:linear-gradient(145deg,#126ba5,#06406d);box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.18)}
+body:has(#loginSection:not(.hidden)) .teamrer-login-emblem img{width:48px;height:48px;object-fit:contain}
+body:has(#loginSection:not(.hidden)) .teamrer-login-overline{margin:2px 0 -10px;color:#65c9ff;font-size:10px;font-weight:800;letter-spacing:3px}
+body:has(#loginSection:not(.hidden)) .login-welcome-title{margin:0!important;color:#f5faff!important;font-size:clamp(27px,6vw,38px)!important;line-height:1.15!important;font-weight:750!important;letter-spacing:-1px!important;text-shadow:none!important}
+body:has(#loginSection:not(.hidden)) .login-welcome-title span{color:#91c9ee}
+body:has(#loginSection:not(.hidden)) .teamrer-login-description{max-width:390px;margin:0 auto 5px;color:#b7cfe1;font-size:14px;line-height:1.7}
+body:has(#loginSection:not(.hidden)) .teamrer-login-divider{display:flex;align-items:center;gap:12px;margin:5px 0;color:#7fabc9;font-size:9px;font-weight:800;letter-spacing:1.5px}
+body:has(#loginSection:not(.hidden)) .teamrer-login-divider:before,body:has(#loginSection:not(.hidden)) .teamrer-login-divider:after{content:"";height:1px;flex:1;background:rgba(159,201,231,.18)}
+body:has(#loginSection:not(.hidden)) #loginBtn{display:flex!important;align-items:center;justify-content:center;gap:13px;width:100%!important;min-height:60px!important;margin:0!important;padding:0 18px!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:15px!important;background:linear-gradient(145deg,#fff,#e7f1f8)!important;color:#143c5b!important;font-size:15px!important;font-weight:750!important;box-shadow:0 12px 26px rgba(0,0,0,.18),inset 0 1px 0 #fff!important}
+body:has(#loginSection:not(.hidden)) .teamrer-google-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#fff;color:#4285f4;font-size:20px;font-weight:850;font-family:Arial,sans-serif}
+body:has(#loginSection:not(.hidden)) .teamrer-login-arrow{margin-left:auto;color:#3d739a;font-size:21px}
+body:has(#loginSection:not(.hidden)) #loginMessage{margin:0!important;padding:0 4px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#a9c4d9!important;font-size:11px!important;line-height:1.5!important;text-align:center!important}
+body:has(#loginSection:not(.hidden)) #loginMessage.error{padding:10px!important;border-radius:12px!important;background:rgba(112,29,42,.32)!important;color:#ffd3d8!important}
+body:has(#loginSection:not(.hidden)) .teamrer-login-security{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px;color:#7da6c3;font-size:10px;letter-spacing:.2px}
+@media(max-width:600px){body:has(#loginSection:not(.hidden)) .wrap{margin:clamp(18px,5vh,42px) auto 20px!important}body:has(#loginSection:not(.hidden)) .brand{margin-bottom:19px!important}body:has(#loginSection:not(.hidden)) .card{padding:25px 21px!important;border-radius:23px!important}body:has(#loginSection:not(.hidden)) #loginSection{gap:15px!important}}
+</style>
 </head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* The generated viewer is aligned to the worksheet card's measured viewport box. */
