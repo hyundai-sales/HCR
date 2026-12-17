@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#063b70">
+<title>PeeGee Voice Lab | TEAM RER</title>
+<style>
+:root{color-scheme:light;--blue:#063b70;--ink:#17324b;--muted:#64788b;--line:#dce6ef;--bg:#eef4f9;--card:#fff;--green:#16865b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(920px,100%);margin:auto;padding:24px 16px 48px}.hero{display:flex;align-items:center;gap:16px;margin:8px 0 22px}.mascot{width:76px;height:76px;border-radius:22px;background:#dcecf8;display:grid;place-items:center;font-size:42px;flex:none}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:clamp(25px,5vw,34px);line-height:1.1;margin:3px 0 5px;color:var(--blue)}.sub{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 8px 24px #17324b0b}.card h2{font-size:17px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{min-width:0}label{display:block;font-weight:700;font-size:13px;margin:0 0 7px}select,textarea,input[type=range]{width:100%}select,textarea{border:1px solid #c7d5e2;border-radius:10px;background:#fff;color:var(--ink);font:inherit;padding:11px 12px}textarea{min-height:112px;resize:vertical}button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:11px 15px;font-weight:750}.primary{background:var(--blue);color:white}.secondary{background:#e8f0f7;color:var(--blue)}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.samples button{font-size:12px;padding:8px 10px}.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;min-height:24px}.dot{width:9px;height:9px;border-radius:50%;background:#9aaaba}.dot.ready{background:var(--green)}.dot.busy{background:#d28a22;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.35}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.metric{background:#f3f7fa;border-radius:11px;padding:11px}.metric strong{display:block;font-size:19px;color:var(--blue);font-variant-numeric:tabular-nums}.metric span{font-size:11px;color:var(--muted)}audio{width:100%;margin-top:14px}.note{font-size:12px;color:var(--muted);margin:12px 0 0}.notice{border-left:3px solid #e2a23a;padding:9px 12px;background:#fff9ec;border-radius:0 9px 9px 0;color:#76551e;font-size:12px;margin-top:12px}.hidden{display:none!important}
+@media(max-width:620px){main{padding:17px 12px 32px}.grid{grid-template-columns:1fr}.card{padding:16px}.mascot{width:62px;height:62px;font-size:34px}.metrics{gap:7px}.metric{padding:9px}.metric strong{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div class="mascot" aria-hidden="true">🐶</div>
+  <div><div class="eyebrow">TEAM RER · Experimental workspace</div><h1>PeeGee Voice Lab</h1><p class="sub">Find a warm, natural voice with a playful puppy personality.</p></div>
+</header>
+
+<section class="card">
+  <h2>1. Choose a voice engine</h2>
+  <div class="grid">
+    <div class="field"><label for="engine">TTS model</label><select id="engine"><option value="kokoro">Kokoro · natural voice quality</option><option value="supertonic">Supertonic · speed baseline</option></select></div>
+    <div class="field"><label for="voice">Voice</label><select id="voice"><option value="af_bella">Bella · warm female</option><option value="af_heart">Heart · bright female</option><option value="af_nova">Nova · lively female</option><option value="af_sarah">Sarah · friendly female</option><option value="af_nicole">Nicole · soft female</option></select></div>
+  </div>
+  <div class="status" style="margin-top:14px"><span class="dot" id="dot"></span><span id="status">Model not loaded. Choose an engine and load it when ready.</span></div>
+  <div class="actions"><button class="primary" id="load">Load voice model</button><button class="secondary" id="unload" disabled>Release model</button></div>
+  <div class="note" id="modelInfo">Models download from Hugging Face on first use and are cached by the browser where supported. The initial download can be large.</div>
+</section>
+
+<section class="card">
+  <h2>2. Audition PeeGee's voice</h2>
+  <label for="text">Text to speak</label>
+  <textarea id="text" maxlength="1200">Hi! I'm PeeGee. I'm here to help you find the right Hyundai, answer your questions, and make your day a little brighter!</textarea>
+  <div class="samples">
+    <button class="secondary" data-sample="Hi! I'm PeeGee. What can I help you with today?">Greeting</button>
+    <button class="secondary" data-sample="Yay! Another achievement unlocked! You're doing pawsome!">Playful</button>
+    <button class="secondary" data-sample="The Stargazer GLS IVT has a cash discount of one hundred ten thousand pesos.">Vehicle answer</button>
+    <button class="secondary" data-sample="Ayos! Let me help you with that. Sandali lang, ha?">Taglish</button>
+    <button class="secondary" data-sample="Oops! I couldn't find that information just yet. Let's try another way.">Gentle fallback</button>
+  </div>
+  <div class="grid" style="margin-top:15px">
+    <div class="field"><label for="speed">Speaking rate <output id="speedValue">1.00×</output></label><input id="speed" type="range" min=".85" max="1.15" step=".05" value="1"></div>
+    <div class="field"><label for="steps">Quality / inference steps</label><select id="steps"><option value="5">5 · faster</option><option value="10" selected>10 · balanced</option><option value="15">15 · higher quality</option><option value="20">20 · slowest</option></select></div>
+  </div>
+  <div class="actions"><button class="primary" id="generate" disabled>Generate speech</button><button class="secondary" id="stop" disabled>Stop playback</button></div>
+  <audio id="player" controls class="hidden"></audio>
+  <div class="metrics">
+    <div class="metric"><strong id="loadTime">—</strong><span>Model load</span></div>
+    <div class="metric"><strong id="genTime">—</strong><span>Generation</span></div>
+    <div class="metric"><strong id="audioTime">—</strong><span>Audio length</span></div>
+  </div>
+  <p class="note">This is an evaluation tool, not a production integration. No text is sent to a TEAM RER backend; inference runs in your browser after model download.</p>
+  <div class="notice">Language limitation: the selected open models are primarily documented for English. Taglish and Filipino phrases are included as stress tests, not as a guarantee of native Filipino pronunciation.</div>
+</section>
+<footer class="note">PeeGee TTS Lab · Isolated from the production app · Experimental</footer>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const worker = new Worker('./tts-worker.js', { type: 'module' });
+let loadedEngine = null, audioUrl = null, startedAt = 0;
+const setStatus = (message, mode='') => { $('status').textContent = message; $('dot').className = 'dot' + (mode ? ' '+mode : ''); };
+const setBusy = busy => { $('load').disabled = busy; $('generate').disabled = busy || !loadedEngine; $('unload').disabled = busy || !loadedEngine; };
+$('speed').addEventListener('input', () => $('speedValue').textContent = Number($('speed').value).toFixed(2)+'×');
+$('engine').addEventListener('change', () => {
+  loadedEngine = null; setBusy(false); $('generate').disabled = true; $('unload').disabled = true;
+  $('voice').innerHTML = $('engine').value === 'kokoro'
+    ? '<option value="af_bella">Bella · warm female</option><option value="af_heart">Heart · bright female</option><option value="af_nova">Nova · lively female</option><option value="af_sarah">Sarah · friendly female</option><option value="af_nicole">Nicole · soft female</option>'
+    : '<option value="F1">F1 · female speaker</option>';
+  $('modelInfo').textContent = $('engine').value === 'kokoro'
+    ? 'Kokoro 82M · female English voices · quantized browser inference.'
+    : 'Supertonic TTS · female speaker embedding · English-focused model.';
+  setStatus('Model not loaded. Load the selected model to begin.');
+});
+document.querySelectorAll('[data-sample]').forEach(button => button.addEventListener('click', () => $('text').value = button.dataset.sample));
+$('load').addEventListener('click', () => {
+  const engine = $('engine').value; setBusy(true); setStatus('Downloading and initializing '+engine+'… first load may take a while.','busy');
+  worker.postMessage({type:'load', engine});
+});
+$('unload').addEventListener('click', () => {
+  worker.postMessage({type:'unload'}); loadedEngine = null; $('generate').disabled = true; $('unload').disabled = true;
+  $('player').pause(); $('player').classList.add('hidden'); setStatus('Model released.');
+});
+$('generate').addEventListener('click', () => {
+  const text = $('text').value.trim(); if (!text || !loadedEngine) return;
+  $('player').pause(); setBusy(true); setStatus('PeeGee is preparing her voice…','busy');
+  worker.postMessage({type:'generate',text,engine:loadedEngine,voice:$('voice').value,speed:Number($('speed').value),steps:Number($('steps').value)});
+});
+$('stop').addEventListener('click', () => { $('player').pause(); $('player').currentTime = 0; });
+$('player').addEventListener('play', () => $('stop').disabled = false);
+$('player').addEventListener('ended', () => $('stop').disabled = true);
+worker.addEventListener('message', event => {
+  const data = event.data;
+  if (data.type === 'progress') setStatus(data.message,'busy');
+  if (data.type === 'loaded') {
+    loadedEngine = data.engine; setBusy(false); $('loadTime').textContent = (data.ms/1000).toFixed(1)+'s';
+    setStatus(data.engine+' model ready. Try a sample phrase.','ready');
+  }
+  if (data.type === 'audio') {
+    const wav = new Blob([data.wav],{type:'audio/wav'});
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = URL.createObjectURL(wav); $('player').src = audioUrl; $('player').classList.remove('hidden');
+    $('genTime').textContent = (data.ms/1000).toFixed(1)+'s'; $('audioTime').textContent = data.duration.toFixed(1)+'s';
+    setBusy(false); setStatus('Speech generated. Listen and compare the voice.','ready');
+    $('player').play().catch(()=>setStatus('Speech ready. Press play to listen.','ready'));
+  }
+  if (data.type === 'error') { setBusy(false); setStatus(data.message); }
+});
+window.addEventListener('beforeunload', () => { worker.terminate(); if(audioUrl) URL.revokeObjectURL(audioUrl); });
+</script>
+</body>
+</html>
