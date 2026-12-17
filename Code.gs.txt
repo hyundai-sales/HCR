@@ -6310,6 +6310,65 @@ function peeGeeWorkersAiAnswer_(question, vehicle, verifiedAnswer) {
   }
 }
 
+function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
+  const question = String(message || '').trim();
+  if (!/\\b(?:compar(?:e|ison|ing)|versus|vs|competitor|competition|rival|alternative|equivalent)\\b/i.test(question)) return null;
+  const key = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
+  const aiKey = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
+  if (!key || !aiKey) return null;
+  try {
+    const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
+    let selected = peeGeeFindVehicleInText_(question,vehicles);
+    if (!selected && Array.isArray(conversationMessages)) {
+      for (let i=conversationMessages.length-1;i>=0 && !selected;i--) {
+        const item=conversationMessages[i];
+        if (item && item.role==='user' && typeof item.content==='string') selected=peeGeeFindVehicleInText_(item.content,vehicles);
+      }
+    }
+    if (!selected || !selected.model) return null;
+    const variant=String(selected.variant || '').trim();
+    if (!variant) {
+      const variants=[...new Set(vehicles.filter(v=>peeGeeNormalizeKnowledgeText_(v.model)===peeGeeNormalizeKnowledgeText_(selected.model)).map(v=>String(v.variant||'').trim()).filter(Boolean))];
+      return {reply:'Which '+selected.model+' variant should I compare? I want to match it against the right competitors.'+(variants.length?' Available variants include: '+variants.join(', ')+'.':'')};
+    }
+    const year=(question.match(/\\b20\\d{2}\\b|\\b\\d{2}\\s*MY\\b/i)||[])[0]||'';
+    const label=[selected.model,year,variant].filter(Boolean).join(' ');
+    const searchQuery=['Philippines market automotive comparison',label,question,
+      'closest direct competitors equivalent variants Toyota Honda Mitsubishi Nissan Suzuki Kia',
+      'Philippine specifications engine transmission safety seating price official manufacturer sources'].join(' ');
+    const search=UrlFetchApp.fetch('https://api.tavily.com/search',{
+      method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+key},
+      payload:JSON.stringify({query:searchQuery,search_depth:'advanced',chunks_per_source:3,max_results:8,topic:'general',
+        include_answer:false,include_raw_content:true,country:'Philippines',language:'en',include_usage:true}),
+      muteHttpExceptions:true
+    });
+    if(search.getResponseCode()<200||search.getResponseCode()>=300) return null;
+    const data=JSON.parse(search.getContentText()||'{}');
+    const results=(Array.isArray(data.results)?data.results:[]).filter(x=>x&&/^https?:\\/\\//i.test(String(x.url||''))&&String(x.raw_content||x.content||'').trim());
+    if(!results.length) return null;
+    const context=results.slice(0,8).map(x=>({model:'',variant:'',title:String(x.title||'Automotive reference').slice(0,180),
+      content:String(x.raw_content||x.content||'').slice(0,2200),source:String(x.url||'').slice(0,300)}));
+    const endpoint='https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/answer';
+    const aiResponse=UrlFetchApp.fetch(endpoint,{method:'post',contentType:'application/json',
+      headers:{Authorization:'Bearer '+aiKey},
+      payload:JSON.stringify({question:'Compare the Philippine-market '+label+' with its closest direct competitors. Identify competing models and equivalent variants if none are named. Explain meaningful buyer differences. Use only facts supported by the research. Distinguish model years and trims. Omit unverified prices or specifications. User question: '+question,
+        context:context,responseStyle:'natural, casual, concise, helpful automotive sales consultant'}),
+      muteHttpExceptions:true});
+    if(aiResponse.getResponseCode()!==200) return null;
+    const ai=JSON.parse(aiResponse.getContentText()||'{}');
+    const answer=String(ai.answer||'').trim();
+    if(!answer||!ai.grounded) return null;
+    const urls=[...new Set((ai.sources||[]).map(x=>String(x.source||'').trim()).filter(x=>/^https?:\\/\\//i.test(x)))];
+    if(!urls.length) results.slice(0,4).forEach(x=>urls.push(String(x.url)));
+    const links=urls.slice(0,5).map((url,i)=>'['+(i?'Additional source':'Sources')+']('+url+')');
+    console.log('[PEEGEE_COMPETITOR_RESEARCH] '+label+' sources='+links.length+' credits='+((data.usage&&data.usage.credits)||'unknown'));
+    return {reply:answer+(links.length?'\\n\\n'+links.join('\\n'):'')};
+  } catch(error) {
+    console.error('[PEEGEE_COMPETITOR_RESEARCH] '+String(error&&error.message||error));
+    return null;
+  }
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
@@ -6419,16 +6478,19 @@ function peeGeeChat_(user, payloadText) {
     : peeGeeActivityQueryReply_(user,effectiveMessage,messages.slice(0,-1));
   // Vehicle specifications take precedence over generic module and knowledge
   // handlers, but never over an explicit request for the member's own score.
-  const officialSpecsReply = (forcedReply || directActivityReply)
+  const competitorComparisonReply = (forcedReply || directActivityReply)
+    ? null
+    : peeGeeCompetitorComparisonReply_(effectiveMessage,messages.slice(0,-1));
+  const officialSpecsReply = (forcedReply || directActivityReply || competitorComparisonReply)
     ? null
     : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
-  const moduleGuideReply = (forcedReply || directActivityReply || officialSpecsReply)
+  const moduleGuideReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply)
     ? null
     : peeGeeModuleGuideReply_(effectiveMessage);
-  const liveModuleReply = (forcedReply || directActivityReply || officialSpecsReply || moduleGuideReply)
+  const liveModuleReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply || moduleGuideReply)
     ? null
     : peeGeeLiveModuleReply_(user, effectiveMessage, messages.slice(0, -1));
-  const knowledge = (forcedReply || directActivityReply) ? null : officialSpecsReply
+  const knowledge = (forcedReply || directActivityReply) ? null : competitorComparisonReply ? competitorComparisonReply : officialSpecsReply
     ? officialSpecsReply
     : moduleGuideReply ? {reply:moduleGuideReply}
     : liveModuleReply ? null : peeGeeKnowledgeReply_(user, effectiveMessage, messages.slice(0, -1));
