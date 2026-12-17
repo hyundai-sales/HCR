@@ -4551,13 +4551,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
   try {
     const ss = getTeamRerSpreadsheet_();
-    let catalog = [];
-    try {
-      catalog = getQuotationVehicles_(ss).map(vehicle => ({
-        model:String(vehicle.model || '').trim(),
-        variant:String(vehicle.variant || '').trim()
-      }));
-    } catch (_) {}
+    const catalog = peeGeeGetVehicleCatalog_();
 
     const unique = [];
     const seen = new Set();
@@ -6097,6 +6091,34 @@ function peeGeeAnswerFeedback_(user,payloadText) {
 }
 
 
+function peeGeeGetVehicleCatalog_() {
+  const ss = getTeamRerSpreadsheet_();
+  let catalog = [];
+  try {
+    catalog = catalog.concat(peeGeeGetHyundaiOfficialSpecRecords_(ss).map(record => ({
+      model:String(record.model || '').trim(),
+      variant:String(record.variant || '').trim()
+    })));
+  } catch (error) {
+    console.warn('[PEEGEE_VEHICLE_CATALOG] Official HMP records unavailable: '+String(error&&error.message||error));
+  }
+  try {
+    catalog = catalog.concat(getQuotationVehicles_(ss).map(vehicle => ({
+      model:String(vehicle.model || '').trim(),
+      variant:String(vehicle.variant || '').trim()
+    })));
+  } catch (error) {
+    console.warn('[PEEGEE_VEHICLE_CATALOG] Quotation catalog unavailable: '+String(error&&error.message||error));
+  }
+  const unique = new Map();
+  catalog.forEach(vehicle => {
+    if (!vehicle.model) return;
+    const key = peeGeeNormalizeKnowledgeText_([vehicle.model,vehicle.variant].join(' '));
+    if (!unique.has(key)) unique.set(key,vehicle);
+  });
+  return [...unique.values()];
+}
+
 function peeGeeFindVehicleInText_(message, vehicles) {
   const words = new Set(peeGeeNormalizeKnowledgeText_(message).split(/\s+/).filter(Boolean));
   const models = [...new Set((Array.isArray(vehicles) ? vehicles : [])
@@ -6136,7 +6158,7 @@ function peeGeeFindRecentVehicleContext_(messages) {
 
   let vehicles;
   try {
-    vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
+    vehicles = peeGeeGetVehicleCatalog_();
   } catch (error) {
     return null;
   }
@@ -6323,7 +6345,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
   const aiKey = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
   if (!key || !aiKey) return {reply:'I can compare those models, but the live research service is unavailable right now. Please try again shortly.'};
   try {
-    const vehicles = getQuotationVehicles_(getTeamRerSpreadsheet_());
+    const vehicles = peeGeeGetVehicleCatalog_();
     let selected = peeGeeFindVehicleInText_(question,vehicles);
     if (!selected && Array.isArray(conversationMessages)) {
       for (let i=conversationMessages.length-1;i>=0 && !selected;i--) {
