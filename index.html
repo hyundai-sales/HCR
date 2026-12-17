@@ -6482,11 +6482,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       launcher.setAttribute("aria-label","PeeGee — " + (emotion || "Focused"));
       const currentPath = new URL(image.src,location.href).pathname;
       if (!currentPath.endsWith("/" + asset)) image.src = asset;
+    }
+    function setPeeGeeHeaderMood(emotion) {
+      const {asset} = peeGeeAssetForEmotion(emotion);
       const headerMascot = $("peeGeePanel")?.querySelector(".peegee-avatar img");
-      if (headerMascot) {
-        const headerPath = new URL(headerMascot.src,location.href).pathname;
-        if (!headerPath.endsWith("/" + asset)) headerMascot.src = asset;
-      }
+      if (!headerMascot) return;
+      const currentPath = new URL(headerMascot.src,location.href).pathname;
+      if (!currentPath.endsWith("/" + asset)) headerMascot.src = asset;
     }
     function peeGeeNotifyUser(title, body, tag) {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -6575,6 +6577,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       if (!data || !$("peeGeeWidget")) return;
       syncPeeGeeVisibility();
       setPeeGeeExpression(data.emotion);
+      setPeeGeeHeaderMood(data.emotion);
       peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
       peeGeeMessageIndex = 0;
       peeGeeShowNextMessage();
@@ -11941,7 +11944,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       let head = table.querySelector("thead");
       if (!head) {
         head = document.createElement("thead");
-        head.innerHTML = "<tr><th>Date &amp; Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr>";
+        head.innerHTML = "<tr><th>Date &amp; Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th></tr>";
         table.appendChild(head);
       }
       let body = table.querySelector("tbody");
@@ -11956,7 +11959,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       if (!existingRows.length) {
         for (let row = 0; row < AUDIT_PAGE_SIZE; row++) {
           const tr = document.createElement("tr");
-          for (let col = 0; col < 6; col++) tr.appendChild(document.createElement("td"));
+          for (let col = 0; col < 5; col++) tr.appendChild(document.createElement("td"));
           body.appendChild(tr);
         }
       }
@@ -12035,15 +12038,16 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       const table = document.createElement("table");
       table.className = "audit-table";
       const thead = document.createElement("thead");
-      thead.innerHTML = "<tr><th>Date & Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr>";
+      thead.innerHTML = "<tr><th>Date & Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th></tr>";
       table.appendChild(thead);
       const tbody = document.createElement("tbody");
       visibleRows.forEach(row => {
         const tr = document.createElement("tr");
-        [row.timestamp, row.name, row.action, row.module, row.details, row.status].forEach((value, index) => {
+        const failed = String(row.status || "").toUpperCase() === "FAILED";
+        tr.className = failed ? "audit-row-failed" : "audit-row-success";
+        [row.timestamp, row.name, row.action, row.module, row.details].forEach(value => {
           const td = document.createElement("td");
           td.textContent = value || "—";
-          if (index === 5) td.className = String(value).toUpperCase() === "FAILED" ? "audit-failed" : "audit-success";
           tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -17343,7 +17347,7 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
 .audit-refresh-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .audit-refresh-btn:focus-visible{outline:2px solid var(--accent-color,#60a5fa);outline-offset:3px}
 .audit-table-wrap{width:100%;overflow:auto;border:1px solid var(--panel-border,rgba(140,170,200,.25));border-radius:12px}
-.audit-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px;text-align:left}
+.audit-table{width:100%;border-collapse:collapse;min-width:680px;font-size:12px;text-align:left}
 .audit-table th,.audit-table td{padding:10px 11px;border-bottom:1px solid rgba(130,160,190,.2);vertical-align:top;white-space:pre-line}
 .audit-table th{position:sticky;top:0;background:#123d63;color:#fff;font-weight:700}
 .audit-table td{color:var(--text-color,#dbe7f2)}
@@ -17359,8 +17363,10 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
 .audit-pagination .audit-page-btn.is-current{border-color:rgba(132,207,255,.82);background:linear-gradient(145deg,rgba(17,126,194,.96),rgba(0,66,119,.94));color:#fff;-webkit-text-fill-color:#fff;box-shadow:0 5px 15px rgba(0,83,145,.34),inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(0,25,54,.18);transform:translateY(-1px) scale(1.04);animation:auditPageMorphIn .28s cubic-bezier(.2,.8,.2,1) both}
 .audit-pagination .audit-page-ellipsis{flex:0 1 14px;min-width:5px;width:14px;text-align:center;color:rgba(190,215,235,.72);font-size:13px}
 @keyframes auditPageMorphIn{0%{opacity:.55;transform:translateY(2px) scale(.88);filter:blur(1px)}65%{opacity:1;transform:translateY(-1px) scale(1.07);filter:blur(0)}100%{transform:translateY(-1px) scale(1.04)}}
-.audit-success{color:#20a56b!important;font-weight:700}
-.audit-failed{color:#e35b5b!important;font-weight:700}
+.audit-table tbody tr.audit-row-success{background:rgba(22,163,74,.13)!important}
+.audit-table tbody tr.audit-row-success td{color:#b9f3cd!important}
+.audit-table tbody tr.audit-row-failed{background:rgba(220,38,38,.15)!important}
+.audit-table tbody tr.audit-row-failed td{color:#ffc4c4!important}
 #auditPage{position:relative}
 #auditPage.audit-skeleton-active>.section-title{visibility:visible!important}
 #auditPage.audit-skeleton-active>#refreshAuditBtn,
