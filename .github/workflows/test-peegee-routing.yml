@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'Code.gs.txt'
-      - 'tests/peegee-routing.test.mjs'
+      - 'tests/peegee-routing.test.cjs'
       - '.github/workflows/test-peegee-routing.yml'
   workflow_dispatch:
 
