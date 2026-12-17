@@ -6,7 +6,7 @@ const MODEL_CPU="https://huggingface.co/litert-community/Kokoro-82M/resolve/main
 async function loadTts(){
   if(loading)return loading;
   loading=(async()=>{
-    self.postMessage({type:"progress",message:"Loading MediaPipe Kokoro Heart…"});
+    self.postMessage({type:"progress",message:"Downloading/loading PeeGee’s voice model (about 295 MB on first use)…"});
     const{FilesetResolver,TextToSpeech}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@latest/audio_bundle.mjs");
     const audio=await FilesetResolver.forAudioTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@latest/wasm");
     try{
