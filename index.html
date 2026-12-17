@@ -2366,20 +2366,13 @@
     justify-content:center !important;
     gap:0 !important;
     border-radius:50% !important;
-    border:1px solid rgba(220,239,255,.42) !important;
+    border:0 !important;
     color:#eaf6ff !important;
-    background:
-      radial-gradient(circle at 29% 18%,rgba(255,255,255,.48),rgba(255,255,255,.08) 29%,transparent 51%),
-      radial-gradient(circle at 72% 82%,rgba(18,91,148,.24),transparent 58%),
-      linear-gradient(145deg,rgba(171,215,246,.30),rgba(64,132,184,.25) 54%,rgba(8,36,64,.48)) !important;
-    box-shadow:
-      0 13px 30px rgba(0,0,0,.30),
-      0 3px 9px rgba(0,0,0,.16),
-      inset 0 2px 3px rgba(255,255,255,.52),
-      inset 0 -5px 10px rgba(0,15,32,.22),
-      inset 0 0 0 1px rgba(255,255,255,.14) !important;
-    -webkit-backdrop-filter:blur(26px) saturate(205%) !important;
-    backdrop-filter:blur(26px) saturate(205%) !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+    opacity:1 !important;
     cursor:pointer;
     -webkit-tap-highlight-color:transparent;
     transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
@@ -2393,11 +2386,12 @@
     stroke-width:1.8 !important;
     stroke-linecap:round !important;
     stroke-linejoin:round !important;
-    filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+    filter:none !important;
   }
   #adminManualLock.admin-manual-lock:active {
     transform:scale(.92) !important;
-    box-shadow:0 5px 12px rgba(0,0,0,.35),inset 0 2px 5px rgba(0,0,0,.25) !important;
+    background:transparent !important;
+    box-shadow:none !important;
   }
   #appSection { padding-bottom:76px !important; }
   @media(prefers-reduced-motion:reduce) {
