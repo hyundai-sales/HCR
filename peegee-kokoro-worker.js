@@ -16,10 +16,10 @@ function flushSpeechSegments(state,final=false){
       state.pending="";
       break;
     }
-    if(state.pending.length>=48){
-      const limit=Math.min(state.pending.length,76);
+    if(state.pending.length>=18){
+      const limit=Math.min(state.pending.length,44);
       const boundary=state.pending.lastIndexOf(" ",limit);
-      if(boundary>=30){
+      if(boundary>=12){
         state.splitter.push(state.pending.slice(0,boundary).trim()+", ");
         state.pending=state.pending.slice(boundary).trimStart();
         continue;
