@@ -6496,17 +6496,17 @@ function peeGeeChat_(user, payloadText) {
 
   // Score and achievement questions must use the audited scoring engine
   // before vehicle, module, or knowledge handlers can intercept them.
-  const scoreIntent = /\b(score|scores|points|activity rating|performance rating|performance|how am i doing|how did i do|how did i perform|my performance|my rating|how am i performing|achievement|achievements|milestone|milestones|unlocked|earned)\b/i.test(effectiveMessage) ||
-    /\bwhat(?: is|s) my (?:current )?(?:activity )?score\b/i.test(effectiveMessage);
+  const intent = peeGeeClassifyIntent_(effectiveMessage);
+  const scoreIntent = intent === 'activity';
   const directActivityReply = forcedReply || !scoreIntent
     ? null
     : peeGeeActivityQueryReply_(user,effectiveMessage,messages.slice(0,-1));
   // Vehicle specifications take precedence over generic module and knowledge
   // handlers, but never over an explicit request for the member's own score.
-  const competitorComparisonReply = (forcedReply || directActivityReply)
+  const competitorComparisonReply = (forcedReply || directActivityReply || intent !== 'competitor')
     ? null
     : peeGeeCompetitorComparisonReply_(effectiveMessage,messages.slice(0,-1));
-  const officialSpecsReply = (forcedReply || directActivityReply || competitorComparisonReply)
+  const officialSpecsReply = (forcedReply || directActivityReply || competitorComparisonReply || intent !== 'vehicle_specs')
     ? null
     : peeGeeOfficialSpecsReply_(user,effectiveMessage,messages.slice(0,-1));
   const moduleGuideReply = (forcedReply || directActivityReply || competitorComparisonReply || officialSpecsReply)
