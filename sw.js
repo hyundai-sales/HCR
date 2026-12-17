@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-14-peegee-price-list-pdf-intent-02 */
+   Release marker: 2026-12-17-peegee-user-activity-routing-01 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
