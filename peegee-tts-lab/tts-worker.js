@@ -8,12 +8,14 @@ self.onmessage = async ({data}) => {
       const started = performance.now();
       self.postMessage({type:'progress',message:'Loading model libraries…'});
       if (data.engine === 'kokoro') {
+        supertonic = null;
         if (!kokoro) {
           const {KokoroTTS} = await import('https://cdn.jsdelivr.net/npm/kokoro-js/+esm');
           self.postMessage({type:'progress',message:'Downloading Kokoro voice model…'});
           kokoro = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-ONNX',{dtype:'q8'});
         }
       } else {
+        kokoro = null;
         if (!supertonic) {
           const {pipeline} = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
           self.postMessage({type:'progress',message:'Downloading Supertonic voice model…'});
