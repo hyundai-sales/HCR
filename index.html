@@ -6982,8 +6982,23 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       function addMessage(message,role){
         const node=document.createElement("div");
         node.className="peegee-message "+role;
-        if(role==="assistant")typePeeGeeMessage(node,message);
-        else node.textContent=message;
+        if(role==="assistant"){
+          const content=document.createElement("div");
+          content.className="peegee-message-content";
+          typePeeGeeMessage(content,message);
+          node.appendChild(content);
+          const replay=document.createElement("button");
+          replay.type="button";
+          replay.className="peegee-replay-button";
+          replay.textContent="🔊";
+          replay.title="Replay PeeGee's answer";
+          replay.setAttribute("aria-label","Replay PeeGee's answer");
+          replay.addEventListener("click",()=>{
+            if(!peeGeeSpeechEnabled)voiceOutputButton?.click();
+            queuePeeGeeReplyText(message);
+          });
+          node.appendChild(replay);
+        }else node.textContent=message;
         log.appendChild(node);
         const scrollLatestMessage=()=>{
           scrollPeeGeeToLatestReply();
@@ -8012,6 +8027,12 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
       const voiceOutputButton=$("peeGeeVoiceOutputButton");
+      if(!document.getElementById("peeGeeReplayButtonStyles")){
+        const style=document.createElement("style");
+        style.id="peeGeeReplayButtonStyles";
+        style.textContent="#peeGeeLog .peegee-message.assistant{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}#peeGeeLog .peegee-message-content{flex:1 1 100%;min-width:0}#peeGeeLog .peegee-replay-button{align-self:flex-end;display:inline-grid;place-items:center;width:28px;min-width:28px;height:26px;min-height:26px;padding:0;border:1px solid rgba(150,205,239,.28);border-radius:8px;background:rgba(40,126,180,.2);color:#d9efff;font-size:13px;line-height:1;cursor:pointer}#peeGeeLog .peegee-replay-button:active{background:rgba(40,126,180,.5)}";
+        document.head.appendChild(style);
+      }
       let peeGeeSpeechWorker=null,peeGeeSpeechEnabled=false,peeGeeSpeechReady=false,peeGeeSpeechBusy=false,peeGeeSpeechQueue=[],peeGeeSpeechSource=null;
       let peeGeeSpeechRequestId=0;
       function setPeeGeeSpeechButton(){
@@ -8029,14 +8050,28 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         const requestId=++peeGeeSpeechRequestId;
         peeGeeSpeechWorker.postMessage({type:"generate",text,voice:"af_heart",speed:1,requestId});
       }
-      function speakPeeGeeReply(value){
-        if(!peeGeeSpeechEnabled)return;
+      function queuePeeGeeReplyText(value){
         const text=String(value||"").replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g,"$1")
           .replace(/https?:\/\/\S+/g,"").replace(/[*_~`#]/g,"").replace(/^\s*[-•]\s+/gm,"")
           .replace(/\s+/g," ").trim();
         if(!text)return;
         peeGeeSpeechQueue.push(text.slice(0,1200));
         pumpPeeGeeSpeech();
+      }
+      function speakPeeGeeReply(value){
+        if(!peeGeeSpeechEnabled)return;
+        queuePeeGeeReplyText(value);
+      }
+      function catchUpPeeGeeReplies(){
+        if(!peeGeeSpeechEnabled)return;
+        log.querySelectorAll(".peegee-message.assistant").forEach(node=>{
+          if(node.dataset.peegeeCatchupQueued==="true")return;
+          const content=node.querySelector(".peegee-message-content");
+          const text=content?.innerText||content?.textContent||"";
+          if(!text.trim())return;
+          node.dataset.peegeeCatchupQueued="true";
+          queuePeeGeeReplyText(text);
+        });
       }
       function stopPeeGeeSpeech(){
         peeGeeSpeechQueue.length=0;
@@ -8053,7 +8088,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
               peeGeeSpeechWorker.addEventListener("message",event=>{
                 const data=event.data||{};
                 if(data.type==="progress"){voiceOutputButton.title=data.message||"Loading Kokoro Heart voice…";return;}
-                if(data.type==="loaded"){peeGeeSpeechReady=true;setPeeGeeSpeechButton();pumpPeeGeeSpeech();return;}
+                if(data.type==="loaded"){peeGeeSpeechReady=true;setPeeGeeSpeechButton();catchUpPeeGeeReplies();pumpPeeGeeSpeech();return;}
                 if(data.type==="audio"){
                   if(data.requestId!==peeGeeSpeechRequestId||!peeGeeSpeechEnabled){
                     peeGeeSpeechBusy=false;
