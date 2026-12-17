@@ -8027,12 +8027,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
       const voiceOutputButton=$("peeGeeVoiceOutputButton");
-      if(!document.getElementById("peeGeeReplayButtonStyles")){
-        const style=document.createElement("style");
-        style.id="peeGeeReplayButtonStyles";
-        style.textContent="#peeGeeChatLog .peegee-feedback-replay{order:0}#peeGeeChatLog .peegee-feedback-copy{order:1}";
-        document.head.appendChild(style);
-      }
       let peeGeeSpeechWorker=null,peeGeeSpeechEnabled=false,peeGeeSpeechReady=false,peeGeeSpeechBusy=false,peeGeeSpeechQueue=[],peeGeeSpeechSource=null;
       let peeGeeSpeechRequestId=0;
       function setPeeGeeSpeechButton(){
