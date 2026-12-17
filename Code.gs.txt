@@ -6394,6 +6394,97 @@ function peeGeeClassifyIntent_(message) {
   return 'conversation';
 }
 
+function peeGeeGeneralAutomotiveReply_(message) {
+  const question = String(message || '').trim();
+  const searchKey = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
+  const aiKey = String(PropertiesService.getScriptProperties().getProperty('PEEGEE_API_KEY') || '').trim();
+  if (!searchKey || !aiKey) return {reply:'I can help with automotive questions, but live research is unavailable right now. Please try again shortly.'};
+
+  const trustedDomains = [
+    'hyundai.com','toyota.com.ph','honda.com.ph','mitsubishi-motors.com.ph',
+    'nissan.ph','suzuki.com.ph','kia.com','autodeal.com.ph','zigwheels.ph',
+    'topgear.com.ph','autoindustriya.com'
+  ];
+  try {
+    const response = UrlFetchApp.fetch('https://api.tavily.com/search', {
+      method:'post',
+      contentType:'application/json',
+      headers:{Authorization:'Bearer '+searchKey},
+      payload:JSON.stringify({
+        query:question+' automotive technical explanation reliable manufacturer and Philippine automotive sources',
+        search_depth:'advanced',
+        chunks_per_source:3,
+        max_results:8,
+        topic:'general',
+        include_answer:false,
+        include_raw_content:true,
+        include_domains:trustedDomains,
+        country:'Philippines',
+        language:'en'
+      }),
+      muteHttpExceptions:true
+    });
+    if (response.getResponseCode()<200 || response.getResponseCode()>=300) {
+      console.error('[PEEGEE_GENERAL_AUTO] Tavily HTTP '+response.getResponseCode()+': '+response.getContentText().slice(0,500));
+      return {reply:'I couldn’t retrieve reliable automotive references just now. Please try again in a moment.'};
+    }
+    const data=JSON.parse(response.getContentText()||'{}');
+    const allowed=new Set(trustedDomains);
+    const results=(Array.isArray(data.results)?data.results:[]).filter(item=>{
+      const url=String(item&&item.url||'').trim();
+      const host=(url.match(/^https?:\/\/([^/:?#]+)/i)||[])[1]||'';
+      const domain=host.toLowerCase().replace(/^www\./,'');
+      const trusted=[...allowed].some(root=>domain===root||domain.endsWith('.'+root));
+      return trusted && String(item.raw_content||item.content||'').trim().length>=120;
+    }).slice(0,8);
+    if(!results.length) return {reply:'I don’t have enough reliable references to answer that confidently yet. If you narrow it to a specific vehicle or technology, I can check it more precisely.'};
+
+    const context=results.map(item=>({
+      model:'',
+      variant:'',
+      title:String(item.title||'Automotive reference').slice(0,180),
+      content:String(item.raw_content||item.content||'').slice(0,2200),
+      source:String(item.url||'').slice(0,300)
+    }));
+    const endpoint='https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/answer';
+    const aiResponse=UrlFetchApp.fetch(endpoint,{
+      method:'post',
+      contentType:'application/json',
+      headers:{Authorization:'Bearer '+aiKey},
+      payload:JSON.stringify({
+        question:question,
+        context:context,
+        requireCitations:true,
+        responseStyle:'natural, conversational, concise automotive explainer'
+      }),
+      muteHttpExceptions:true
+    });
+    if(aiResponse.getResponseCode()!==200) {
+      console.error('[PEEGEE_GENERAL_AUTO] Worker HTTP '+aiResponse.getResponseCode()+': '+aiResponse.getContentText().slice(0,500));
+      return {reply:'I have some automotive references, but couldn’t turn them into a properly supported answer just now. Please try again shortly.'};
+    }
+    const ai=JSON.parse(aiResponse.getContentText()||'{}');
+    const answer=String(ai.answer||'').trim();
+    const sources=Array.isArray(ai.sources)?ai.sources:[];
+    const validSources=sources.filter(source=>{
+      const url=String(source&&source.source||'').trim();
+      const host=(url.match(/^https?:\/\/([^/:?#]+)/i)||[])[1]||'';
+      const domain=host.toLowerCase().replace(/^www\./,'');
+      return [...allowed].some(root=>domain===root||domain.endsWith('.'+root));
+    });
+    if(!answer||!ai.grounded||!validSources.length) {
+      return {reply:'I couldn’t verify enough of the details to give you a dependable answer. Tell me the vehicle or system you have in mind and I’ll narrow the research.'};
+    }
+    const links=[...new Set(validSources.map(source=>String(source.source||'').trim()))].slice(0,4)
+      .map((url,index)=>(index?'[Additional source]':'[Source]')+'('+url+')');
+    console.log('[PEEGEE_GENERAL_AUTO] sources='+links.length);
+    return {reply:answer+(links.length?'\n\n'+links.join('\n'):'')};
+  } catch(error) {
+    console.error('[PEEGEE_GENERAL_AUTO] '+String(error&&error.message||error));
+    return {reply:'I hit a snag checking those automotive details. Please try again shortly.'};
+  }
+}
+
 function peeGeeChat_(user, payloadText) {
   let payload = {};
   try { payload = JSON.parse(String(payloadText || '{}')); } catch (_) { throw new Error('Invalid PeeGee message.'); }
