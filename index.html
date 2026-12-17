@@ -8171,7 +8171,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       function ensurePeeGeeSpeechWorker(){
         if(peeGeeSpeechWorker)return;
-        peeGeeSpeechWorker=new Worker("./peegee-kokoro-worker.js",{type:"module"});
+        peeGeeSpeechWorker=new Worker("./peegee-kokoro-worker.js");
         peeGeeSpeechWorker.addEventListener("message",event=>{
           const data=event.data||{};
           if(data.type==="progress"){
