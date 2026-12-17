@@ -4,7 +4,7 @@ let TextSplitterStreamClass=null;
 const activeStreams=new Map();
 function flushSpeechSegments(state,final=false){
   while(state.pending){
-    const punctuation=state.pending.search(/[.!?;:,](?:\\s|$)/);
+    const punctuation=state.pending.search(/[.!?;:,](?:\s|$)/);
     if(punctuation>=0){
       const end=punctuation+1;
       state.splitter.push(state.pending.slice(0,end).trim()+" ");
