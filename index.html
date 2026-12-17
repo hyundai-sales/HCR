@@ -8096,6 +8096,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         if(!content||!streamRequest?.payload||!streamRequest?.signature)return;
         if(node&&peeGeeSpeechEnabled)node.dataset.peegeeCatchupQueued="true";
         const speechId=beginPeeGeeSpeechStream();
+        const fallbackSpeechQueued=speechId===null&&peeGeeSpeechEnabled;
+        if(fallbackSpeechQueued)speakPeeGeeReply(fallbackAnswer,node);
         let fullText="",buffer="";
         try{
           const response=await fetch("https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(streamRequest),cache:"no-store"});
@@ -8115,12 +8117,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           }
           if(!fullText.trim())throw new Error("PeeGee AI returned an empty stream.");
           if(speechId!==null)endPeeGeeSpeechStream(speechId);
-          else if(peeGeeSpeechEnabled)speakPeeGeeReply(fullText,node);
         }catch(error){
           console.warn("PeeGee AI streaming failed; retaining verified Smart Core answer:",error);
           if(speechId!==null)stopPeeGeeSpeech();
           typePeeGeeMessage(content,fallbackAnswer);
-          if(peeGeeSpeechEnabled)speakPeeGeeReply(fallbackAnswer,node);
+          if(peeGeeSpeechEnabled&&!fallbackSpeechQueued)speakPeeGeeReply(fallbackAnswer,node);
         }
       }
       function queuePeeGeeReplyText(value){
