@@ -21,4 +21,4 @@ jobs:
         with:
           node-version: '20'
       - name: Run PeeGee routing regression tests
-        run: node --test tests/peegee-routing.test.mjs
+        run: node --test tests/peegee-routing.test.cjs
