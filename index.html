@@ -14985,7 +14985,8 @@ body.peegee-chat-open #peeGeePanel #peeGeeQuickActions {
   display:none!important;
 }
 body.peegee-chat-open #adminManualLock.admin-manual-lock {
-  opacity:.12!important;
+  opacity:1!important;
+  filter:none!important;
   z-index:20001!important;
   pointer-events:auto!important;
   transition:opacity .16s ease,transform .16s ease!important;
@@ -31128,8 +31129,8 @@ body:has(> #peeGeePanel:not([hidden])) #teamRerEdgeNav {
 body:has(> #peeGeePanel:not([hidden])) #adminManualLock {
   position:fixed!important;
   z-index:2147483000!important;
-  opacity:.24!important;
-  filter:grayscale(1)!important;
+  opacity:1!important;
+  filter:none!important;
   /* Visual dimming only: keep the lock control above PeeGee's backdrop and panel. */
   pointer-events:auto!important;
   transition:opacity .18s ease,filter .18s ease!important;
