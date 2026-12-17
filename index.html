@@ -4290,13 +4290,13 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           
         </div>
 
-        <style id="peegee-kokoro-voice-style">#peeGeePanel .peegee-head #peeGeeVoiceOutputButton{display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;place-items:center!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:38px!important;min-height:38px!important;margin:0!important;padding:0!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px!important;background:rgba(255,255,255,.13)!important;color:#fff!important;font-size:18px!important;line-height:1!important;cursor:pointer!important}#peeGeePanel .peegee-head #peeGeeVoiceOutputButton.is-enabled{background:rgba(42,154,112,.4)!important;border-color:rgba(145,235,194,.75)!important}#peeGeePanel .peegee-head #peeGeeVoiceOutputButton:disabled{opacity:.55!important}</style>
+        
 <aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
           <div id="peeGeeBubble" class="peegee-activity-bubble" aria-live="polite" aria-atomic="true"></div>
           <button id="peeGeeLauncher" type="button" aria-label="Chat with PeeGee"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_focused.gif"></button>
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
-            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeVoiceOutputButton" class="peegee-voice-output" type="button" aria-label="Enable PeeGee voice replies" aria-pressed="false" title="Enable PeeGee voice replies">🔇</button><button id="peeGeeMinimize" class="peegee-minimize" type="button" aria-label="Minimize PeeGee" title="Minimize PeeGee"><span aria-hidden="true"></span></button></header>
-            <div id="peeGeeSpeechStatus" class="peegee-speech-status" role="status" aria-live="polite" hidden><span class="peegee-speech-status-spinner" aria-hidden="true"></span><span class="peegee-speech-status-label">Loading PeeGee's voice…</span></div>
+            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeMinimize" class="peegee-minimize" type="button" aria-label="Minimize PeeGee" title="Minimize PeeGee"><span aria-hidden="true"></span></button></header>
+            
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
             <section id="peeGeeQuickActions" class="peegee-quick-actions" aria-label="PeeGee quick actions">
               <div class="peegee-quick-actions-heading">QUICK ACTIONS</div>
@@ -7555,16 +7555,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           "M8 8V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4",
           "M4 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"
         ]);
-        const replay=makeButton("replay","Replay answer",[
-          "M11 5 6 9H2v6h4l5 4V5Z",
-          "M15.54 8.46a5 5 0 0 1 0 7.07",
-          "M19.07 4.93a10 10 0 0 1 0 14.14"
-        ]);
-        replay.addEventListener("click",()=>{
-          if(responseNode)responseNode.dataset.peegeeCatchupQueued="true";
-          if(!peeGeeSpeechEnabled)voiceOutputButton?.click();
-          queuePeeGeeReplyText(answer);
-        });
         const yes=makeButton("yes","Helpful",[
           "M7 10v12",
           "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.5l5.05-5.05A1.5 1.5 0 0 1 15 5.88Z"
@@ -7604,7 +7594,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           }catch(error){console.warn("PeeGee answer could not be copied:",error);}
         });
         yes.addEventListener("click",()=>send("yes"));no.addEventListener("click",()=>send("no"));
-        wrap.append(replay,copy,yes,no);
+        wrap.append(copy,yes,no);
         if(responseNode){
           responseNode.classList.add("has-feedback");
           responseNode.appendChild(wrap);
@@ -7645,9 +7635,6 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         panel.style.setProperty("--peegee-origin-y",y+"px");
       }
       function openChat(){
-        if(peeGeeSpeechReady)setPeeGeeSpeechStatus("");
-        else setPeeGeeSpeechStatus("Loading PeeGee's voice model (downloading if not cached)…","loading");
-        ensurePeeGeeSpeechWorker();
         syncPeeGeeQuickActionsRole();
         refreshPeeGeeShortcutUsage();
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
@@ -8030,98 +8017,10 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 
         }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
-      const voiceOutputButton=$("peeGeeVoiceOutputButton");
-      const peeGeeSpeechStatus=$("peeGeeSpeechStatus");
-      let peeGeeSpeechStatusTimer=null;
-      function setPeeGeeSpeechStatus(message,state="loading"){
-        if(!peeGeeSpeechStatus)return;
-        if(peeGeeSpeechStatusTimer){clearTimeout(peeGeeSpeechStatusTimer);peeGeeSpeechStatusTimer=null;}
-        peeGeeSpeechStatus.dataset.state=state;
-        peeGeeSpeechStatus.querySelector(".peegee-speech-status-label").textContent=message||"";
-        peeGeeSpeechStatus.hidden=!message;
-      }
-      let peeGeeSpeechWorker=null,peeGeeSpeechEnabled=false,peeGeeSpeechReady=false,peeGeeSpeechBusy=false,peeGeeSpeechQueue=[],peeGeeSpeechSource=null,peeGeeAudioChunkQueue=[],peeGeeAudioChunkPlaying=false,peeGeeSpeechStreamDone=false;
-      let peeGeeSpeechRequestId=0;
-      function setPeeGeeSpeechButton(){
-        if(!voiceOutputButton)return;
-        voiceOutputButton.textContent=peeGeeSpeechEnabled?"🔊":"🔇";
-        voiceOutputButton.classList.toggle("is-enabled",peeGeeSpeechEnabled);
-        voiceOutputButton.setAttribute("aria-pressed",peeGeeSpeechEnabled?"true":"false");
-        voiceOutputButton.setAttribute("aria-label",peeGeeSpeechEnabled?"Mute PeeGee voice replies":"Enable PeeGee voice replies");
-        voiceOutputButton.title=peeGeeSpeechEnabled?(peeGeeSpeechReady?"PeeGee voice replies are on":"Loading Kokoro Heart voice…"):"Enable PeeGee voice replies";
-      }
-      function pumpPeeGeeSpeech(){
-        if(!peeGeeSpeechEnabled||!peeGeeSpeechReady||peeGeeSpeechBusy||!peeGeeSpeechQueue.length)return;
-        const text=peeGeeSpeechQueue.shift();
-        peeGeeSpeechBusy=true;
-        const requestId=++peeGeeSpeechRequestId;
-        peeGeeSpeechWorker.postMessage({type:"generate",text,voice:"af_heart",speed:1,requestId});
-      }
-      let peeGeeAudioScheduleTime=0,peeGeeAudioSources=new Set();
-      function pumpPeeGeeAudioChunks(){
-        if(!peeGeeSpeechEnabled)return;
-        const context=preparePeeGeeAudioContext();
-        if(!context)return;
-        try{
-          while(peeGeeAudioChunkQueue.length){
-            const data=peeGeeAudioChunkQueue.shift();
-            const samples=new Float32Array(data.samples);
-            if(!samples.length)continue;
-            const buffer=context.createBuffer(1,samples.length,data.sampleRate||24000);
-            buffer.copyToChannel(samples,0);
-            const source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);
-            const startAt=Math.max(context.currentTime+.035,peeGeeAudioScheduleTime);
-            peeGeeAudioScheduleTime=startAt+buffer.duration;
-            peeGeeAudioSources.add(source);
-            peeGeeSpeechSource=source;peeGeeSpeechBusy=true;peeGeeAudioChunkPlaying=true;
-            source.onended=()=>{
-              peeGeeAudioSources.delete(source);
-              if(peeGeeSpeechSource===source)peeGeeSpeechSource=null;
-              peeGeeAudioChunkPlaying=peeGeeAudioSources.size>0||peeGeeAudioChunkQueue.length>0;
-              finishPeeGeeSpeechStreamIfReady();
-            };
-            source.start(startAt);
-          }
-        }catch(error){
-          console.warn("PeeGee streamed voice playback failed:",error);
-          peeGeeAudioChunkQueue.length=0;
-          peeGeeAudioSources.forEach(source=>{try{source.stop();}catch(_){}});
-          peeGeeAudioSources.clear();peeGeeAudioChunkPlaying=false;
-          peeGeeSpeechStreamDone=true;finishPeeGeeSpeechStreamIfReady();
-        }
-      }
-      function finishPeeGeeSpeechStreamIfReady(){
-        if(!peeGeeSpeechStreamDone||peeGeeAudioChunkPlaying||peeGeeAudioChunkQueue.length)return;
-        peeGeeSpeechStreamDone=false;
-        peeGeeSpeechBusy=false;
-        pumpPeeGeeSpeech();
-      }
-      function beginPeeGeeSpeechStream(){
-        if(!peeGeeSpeechEnabled||!peeGeeSpeechReady||!peeGeeSpeechWorker)return null;
-        stopPeeGeeSpeech();peeGeeSpeechBusy=true;
-        const requestId=++peeGeeSpeechRequestId;
-        peeGeeSpeechWorker.postMessage({type:"streamStart",requestId,voice:"af_heart",speed:1});
-        return requestId;
-      }
-      function appendPeeGeeSpeechStream(requestId,text){
-        if(requestId!==null&&peeGeeSpeechWorker&&peeGeeSpeechEnabled)peeGeeSpeechWorker.postMessage({type:"streamText",requestId,text});
-      }
-      function endPeeGeeSpeechStream(requestId){
-        if(requestId!==null&&peeGeeSpeechWorker)peeGeeSpeechWorker.postMessage({type:"streamEnd",requestId});
-      }
       async function streamPeeGeeAiAnswer(streamRequest,node,fallbackAnswer){
         const content=node?.querySelector(".peegee-message-content");
         if(!content||!streamRequest?.payload||!streamRequest?.signature)return;
-        if(node&&peeGeeSpeechEnabled)node.dataset.peegeeCatchupQueued="true";
-        const speechId=beginPeeGeeSpeechStream();
-        const fallbackSpeechQueued=speechId===null&&peeGeeSpeechEnabled;
-        if(fallbackSpeechQueued)speakPeeGeeReply(fallbackAnswer,node);
-        let fullText="",buffer="",speechBuffer="";
-        const flushSpeechBuffer=()=>{
-          if(speechId===null||!speechBuffer.trim())return;
-          appendPeeGeeSpeechStream(speechId,normalizePeeGeeSpeechText(speechBuffer));
-          speechBuffer="";
-        };
+        let fullText="",buffer="";
         try{
           const response=await fetch("https://team-rer-peegee-ai.eferrancullo-hyundaicainta.workers.dev/v1/stream",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(streamRequest),cache:"no-store"});
           if(!response.ok||!response.body)throw new Error("PeeGee AI stream unavailable ("+response.status+").");
@@ -8135,157 +8034,11 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
               const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;
               let packet;try{packet=JSON.parse(raw);}catch(_){continue;}
               const token=String(packet.response||packet.delta||"");if(!token)continue;
-              fullText+=token;typePeeGeeMessage(content,fullText);
-              speechBuffer+=token;
-              if(/[.!?;:]\s*$/.test(speechBuffer)||speechBuffer.length>=48)flushSpeechBuffer();
-              scrollPeeGeeToLatestReply();
+              fullText+=token;typePeeGeeMessage(content,fullText);scrollPeeGeeToLatestReply();
             }
           }
           if(!fullText.trim())throw new Error("PeeGee AI returned an empty stream.");
-          flushSpeechBuffer();
-          if(speechId!==null)endPeeGeeSpeechStream(speechId);
-        }catch(error){
-          console.warn("PeeGee AI streaming failed; retaining verified Smart Core answer:",error);
-          if(speechId!==null)stopPeeGeeSpeech();
-          typePeeGeeMessage(content,fallbackAnswer);
-          if(peeGeeSpeechEnabled&&!fallbackSpeechQueued)speakPeeGeeReply(fallbackAnswer,node);
-        }
-      }
-      function peeGeeNumberWords(value){
-        const ones=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
-        const tens=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
-        const scales=["","thousand","million","billion","trillion"];
-        const under1000=n=>{
-          const parts=[];
-          if(n>=100){parts.push(ones[Math.floor(n/100)],"hundred");n%=100;}
-          if(n>=20){parts.push(tens[Math.floor(n/10)]);if(n%10)parts.push(ones[n%10]);}
-          else if(n>0)parts.push(ones[n]);
-          return parts.join(" ");
-        };
-        let n=Number(value);
-        if(!Number.isFinite(n)||n<0||n>999999999999999)return String(value);
-        if(n===0)return "zero";
-        const whole=Math.floor(n),decimal=String(value).includes(".")?String(value).split(".")[1]:"";
-        let rest=whole,group=0,parts=[];
-        while(rest>0){const chunk=rest%1000;if(chunk)parts.unshift(under1000(chunk)+(scales[group]?" "+scales[group]:""));rest=Math.floor(rest/1000);group++;}
-        let spoken=parts.join(" ");
-        if(decimal)spoken+=" point "+[...decimal].map(d=>ones[Number(d)]).join(" ");
-        return spoken;
-      }
-      function normalizePeeGeeSpeechText(value){
-        let text=String(value||"").replace(/₱\s*([\d,]+(?:\.\d+)?)/g,(_,n)=>peeGeeNumberWords(n.replace(/,/g,""))+" pesos")
-          .replace(/\b(\d+(?:\.\d+)?)\s*%/g,(_,n)=>peeGeeNumberWords(n)+" percent")
-          .replace(/\b(\d{1,3}(?:,\d{3})+|\d+\.\d+|\d+)\b/g,(_,n)=>peeGeeNumberWords(n.replace(/,/g,"")));
-        return text.replace(/\b(\d)\s*([A-Z])(?=[A-Z]{1,4}\b)/g,(_,n,letter)=>peeGeeNumberWords(n)+" "+letter);
-      }
-      function queuePeeGeeReplyText(value){
-        const text=String(value||"").replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g,"$1")
-          .replace(/https?:\/\/\S+/g,"").replace(/[*_~`#]/g,"").replace(/^\s*[-•]\s+/gm,"")
-          .replace(/\s+/g," ").trim();
-        if(!text)return;
-        peeGeeSpeechQueue.push(text.slice(0,1200));
-        pumpPeeGeeSpeech();
-      }
-      function speakPeeGeeReply(value,node){
-        if(!peeGeeSpeechEnabled)return;
-        if(node)node.dataset.peegeeCatchupQueued="true";
-        queuePeeGeeReplyText(value);
-      }
-      function catchUpPeeGeeReplies(){
-        if(!peeGeeSpeechEnabled)return;
-        log.querySelectorAll(".peegee-message.assistant").forEach(node=>{
-          if(node.dataset.peegeeCatchupQueued==="true")return;
-          const content=node.querySelector(".peegee-message-content");
-          const text=content?.innerText||content?.textContent||"";
-          if(!text.trim())return;
-          node.dataset.peegeeCatchupQueued="true";
-          queuePeeGeeReplyText(text);
-        });
-      }
-      function stopPeeGeeSpeech(){
-        peeGeeSpeechQueue.length=0;
-        peeGeeAudioChunkQueue.length=0;
-        peeGeeSpeechStreamDone=false;
-        peeGeeSpeechRequestId++;
-        peeGeeAudioSources.forEach(source=>{try{source.stop();}catch(_){}});peeGeeAudioSources.clear();peeGeeAudioScheduleTime=0;
-        if(peeGeeSpeechSource){try{peeGeeSpeechSource.stop();}catch(_){}peeGeeSpeechSource=null;}
-        peeGeeSpeechBusy=false;
-        peeGeeAudioChunkPlaying=false;
-      }
-      function ensurePeeGeeSpeechWorker(){
-        if(peeGeeSpeechWorker)return;
-        peeGeeSpeechWorker=new Worker("./peegee-kokoro-worker.js");
-        peeGeeSpeechWorker.addEventListener("message",event=>{
-          const data=event.data||{};
-          if(data.type==="progress"){
-            const message=data.message||"Loading PeeGee's voice model (downloading if not cached)…";
-            if(voiceOutputButton)voiceOutputButton.title=message;
-            setPeeGeeSpeechStatus(message,"loading");
-            return;
-          }
-          if(data.type==="runtime"){
-            if(voiceOutputButton)voiceOutputButton.title="PeeGee voice ready · "+(data.delegate||"")+" acceleration";
-            return;
-          }
-          if(data.type==="loaded"){
-            peeGeeSpeechReady=true;setPeeGeeSpeechButton();
-            setPeeGeeSpeechStatus("PeeGee is ready to speak.","ready");
-            peeGeeSpeechStatusTimer=setTimeout(()=>setPeeGeeSpeechStatus(""),2600);
-            catchUpPeeGeeReplies();pumpPeeGeeSpeech();return;
-          }
-          if(data.type==="audio"){
-            if(data.requestId!==peeGeeSpeechRequestId||!peeGeeSpeechEnabled)return;
-            peeGeeAudioChunkQueue.push(data);
-            pumpPeeGeeAudioChunks();
-            return;
-          }
-          if(data.type==="streamComplete"){
-            if(data.requestId!==peeGeeSpeechRequestId)return;
-            peeGeeSpeechStreamDone=true;
-            finishPeeGeeSpeechStreamIfReady();
-            return;
-          }
-          if(data.type==="error"){
-            if(data.requestId!==undefined&&data.requestId!==peeGeeSpeechRequestId){
-              peeGeeSpeechBusy=false;
-              pumpPeeGeeSpeech();
-              return;
-            }
-            console.warn("PeeGee Kokoro voice:",data.message);
-            peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechQueue.length=0;peeGeeSpeechEnabled=false;
-            if(peeGeeSpeechWorker){peeGeeSpeechWorker.terminate();peeGeeSpeechWorker=null;}
-            setPeeGeeSpeechButton();
-            const detail=String(data.message||"Unknown model error").replace(/\s+/g," ").slice(0,220);
-            const errorMessage="PeeGee voice couldn't load: "+detail;
-            setPeeGeeSpeechStatus(errorMessage,"error");
-            if(voiceOutputButton)voiceOutputButton.title=errorMessage;
-          }
-        });
-        peeGeeSpeechWorker.addEventListener("error",event=>{
-          const detail=String(event.message||"Worker script failed to load").slice(0,180);
-          console.error("PeeGee voice worker error:",event);
-          peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechEnabled=false;
-          if(peeGeeSpeechWorker){peeGeeSpeechWorker.terminate();peeGeeSpeechWorker=null;}
-          setPeeGeeSpeechButton();
-          setPeeGeeSpeechStatus("PeeGee voice worker failed: "+detail,"error");
-        });
-        peeGeeSpeechWorker.addEventListener("messageerror",event=>{
-          console.error("PeeGee voice worker message error:",event);
-          setPeeGeeSpeechStatus("PeeGee voice worker returned an unreadable message.","error");
-        });
-        peeGeeSpeechWorker.postMessage({type:"load"});
-      }
-      if(voiceOutputButton){
-        voiceOutputButton.addEventListener("click",()=>{
-          peeGeeSpeechEnabled=!peeGeeSpeechEnabled;
-          if(peeGeeSpeechEnabled){
-            preparePeeGeeAudioContext();
-            ensurePeeGeeSpeechWorker();
-          }else stopPeeGeeSpeech();
-          setPeeGeeSpeechButton();
-          if(peeGeeSpeechEnabled&&peeGeeSpeechReady)catchUpPeeGeeReplies();
-        });
-        setPeeGeeSpeechButton();
+        }catch(error){console.warn("PeeGee AI streaming failed; retaining verified Smart Core answer:",error);typePeeGeeMessage(content,fallbackAnswer);}
       }
       function showThinkingIndicator(){
         const node=document.createElement("div");
@@ -8386,7 +8139,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         const answerNode=addMessage(answer,"assistant");
-        if(answerStream)streamPeeGeeAiAnswer(answerStream,answerNode,answer);else speakPeeGeeReply(answer,answerNode);
+        if(answerStream)streamPeeGeeAiAnswer(answerStream,answerNode,answer);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(clarification.query))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(clarification.query,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
@@ -8467,7 +8220,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           answer=peeGeeNoValidatedAnswerMessage;
         }
         const answerNode=addMessage(answer,"assistant");
-        if(answerStream)streamPeeGeeAiAnswer(answerStream,answerNode,answer);else speakPeeGeeReply(answer,answerNode);
+        if(answerStream)streamPeeGeeAiAnswer(answerStream,answerNode,answer);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(message))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(message,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
@@ -15278,17 +15031,7 @@ body.peegee-chat-open #adminManualLock.admin-manual-lock:hover {
 
 
 
-<style id="teamrer-peegee-speech-status-v1">
-#peeGeePanel .peegee-speech-status{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin:10px 14px 0;padding:10px 12px;border:1px solid rgba(126,198,239,.28);border-radius:12px;background:rgba(13,91,139,.24);color:#e6f5ff;font-size:12px;line-height:1.4}
-#peeGeePanel .peegee-speech-status[hidden]{display:none!important}
-#peeGeePanel .peegee-speech-status-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid rgba(220,241,255,.28);border-top-color:#9bdcff;border-radius:50%;animation:peeGeeSpeechStatusSpin .8s linear infinite}
-#peeGeePanel .peegee-speech-status[data-state="ready"]{border-color:rgba(100,220,170,.35);background:rgba(22,126,91,.2);color:#d9ffef}
-#peeGeePanel .peegee-speech-status[data-state="ready"] .peegee-speech-status-spinner{display:none}
-#peeGeePanel .peegee-speech-status[data-state="error"]{border-color:rgba(255,150,150,.35);background:rgba(150,45,45,.2);color:#ffe5e5}
-#peeGeePanel .peegee-speech-status[data-state="error"] .peegee-speech-status-spinner{display:none}
-@keyframes peeGeeSpeechStatusSpin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#peeGeePanel .peegee-speech-status-spinner{animation:none}}
-</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
