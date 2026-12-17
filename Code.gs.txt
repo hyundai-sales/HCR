@@ -4783,7 +4783,7 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
 
   // Paint colors are maintained directly in SRP Editor column D. Always
   // answer from that live local record before invoking external spec research.
-  if (/\\b(?:colors?|colours?|paint colors?|paint colours?)\\b/i.test(message)) {
+  if (/\b(?:colors?|colours?|paint colors?|paint colours?)\b/i.test(message)) {
     try {
       const vehicleCatalog = getQuotationVehicles_(ss);
       let colorVehicle = peeGeeFindVehicleInText_(message,vehicleCatalog);
