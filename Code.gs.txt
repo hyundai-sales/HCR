@@ -6331,7 +6331,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
         if (item && item.role==='user' && typeof item.content==='string') selected=peeGeeFindVehicleInText_(item.content,vehicles);
       }
     }
-    if (!selected || !selected.model) return {reply:'Which exact STARGAZER variant do you want me to compare?'};
+    if (!selected || !selected.model) return {reply:'Which Hyundai model and exact variant should I compare?'};
     const variant=String(selected.variant || '').trim();
     if (!variant) {
       const variants=[...new Set(vehicles.filter(v=>peeGeeNormalizeKnowledgeText_(v.model)===peeGeeNormalizeKnowledgeText_(selected.model)).map(v=>String(v.variant||'').trim()).filter(Boolean))];
@@ -6641,8 +6641,20 @@ function peeGeeChat_(user, payloadText) {
       console.error('[PEEGEE_WORKERS_AI] Vehicle context unavailable: ' + aiContextError);
     }
   }
+  const selectedHandler = forcedReply ? 'clarification'
+    : directActivityReply ? 'activity'
+    : competitorComparisonReply ? 'competitor'
+    : officialSpecsReply ? 'official_specs'
+    : moduleGuideReply ? 'module_guide'
+    : liveModuleReply ? 'live_module'
+    : generalAutomotiveReply ? 'general_automotive'
+    : knowledge ? 'knowledge'
+    : activityReply ? 'activity_fallback'
+    : 'local_fallback';
+  console.log('[PEEGEE_ROUTER] intent='+intent+' handler='+selectedHandler+' replyChars='+String(reply||'').length);
+
   if (!forcedReply && !knowledge && !liveModuleReply && !activityReply) {
-    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match'}); }
+    try { peeGeeLogKnowledgeGap_(user,{question:message,answer:reply,reason:'No validated Smart Core match; intent='+intent+'; handler='+selectedHandler}); }
     catch (gapError) { console.error('PeeGee unanswered question could not be logged: '+gapError); }
   }
   messages.push({role:'assistant',content:reply});
