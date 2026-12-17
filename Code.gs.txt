@@ -6325,7 +6325,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
         if (item && item.role==='user' && typeof item.content==='string') selected=peeGeeFindVehicleInText_(item.content,vehicles);
       }
     }
-    if (!selected || !selected.model) return null;
+    if (!selected || !selected.model) return {reply:'Which exact STARGAZER variant do you want me to compare?'};
     const variant=String(selected.variant || '').trim();
     if (!variant) {
       const variants=[...new Set(vehicles.filter(v=>peeGeeNormalizeKnowledgeText_(v.model)===peeGeeNormalizeKnowledgeText_(selected.model)).map(v=>String(v.variant||'').trim()).filter(Boolean))];
@@ -6344,7 +6344,7 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
     });
     if(search.getResponseCode()<200||search.getResponseCode()>=300) return {reply:'I couldn’t retrieve current Philippine-market competitor information just now. Please try again shortly.'};
     const data=JSON.parse(search.getContentText()||'{}');
-    const results=(Array.isArray(data.results)?data.results:[]).filter(x=>x&&/^https?:\\/\\//i.test(String(x.url||''))&&String(x.raw_content||x.content||'').trim());
+    const results=(Array.isArray(data.results)?data.results:[]).filter(x=>x&&/^https?:\/\//i.test(String(x.url||''))&&String(x.raw_content||x.content||'').trim());
     if(!results.length) return {reply:'I couldn’t find enough reliable Philippine-market sources to name a closest rival confidently. I won’t guess.'};
     const context=results.slice(0,8).map(x=>({model:'',variant:'',title:String(x.title||'Automotive reference').slice(0,180),
       content:String(x.raw_content||x.content||'').slice(0,2200),source:String(x.url||'').slice(0,300)}));
@@ -6358,14 +6358,14 @@ function peeGeeCompetitorComparisonReply_(message,conversationMessages) {
     const ai=JSON.parse(aiResponse.getContentText()||'{}');
     const answer=String(ai.answer||'').trim();
     if(!answer||!ai.grounded) return {reply:'I found some references, but they do not yet support a reliable head-to-head comparison. I’d rather not guess at the closest competitor.'};
-    const urls=[...new Set((ai.sources||[]).map(x=>String(x.source||'').trim()).filter(x=>/^https?:\\/\\//i.test(x)))];
+    const urls=[...new Set((ai.sources||[]).map(x=>String(x.source||'').trim()).filter(x=>/^https?:\/\//i.test(x)))];
     if(!urls.length) results.slice(0,4).forEach(x=>urls.push(String(x.url)));
     const links=urls.slice(0,5).map((url,i)=>'['+(i?'Additional source':'Sources')+']('+url+')');
     console.log('[PEEGEE_COMPETITOR_RESEARCH] '+label+' sources='+links.length+' credits='+((data.usage&&data.usage.credits)||'unknown'));
     return {reply:answer+(links.length?'\n\n'+links.join('\n'):'')};
   } catch(error) {
     console.error('[PEEGEE_COMPETITOR_RESEARCH] '+String(error&&error.message||error));
-    return null;
+    return {reply:'I couldn’t complete the competitor research just now. Please try again shortly.'};
   }
 }
 
