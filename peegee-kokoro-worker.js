@@ -35,7 +35,22 @@ self.onmessage=async({data})=>{
         loading=(async()=>{
           self.postMessage({type:"progress",message:"Loading Kokoro Heart voice model…"});
           const{KokoroTTS,TextSplitterStream}=await import("https://cdn.jsdelivr.net/npm/kokoro-js/+esm");
-          kokoro=await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX",{dtype:"q8",device:"wasm"});
+          const modelId="onnx-community/Kokoro-82M-v1.0-ONNX";
+          if(typeof navigator!=="undefined"&&navigator.gpu){
+            try{
+              self.postMessage({type:"progress",message:"Starting Kokoro Heart on device GPU…"});
+              kokoro=await KokoroTTS.from_pretrained(modelId,{dtype:"q8f16",device:"webgpu"});
+              self.postMessage({type:"runtime",device:"webgpu",dtype:"q8f16"});
+            }catch(gpuError){
+              console.warn("PeeGee Kokoro WebGPU unavailable; using WASM:",gpuError);
+              kokoro=null;
+            }
+          }
+          if(!kokoro){
+            self.postMessage({type:"progress",message:"Starting Kokoro Heart on CPU…"});
+            kokoro=await KokoroTTS.from_pretrained(modelId,{dtype:"q8",device:"wasm"});
+            self.postMessage({type:"runtime",device:"wasm",dtype:"q8"});
+          }
           TextSplitterStreamClass=TextSplitterStream;
         })();
       }
