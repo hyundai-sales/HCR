@@ -4537,7 +4537,6 @@ function peeGeeHmpStargazerEngineBrochureFallback_(message,model,variant) {
     '• Maximum torque: 14.7 kg-m at 4,500 rpm (about 144 Nm)\n' +
     '• Fuel tank: 40 L\n' +
     '• Emission standard: Euro 4\n\n' +
-    'These are the figures published in Hyundai Philippines’ STARGAZER brochure. The brochure does not specify a model year.\n\n' +
     '[Hyundai Philippines STARGAZER brochure](' + source + ')';
 }
 
