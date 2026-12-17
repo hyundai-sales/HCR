@@ -1,0 +1,24 @@
+name: PeeGee routing regression tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Code.gs.txt'
+      - 'tests/peegee-routing.test.mjs'
+      - '.github/workflows/test-peegee-routing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  routing-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run PeeGee routing regression tests
+        run: node --test tests/peegee-routing.test.mjs
