@@ -37,7 +37,7 @@ messaging.onBackgroundMessage(payload => {
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-14-peegee-price-list-pdf-intent-02';
+const APP_RELEASE = '2026-12-17-peegee-user-activity-routing-01';
 const CACHE_NAME = 'team-rer-static-v12';
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
