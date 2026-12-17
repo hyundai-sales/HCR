@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-17-peegee-user-activity-routing-01 */
+   Release marker: 2026-12-17-peegee-hd-onboarding-preload-01 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -38,7 +38,7 @@ messaging.onBackgroundMessage(payload => {
 
 /* TEAM RER service worker cache/activation behavior */
 const APP_RELEASE = '2026-12-17-peegee-user-activity-routing-01';
-const CACHE_NAME = 'team-rer-static-v12';
+const CACHE_NAME = 'team-rer-static-v13';
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
   './manifest.webmanifest',
@@ -63,10 +63,44 @@ self.addEventListener('activate', event => {
   })());
 });
 
+const CACHEABLE_ASSETS = new Set([
+  'HyundaiSansHeadOffice-Medium.ttf',
+  'HyundaiSansHeadOffice-Regular.ttf',
+  'HyundaiSansTextOffice-Bold.ttf',
+  'hyundai-cainta-cover.jpg',
+  'assets/peegee_focused.gif',
+  'assets/peegee_excited.gif',
+  'assets/peegee_thinking.gif',
+  'assets/peegee_concerned.gif',
+  'assets/peegee_confused.gif',
+  'assets/peegee_happy.gif',
+  'assets/peegee_celebrating.gif',
+  'assets/peegee_full_body.gif',
+  'assets/peegee_sleeping.gif',
+  'assets/peegee_surprised.gif',
+  'assets/alex_jauk-printer-sound-197880.mp3',
+  'assets/universfield-new-notification-036-485897.mp3',
+  'assets/hyundai_sound.mp3',
+  'icons/team-rer-192.png',
+  'icons/team-rer-512.png'
+]);
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(APP_SCOPE)) return;
-  event.respondWith(fetch(request));
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request));
+    return;
+  }
+  const relativePath = url.pathname.slice(APP_SCOPE.length);
+  if (!CACHEABLE_ASSETS.has(relativePath)) return;
+  event.respondWith((async()=>{
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request,response.clone());
+    return response;
+  })());
 });
