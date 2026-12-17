@@ -20,10 +20,10 @@ self.onmessage=async({data})=>{
       const output=await kokoro.generate(String(data.text||""),{voice:"af_heart",speed:Number(data.speed)||1});
       const samples=output.audio instanceof Float32Array?output.audio:new Float32Array(output.audio);
       const transferable=samples.slice().buffer;
-      self.postMessage({type:"audio",samples:transferable,sampleRate:output.sampling_rate||24000},[transferable]);
+      self.postMessage({type:"audio",requestId:data.requestId,samples:transferable,sampleRate:output.sampling_rate||24000},[transferable]);
     }
   }catch(error){
     loading=null;
-    self.postMessage({type:"error",message:error?.message||String(error)});
+    self.postMessage({type:"error",requestId:data?.requestId,message:error?.message||String(error)});
   }
 };
