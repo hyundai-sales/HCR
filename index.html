@@ -8035,7 +8035,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         else if(/price list|\bprice\b|\bsrp\b|downpayment|monthly payment/.test(q))topic="vehicle pricing, downpayment, or monthly payment information";
         else if(/vehicle|model|variant|engine|features?|specifications?/.test(q))topic="vehicle information";
         else if(/procedure|faq|process|instructions?|how do i|steps/.test(q))topic="TEAM RER procedures or app instructions";
-        else if(/active|performance|achievement|milestone|generated|created|count|how many/.test(q))topic="authorized TEAM RER module records and activity";
+        else if(/active|achievement|milestone|generated|created|count|how many/.test(q) && /\b(?:my|our team|team|activity|score|achievement|milestone|generated|created|count|how many)\b/.test(q))topic="authorized TEAM RER module records and activity";
         if(!topic)return null;
         return {
           prompt:"Just to make sure I understood correctly: are you asking about "+topic+"?",
