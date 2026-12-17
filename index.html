@@ -8060,6 +8060,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       function speakPeeGeeReply(value){
         if(!peeGeeSpeechEnabled)return;
+        const latest=log.querySelector(".peegee-message.assistant:last-of-type");
+        if(latest)latest.dataset.peegeeCatchupQueued="true";
         queuePeeGeeReplyText(value);
       }
       function catchUpPeeGeeReplies(){
@@ -8125,6 +8127,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             }
           }else stopPeeGeeSpeech();
           setPeeGeeSpeechButton();
+          if(peeGeeSpeechEnabled&&peeGeeSpeechReady)catchUpPeeGeeReplies();
         });
         setPeeGeeSpeechButton();
       }
