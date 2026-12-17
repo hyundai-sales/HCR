@@ -4642,6 +4642,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 
     const normalizedVariant=peeGeeNormalizeKnowledgeText_(variant);
     const normalizedModel=peeGeeNormalizeKnowledgeText_(selected.model);
+    const requestedModelYear=yearMatch ? peeGeeNormalizeHyundaiModelYear_(yearMatch[1]) : '';
     const question=peeGeeNormalizeKnowledgeText_(message);
     const properties=[
       {name:'ground clearance',aliases:['ground clearance','minimum ground clearance'],pattern:/ground\s*clearance[^0-9]{0,100}(\d{2,4}(?:\.\d+)?)\s*(mm|cm)/i},
@@ -4658,7 +4659,7 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       {name:'fuel tank capacity',aliases:['fuel tank capacity','fuel capacity','tank capacity'],pattern:/(?:fuel\s+tank\s+capacity|fuel\s+capacity|tank\s+capacity)[^0-9]{0,100}(\d{1,3}(?:\.\d+)?)\s*(l|litre|liter)/i},
       {name:'seating capacity',aliases:['seating capacity','seats','seater'],pattern:/(?:seating\s+capacity|seats?)[^0-9]{0,60}(\d{1,2})\s*(?:persons?|passengers?)?/i},
       {name:'airbag count',aliases:['airbag count','airbags','air bag','number of airbags'],pattern:/(\d{1,2})\s*(?:airbags?|air bags?)\b|(?:airbags?|air bags?)[^0-9]{0,40}(\d{1,2})/i},
-      {name:'exterior colors',aliases:['colors','color','colours','colour','paint colors','paint colours','exterior colors','body colors'],pattern:/(?:available\s+)?(?:exterior\s+)?colou?rs?\s*[:：-]\s*([^.;\n]{3,180})/i},
+      {name:'exterior colors',aliases:['colors','color','colours','colour','paint colors','paint colours','exterior colors','body colors'],pattern:/(?:available\s+)?(?:exterior\s+)?colou?rs?(?:\s+(?:available|offered|include|includes))?\s*(?:[:：-]\s*|\s+(?:are|include|includes|offered|available)\s+)([^.;\n]{3,180})/i},
       {name:'roof rails',aliases:['roof rails','roof rail'],pattern:/\b(yes|no|available|not available|standard|optional)\b[^.]{0,70}\broof\s+rails?\b|\broof\s+rails?\b[^.]{0,70}\b(yes|no|available|not available|standard|optional)\b/i}
     ];
     const asksBroadEngineSpecs = /\b(?:engine\s+(?:specifications?|specs?|details)|(?:full|complete)\s+engine\s+(?:specifications?|specs?))\b/i.test(String(message || ''));
@@ -4678,7 +4679,8 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
         if (!content) return;
         const normalizedContent = peeGeeNormalizeKnowledgeText_(content);
         if (normalizedContent.indexOf(normalizedModel) < 0 ||
-            normalizedContent.indexOf(normalizedVariant) < 0) return;
+            normalizedContent.indexOf(normalizedVariant) < 0 ||
+            (requestedModelYear && normalizedContent.indexOf(requestedModelYear) < 0)) return;
         engineProperties.forEach(item => {
           const match = item.pattern.exec(content);
           if (!match) return;
@@ -4728,7 +4730,8 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
       const content=String(result && (result.raw_content || result.content) || '').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&ndash;|&#8211;/gi,'-').replace(/&mdash;|&#8212;/gi,'-').replace(/\s+/g,' ').trim();
       if(!content) return;
       const normalizedContent=peeGeeNormalizeKnowledgeText_(content);
-      if(normalizedContent.indexOf(normalizedModel)<0 || normalizedContent.indexOf(normalizedVariant)<0) return;
+      if(normalizedContent.indexOf(normalizedModel)<0 || normalizedContent.indexOf(normalizedVariant)<0 ||
+          (requestedModelYear && normalizedContent.indexOf(requestedModelYear)<0)) return;
       const match=property.pattern.exec(content);
       if(!match) return;
       const before=content.slice(Math.max(0,match.index-150),Math.min(content.length,match.index+match[0].length+100));
