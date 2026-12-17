@@ -15,12 +15,17 @@ function extractFunction(name) {
 
 const context = { module: { exports: {} } };
 vm.runInNewContext([
+  extractFunction('peeGeeNormalizeKnowledgeText_'),
   extractFunction('peeGeeHasOfficialSpecIntent_'),
   extractFunction('peeGeeClassifyIntent_'),
-  'module.exports = peeGeeClassifyIntent_;'
+  extractFunction('peeGeeOfficialSpecRowGroup_'),
+  extractFunction('peeGeeOfficialSpecMatchesExactQuestion_'),
+  extractFunction('peeGeeFindVehicleInText_'),
+  extractFunction('peeGeeNormalizeHyundaiModelYear_'),
+  'module.exports = { classify:peeGeeClassifyIntent_, rowGroup:peeGeeOfficialSpecRowGroup_, matchExact:peeGeeOfficialSpecMatchesExactQuestion_, findVehicle:peeGeeFindVehicleInText_, normalizeYear:peeGeeNormalizeHyundaiModelYear_ };'
 ].join('\n\n'), context);
 
-const classify = context.module.exports;
+const { classify, rowGroup, matchExact, findVehicle, normalizeYear } = context.module.exports;
 
 const cases = [
   ['What is my sales performance?', 'activity'],
@@ -43,3 +48,27 @@ for (const [question, expected] of cases) {
     assert.equal(classify(question), expected);
   });
 }
+
+test('HMP exterior color records are grouped as colors, not generic features', () => {
+  assert.equal(rowGroup({ category: 'Exterior', specification: 'Exterior Colors' }), 'colors');
+});
+
+test('color question matches an exterior color record only', () => {
+  const question = 'What are the colors of STARGAZER 1.5 GLS IVT?';
+  assert.equal(matchExact(question, { category: 'Exterior', specification: 'Exterior Colors' }), true);
+  assert.equal(matchExact(question, { category: 'Engine', specification: 'Engine Type' }), false);
+});
+
+test('vehicle matcher keeps STARGAZER variants distinct', () => {
+  const catalog = [
+    { model: 'STARGAZER', variant: '1.5 GLS IVT' },
+    { model: 'STARGAZER', variant: '1.5 GLS Plus X IVT' }
+  ];
+  assert.equal(findVehicle('STARGAZER 1.5 GLS IVT', catalog).variant, '1.5 GLS IVT');
+  assert.equal(findVehicle('STARGAZER 1.5 GLS Plus X IVT', catalog).variant, '1.5 GLS Plus X IVT');
+});
+
+test('two-digit model-year notation is normalized without guessing', () => {
+  assert.equal(normalizeYear('27 MY'), '2027');
+  assert.equal(normalizeYear('2026'), '2026');
+});
