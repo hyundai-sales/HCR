@@ -4479,10 +4479,10 @@ function peeGeeOfficialSpecRowGroup_(record) {
   if (/\b(?:seating|seat|passenger)\b/.test(text)) return 'seating';
   if (/\b(?:fuel|tank|range|consumption|economy|emission)\b/.test(text)) return 'fuel';
   if (/\b(?:safety|smartsense|airbag|abs|esc|fca|bca|lka|lfa|rcca|hba|tpms|child seat)\b/.test(text)) return 'safety';
+  if (/\b(?:colors?|colours?|paint|body color|exterior color)\b/.test(text)) return 'colors';
   if (/\b(?:infotainment|carplay|android auto|bluetooth|charging|cruise|sunroof|convenience|interior|exterior|feature|equipment|lamp|headlight|mirror|key|screen|display)\b/.test(text)) return 'features';
   if (/\b(?:brake|suspension|steering|tire|tyre|wheel|chassis)\b/.test(text)) return 'chassis';
   if (/\bwarrant/.test(text)) return 'warranty';
-  if (/\b(?:colors?|colours?|paint|body color|exterior color)\b/.test(text)) return 'colors';
   return 'other';
 }
 
