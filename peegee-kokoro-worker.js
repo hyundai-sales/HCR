@@ -1,15 +1,19 @@
 let tts=null;
 let loading=null;
+let loadingStage="starting";
 const activeStreams=new Map();
 const MODEL_GPU="https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm";
 const MODEL_CPU="https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm";
 async function loadTts(){
   if(loading)return loading;
   loading=(async()=>{
+    loadingStage="loading MediaPipe runtime";
     self.postMessage({type:"progress",message:"Downloading/loading PeeGee’s voice model (about 295 MB on first use)…"});
     const{FilesetResolver,TextToSpeech}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@latest/audio_bundle.mjs");
+    loadingStage="loading MediaPipe WebAssembly";
     const audio=await FilesetResolver.forAudioTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@latest/wasm");
     try{
+      loadingStage="initializing Kokoro GPU model";
       self.postMessage({type:"progress",message:"Preparing Kokoro Heart GPU voice…"});
       tts=await TextToSpeech.createFromOptions(audio,{
         baseOptions:{modelAssetPath:MODEL_GPU,delegate:"GPU"},
@@ -20,17 +24,22 @@ async function loadTts(){
       self.postMessage({type:"runtime",engine:"MediaPipe",delegate:"GPU"});
     }catch(gpuError){
       console.warn("PeeGee MediaPipe GPU initialization failed; trying CPU model:",gpuError);
-      self.postMessage({type:"progress",message:"Preparing Kokoro Heart CPU voice…"});
-      tts=await TextToSpeech.createFromOptions(audio,{
-        baseOptions:{modelAssetPath:MODEL_CPU,delegate:"CPU"},
-        defaultVoiceId:"af_heart",
-        speakingRate:1,
-        targetBucket:64
-      });
+      loadingStage="initializing Kokoro CPU fallback";
+      self.postMessage({type:"progress",message:"GPU initialization failed; preparing Kokoro Heart CPU fallback…"});
+      try{
+        tts=await TextToSpeech.createFromOptions(audio,{
+          baseOptions:{modelAssetPath:MODEL_CPU,delegate:"CPU"},
+          defaultVoiceId:"af_heart",
+          speakingRate:1,
+          targetBucket:64
+        });
+      }catch(cpuError){
+        throw new Error("GPU initialization failed: "+(gpuError?.message||String(gpuError))+"; CPU fallback failed: "+(cpuError?.message||String(cpuError)));
+      }
       self.postMessage({type:"runtime",engine:"MediaPipe",delegate:"CPU"});
     }
   })();
-  try{await loading;}catch(error){loading=null;throw error;}
+  try{await loading;}catch(error){loading=null;throw new Error("PeeGee voice "+loadingStage+": "+(error?.message||String(error)));}
 }
 async function startStream(requestId){
   if(!tts)throw new Error("MediaPipe Kokoro Heart has not finished loading.");
