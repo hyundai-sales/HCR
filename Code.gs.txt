@@ -4518,6 +4518,31 @@ function peeGeeNormalizeHyundaiModelYear_(value) {
  * No Gemini API or Google Search grounding is used in this retrieval path.
  * Requires TAVILY_API_KEY in Apps Script Script Properties.
  */
+function peeGeeHmpStargazerEngineBrochureFallback_(message,model,variant) {
+  const question = String(message || '');
+  if (peeGeeNormalizeKnowledgeText_(model) !== 'stargazer') return '';
+  if (peeGeeNormalizeKnowledgeText_(variant) !== '1 5 gls ivt') return '';
+  if (!/\\b(?:engine|horsepower|maximum power|power output|torque|displacement|cylinder|valve|rpm)\\b/i.test(question)) return '';
+  // Exact Philippine-market trim and engine data from Hyundai Motor Philippines'
+  // official Stargazer e-Brochure. HMP publishes these engine rows as shared
+  // values across the GLS Premium IVT, GLS IVT and GL IVT columns.
+  // The brochure does not state a model year, so never use this fallback when
+  // the user explicitly requests a particular model year.
+  if (/\\b20\\d{2}\\b|\\b\\d{2}\\s*my\\b/i.test(question)) return '';
+  const source = 'https://www.hyundai.com/content/dam/hyundai/ph/en/data/marketing/brochure/product/stargazer/stargazer-ebrochure.pdf';
+  return 'According to Hyundai Motor Philippines’ official STARGAZER e-Brochure, the 1.5 GLS IVT has a Smartstream G1.5 gasoline engine with:\\n' +
+    '• Engine type: Smartstream G1.5\\n' +
+    '• Displacement: 1,497 cc\\n' +
+    '• Cam type: DOHC D-CVVT\\n' +
+    '• Maximum power: 115 PS at 6,300 rpm\\n' +
+    '• Maximum torque: 14.7 kg-m at 4,500 rpm (approximately 144 Nm)\\n' +
+    '• Fuel: Petrol\\n' +
+    '• Fuel tank: 40 L\\n' +
+    '• Emission rating: Euro 4\\n\\n' +
+    'The brochure lists these engine figures as common across its three STARGAZER variants. It does not identify a model year, so treat this as the published HMP brochure specification, not a year-specific confirmation.\\n\\n' +
+    '[View official Hyundai Philippines e-Brochure](' + source + ')';
+}
+
 function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
   const key = String(PropertiesService.getScriptProperties().getProperty('TAVILY_API_KEY') || '').trim();
   if (!key) return {reply:'PeeGee vehicle research is not configured yet. Please ask the TEAM RER Super Admin to add the Tavily API key to Apps Script Script Properties.'};
@@ -4860,6 +4885,8 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
       peeGeeNormalizeKnowledgeText_(record.sourceVariant) === requestedVariantKey)
   );
   if (!matchingRows.length) {
+    const brochureFallback = peeGeeHmpStargazerEngineBrochureFallback_(message,selected.model,selectedVariant);
+    if (brochureFallback) return {reply:brochureFallback};
     const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
     if (liveSearchReply) return liveSearchReply;
     const verifiedOptions = [...new Set(modelRows.map(record=>record.variant).filter(Boolean))];
@@ -4939,6 +4966,8 @@ function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   }
 
   if (!resultRows.length) {
+    const brochureFallback = peeGeeHmpStargazerEngineBrochureFallback_(message,selected.model,selectedVariant);
+    if (brochureFallback) return {reply:brochureFallback};
     const liveSearchReply = peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages);
     if (liveSearchReply) return liveSearchReply;
     const source = matchingRows[0];
