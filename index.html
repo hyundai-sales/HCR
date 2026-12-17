@@ -20946,7 +20946,8 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     count.textContent=String(index+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
     progress.style.width=((index+1)/slides.length*100)+"%";
     back.disabled=index===0;
-    next.textContent=index===slides.length-1?"START CHATTING":"Next";
+    next.disabled=index===slides.length-1&&!introReady&&!introFailed;
+    next.textContent=index===slides.length-1?(introReady?"START CHAT":introFailed?"RETRY DOWNLOADS":"Loading resources…"):"Next";
   }
   function close(){
     if(!opened||!introReady)return;
