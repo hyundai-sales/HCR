@@ -8094,6 +8094,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       async function streamPeeGeeAiAnswer(streamRequest,node,fallbackAnswer){
         const content=node?.querySelector(".peegee-message-content");
         if(!content||!streamRequest?.payload||!streamRequest?.signature)return;
+        if(node)node.dataset.peegeeCatchupQueued="true";
         const speechId=beginPeeGeeSpeechStream();
         let fullText="",buffer="";
         try{
@@ -8113,7 +8114,8 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
             }
           }
           if(!fullText.trim())throw new Error("PeeGee AI returned an empty stream.");
-          endPeeGeeSpeechStream(speechId);
+          if(speechId!==null)endPeeGeeSpeechStream(speechId);
+          else if(peeGeeSpeechEnabled)speakPeeGeeReply(fullText,node);
         }catch(error){
           console.warn("PeeGee AI streaming failed; retaining verified Smart Core answer:",error);
           if(speechId!==null)stopPeeGeeSpeech();
