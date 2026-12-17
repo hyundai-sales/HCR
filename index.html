@@ -8029,9 +8029,9 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
       }
       function speakPeeGeeReply(value){
         if(!peeGeeSpeechEnabled)return;
-        const text=String(value||"").replace(/\\[([^\\]]+)\\]\\(https?:\\/\\/[^)]+\\)/g,"$1")
-          .replace(/https?:\\/\\/\\S+/g,"").replace(/[*_~`#]/g,"").replace(/^\\s*[-•]\\s+/gm,"")
-          .replace(/\\s+/g," ").trim();
+        const text=String(value||"").replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g,"$1")
+          .replace(/https?:\/\/\S+/g,"").replace(/[*_~`#]/g,"").replace(/^\s*[-•]\s+/gm,"")
+          .replace(/\s+/g," ").trim();
         if(!text)return;
         peeGeeSpeechQueue.push(text.slice(0,1200));
         pumpPeeGeeSpeech();
@@ -8068,9 +8068,10 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
                 }
                 if(data.type==="error"){
                   console.warn("PeeGee Kokoro voice:",data.message);
-                  peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechQueue.length=0;
-                  voiceOutputButton.title="PeeGee voice unavailable: "+(data.message||"model error");
+                  peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechQueue.length=0;peeGeeSpeechEnabled=false;
+                  if(peeGeeSpeechWorker){peeGeeSpeechWorker.terminate();peeGeeSpeechWorker=null;}
                   setPeeGeeSpeechButton();
+                  voiceOutputButton.title="PeeGee voice unavailable: "+(data.message||"model error");
                 }
               });
               peeGeeSpeechWorker.postMessage({type:"load"});
