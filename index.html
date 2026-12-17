@@ -4290,11 +4290,12 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           
         </div>
 
-        <aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
+        <style id="peegee-kokoro-voice-style">#peeGeePanel .peegee-voice-output{display:grid;place-items:center;flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:17px}#peeGeePanel .peegee-voice-output.is-enabled{background:rgba(42,154,112,.32);border-color:rgba(145,235,194,.65)}#peeGeePanel .peegee-voice-output:disabled{opacity:.55}</style>
+<aside id="peeGeeWidget" class="hidden" aria-label="PeeGee activity companion">
           <div id="peeGeeBubble" class="peegee-activity-bubble" aria-live="polite" aria-atomic="true"></div>
           <button id="peeGeeLauncher" type="button" aria-label="Chat with PeeGee"><img class="peegee-launcher-mascot" alt="" src="assets/peegee_focused.gif"></button>
           <section id="peeGeePanel" hidden aria-label="Chat with PeeGee">
-            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeMinimize" class="peegee-minimize" type="button" aria-label="Minimize PeeGee" title="Minimize PeeGee"><span aria-hidden="true"></span></button></header>
+            <header class="peegee-head"><div class="peegee-avatar"><img src="assets/peegee_focused.gif" alt=""></div><div class="peegee-head-copy"><strong>PeeGee</strong><small>TEAM RER Smart Assistant · Built-in mode</small></div><button id="peeGeeVoiceOutputButton" class="peegee-voice-output" type="button" aria-label="Enable PeeGee voice replies" aria-pressed="false" title="Enable PeeGee voice replies">🔇</button><button id="peeGeeMinimize" class="peegee-minimize" type="button" aria-label="Minimize PeeGee" title="Minimize PeeGee"><span aria-hidden="true"></span></button></header>
             <div id="peeGeeChatLog" class="peegee-chat" role="log" aria-live="polite"><div class="peegee-message assistant">Hi! I can help you navigate TEAM RER, explain available tools, and summarize information currently shown in your dashboard. What do you need?</div></div>
             <section id="peeGeeQuickActions" class="peegee-quick-actions" aria-label="PeeGee quick actions">
               <div class="peegee-quick-actions-heading">QUICK ACTIONS</div>
@@ -8010,6 +8011,75 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
 
         }catch(error){console.debug("PeeGee response sound unavailable:",error);try{context.close();}catch(_){}}
       }
+      const voiceOutputButton=$("peeGeeVoiceOutputButton");
+      let peeGeeSpeechWorker=null,peeGeeSpeechEnabled=false,peeGeeSpeechReady=false,peeGeeSpeechBusy=false,peeGeeSpeechQueue=[],peeGeeSpeechSource=null;
+      function setPeeGeeSpeechButton(){
+        if(!voiceOutputButton)return;
+        voiceOutputButton.textContent=peeGeeSpeechEnabled?"🔊":"🔇";
+        voiceOutputButton.classList.toggle("is-enabled",peeGeeSpeechEnabled);
+        voiceOutputButton.setAttribute("aria-pressed",peeGeeSpeechEnabled?"true":"false");
+        voiceOutputButton.setAttribute("aria-label",peeGeeSpeechEnabled?"Mute PeeGee voice replies":"Enable PeeGee voice replies");
+        voiceOutputButton.title=peeGeeSpeechEnabled?(peeGeeSpeechReady?"PeeGee voice replies are on":"Loading Kokoro Heart voice…"):"Enable PeeGee voice replies";
+      }
+      function pumpPeeGeeSpeech(){
+        if(!peeGeeSpeechEnabled||!peeGeeSpeechReady||peeGeeSpeechBusy||!peeGeeSpeechQueue.length)return;
+        const text=peeGeeSpeechQueue.shift();
+        peeGeeSpeechBusy=true;
+        peeGeeSpeechWorker.postMessage({type:"generate",text,voice:"af_heart",speed:1});
+      }
+      function speakPeeGeeReply(value){
+        if(!peeGeeSpeechEnabled)return;
+        const text=String(value||"").replace(/\\[([^\\]]+)\\]\\(https?:\\/\\/[^)]+\\)/g,"$1")
+          .replace(/https?:\\/\\/\\S+/g,"").replace(/[*_~`#]/g,"").replace(/^\\s*[-•]\\s+/gm,"")
+          .replace(/\\s+/g," ").trim();
+        if(!text)return;
+        peeGeeSpeechQueue.push(text.slice(0,1200));
+        pumpPeeGeeSpeech();
+      }
+      function stopPeeGeeSpeech(){
+        peeGeeSpeechQueue.length=0;
+        if(peeGeeSpeechSource){try{peeGeeSpeechSource.stop();}catch(_){}peeGeeSpeechSource=null;}
+        peeGeeSpeechBusy=false;
+      }
+      if(voiceOutputButton){
+        voiceOutputButton.addEventListener("click",()=>{
+          peeGeeSpeechEnabled=!peeGeeSpeechEnabled;
+          if(peeGeeSpeechEnabled){
+            preparePeeGeeAudioContext();
+            if(!peeGeeSpeechWorker){
+              peeGeeSpeechWorker=new Worker("./peegee-kokoro-worker.js",{type:"module"});
+              peeGeeSpeechWorker.addEventListener("message",event=>{
+                const data=event.data||{};
+                if(data.type==="progress"){voiceOutputButton.title=data.message||"Loading Kokoro Heart voice…";return;}
+                if(data.type==="loaded"){peeGeeSpeechReady=true;setPeeGeeSpeechButton();pumpPeeGeeSpeech();return;}
+                if(data.type==="audio"){
+                  try{
+                    const context=preparePeeGeeAudioContext();
+                    if(!context)throw new Error("Audio playback is unavailable in this browser.");
+                    const samples=new Float32Array(data.samples);
+                    const buffer=context.createBuffer(1,samples.length,data.sampleRate||24000);
+                    buffer.copyToChannel(samples,0);
+                    const source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);
+                    peeGeeSpeechSource=source;
+                    source.onended=()=>{if(peeGeeSpeechSource===source)peeGeeSpeechSource=null;peeGeeSpeechBusy=false;pumpPeeGeeSpeech();};
+                    source.start();
+                  }catch(error){console.warn("PeeGee voice playback failed:",error);peeGeeSpeechBusy=false;pumpPeeGeeSpeech();}
+                  return;
+                }
+                if(data.type==="error"){
+                  console.warn("PeeGee Kokoro voice:",data.message);
+                  peeGeeSpeechReady=false;peeGeeSpeechBusy=false;peeGeeSpeechQueue.length=0;
+                  voiceOutputButton.title="PeeGee voice unavailable: "+(data.message||"model error");
+                  setPeeGeeSpeechButton();
+                }
+              });
+              peeGeeSpeechWorker.postMessage({type:"load"});
+            }
+          }else stopPeeGeeSpeech();
+          setPeeGeeSpeechButton();
+        });
+        setPeeGeeSpeechButton();
+      }
       function showThinkingIndicator(){
         const node=document.createElement("div");
         node.className="peegee-message assistant peegee-thinking";
@@ -8108,6 +8178,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         }catch(error){answer=peeGeeNoValidatedAnswerMessage;}
         finally{if(thinking&&thinking.parentNode)thinking.remove();}
         const answerNode=addMessage(answer,"assistant");
+        speakPeeGeeReply(answer);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(clarification.query,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(clarification.query))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(clarification.query,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
@@ -8191,6 +8262,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
           answer=peeGeeNoValidatedAnswerMessage;
         }
         const answerNode=addMessage(answer,"assistant");
+        speakPeeGeeReply(answer);
         if(!peeGeeHasValidatedAnswer(answer))logPeeGeeGap(message,answer,timedOut?"30-second response timeout":"No validated answer returned");
         if(!peeGeeIsGeneralConversation(normalize(message))&&!peeGeeIsClarificationReply(answer))showPeeGeeAnswerFeedback(message,answer,answerNode);
         setPeeGeeExpression(peeGeeHasValidatedAnswer(answer)?"Excited":"Concerned");
