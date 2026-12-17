@@ -4780,6 +4780,44 @@ function peeGeeGoogleGroundedVehicleSpecsReply_(message,conversationMessages) {
 function peeGeeOfficialSpecsReply_(user,message,conversationMessages) {
   if (!peeGeeHasOfficialSpecIntent_(message)) return null;
   const ss = getTeamRerSpreadsheet_();
+
+  // Paint colors are maintained directly in SRP Editor column D. Always
+  // answer from that live local record before invoking external spec research.
+  if (/\\b(?:colors?|colours?|paint colors?|paint colours?)\\b/i.test(message)) {
+    try {
+      const vehicleCatalog = getQuotationVehicles_(ss);
+      let colorVehicle = peeGeeFindVehicleInText_(message,vehicleCatalog);
+      if (!colorVehicle && Array.isArray(conversationMessages)) {
+        for (let i=conversationMessages.length-1;i>=0 && !colorVehicle;i--) {
+          const item=conversationMessages[i];
+          if (item && item.role==='user' && typeof item.content==='string') {
+            colorVehicle=peeGeeFindVehicleInText_(item.content,vehicleCatalog);
+          }
+        }
+      }
+      if (!colorVehicle || !colorVehicle.model) {
+        return {reply:'Which Hyundai model and exact variant would you like the available colors for?'};
+      }
+      if (!colorVehicle.variant) {
+        const variants=[...new Set(vehicleCatalog
+          .filter(vehicle=>peeGeeNormalizeKnowledgeText_(vehicle.model)===peeGeeNormalizeKnowledgeText_(colorVehicle.model))
+          .map(vehicle=>String(vehicle.variant||'').trim()).filter(Boolean))];
+        return {reply:'Which '+colorVehicle.model+' variant are you checking? Available variants include: '+variants.join(', ')+'.'};
+      }
+      const exactColorRecord=vehicleCatalog.find(vehicle=>
+        peeGeeNormalizeKnowledgeText_(vehicle.model)===peeGeeNormalizeKnowledgeText_(colorVehicle.model) &&
+        peeGeeNormalizeKnowledgeText_(vehicle.variant)===peeGeeNormalizeKnowledgeText_(colorVehicle.variant)
+      );
+      if (exactColorRecord && exactColorRecord.colors && exactColorRecord.colors.length) {
+        return {reply:'The colors listed for the Hyundai '+colorVehicle.model+' '+colorVehicle.variant+' are: '+exactColorRecord.colors.join(', ')+'.'};
+      }
+    } catch(error) {
+      console.error('[PEEGEE_SRP_COLORS] '+String(error && error.message || error));
+    }
+    // If SRP Editor has no color entry for this exact trim, continue to the
+    // verified HMP specification catalog and external research fallback.
+  }
+
   const records = peeGeeGetHyundaiOfficialSpecRecords_(ss);
   if (!records.length) {
     // The approved HMP worksheet is the primary source. Use live research only
