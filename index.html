@@ -4160,7 +4160,7 @@ html body.peegee-intro-open #peeGeeIntro .peegee-intro-slide{
         <h2 class="login-welcome-title">Your sales workspace.<br><span>One secure sign-in.</span></h2>
         <p class="teamrer-login-description">Access your sales tools, vehicle information, promotions, and team resources in one place.</p>
         <div class="teamrer-login-divider"><span>AUTHORIZED TEAM MEMBERS</span></div>
-        <button id="loginBtn" class="google" type="button"><span class="teamrer-google-mark" aria-hidden="true">G</span><span>Continue with Google</span><span class="teamrer-login-arrow" aria-hidden="true">→</span></button>
+        <button id="loginBtn" class="google" type="button"><span>Continue with Google</span></button>
         <div id="loginMessage" class="message">Use your authorized HCR Sales Google account to continue.</div>
         <div class="teamrer-login-security"><span aria-hidden="true">▣</span> Secure authentication powered by Google</div>
       </section>
@@ -14453,7 +14453,55 @@ body:has(#loginSection:not(.hidden)) #loginMessage.error{padding:10px!important;
 body:has(#loginSection:not(.hidden)) .teamrer-login-security{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px;color:#7da6c3;font-size:10px;letter-spacing:.2px}
 @media(max-width:600px){body:has(#loginSection:not(.hidden)) .wrap{margin:clamp(18px,5vh,42px) auto 20px!important}body:has(#loginSection:not(.hidden)) .brand{margin-bottom:19px!important}body:has(#loginSection:not(.hidden)) .card{padding:25px 21px!important;border-radius:23px!important}body:has(#loginSection:not(.hidden)) #loginSection{gap:15px!important}}
 </style>
-</head><body><div id="quotePreview">${html}</div>
+<style id="teamrer-login-viewport-fix-v2">
+@media screen{
+ html:has(body #loginSection:not(.hidden)),body:has(#loginSection:not(.hidden)){
+  width:100%!important;height:100%!important;min-height:100%!important;max-height:100%!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;overscroll-behavior:none!important;
+ }
+ body:has(#loginSection:not(.hidden)){position:fixed!important;inset:0!important}
+ body:has(#loginSection:not(.hidden)) main.wrap{
+  box-sizing:border-box!important;position:fixed!important;inset:0!important;
+  width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+  margin:0!important;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+  gap:clamp(12px,2.2vh,22px)!important;overflow:hidden!important;
+ }
+ body:has(#loginSection:not(.hidden)) main.wrap>.brand{flex:0 0 auto!important;width:100%!important;margin:0!important}
+ body:has(#loginSection:not(.hidden)) main.wrap>.card{
+  box-sizing:border-box!important;flex:0 1 auto!important;width:min(100%,560px)!important;
+  max-height:calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  min-height:0!important;margin:0!important;padding:clamp(17px,3.5vh,34px) clamp(18px,5vw,38px)!important;
+  overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ }
+ body:has(#loginSection:not(.hidden)) #loginSection{
+  width:100%!important;min-height:0!important;gap:clamp(9px,1.7vh,16px)!important;
+ }
+ body:has(#loginSection:not(.hidden)) .teamrer-login-emblem{width:clamp(48px,8vh,68px)!important;height:clamp(48px,8vh,68px)!important;margin:2px auto 0!important;border-radius:18px!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-emblem img{width:38px!important;height:38px!important}
+ body:has(#loginSection:not(.hidden)) .login-welcome-title{font-size:clamp(24px,4.8vh,34px)!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-description{font-size:clamp(11px,1.8vh,13px)!important;line-height:1.5!important}
+ body:has(#loginSection:not(.hidden)) #loginBtn{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:54px!important;flex:0 0 auto!important;
+  gap:0!important;text-align:center!important;white-space:nowrap!important;
+ }
+ body:has(#loginSection:not(.hidden)) #loginBtn>span{display:block!important;flex:none!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-security{font-size:9px!important}
+}
+@media screen and (max-height:620px){
+ body:has(#loginSection:not(.hidden)) main.wrap{gap:8px!important;padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+ body:has(#loginSection:not(.hidden)) main.wrap>.brand{transform:scale(.88);transform-origin:center}
+ body:has(#loginSection:not(.hidden)) main.wrap>.card{padding:12px 18px!important}
+ body:has(#loginSection:not(.hidden)) #loginSection{gap:7px!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-emblem{display:none!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-overline{margin:0!important}
+ body:has(#loginSection:not(.hidden)) .login-welcome-title{font-size:23px!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-description{font-size:10px!important}
+ body:has(#loginSection:not(.hidden)) .teamrer-login-divider{margin:0!important}
+ body:has(#loginSection:not(.hidden)) #loginBtn{min-height:46px!important}
+}
+</style></head><body><div id="quotePreview">${html}</div>
 <style id="pricelist-preview-top-position-final">
 /* The generated viewer is aligned to the worksheet card's measured viewport box. */
 #appSection #pdfPage:not(.hidden) #previewWrap:not(.hidden){padding:0!important}
