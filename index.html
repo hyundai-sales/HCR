@@ -14240,33 +14240,33 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     $("exportAuditBtn").addEventListener("click", exportAuditCsv);
 
     $("promoTabBtn").addEventListener("click",()=>{
-      const cachedPromoEntry = readPromoInventoryCacheEntry();
-      const cachedPromoInventory = cachedPromoEntry ? cachedPromoEntry.data : null;
       const openPromoModule = () => {
         $("appNav").classList.add("hidden");
         $("orgChartPage").classList.add("hidden");
         ["pdfPage","quotePage","creditPage","auditPage"].forEach(id=>$(id).classList.add("hidden"));
         $("auditPage").classList.add("hidden");
         $("promoPage").classList.remove("hidden");
-        setPromoView("promos");
+        // The landing screen needs no workspace initialization; expose it first.
+        promoActiveView = "promos";
+        saveLastAppView({page:"promoPage",tab:"landing",subview:"landing"});
         showPromoVehicleLanding();
         $("promoModuleMessage").classList.add("hidden");
-        if (cachedPromoInventory && !promoInventoryLoaded) {
-          // Let the landing page paint before building the cached workspace cards.
-          // If the live request finishes first, promoInventoryLoaded prevents stale cache from overwriting it.
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (!$("promoPage").classList.contains("hidden") && !promoInventoryLoaded) {
-              renderPromoInventory(cachedPromoInventory,{fromCache:true});
-            }
-          }));
-        }
-        // Never block module navigation behind the global loading overlay.
-        // Fresh cache is shown immediately; stale/missing data refreshes silently.
-        if (!isPromoInventoryCacheFresh(cachedPromoEntry)) {
-          submitRequest("promoInventoryGet",{silent:true}).catch(error=>{
-            setMessage($("promoModuleMessage"),error.message,"error");
-          });
-        }
+
+        // Defer localStorage access, JSON parsing, cache rendering, and network refresh
+        // until after the browser has had an opportunity to paint the landing screen.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if ($("promoPage").classList.contains("hidden")) return;
+          const cachedPromoEntry = readPromoInventoryCacheEntry();
+          const cachedPromoInventory = cachedPromoEntry ? cachedPromoEntry.data : null;
+          if (cachedPromoInventory && !promoInventoryLoaded) {
+            renderPromoInventory(cachedPromoInventory,{fromCache:true});
+          }
+          if (!isPromoInventoryCacheFresh(cachedPromoEntry)) {
+            submitRequest("promoInventoryGet",{silent:true}).catch(error=>{
+              setMessage($("promoModuleMessage"),error.message,"error");
+            });
+          }
+        }));
       };
       openPromoModule();
     });
