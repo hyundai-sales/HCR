@@ -25997,8 +25997,7 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 
     // Every Promo/Vehicle Info workspace returns to its landing selector first.
     if(active.pageId==="promoPage"&&!active.page.classList.contains("promo-landing-active")){
-      if(typeof window.showPromoVehicleLanding==="function")window.showPromoVehicleLanding();
-      else document.getElementById("backToMenuFromPromo")?.click();
+      document.getElementById("backToMenuFromPromo")?.click();
       return true;
     }
     active.button?.click();
