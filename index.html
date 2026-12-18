@@ -31686,13 +31686,19 @@ html.teamrer-main-menu-viewport-locked body #appSection #appNav {
   function resetMenuViewport(){
     cancelAnimationFrame(resetFrame);
     resetFrame=requestAnimationFrame(()=>{
-      window.scrollTo(0,0);
-      root.scrollTop=0;
-      body.scrollTop=0;
-      const scrolling=document.scrollingElement;
-      if(scrolling)scrolling.scrollTop=0;
-      nav.scrollTop=0;
-      nav.scrollLeft=0;
+      // On mobile, module pages scroll inside #appSection rather than window.
+      // Clear that retained scroll offset before the Main Menu is displayed.
+      const containers=[document.querySelector("main.wrap"),app,nav,root,body,document.scrollingElement];
+      containers.forEach(el=>{
+        if(!el)return;
+        el.scrollTop=0;
+        if(el===nav)el.scrollLeft=0;
+      });
+      window.scrollTo({top:0,left:0,behavior:"instant"});
+      requestAnimationFrame(()=>{
+        containers.forEach(el=>{if(el)el.scrollTop=0;});
+        window.scrollTo({top:0,left:0,behavior:"instant"});
+      });
     });
   }
   function sync(){
