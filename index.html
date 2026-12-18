@@ -31634,3 +31634,79 @@ html body:has(#loginSection:not(.hidden)) #loginSection #loginMessage{
   html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{height:48px!important;min-height:48px!important}
 }
 </style>
+
+
+<style id="teamrer-main-menu-all-device-scroll-lock-v1">
+/* Main Menu is a fixed, non-vertically-scrollable viewport on every device. */
+html.teamrer-main-menu-viewport-locked,
+html.teamrer-main-menu-viewport-locked body {
+  width:100%!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+  overflow-y:hidden!important;
+  overscroll-behavior:none!important;
+}
+html.teamrer-main-menu-viewport-locked body {
+  position:fixed!important;
+  inset:0!important;
+}
+html.teamrer-main-menu-viewport-locked body main.wrap,
+html.teamrer-main-menu-viewport-locked body #appSection,
+html.teamrer-main-menu-viewport-locked body #appSection #appNav {
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+  overflow-y:hidden!important;
+  overscroll-behavior:none!important;
+}
+html.teamrer-main-menu-viewport-locked body #appSection #appNav {
+  touch-action:pan-x!important;
+}
+</style>
+<script id="teamrer-main-menu-all-device-scroll-lock-v1">
+(function(){
+  if(window.__teamRerMainMenuViewportLockV1)return;
+  window.__teamRerMainMenuViewportLockV1=true;
+  const root=document.documentElement;
+  const body=document.body;
+  const app=document.getElementById("appSection");
+  const nav=document.getElementById("appNav");
+  if(!root||!body||!app||!nav)return;
+  const moduleIds=[
+    "creditHistoryPage","creditPage","promoPage","pdfPage","quotePage",
+    "cplAddWorkspace","cplGenerateWorkspace","cplPage","auditPage",
+    "userManagementPage","orgChartPage"
+  ];
+  let wasActive=false;
+  let resetFrame=0;
+  const isVisible=el=>!!el&&!el.classList.contains("hidden")&&
+    getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility!=="hidden";
+  function resetMenuViewport(){
+    cancelAnimationFrame(resetFrame);
+    resetFrame=requestAnimationFrame(()=>{
+      window.scrollTo(0,0);
+      root.scrollTop=0;
+      body.scrollTop=0;
+      const scrolling=document.scrollingElement;
+      if(scrolling)scrolling.scrollTop=0;
+      nav.scrollTop=0;
+      nav.scrollLeft=0;
+    });
+  }
+  function sync(){
+    const active=isVisible(app)&&isVisible(nav)&&
+      !moduleIds.some(id=>isVisible(document.getElementById(id)));
+    root.classList.toggle("teamrer-main-menu-viewport-locked",active);
+    if(active&&!wasActive)resetMenuViewport();
+    wasActive=active;
+  }
+  const observer=new MutationObserver(sync);
+  [app,nav,...moduleIds.map(id=>document.getElementById(id)).filter(Boolean)]
+    .forEach(el=>observer.observe(el,{attributes:true,attributeFilter:["class","style","hidden"]}));
+  window.addEventListener("resize",sync,{passive:true});
+  window.addEventListener("pageshow",sync);
+  sync();
+})();
+</script>
