@@ -8727,32 +8727,30 @@ function invalidateTeamRerWorksheetCache_() {
 }
 
 function getTeamRerAppData_(user) {
+  // Keep shared workspace hydration lightweight. Vehicle data is loaded on demand
+  // by vehicleQuotationVehiclesGet and must never block consultant/worksheet options.
   const cacheKey = isTeamRerSuperAdminRole_(user.role)
-    ? 'TEAM_RER_APPDATA_SUPERADMIN_V2'
-    : isTeamRerAdminRole_(user.role) ? 'TEAM_RER_APPDATA_ADMIN_V2' : 'TEAM_RER_APPDATA_USER_V2';
+    ? 'TEAM_RER_APPDATA_SUPERADMIN_V3'
+    : isTeamRerAdminRole_(user.role) ? 'TEAM_RER_APPDATA_ADMIN_V3' : 'TEAM_RER_APPDATA_USER_V3';
   return getTeamRerCachedJson_(cacheKey, function() {
-  const ss = getTeamRerSpreadsheet_();
-  const usersSheet = ss.getSheetByName('Users');
-  if (!usersSheet) throw new Error('Users tab not found.');
-  const rows = usersSheet.getDataRange().getValues();
-  const headers = rows[0].map(v => String(v).trim().toLowerCase());
-  const nameCol = headers.indexOf('name');
-  const emailCol = headers.indexOf('email address');
-  const activeCol = headers.indexOf('active');
-  const isAdmin = isTeamRerAdminRole_(user.role);
-  // All signed-in users need the active consultant list for Credit Application.
-  // The PDF control module continues to show its consultant selector only to admins.
-  const consultants = rows.slice(1)
-    .filter(r => String(r[activeCol]).trim().toLowerCase() === 'true')
-    .map(r => String(r[nameCol] || '').trim()).filter(Boolean);
+    const ss = getTeamRerSpreadsheet_();
+    const usersSheet = ss.getSheetByName('Users');
+    if (!usersSheet) throw new Error('Users tab not found.');
+    const rows = usersSheet.getDataRange().getValues();
+    const headers = rows[0].map(v => String(v).trim().toLowerCase());
+    const nameCol = headers.indexOf('name');
+    const activeCol = headers.indexOf('active');
+    const isAdmin = isTeamRerAdminRole_(user.role);
+    const consultants = rows.slice(1)
+      .filter(r => String(r[activeCol]).trim().toLowerCase() === 'true')
+      .map(r => String(r[nameCol] || '').trim()).filter(Boolean);
 
-  return {
-    worksheets: Object.keys(PRINT_CONFIG.sheets),
-    isAdmin: isAdmin,
-    isSuperAdmin: isTeamRerSuperAdminRole_(user.role),
-    consultants: consultants,
-    vehicles: getQuotationVehicles_(ss)
-  };
+    return {
+      worksheets: Object.keys(PRINT_CONFIG.sheets),
+      isAdmin: isAdmin,
+      isSuperAdmin: isTeamRerSuperAdminRole_(user.role),
+      consultants: consultants
+    };
   }, 20);
 }
 
