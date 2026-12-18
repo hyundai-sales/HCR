@@ -4308,7 +4308,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         <h2 class="login-welcome-title">Your sales workspace.<br><span>One secure sign-in.</span></h2>
         <p class="teamrer-login-description">Access your sales tools, vehicle information, promotions, and team resources in one place.</p>
         <div class="teamrer-login-divider"><span>AUTHORIZED TEAM MEMBERS</span></div>
-        <button id="loginBtn" class="google" type="button"><span>Continue with Google</span></button>
+        <button id="loginBtn" class="google" type="button"><span class="teamrer-google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
         <div id="loginMessage" class="message">Use your authorized HCR Sales Google account to continue.</div>
         <div class="teamrer-login-security"><span aria-hidden="true">▣</span> Secure authentication powered by Google</div>
       </section>
@@ -31529,3 +31529,44 @@ body:has(> #peeGeePanel:not([hidden])) #adminManualLock {
 }
 </style>
 <!-- Pages redeploy trigger: PeeGee chat-only build -->
+
+<style id="teamrer-login-label-button-alignment-v1">
+/* Final login-only alignment: restore a compact horizontal brand lockup and
+   allocate one grid row per login element so labels cannot collide. */
+html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .teamrer-brand-lockup{
+  flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+}
+html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .logo{
+  width:clamp(38px,6svh,48px)!important;height:clamp(38px,6svh,48px)!important;flex:0 0 auto!important;
+}
+html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .teamrer-brand-copy{width:auto!important;text-align:left!important}
+html body:has(#loginSection:not(.hidden)) #loginSection{
+  grid-template-rows:repeat(9,minmax(0,auto))!important;align-content:center!important;
+  justify-items:stretch!important;gap:clamp(7px,1.35svh,12px)!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-eyebrow,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-overline,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-divider,
+html body:has(#loginSection:not(.hidden)) #loginSection #loginMessage,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{
+  color:#174b70!important;-webkit-text-fill-color:#174b70!important;opacity:1!important;text-shadow:none!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-description{
+  color:#234f70!important;-webkit-text-fill-color:#234f70!important;opacity:1!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-divider:before,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-divider:after{background:rgba(23,75,112,.3)!important}
+html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
+  min-height:54px!important;height:54px!important;border-radius:16px!important;gap:12px!important;
+  justify-content:center!important;background:#fff!important;color:#173f60!important;
+  box-shadow:0 7px 18px rgba(0,48,86,.14),inset 0 1px 0 #fff!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-google-mark{
+  display:grid!important;place-items:center!important;width:24px!important;height:24px!important;flex:0 0 24px!important;
+  border-radius:50%!important;background:#fff!important;color:#4285f4!important;font:800 20px/1 Arial,sans-serif!important;
+}
+@media(max-height:650px){
+  html body:has(#loginSection:not(.hidden)) #loginSection{gap:5px!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{height:46px!important;min-height:46px!important}
+}
+</style>
