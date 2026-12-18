@@ -8889,24 +8889,40 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
           }
         }
         $("appSection").classList.remove("hidden");
-        // Load PeeGee's own visual and data sources first. Only after they are ready,
-        // load the remaining workspace assets and app data concurrently.
+        // Prioritize workspace hydration so Credit Application never waits for
+        // PeeGee's optional knowledge catalogue or visual assets.
         const appStartupDataPromise = (async()=>{
-          window.setPeeGeeIntroLoadState?.("Downloading PeeGee resources",0,19,false);
-          await Promise.all([
-            window.preloadPeeGeeForIntro?.() || Promise.resolve(),
-            Promise.resolve(window.preloadPeeGeeKnowledgeSources?.()).then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee knowledge sources ready")),
-            loadPeeGee().then(()=>window.bumpPeeGeeIntroLoadState?.("PeeGee activity data ready"))
-          ]);
-          window.setPeeGeeIntroLoadState?.("Downloading TEAM RER resources",12,19,false);
-          await Promise.all([
-            window.preloadTeamRerAssetsForIntro?.() || Promise.resolve(),
-            loadAppData().then(()=>window.bumpPeeGeeIntroLoadState?.("Workspace data ready")).catch(error=>{
-              console.warn("Workspace startup:",error);
-              setMessage($("resultMessage"),error.message,"error");
-              throw error;
-            })
-          ]);
+          window.setPeeGeeIntroLoadState?.("Loading TEAM RER workspace",0,19,false);
+          const peeGeeVisualPreload = Promise.resolve(window.preloadPeeGeeForIntro?.()).catch(error=>{
+            console.warn("PeeGee visual preload:",error);
+          });
+          const teamRerAssetPreload = Promise.resolve(window.preloadTeamRerAssetsForIntro?.()).catch(error=>{
+            console.warn("TEAM RER asset preload:",error);
+          });
+          await loadAppData().then(()=>{
+            window.bumpPeeGeeIntroLoadState?.("Workspace data ready");
+          }).catch(error=>{
+            console.warn("Workspace startup:",error);
+            const creditWrap = $("creditConsultantSelectWrap");
+            const creditSelect = $("creditConsultant");
+            if (creditWrap) creditWrap.classList.remove("credit-consultant-loading");
+            if (creditSelect) {
+              fillSelect(creditSelect, [], "Unable to load consultants");
+              creditSelect.disabled = true;
+            }
+            setMessage($("resultMessage"),error.message || "Workspace data could not be loaded. Refresh and try again.","error");
+            throw error;
+          });
+          window.setPeeGeeIntroLoadState?.("Loading PeeGee resources",12,19,false);
+          await loadPeeGee().then(()=>{
+            window.bumpPeeGeeIntroLoadState?.("PeeGee activity data ready");
+          });
+          await Promise.resolve(window.preloadPeeGeeKnowledgeSources?.()).then(()=>{
+            window.bumpPeeGeeIntroLoadState?.("PeeGee knowledge sources ready");
+          }).catch(error=>{
+            console.warn("PeeGee knowledge preload:",error);
+          });
+          await Promise.all([peeGeeVisualPreload,teamRerAssetPreload]);
           window.setPeeGeeIntroLoadState?.("All required resources are ready",19,19,true);
         })().catch(error=>{
           console.warn("Onboarding preload:",error);
