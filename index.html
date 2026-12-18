@@ -31570,3 +31570,67 @@ html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-google-mark{
   html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{height:46px!important;min-height:46px!important}
 }
 </style>
+
+<style id="teamrer-login-clean-layout-v2">
+/* Remove repeated branding and secondary captions; retain only the sign-in essentials. */
+html body:has(#loginSection:not(.hidden)) #loginSection{
+  grid-template-rows:repeat(4,auto)!important;
+  align-content:center!important;
+  justify-items:stretch!important;
+  gap:clamp(14px,2.2svh,20px)!important;
+  height:auto!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-eyebrow,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-emblem,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-overline,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-divider,
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{
+  display:none!important;
+}
+html body:has(#loginSection:not(.hidden)) main.wrap>.card{
+  align-self:center!important;
+  height:auto!important;
+  max-height:min(440px,calc(100svh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))!important;
+  padding:clamp(24px,4svh,38px) clamp(20px,5vw,34px)!important;
+  background:linear-gradient(155deg,rgba(224,244,255,.82),rgba(171,215,241,.7))!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:0 18px 48px rgba(0,35,68,.18),inset 0 1px 0 rgba(255,255,255,.72)!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{
+  margin:0!important;
+  font-size:clamp(26px,4.5svh,34px)!important;
+  line-height:1.16!important;
+  letter-spacing:-.7px!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-description{
+  max-width:390px!important;
+  margin:0 auto!important;
+  font-size:clamp(12px,1.8svh,14px)!important;
+  line-height:1.55!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
+  width:100%!important;
+  height:56px!important;
+  min-height:56px!important;
+  border-radius:16px!important;
+  gap:11px!important;
+  font-size:15px!important;
+  box-shadow:0 8px 20px rgba(0,48,86,.13)!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection #loginMessage{
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+  font-size:11px!important;
+  line-height:1.4!important;
+  text-align:center!important;
+}
+@media(max-height:650px){
+  html body:has(#loginSection:not(.hidden)) main.wrap>.card{
+    max-height:calc(100svh - 115px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    padding:18px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection{gap:10px!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{height:48px!important;min-height:48px!important}
+}
+</style>
