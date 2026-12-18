@@ -10399,6 +10399,7 @@ function creditDraftGet_(user, consultant) {
   const matches = [];
   rows.forEach((row,index) => {
     if (String(row[5] || '').trim().toLowerCase() !== selectedConsultant.toLowerCase()) return;
+    if (String(row[9] || '').trim()) return; // Preserve completed applications with generated PDFs.
     if (!creditHistoryCanAccess_(user,row)) return;
     let data = {};
     try { data = JSON.parse(String(row[11] || '{}')); } catch (_) { return; }
