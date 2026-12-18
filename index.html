@@ -10519,11 +10519,11 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       loadCreditHistory();
     }
     $("creditHistoryTabBtn").addEventListener("click",()=>runPageTransition("Opening Application History...",openCreditHistory));
-    $("backToMenuFromHistory").addEventListener("click",()=>runPageTransition("Returning to Credit Application...",()=>{
+    $("backToMenuFromHistory").addEventListener("click",()=>runPageTransition("Returning to Main Menu...",()=>{
       $("creditHistoryPage").classList.add("hidden");
-      $("appNav").classList.add("hidden");
-      $("creditPage").classList.remove("hidden");
-      setCreditEditorStage("save");
+      $("creditPage").classList.add("hidden");
+      $("appNav").classList.remove("hidden");
+      clearLastAppView();
     }));
 
     function setCreditEditorStage(stage) {
@@ -25925,10 +25925,10 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
 }
 </style>
 
-<script id="teamrer-central-system-back-and-escape-v53">
+<script id="teamrer-central-system-back-and-escape-v54">
 (function(){
-  if(window.__teamRerCentralBackV53)return;
-  window.__teamRerCentralBackV53=true;
+  if(window.__teamRerCentralBackV54)return;
+  window.__teamRerCentralBackV54=true;
 
   const pageBackButtons = [
     ["creditHistoryPage","backToMenuFromHistory"],
@@ -25941,193 +25941,143 @@ html body #appSection #promoPage:not(.hidden).promo-landing-active > #backToMenu
     ["cplPage","backToMenuFromCpl"],
     ["auditPage","backToMenuFromAudit"],
     ["userManagementPage","backToMenuFromUsers"],
+    ["peeGeeKnowledgePage","backToMenuFromPeeGeeKnowledge"],
     ["orgChartPage","backToMenuFromOrg"]
   ];
-  const backSelector = [
-    '#appSection button[id^="backToMenuFrom"]',
-    '#appSection button[id^="backToCredit"]',
-    '#appSection button.cpl-back-to-landing',
-    '#appSection button[aria-label="Back"]',
-    '#appSection button[title="Back"]'
-  ].join(',');
   const appSection=document.getElementById("appSection");
   const appNav=document.getElementById("appNav");
   const edge=document.getElementById("teamRerEdgeNav");
   const edgeToggle=document.getElementById("teamRerEdgeToggle");
-  // A per-document token identifies the one history entry that protects this app.
-  const backGuardToken="teamRerBackV53-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  const backGuardToken="teamRerSystemBackV54-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   let backRestorePending=false;
   let pendingBackButton=null;
+  let touchStart=null;
 
   function isVisible(el){
-    return !!el && !el.classList.contains("hidden") &&
-      !!el.getClientRects().length &&
+    return !!el&&!el.classList.contains("hidden")&&!!el.getClientRects().length&&
       getComputedStyle(el).visibility!=="hidden";
   }
-  function appIsActive(){
-    return !!appSection&&!appSection.classList.contains("hidden");
-  }
-  function isMainMenuVisible(){
-    // The app navigation can remain rendered behind a module page on desktop.
-    // Treat it as the Main Menu only when no mapped module workspace is active.
-    return appIsActive()&&isVisible(appNav)&&!activeBackButton();
-  }
-  function activeBackButton(){
+  function appIsActive(){return !!appSection&&!appSection.classList.contains("hidden");}
+  function activePage(){
     for(const [pageId,buttonId] of pageBackButtons){
       const page=document.getElementById(pageId);
-      const button=document.getElementById(buttonId);
-      if(isVisible(page)&&button)return button;
+      if(isVisible(page))return {page,button:document.getElementById(buttonId),pageId};
     }
     return null;
   }
+  function isMainMenuVisible(){
+    return appIsActive()&&isVisible(appNav)&&!activePage();
+  }
   function hasOpenDialogOrOverlay(){
     const candidates=document.querySelectorAll(
-      '[role="dialog"]:not(.hidden),dialog[open],.modal:not(.hidden),' +
+      '[role="dialog"]:not(.hidden),dialog[open],.modal:not(.hidden),'+
       '.overlay:not(.hidden),.credit-toast-backdrop:not(.hidden)'
     );
     return Array.from(candidates).some(el=>{
       const style=getComputedStyle(el);
-      return !!el.getClientRects().length &&
-        style.display!=="none" &&
-        style.visibility!=="hidden" &&
-        Number(style.opacity||1)>0;
+      return !!el.getClientRects().length&&style.display!=="none"&&
+        style.visibility!=="hidden"&&Number(style.opacity||1)>0;
     });
   }
-  function isTypingTarget(){
-    const el=document.activeElement;
-    return !!(el&&(el.matches('input,textarea,select,[contenteditable="true"]')||
-      el.closest('[contenteditable="true"]')));
+  function closePeeGeeToPromos(){
+    const panel=document.getElementById("peeGeePanel");
+    if(!panel||panel.hidden)return false;
+    document.getElementById("peeGeeMinimize")?.click();
+    document.getElementById("promoTabBtn")?.click();
+    return true;
   }
   function runBackNavigation(){
+    if(document.body.classList.contains("peegee-chat-open")&&closePeeGeeToPromos())return true;
     if(hasOpenDialogOrOverlay()){
-      document.dispatchEvent(new KeyboardEvent("keydown",{
-        key:"Escape",bubbles:true,cancelable:true
-      }));
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
       return true;
     }
+    const active=activePage();
+    if(!active)return false;
 
-    const button=activeBackButton();
-    if(!button)return false;
-    button.click();
-    return true;
+    // Every Promo/Vehicle Info workspace returns to its landing selector first.
+    if(active.pageId==="promoPage"&&!active.page.classList.contains("promo-landing-active")){
+      if(typeof window.showPromoVehicleLanding==="function")window.showPromoVehicleLanding();
+      else document.getElementById("backToMenuFromPromo")?.click();
+      return true;
+    }
+    active.button?.click();
+    return !!active.button;
   }
 
   function armBackGuard(){
     if(!appIsActive()||backRestorePending)return;
     const state=history.state||{};
-    // Keep one identifiable guard entry. Repeated observer calls are idempotent.
-    if(state.teamRerSystemBackV53===backGuardToken)return;
-    history.pushState(
-      Object.assign({},state,{teamRerSystemBackV53:backGuardToken}),
-      document.title,
-      location.href
-    );
+    if(state.teamRerSystemBackV54===backGuardToken)return;
+    history.pushState(Object.assign({},state,{teamRerSystemBackV54:backGuardToken}),document.title,location.href);
   }
-
-  // A real Back traversal moves from our guard entry to an older entry.
-  // Immediately go forward to the same guard; the token distinguishes that
-  // restoration popstate from the user's original Back action.
   window.addEventListener("popstate",function(event){
-    if(event.state&&event.state.teamRerSystemBackV53===backGuardToken){
+    if(event.state&&event.state.teamRerSystemBackV54===backGuardToken){
       backRestorePending=false;
-      const backButton=pendingBackButton;
+      const button=pendingBackButton;
       pendingBackButton=null;
-      // Invoke the same existing Back button handler after the history guard
-      // has been restored, so its transitions and cleanup remain authoritative.
-      if(backButton && activeBackButton()===backButton){
-        backButton.click();
-      }
+      if(button&&button.isConnected&&appIsActive())runBackNavigation();
       return;
     }
     if(!appIsActive())return;
-
-    if(backRestorePending){
-      event.stopImmediatePropagation();
-      return;
-    }
-
+    if(backRestorePending){event.stopImmediatePropagation();return;}
     backRestorePending=true;
-    pendingBackButton=isMainMenuVisible()?null:activeBackButton();
+    pendingBackButton=activePage()?.button||null;
     event.stopImmediatePropagation();
     history.forward();
   },true);
 
-  function armWhenReady(){
-    armBackGuard();
-  }
+  function armWhenReady(){armBackGuard();}
   window.addEventListener("pageshow",armWhenReady);
-  document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden)armWhenReady();
-  });
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)armWhenReady();});
   if(appSection){
-    const appObserver=new MutationObserver(()=>{
-      if(appIsActive())armBackGuard();
-    });
-    appObserver.observe(appSection,{attributes:true,attributeFilter:["class"]});
+    new MutationObserver(()=>{if(appIsActive())armBackGuard();})
+      .observe(appSection,{attributes:true,attributeFilter:["class"]});
     if(appIsActive())armBackGuard();
   }
-
-  // Ensure the Main Menu is protected when it becomes visible. armBackGuard()
-  // is idempotent, so this observer cannot add duplicate history entries.
   if(appNav){
-    const menuObserver=new MutationObserver(()=>{
-      if(isMainMenuVisible())armBackGuard();
-    });
-    menuObserver.observe(appNav,{attributes:true,attributeFilter:["class","style","hidden"]});
+    new MutationObserver(()=>{if(isMainMenuVisible())armBackGuard();})
+      .observe(appNav,{attributes:true,attributeFilter:["class","style","hidden"]});
     if(isMainMenuVisible())armBackGuard();
   }
 
-  // Desktop Escape is handled at window capture so no earlier document-level
-  // keyboard listener can swallow it before module navigation receives it.
-  // Mobile hardware/gesture Back remains on the existing document/popstate path.
   window.addEventListener("keydown",function(event){
-    if(event.key!=="Escape" || event.isComposing || !appIsActive())return;
+    if(event.key!=="Escape"||event.isComposing||!appIsActive())return;
     if(!window.matchMedia("(hover: hover) and (pointer: fine)").matches)return;
-
-    // Preserve Quick Switch dismissal as the first Escape action.
-    if(edge && edge.classList.contains("is-open")){
-      if(edgeToggle)edgeToggle.click();
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
+    if(edge?.classList.contains("is-open")){
+      edgeToggle?.click();event.preventDefault();event.stopImmediatePropagation();return;
     }
-
-    // Let a genuinely visible dialog handle its own Escape key.
     if(hasOpenDialogOrOverlay())return;
-    if(isTypingTarget())return;
-
-    // Main Menu is the terminal boundary; Escape must not exit the app.
     if(isMainMenuVisible()){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
+      event.preventDefault();event.stopImmediatePropagation();return;
     }
-
-    if(runBackNavigation()){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    if(runBackNavigation()){event.preventDefault();event.stopImmediatePropagation();}
   },true);
-
-  // Hardware/gesture Back continues to use the existing module Back handlers.
   document.addEventListener("keydown",function(event){
-    if(event.isComposing || (event.defaultPrevented && event.key!=="Escape"))return;
-    if(!appIsActive())return;
-
-    const isBackKey=event.key==="BrowserBack"||event.key==="GoBack";
-    if(!isBackKey)return;
-
-    if(isMainMenuVisible()){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
-
-    if(runBackNavigation()){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    if(event.isComposing||(event.defaultPrevented&&event.key!=="Escape")||!appIsActive())return;
+    if(event.key!=="BrowserBack"&&event.key!=="GoBack")return;
+    if(isMainMenuVisible()){event.preventDefault();event.stopImmediatePropagation();return;}
+    if(runBackNavigation()){event.preventDefault();event.stopImmediatePropagation();}
   },true);
+
+  // In-app left-edge swipe complements Android system Back and supports WebViews
+  // that do not expose the native edge gesture. Only deliberate horizontal drags qualify.
+  document.addEventListener("touchstart",event=>{
+    if(!appIsActive()||event.touches.length!==1)return;
+    const t=event.touches[0];
+    if(t.clientX<=22)touchStart={x:t.clientX,y:t.clientY,time:Date.now()};
+  },{capture:true,passive:true});
+  document.addEventListener("touchend",event=>{
+    if(!touchStart)return;
+    const start=touchStart;touchStart=null;
+    const t=event.changedTouches[0];
+    if(!t)return;
+    const dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
+    if(dx>=88&&dy<=64&&Date.now()-start.time<=700){
+      if(!isMainMenuVisible())runBackNavigation();
+    }
+  },{capture:true,passive:true});
+  document.addEventListener("touchcancel",()=>{touchStart=null;},{capture:true,passive:true});
 })();
 </script>
 
