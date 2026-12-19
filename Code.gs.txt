@@ -7343,10 +7343,15 @@ function getCplReport_(user, payloadText) {
 
 
 // TEAM RER Push bridge. Configure PUSH_SENDER_URL and PUSH_BRIDGE_SECRET in main project Script Properties.
-function sendTeamRerPushEvent_(action, params, user) {
+function sendTeamRerPushEvent_(action, params, user, responseResult) {
   const events = {
-    authorize: ['TEAM RER Sign-in', 'An authorized user signed in to TEAM RER.'],
-    generate: ['PDF Generated', 'A PDF was generated from a TEAM RER module.'],
+    authorize: ['TEAM RER Sign-in', 'An authorized user signed in to TEAM RER.', 'userManagementPage', '', 'admins'],
+    logout: ['TEAM RER Sign-out', 'A user signed out of TEAM RER.', 'userManagementPage', '', 'admins'],
+    announcementSave: ['New TEAM RER Announcement', 'A new announcement has been published.', 'appNav', '', 'all'],
+    banigSave: ['New BANIG Image', 'A new vehicle promotion image was added to BANIG.', 'promoPage', 'banig', 'all'],
+    creditApplication: ['Credit Application Generated', 'A Credit Application was generated.', 'creditHistoryPage', '', 'admins'],
+    creditHistorySave: ['Credit Application Updated', 'A Credit Application record was updated.', 'creditHistoryPage', '', 'admins'],
+    generate: ['PDF Generated', 'A PDF was generated from a TEAM RER module.', 'pdfPage', '', 'admins'],
     priceListPdf: ['Price List PDF Generated', 'A Price List PDF was generated.'],
     vehicleQuotationPdf: ['Vehicle Quotation PDF Generated', 'A Vehicle Quotation PDF was generated.'],
     creditApplication: ['Credit Application PDF Generated', 'A Credit Application PDF was generated.'],
@@ -7357,11 +7362,11 @@ function sendTeamRerPushEvent_(action, params, user) {
     cplPdf: ['CPL PDF Generated', 'A CPL PDF was generated.'],
     cplSheetPrint: ['CPL PDF Print Prepared', 'A CPL print sheet was prepared for PDF output.'],
     cplBlankSheetPrint: ['Blank CPL Print Prepared', 'A blank CPL print sheet was prepared for PDF output.'],
-    promoInventorySave: ['Promotions / Vehicle Info Updated', 'Promotions, vehicle availability, or partner bank information was updated.'],
-    srpEditorSave: ['Price List Updated', 'Vehicle pricing or variant information was updated.'],
-    userManagementSave: ['TEAM RER User Access Updated', 'User access or account details were updated.'],
-    orgChartSave: ['Organization Chart Updated', 'An Organization Chart record was updated.'],
-    orgChartDelete: ['Organization Chart Record Deleted', 'An Organization Chart record was deleted.'],
+    promoInventorySave: ['Promotions / Vehicle Info Updated', 'Promotions, vehicle availability, or partner bank information was updated.', 'promoPage', 'promos', 'admins'],
+    srpEditorSave: ['Price List Updated', 'Vehicle pricing or variant information was updated.', 'promoPage', 'srp', 'admins'],
+    userManagementSave: ['TEAM RER User Access Updated', 'User access or account details were updated.', 'userManagementPage', '', 'admins'],
+    orgChartSave: ['Organization Chart Updated', 'An Organization Chart record was updated.', 'orgChartPage', '', 'admins'],
+    orgChartDelete: ['Organization Chart Record Deleted', 'An Organization Chart record was deleted.', 'orgChartPage', '', 'admins'],
     cplClientSave: ['CPL Record Updated', 'A CPL client record was created or updated.'],
     cplClientDelete: ['CPL Record Deleted', 'A CPL client record was deleted.'],
     cplActivitySave: ['CPL Activity Updated', 'A CPL client activity was saved.'],
@@ -7369,6 +7374,13 @@ function sendTeamRerPushEvent_(action, params, user) {
   };
   const event = events[String(action || '').trim()];
   if (!event) return { skipped: true, reason: 'No notification mapping for action.' };
+  if (action === 'banigSave' && responseResult && responseResult.banigSave && responseResult.banigSave.duplicate) {
+    return { skipped: true, reason: 'Duplicate BANIG image.' };
+  }
+  if (action === 'announcementSave' && responseResult && responseResult.announcementSave &&
+      !String(responseResult.announcementSave.announcement || '').trim()) {
+    return { skipped: true, reason: 'Empty announcement.' };
+  }
 
   const props = PropertiesService.getScriptProperties();
   const url = String(props.getProperty('PUSH_SENDER_URL') || '').trim();
@@ -7384,7 +7396,11 @@ function sendTeamRerPushEvent_(action, params, user) {
     secret: secret,
     title: event[0],
     body: event[1] + ' By: ' + actor,
-    link: String(props.getProperty('APP_URL') || '')
+    link: String(props.getProperty('APP_URL') || ''),
+    audience: event[4] || 'admins',
+    destination: event[2] || 'appNav',
+    tab: event[3] || '',
+    recordId: String(params.applicationId || '').slice(0,120)
   };
   let lastError = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -8346,9 +8362,9 @@ function doPost(e) {
     // Do not block the Price List PDF response on a separate push-sender URL.
     // The PDF payload must reach the browser as soon as generation and audit complete.
     // Keep sign-in verification independent of the optional push-notification service.
-    if (!isPriceListPdfGeneration && params.action !== 'authorize' && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    if (!isPriceListPdfGeneration && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
-        const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser);
+        const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser, result);
         console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' result=' + JSON.stringify(pushResult));
       } catch (pushErr) {
         console.warn('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' skipped/error: ' + String(pushErr));
