@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-19-push-click-ack-fallback-02 */
+   Release marker: 2026-12-19-push-click-app-scope-03 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -48,11 +48,9 @@ self.addEventListener('notificationclick', event => {
     recordId: String(data.recordId || '')
   };
   event.waitUntil((async () => {
-    let target;
-    try {
-      target = new URL(data.link || './', self.location.origin);
-      if (target.origin !== self.location.origin) target = new URL('./', self.location.origin);
-    } catch (_) { target = new URL('./', self.location.origin); }
+    // Always return to the exact app installation scope. APP_URL in the
+    // Push Sender may be stale or point to an unserved GitHub Pages path.
+    const target = new URL(self.registration.scope);
     target.searchParams.set('teamrerPush', JSON.stringify(route));
 
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
