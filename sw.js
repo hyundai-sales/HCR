@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-17-peegee-hd-onboarding-preload-01 */
+   Release marker: 2026-12-19-role-aware-push-navigation-01 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -68,7 +68,7 @@ self.addEventListener('notificationclick', event => {
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-17-peegee-user-activity-routing-01';
+const APP_RELEASE = '2026-12-19-role-aware-push-navigation-01';
 const CACHE_NAME = 'team-rer-static-v13';
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
