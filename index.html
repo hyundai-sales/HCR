@@ -5999,7 +5999,21 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", event => {
-        if (event.data?.type === "TEAM_RER_NOTIFICATION_NAVIGATE") applyTeamRerPushRoute(event.data.route);
+        if (event.data?.type !== "TEAM_RER_NOTIFICATION_NAVIGATE") return;
+        let handled = false;
+        try {
+          const route = normalizeTeamRerPushRoute(event.data.route);
+          if (route) {
+            handled = applyTeamRerPushRoute(route);
+            if (!authorizedUser || !currentUser) {
+              localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route));
+              handled = true;
+            }
+          }
+        } catch (error) {
+          console.warn("Unable to open notification destination:", error);
+        }
+        event.ports?.[0]?.postMessage({ handled });
       });
     }
 
