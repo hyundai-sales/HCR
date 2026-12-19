@@ -5857,9 +5857,10 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
           active:/^(true|yes|1|active)$/i.test(String(row[activeIndex] || '').trim())
         })).filter(item => item.email && item.active);
         const requestedRole = /\bsuper admins?\b/.test(lower) ? 'super admin' : /\badmins?\b/.test(lower) ? 'admin' : '';
+        const queryWords = new Set(peeGeeNormalizeKnowledgeText_(lower).split(/\s+/));
         const nameMatches = requestedRole ? [] : activeUsers.filter(item => {
           const name = peeGeeNormalizeKnowledgeText_(item.name);
-          return name.split(/\s+/).some(word => word.length > 2 && lower.includes(word));
+          return name.split(/\s+/).some(word => word.length > 2 && queryWords.has(word));
         });
         if (!requestedRole && nameMatches.length > 1) {
           return 'I found similar team-member names: ' + nameMatches.map(item => item.name).join(', ') + '. Which person should I check?';
