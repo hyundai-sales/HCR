@@ -1,0 +1,272 @@
+/** TEAM RER Push Sender — role-aware recipients and module-aware notification clicks.
+ * Paste this file into the SEPARATE Push Sender Apps Script project.
+ * Required Script Properties:
+ * FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, APP_URL,
+ * MAIN_WEB_APP_URL (deployed URL of the main TEAM RER Apps Script),
+ * PUSH_BRIDGE_SECRET, ADMIN_EMAILS, SUPER_ADMIN_EMAILS.
+ */
+const PUSH_TOKEN_PREFIX = 'PUSH_TOKEN_';
+const FIREBASE_LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=';
+const PUSH_LOG_KEY = 'PUSH_DELIVERY_LOG';
+const PUSH_LOG_LIMIT = 25;
+
+function doPost(e) {
+  try {
+    let payload = {};
+    const raw = (e && e.postData && e.postData.contents) || '';
+    if (raw) {
+      try { payload = JSON.parse(raw); }
+      catch (_) { payload = (e && e.parameter) ? e.parameter : {}; }
+    } else payload = (e && e.parameter) ? e.parameter : {};
+
+    if (payload.action === 'internal-notify') {
+      const expected = requiredProp_('PUSH_BRIDGE_SECRET');
+      if (!payload.secret || String(payload.secret) !== expected) throw new Error('Unauthorized internal notification request.');
+      const result = sendToAudience_({
+        title: String(payload.title || 'TEAM RER Update').slice(0, 100),
+        body: String(payload.body || '').slice(0, 300),
+        link: String(payload.link || requiredProp_('APP_URL')),
+        audience: String(payload.audience || 'admins'),
+        destination: String(payload.destination || 'appNav'),
+        tab: String(payload.tab || ''),
+        recordId: String(payload.recordId || '').slice(0, 120),
+        eventName: 'internal-notify'
+      });
+      return json_({ ok: result.success > 0, attempted: result.attempted, success: result.success, failed: result.failed, message: result.message });
+    }
+
+    const identity = verifyFirebaseIdToken_(payload.idToken);
+    if (payload.action === 'register') {
+      const role = lookupTeamRerRole_(payload.idToken);
+      const token = String(payload.fcmToken || '').trim();
+      if (token.length < 80 || token.length > 5000) return json_({ ok: false, error: 'Invalid FCM token.' });
+      saveToken_(identity.uid, identity.email, role, token);
+      writePushLog_({ action: 'register', status: 'SUCCESS', email: identity.email, role: role, tokenLength: token.length });
+      return json_({ ok: true, registered: true, role: role });
+    }
+    if (payload.action === 'remove') {
+      removeToken_(identity.uid, String(payload.fcmToken || '').trim());
+      writePushLog_({ action: 'remove', status: 'SUCCESS', email: identity.email });
+      return json_({ ok: true, removed: true });
+    }
+    if (payload.action === 'test-send') {
+      const role = lookupTeamRerRole_(payload.idToken);
+      if (role !== 'super admin') return json_({ ok: false, error: 'Super Admin only.' });
+      const result = sendToAudience_({
+        title: String(payload.title || 'TEAM RER Test Notification').slice(0, 100),
+        body: String(payload.body || 'Push notification test.').slice(0, 300),
+        link: requiredProp_('APP_URL'),
+        audience: 'superadmins',
+        destination: 'appNav',
+        eventName: 'test-send',
+        recipientEmails: emailList_('SUPER_ADMIN_EMAILS')
+      });
+      return json_({ ok: result.success > 0, attempted: result.attempted, success: result.success, failed: result.failed, message: result.message });
+    }
+    return json_({ ok: false, error: 'Unknown action.' });
+  } catch (err) {
+    const msg = String(err && err.message || err).slice(0, 500);
+    console.error('Push endpoint error: ' + (err && err.stack ? err.stack : err));
+    writePushLog_({ action: 'endpoint-error', status: 'ERROR', error: msg });
+    return json_({ ok: false, error: msg });
+  }
+}
+
+function lookupTeamRerRole_(idToken) {
+  const nonce = Utilities.getUuid().replace(/-/g, '');
+  const response = UrlFetchApp.fetch(requiredProp_('MAIN_WEB_APP_URL'), {
+    method: 'post',
+    payload: { action: 'pushRoleLookup', idToken: idToken, nonce: nonce },
+    muteHttpExceptions: true
+  });
+  const code = response.getResponseCode();
+  let data = {};
+  try { data = JSON.parse(response.getContentText()); } catch (_) {}
+  if (code < 200 || code >= 300 || !data.success || !data.pushRole || !data.pushRole.role) {
+    throw new Error(data.error || 'TEAM RER role verification failed.');
+  }
+  return String(data.pushRole.role).trim().toLowerCase();
+}
+
+function getActiveRoleDirectory_() {
+  const nonce = Utilities.getUuid().replace(/-/g, '');
+  const response = UrlFetchApp.fetch(requiredProp_('MAIN_WEB_APP_URL'), {
+    method: 'post',
+    payload: { action: 'pushRecipientDirectory', nonce: nonce, secret: requiredProp_('PUSH_BRIDGE_SECRET') },
+    muteHttpExceptions: true
+  });
+  const code = response.getResponseCode();
+  let data = {};
+  try { data = JSON.parse(response.getContentText()); } catch (_) {}
+  if (code < 200 || code >= 300 || !data.success || !Array.isArray(data.users)) {
+    throw new Error(data.error || 'Unable to retrieve current TEAM RER recipient roles.');
+  }
+  return new Map(data.users.map(user => [String(user.email || '').trim().toLowerCase(), String(user.role || '').trim().toLowerCase()]));
+}
+
+function verifyFirebaseIdToken_(idToken) {
+  if (!idToken || typeof idToken !== 'string') throw new Error('Missing Firebase ID token.');
+  const apiKey = requiredProp_('FIREBASE_WEB_API_KEY');
+  const response = UrlFetchApp.fetch(FIREBASE_LOOKUP_URL + encodeURIComponent(apiKey), {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true
+  });
+  if (response.getResponseCode() !== 200) {
+    let detail = response.getContentText();
+    try { const parsed = JSON.parse(detail); detail = parsed.error && parsed.error.message ? parsed.error.message : detail; } catch (_) {}
+    throw new Error('Firebase Auth lookup HTTP ' + response.getResponseCode() + ': ' + String(detail).slice(0, 350));
+  }
+  const data = JSON.parse(response.getContentText());
+  const user = data && data.users && data.users[0];
+  if (!user || !user.localId || !user.email || String(user.emailVerified).toLowerCase() !== 'true') throw new Error('Invalid, expired, or unverified Firebase identity.');
+  return { uid: user.localId, email: String(user.email).trim().toLowerCase() };
+}
+
+function saveToken_(uid, email, role, token) {
+  const key = PUSH_TOKEN_PREFIX + tokenHash_(token);
+  PropertiesService.getScriptProperties().setProperty(key, JSON.stringify({
+    uid: uid, email: email, role: role, token: token, active: true, updated: Date.now()
+  }));
+}
+function removeToken_(uid, token) {
+  if (!token) throw new Error('Missing FCM token.');
+  const props = PropertiesService.getScriptProperties();
+  const key = PUSH_TOKEN_PREFIX + tokenHash_(token);
+  const saved = props.getProperty(key);
+  if (!saved) return;
+  const record = JSON.parse(saved);
+  if (record.uid !== uid) throw new Error('This device token belongs to another account.');
+  props.deleteProperty(key);
+}
+
+function sendToAudience_(options) {
+  const props = PropertiesService.getScriptProperties();
+  const all = props.getProperties();
+  const directory = getActiveRoleDirectory_();
+  const audience = String(options.audience || 'admins').toLowerCase();
+  const explicitEmails = Array.isArray(options.recipientEmails)
+    ? new Set(options.recipientEmails.map(email => String(email).trim().toLowerCase())) : null;
+  const eligible = Object.keys(all).filter(key => key.indexOf(PUSH_TOKEN_PREFIX) === 0).map(key => {
+    try { return { key: key, record: JSON.parse(all[key]) }; } catch (_) { return null; }
+  }).filter(item => {
+    if (!item || !item.record || !item.record.active) return false;
+    const email = String(item.record.email || '').trim().toLowerCase();
+    const role = directory.get(email) || '';
+    if (!role || (explicitEmails && !explicitEmails.has(email))) return false;
+    if (audience === 'all') return true;
+    if (audience === 'superadmins') return role === 'super admin';
+    return role === 'admin' || role === 'super admin';
+  });
+  const newestByEmail = {};
+  eligible.forEach(item => {
+    const email = String(item.record.email || '').trim().toLowerCase();
+    if (!newestByEmail[email] || Number(item.record.updated || 0) > Number(newestByEmail[email].record.updated || 0)) newestByEmail[email] = item;
+  });
+  const devices = Object.keys(newestByEmail).map(email => newestByEmail[email]);
+  const endpoint = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(requiredProp_('FIREBASE_PROJECT_ID')) + '/messages:send';
+  const authToken = ScriptApp.getOAuthToken();
+  let attempted = 0, success = 0, failed = 0;
+  const failures = [];
+  devices.forEach(device => {
+    attempted++;
+    const message = { message: {
+      token: device.record.token,
+      data: {
+        title: String(options.title || 'TEAM RER Update').slice(0, 100),
+        body: String(options.body || '').slice(0, 300),
+        destination: String(options.destination || 'appNav'),
+        tab: String(options.tab || ''),
+        recordId: String(options.recordId || ''),
+        link: String(options.link || requiredProp_('APP_URL')),
+        eventId: Utilities.getUuid()
+      },
+      webpush: { headers: { Urgency: 'high' } }
+    }};
+    try {
+      const response = UrlFetchApp.fetch(endpoint, {
+        method: 'post', contentType: 'application/json',
+        headers: { Authorization: 'Bearer ' + authToken },
+        payload: JSON.stringify(message), muteHttpExceptions: true
+      });
+      const code = response.getResponseCode(), responseText = response.getContentText();
+      if (code >= 200 && code < 300) {
+        success++;
+        writePushLog_({ action: options.eventName || 'send', status: 'SENT', email: device.record.email, http: code });
+      } else {
+        failed++;
+        failures.push('HTTP ' + code + ' for ' + String(device.record.email || 'device'));
+        writePushLog_({ action: options.eventName || 'send', status: 'FAILED', email: device.record.email, http: code, response: responseText.slice(0, 180) });
+        if (code === 404 || /UNREGISTERED/i.test(responseText)) props.deleteProperty(device.key);
+      }
+    } catch (err) {
+      failed++;
+      failures.push(String(err && err.message || err).slice(0, 200));
+      writePushLog_({ action: options.eventName || 'send', status: 'FETCH_ERROR', email: device.record.email, error: String(err && err.message || err).slice(0, 180) });
+    }
+  });
+  const summary = 'Devices=' + devices.length + ', attempted=' + attempted + ', sent=' + success + ', failed=' + failed;
+  writePushLog_({ action: options.eventName || 'send-summary', status: success ? (failed ? 'PARTIAL' : 'SUCCESS') : 'FAILED', attempted: attempted, success: success, failed: failed, summary: summary.slice(0, 180), errors: failures.slice(0, 3) });
+  return { attempted: attempted, success: success, failed: failed, message: devices.length ? summary : 'No active authorized device tokens were found.' };
+}
+
+function emailList_(name) {
+  return (PropertiesService.getScriptProperties().getProperty(name) || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+}
+function requiredProp_(name) {
+  const value = PropertiesService.getScriptProperties().getProperty(name);
+  if (!value) throw new Error('Missing Script Property: ' + name);
+  return value.trim();
+}
+function tokenHash_(token) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token, Utilities.Charset.UTF_8);
+  return bytes.map(byte => ('0' + (byte & 255).toString(16)).slice(-2)).join('');
+}
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function checkPushSenderSetup() {
+  ['FIREBASE_PROJECT_ID','FIREBASE_WEB_API_KEY','APP_URL','MAIN_WEB_APP_URL','ADMIN_EMAILS','SUPER_ADMIN_EMAILS','PUSH_BRIDGE_SECRET'].forEach(requiredProp_);
+  const props = PropertiesService.getScriptProperties().getProperties();
+  const count = Object.keys(props).filter(key => key.indexOf(PUSH_TOKEN_PREFIX) === 0).length;
+  Logger.log('Setup OK; saved device tokens: ' + count);
+}
+function authorizePushSender() {
+  requiredProp_('MAIN_WEB_APP_URL');
+  const projectId = requiredProp_('FIREBASE_PROJECT_ID');
+  const url = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send';
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: '{}', muteHttpExceptions: true
+  });
+  Logger.log('FCM authorization check HTTP ' + response.getResponseCode() + ': ' + response.getContentText());
+}
+function writePushLog_(entry) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let log = [];
+    try { log = JSON.parse(props.getProperty(PUSH_LOG_KEY) || '[]'); } catch (_) { log = []; }
+    log.unshift({ at: new Date().toISOString(), ...entry });
+    props.setProperty(PUSH_LOG_KEY, JSON.stringify(log.slice(0, PUSH_LOG_LIMIT)));
+    props.setProperty('LAST_PUSH_DIAGNOSTIC', JSON.stringify(log[0]));
+  } finally { lock.releaseLock(); }
+}
+function inspectLastPushDiagnostic() {
+  Logger.log(PropertiesService.getScriptProperties().getProperty('LAST_PUSH_DIAGNOSTIC') || 'No push activity recorded.');
+}
+function inspectPushDeliveryLog() {
+  Logger.log(PropertiesService.getScriptProperties().getProperty(PUSH_LOG_KEY) || 'No push activity recorded.');
+}
+function sendTestPush() {
+  const result = sendToAudience_({
+    title: 'TEAM RER Test',
+    body: 'Push notifications are working!',
+    link: requiredProp_('APP_URL'),
+    audience: 'superadmins',
+    destination: 'appNav',
+    eventName: 'manual-test',
+    recipientEmails: emailList_('SUPER_ADMIN_EMAILS')
+  });
+  Logger.log(JSON.stringify(result));
+}
