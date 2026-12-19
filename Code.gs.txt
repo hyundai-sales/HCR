@@ -5864,7 +5864,10 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
         if (!requestedRole && nameMatches.length > 1) {
           return 'I found similar team-member names: ' + nameMatches.map(item => item.name).join(', ') + '. Which person should I check?';
         }
-        if (!requestedRole && nameMatches.length === 0 && /\b(?:did|by|for)\b/.test(lower)) {
+        const targetPhraseMatch = lower.match(/\bdid\s+(.+?)\s+(?:access|accessed|open|opened|visit|visited|use|used)\b/);
+        const targetPhrase = String(targetPhraseMatch && targetPhraseMatch[1] || '').replace(/^(?:the|an?)\s+/,'').trim();
+        const genericTarget = /^(?:team|users?|admins?|super admins?|everyone|all users|sales consultants?)$/.test(targetPhrase);
+        if (!requestedRole && nameMatches.length === 0 && targetPhrase && !genericTarget) {
           return 'I could not match that person to an active TEAM RER account. Try the person’s full or partial name.';
         }
         const targetUsers = requestedRole
