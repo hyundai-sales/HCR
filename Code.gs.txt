@@ -8192,6 +8192,10 @@ function doPost(e) {
       result.announcementRemove = removeTeamRerAnnouncement_(user);
     } else if (params.action === 'authorize') {
       result.loginEvent = recordTeamRerLoginEvent_(user, params.payload);
+    } else if (params.action === 'pushRoleLookup') {
+      // Push Sender role verification: identity and role come only from the
+      // verified Firebase token and the active Users-sheet record.
+      result.pushRole = { email: user.email, role: user.role };
     } else if (params.action === 'loginHistoryGet') {
       requireTeamRerSuperAdminAccess_(user);
       result.loginHistory = getTeamRerLoginHistory_(user);
