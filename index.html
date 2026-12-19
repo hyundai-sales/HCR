@@ -5369,7 +5369,6 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         localStorage.setItem("TEAM_RER_FCM_PENDING_EMAIL", String(authorizedUser.email || ""));
         localStorage.setItem("TEAM_RER_FCM_REGISTERED_AT", String(Date.now()));
         await startPushListener();
-        showPushMessage("Registration request submitted. Notification permission is enabled; token refresh will run automatically after sign-in.");
         return token;
       };
 
