@@ -9226,6 +9226,15 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }
       if (action === "userManagementGet") {
         userManagementData = event.data.userManagement || { headers: [], rows: [], roles: ["Super Admin","Admin","User"] };
+        // Merge durable audit activity with Firebase Presence timestamps. Presence
+        // still determines Online status; audit data fills gaps in last-active data.
+        Object.entries(userManagementData.lastActiveByEmail || {}).forEach(([email, timestamp]) => {
+          const key = String(email || "").trim().toLowerCase();
+          const value = Number(timestamp);
+          if (key && Number.isFinite(value) && value > 0) {
+            teamRerLastActiveByEmail.set(key, Math.max(teamRerLastActiveByEmail.get(key) || 0, value));
+          }
+        });
         measureTeamRerDiagnosticRender(action, () => {
           renderUserManagementTable();
           updateUserManagementOverview();
