@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-19-role-aware-push-navigation-01 */
+   Release marker: 2026-12-19-push-click-ack-fallback-02 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -63,16 +63,38 @@ self.addEventListener('notificationclick', event => {
       } catch (_) { return false; }
     });
     if (appClient) {
-      await appClient.navigate(target.href);
-      await appClient.focus();
-      return;
+      try {
+        const channel = new MessageChannel();
+        const acknowledged = new Promise(resolve => {
+          const timeout = setTimeout(() => resolve(false), 1200);
+          channel.port1.onmessage = messageEvent => {
+            clearTimeout(timeout);
+            resolve(messageEvent.data?.handled === true);
+          };
+        });
+        appClient.postMessage({
+          type: 'TEAM_RER_NOTIFICATION_NAVIGATE',
+          route
+        }, [channel.port2]);
+        if (await acknowledged) {
+          await appClient.focus();
+          return;
+        }
+      } catch (_) {}
+      try {
+        const navigatedClient = await appClient.navigate(target.href);
+        if (navigatedClient) {
+          await navigatedClient.focus();
+          return;
+        }
+      } catch (_) {}
     }
     await self.clients.openWindow(target.href);
   })());
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-19-role-aware-push-navigation-02';
+const APP_RELEASE = '2026-12-19-push-click-ack-fallback-02';
 const CACHE_NAME = 'team-rer-static-v14';
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
