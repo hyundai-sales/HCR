@@ -6003,24 +6003,34 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", event => {
         if (event.data?.type !== "TEAM_RER_NOTIFICATION_NAVIGATE") return;
-        let handled = false;
+        let accepted = false;
         try {
           const route = normalizeTeamRerPushRoute(event.data.route);
           if (route) {
-            if (!authorizedUser || !currentUser) {
-              localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route));
-            } else {
-              handled = applyTeamRerPushRoute(route);
-              if (!handled) console.warn("Notification destination could not be restored:", route);
+            // Persist first so a delayed authorization/module restore cannot lose
+            // the notification destination.
+            localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route));
+            accepted = true;
+            if (authorizedUser && currentUser) {
+              const attemptRestore = attempt => {
+                const restored = applyTeamRerPushRoute(route);
+                if (restored) {
+                  localStorage.removeItem("teamRerPendingPushRoute");
+                  return;
+                }
+                if (attempt < 3) {
+                  setTimeout(() => attemptRestore(attempt + 1), [250, 700, 1500][attempt]);
+                } else {
+                  console.warn("Notification destination remains queued for the next authorized startup:", route);
+                }
+              };
+              attemptRestore(0);
             }
-            // A valid route has been accepted by the page. Never ask the worker
-            // to reload this window merely because a module restore is async.
-            handled = true;
           }
         } catch (error) {
-          console.warn("Unable to open notification destination:", error);
+          console.warn("Unable to queue notification destination:", error);
         }
-        event.ports?.[0]?.postMessage({ handled });
+        event.ports?.[0]?.postMessage({ handled: accepted });
       });
     }
 
