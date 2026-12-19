@@ -5958,7 +5958,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     function normalizeTeamRerPushRoute(route) {
       if (!route || typeof route !== "object") return null;
       const destination = String(route.destination || route.page || "").trim();
-      const allowed = ["userManagementPage","auditPage","creditHistoryPage","promoPage","appNav"];
+      const allowed = ["userManagementPage","auditPage","creditHistoryPage","promoPage","pdfPage","appNav"];
       if (!allowed.includes(destination)) return null;
       const tab = destination === "promoPage" && String(route.tab || "") === "banig" ? "banig" : "";
       return { page: destination, tab: tab, recordId: String(route.recordId || "").slice(0,120) };
@@ -6007,11 +6007,15 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         try {
           const route = normalizeTeamRerPushRoute(event.data.route);
           if (route) {
-            handled = applyTeamRerPushRoute(route);
             if (!authorizedUser || !currentUser) {
               localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route));
-              handled = true;
+            } else {
+              handled = applyTeamRerPushRoute(route);
+              if (!handled) console.warn("Notification destination could not be restored:", route);
             }
+            // A valid route has been accepted by the page. Never ask the worker
+            // to reload this window merely because a module restore is async.
+            handled = true;
           }
         } catch (error) {
           console.warn("Unable to open notification destination:", error);
