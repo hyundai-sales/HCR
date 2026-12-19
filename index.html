@@ -31870,3 +31870,50 @@ html.teamrer-main-menu-viewport-locked body #appSection #appNav {
   }
 }
 </style>
+
+<style id="teamrer-org-chart-viewport-fill-v3">
+/* Fill the usable screen vertically; neutralize the legacy scale-to-content wrapper. */
+#appSection #orgChartPage:not(.hidden) .org-fit-viewport{
+  position:static!important;left:auto!important;width:100%!important;max-width:none!important;
+  height:100%!important;min-height:0!important;transform:none!important;
+  transform-origin:top left!important;overflow:visible!important;
+}
+#appSection #orgChartPage:not(.hidden) #orgChartTree{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  justify-content:space-between!important;align-content:stretch!important;
+  height:100%!important;min-height:0!important;overflow:visible!important;
+}
+#appSection #orgChartPage:not(.hidden) #orgChartTree .org-level-wrap{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  justify-content:center!important;min-height:0!important;
+}
+#appSection #orgChartPage:not(.hidden) #orgChartTree .org-level{
+  flex:0 0 auto!important;align-items:stretch!important;
+}
+#appSection #orgChartPage:not(.hidden) #orgChartTree .org-level-connector{
+  flex:0 0 5px!important;
+}
+@media(max-width:760px){
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-level{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    column-gap:8px!important;row-gap:9px!important;
+  }
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-person{
+    min-height:58px!important;padding:6px 21px 6px 7px!important;
+  }
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-person .org-avatar{
+    width:34px!important;height:34px!important;min-width:34px!important;
+  }
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-person > strong{
+    font-size:11px!important;line-height:1.15!important;
+  }
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-person > span{
+    font-size:9px!important;
+  }
+}
+@media(min-width:761px){
+  #appSection #orgChartPage:not(.hidden) #orgChartTree .org-level-wrap:nth-of-type(n+4) .org-level{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+}
+</style>
