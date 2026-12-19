@@ -5225,13 +5225,13 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }
       return teamRerMessagingModulePromise;
     }
-    function teamRerRoleIsPushAdmin(role) {
+    function teamRerRoleCanUsePush(role) {
       const normalized = String(role || "").trim().toLowerCase();
-      return normalized === "admin" || normalized === "super admin";
+      return normalized === "user" || normalized === "admin" || normalized === "super admin";
     }
     function teamRerInstallPushPanel() {
       const role = authorizedUser && authorizedUser.role;
-      if (!teamRerRoleIsPushAdmin(role)) return;
+      if (!teamRerRoleCanUsePush(role)) return;
       if (document.getElementById("teamRerPushOptIn")) return;
       const menu = document.getElementById("teamRerProfileMenu");
       const myProfile = document.getElementById("teamRerMyProfileBtn");
@@ -5247,7 +5247,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const panel = document.createElement("div");
       panel.id = "teamRerPushOptIn";
       panel.style.cssText = "margin:5px 0 8px;padding:8px 10px;border:1px solid rgba(202,224,246,.22);border-radius:12px;background:rgba(126,184,231,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f3f8ff;";
-      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;display:block;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Push Notifications</span></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button></div><div id="teamRerPushStatus" role="status" aria-live="polite" class="teamrer-push-status hidden">Checking notification status...</div>';
+      panel.innerHTML = '<div class="teamrer-push-compact"><span class="teamrer-push-label"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;display:block;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Push Notifications</span></span><button id="teamRerEnablePush" type="button" class="teamrer-push-switch" role="switch" aria-checked="false" aria-label="Enable or repair push notifications"><span class="teamrer-push-switch-knob" aria-hidden="true"></span></button></div>';
       if (!document.getElementById("teamRerProfilePushStyles")) {
         const pushStyles = document.createElement("style");
         pushStyles.id = "teamRerProfilePushStyles";
@@ -5337,7 +5337,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         });
       };
       const registerPushToken = async (showProgress) => {
-        if (!teamRerRoleIsPushAdmin(authorizedUser && authorizedUser.role)) throw new Error("An active TEAM RER account is required to enable notifications.");
+        if (!teamRerRoleCanUsePush(authorizedUser && authorizedUser.role)) throw new Error("An active TEAM RER account is required to enable notifications.");
         if (!window.isSecureContext) throw new Error("This app must be opened over HTTPS to enable notifications.");
         if (!("serviceWorker" in navigator) || !("Notification" in window)) throw new Error("This browser does not support push notifications.");
         if (!TEAM_RER_FCM_VAPID_KEY || TEAM_RER_FCM_VAPID_KEY.startsWith("REPLACE_")) throw new Error("The Firebase public Web Push key is missing.");
