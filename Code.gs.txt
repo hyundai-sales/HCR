@@ -5828,6 +5828,60 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
   const context = getPeeGeeRoleContext_(user);
   const question = String(message || '').trim();
   const lower = question.toLowerCase();
+  const asksSignIn = /\\b(?:who|which|list|show|how many|count|number of)\\b.{0,90}\\b(?:signed in|logged in|sign ins?|logins?)\\b/.test(lower) ||
+    /\\b(?:signed in|logged in|sign ins?|logins?)\\b.{0,90}\\b(?:today|yesterday|last 7 days|past 7 days|this week|last week)\\b/.test(lower);
+  const asksModuleAccess = /\\b(?:which|what|who|how many)\\b.{0,100}\\bmodules?\\b.{0,80}\\b(?:accessed|opened|visited|used)\\b/.test(lower) ||
+    /\\b(?:module access|module usage|module activity)\\b/.test(lower);
+  const asksPresenceHistory = /\\b(?:who|which users?)\\b.{0,80}\\b(?:online|logged in)\\b/.test(lower) && /\\b(?:last 7 days|past 7 days|last week|previous week)\\b/.test(lower);
+
+  if (asksSignIn || asksModuleAccess || asksPresenceHistory) {
+    if (!isTeamRerSuperAdminRole_(user && user.role)) {
+      return 'Detailed sign-in and module-access reports are available to Super Admin only.';
+    }
+    if (asksModuleAccess) {
+      return 'Module-level access is not currently recorded in the audit log. I can verify sign-ins and workspace openings, but I cannot reliably identify which individual modules someone opened yet.';
+    }
+    if (asksPresenceHistory) {
+      return 'Historical online presence is not retained in the audit log, so I cannot reliably reconstruct who was online during that period. Current online status is available in User Management.';
+    }
+
+    try {
+      const audit = ensureTeamRerAuditSheet_();
+      const last = audit.getLastRow();
+      const rows = last > 1 ? audit.getRange(2,1,last-1,TEAM_RER_AUDIT_HEADERS_.length).getValues() : [];
+      const tz = 'Asia/Manila';
+      const todayKey = Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
+      const shiftDate = (key,days) => {
+        const parts = key.split('-').map(Number);
+        const date = new Date(Date.UTC(parts[0],parts[1]-1,parts[2]+days));
+        return Utilities.formatDate(date,tz,'yyyy-MM-dd');
+      };
+      let startKey = todayKey, endKey = todayKey, periodLabel = 'today';
+      if (/\\byesterday\\b/.test(lower)) {
+        startKey = endKey = shiftDate(todayKey,-1); periodLabel = 'yesterday';
+      } else if (/\\b(?:last 7 days|past 7 days)\\b/.test(lower)) {
+        startKey = shiftDate(todayKey,-6); periodLabel = 'the last 7 days';
+      }
+      const signIns = rows.filter(row => {
+        const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+        if (!date || isNaN(date.getTime())) return false;
+        const dateKey = Utilities.formatDate(date,tz,'yyyy-MM-dd');
+        return /^sign in$/i.test(String(row[4] || '').trim()) &&
+          /^success$/i.test(String(row[7] || '').trim()) &&
+          dateKey >= startKey && dateKey <= endKey;
+      }).sort((a,b) => new Date(a[0]).getTime() - new Date(b[0]).getTime());
+      const wantsNames = /\\b(?:who|which|list|show)\\b/.test(lower);
+      if (!signIns.length) return 'No successful sign-in events were recorded for ' + periodLabel + '.';
+      if (!wantsNames) return signIns.length + ' successful sign-in event' + (signIns.length === 1 ? '' : 's') + ' were recorded for ' + periodLabel + '.';
+      const names = [...new Set(signIns.map(row => String(row[1] || '').trim()).filter(Boolean))];
+      return 'Successful sign-ins for ' + periodLabel + ' (' + signIns.length + ' event' + (signIns.length === 1 ? '' : 's') + '): ' +
+        (names.length ? names.join(', ') : 'User names were not recorded') + '.';
+    } catch (error) {
+      console.error('[PEEGEE_SIGN_IN_REPORT] ' + String(error && error.message || error));
+      return 'Sign-in activity could not be read right now. Please try again.';
+    }
+  }
+
   const priorText = (Array.isArray(priorMessages) ? priorMessages : [])
     .filter(item => item && item.role === 'user')
     .slice(-6).map(item => String(item.content || '')).join(' ');
@@ -6471,6 +6525,13 @@ function peeGeeClassifyIntent_(message) {
     /\b(?:score|points|performance|rating|achievement|milestone|activity)\b.{0,55}\b(?:my|mine|me|our team|the team)\b/.test(q) ||
     /\bhow (?:am i|did i|have i) (?:been )?(?:doing|performing)\b/.test(q);
   if (asksOwnActivity) return 'activity';
+
+  const asksAdminActivity = /\\b(?:who|which|list|show|how many|count|number of)\\b.{0,90}\\b(?:signed in|logged in|sign ins?|logins?)\\b/.test(q) ||
+    /\\b(?:signed in|logged in|sign ins?|logins?)\\b.{0,90}\\b(?:today|yesterday|last 7 days|past 7 days|this week|last week)\\b/.test(q) ||
+    /\\b(?:which|what|who|how many)\\b.{0,100}\\bmodules?\\b.{0,80}\\b(?:accessed|opened|visited|used)\\b/.test(q) ||
+    /\\b(?:module access|module usage|module activity)\\b/.test(q) ||
+    /\\b(?:who|which users?)\\b.{0,80}\\b(?:online|logged in)\\b/.test(q);
+  if (asksAdminActivity) return 'activity';
 
   const isCommercial = /\b(?:cash discount|bank\s*p\.?o\.?|promotion|promotions|promo|freebies|voucher|downpayment|down payment|financing|price list|srp|amortization|monthly payment|cash price)\b/.test(q);
   if (isCommercial) return 'commercial';
