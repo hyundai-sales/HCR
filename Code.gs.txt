@@ -8329,6 +8329,8 @@ function doPost(e) {
       const moduleName = String(params.module || '').trim();
       const allowedModules = ['Price List PDF','Vehicle Quotation','Credit Application','Credit Application History','Promotions and Vehicle Info','Activity Logs','User Management','PeeGee Knowledge Management','Organizational Chart','Client Probing Log'];
       if (allowedModules.indexOf(moduleName) === -1) throw new Error('Invalid module access event.');
+      if (moduleName === 'Activity Logs') requireTeamRerAdminAccess_(user);
+      if (moduleName === 'User Management' || moduleName === 'PeeGee Knowledge Management') requireTeamRerSuperAdminAccess_(user);
       result.moduleAccess = { recorded:true };
     } else if (params.action === 'appData') {
       result.appData = getTeamRerAppData_(user);
