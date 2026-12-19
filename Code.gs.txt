@@ -1048,7 +1048,40 @@ function getTeamRerUsersForManagement_(user) {
     return true;
   });
   if (TEAM_RER_ACTIVE_SERVER_DIAG_) teamRerServerDiagMark_('userMapMs', mapStartedAt, { userReturnedRows: records.length });
-  return { headers: info.headers, rows: records, roles: ['Super Admin', 'Admin', 'User'] };
+
+  // Activity Logs is the durable fallback for last-active timestamps. Firebase
+  // Presence remains authoritative for live Online state, but a missed RTDB
+  // write must not leave a member's last activity stale in User Management.
+  const lastActiveByEmail = {};
+  try {
+    const auditSheet = ensureTeamRerAuditSheet_();
+    const auditLastRow = auditSheet.getLastRow();
+    const auditFirstRow = Math.max(2, auditLastRow - 9999);
+    if (auditLastRow >= auditFirstRow) {
+      const auditRows = auditSheet.getRange(
+        auditFirstRow, 1, auditLastRow - auditFirstRow + 1,
+        TEAM_RER_AUDIT_HEADERS_.length
+      ).getValues();
+      auditRows.forEach(function(auditRow) {
+        const email = String(auditRow[2] || '').trim().toLowerCase();
+        const timestamp = auditRow[0] instanceof Date
+          ? auditRow[0].getTime()
+          : new Date(auditRow[0]).getTime();
+        if (!email || !Number.isFinite(timestamp) || timestamp <= 0 ||
+            String(auditRow[7] || '').trim().toUpperCase() !== 'SUCCESS') return;
+        lastActiveByEmail[email] = Math.max(lastActiveByEmail[email] || 0, timestamp);
+      });
+    }
+  } catch (auditReadError) {
+    console.warn('User Management last-active audit fallback unavailable: ' + auditReadError);
+  }
+
+  return {
+    headers: info.headers,
+    rows: records,
+    roles: ['Super Admin', 'Admin', 'User'],
+    lastActiveByEmail: lastActiveByEmail
+  };
 }
 
 function saveTeamRerUserManagement_(user, payloadText) {
