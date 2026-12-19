@@ -31,7 +31,8 @@ const cases = [
   ['What is my sales performance?', 'activity'],
   ['who signed in today?', 'activity'],
   ['How many users logged in yesterday?', 'activity'],
-  ['Which modules did an admin access today?', 'activity'],\n  ['What modules did an admin open today?', 'activity'],
+  ['Which modules did an admin access today?', 'activity'],
+  ['What modules did an admin open today?', 'activity'],
   ['Who were online in the past 7 days?', 'activity'],
   ['what are the partner banks', 'module'],
   ['How does the STARGAZER perform on the highway?', 'general_automotive'],
@@ -53,6 +54,12 @@ for (const [question, expected] of cases) {
     assert.equal(classify(question), expected);
   });
 }
+
+test('module navigation is captured by the authenticated audit action', () => {
+  assert.match(source, /params\.action === 'moduleAccess'/);
+  assert.match(source, /moduleAccess: \['Module Accessed'/);
+  assert.match(source, /teamRerSubmitRequest\("moduleAccess"/);
+});
 
 test('HMP exterior color records are grouped as colors, not generic features', () => {
   assert.equal(rowGroup({ category: 'Exterior', specification: 'Exterior Colors' }), 'colors');
