@@ -6070,10 +6070,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     const appNavForViewObserver=$("appNav");
     if(appNavForViewObserver) appViewObserver.observe(appNavForViewObserver,{attributes:true,attributeFilter:["class"]});
 
-    // TEAM RER session policy:
-    // Admins keep their Google sign-in indefinitely and are locally locked
-    // after 5 minutes of inactivity. Other users retain the 60-minute sign-out.
-    const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
+    // Every account has a fixed 24-hour session measured from successful sign-in.
+    // Activity never extends this deadline; Firebase local persistence survives app restarts.
+    const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    const SESSION_STARTED_KEY_PREFIX = "teamRerSessionStarted:";
     const ADMIN_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
     const ADMIN_UNLOCK_PIN = "16888"; // UI lock only; server authorization remains the security boundary.
     const LAST_ACTIVITY_KEY = "teamRerLastActivity";
@@ -6092,6 +6092,30 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (clearTimestamp) {
         try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
       }
+    }
+
+    function getSessionStartedKey(user = currentUser) {
+      return user?.uid ? SESSION_STARTED_KEY_PREFIX + user.uid : "";
+    }
+
+    function getSessionStartedAt(user = currentUser) {
+      const key = getSessionStartedKey(user);
+      if (!key) return 0;
+      try { return Number(localStorage.getItem(key)) || 0; }
+      catch (_) { return 0; }
+    }
+
+    function setSessionStartedAt(timestamp = Date.now(), user = currentUser) {
+      const key = getSessionStartedKey(user);
+      if (!key) return;
+      try { localStorage.setItem(key, String(timestamp)); }
+      catch (error) { console.warn("Unable to save TEAM RER session start:", error); }
+    }
+
+    function clearSessionStartedAt(user = currentUser) {
+      const key = getSessionStartedKey(user);
+      if (!key) return;
+      try { localStorage.removeItem(key); } catch (_) {}
     }
 
     function getLastActivity() {
@@ -6365,8 +6389,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     async function signOutForInactivity() {
       if (idleSignOutInProgress || !currentUser) return;
       idleSignOutInProgress = true;
+      clearSessionStartedAt();
       clearIdleMonitor(true);
-      showLoading("Signed out after 1 hour of inactivity...");
+      showLoading("Your 24-hour session has expired. Please sign in again...");
       try {
         await submitRequest("logout", { silent:true });
         authorizedUser = null;
@@ -6374,26 +6399,29 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         await stopTeamRerPresenceSession();
         await signOut(auth);
       } catch (error) {
-        console.error("Automatic sign-out failed:", error);
+        console.error("TEAM RER session expiry sign-out failed:", error);
         idleSignOutInProgress = false;
         hideLoading();
-        setMessage($("loginMessage"), "Automatic sign-out failed. Please sign out manually.", "error");
+        setMessage($("loginMessage"), "Your session expired. Please sign out and sign in again.", "error");
       }
     }
 
     function checkIdleTimeout() {
-      if (!currentUser || !authorizedUser || adminScreenLocked) return;
+      if (!currentUser || !authorizedUser) return;
+      const sessionStartedAt = getSessionStartedAt();
+      if (sessionStartedAt && Date.now() - sessionStartedAt >= SESSION_MAX_AGE_MS) {
+        signOutForInactivity();
+        return;
+      }
+      if (adminScreenLocked) return;
       const lastActivity = getLastActivity();
       if (!lastActivity) {
         saveLastActivity();
         return;
       }
-      const idleFor = Date.now() - lastActivity;
-      if (isAdminSession()) {
-        if (idleFor >= ADMIN_LOCK_TIMEOUT_MS) lockAdminScreen("idle");
-        return; // Admin Google sign-in never expires because of inactivity.
+      if (isAdminSession() && Date.now() - lastActivity >= ADMIN_LOCK_TIMEOUT_MS) {
+        lockAdminScreen("idle");
       }
-      if (idleFor >= IDLE_TIMEOUT_MS) signOutForInactivity();
     }
 
     function startIdleMonitor() {
@@ -15707,8 +15735,9 @@ body #orgChartEditor #orgCancelBtn {
       setMessage($("loginMessage"), "Connecting to Google...");
       try {
         teamRerFreshGoogleSignInPending = true;
-        // A fresh manual login starts a new one-hour inactivity window.
+        // A fresh manual login starts a new fixed 24-hour session.
         clearIdleMonitor(true);
+        clearSessionStartedAt();
 
         // Use popup sign-in on all devices. Firebase redirect sign-in can fail
         // on externally hosted apps when browsers partition third-party storage.
@@ -16627,6 +16656,7 @@ body #orgChartEditor #orgCancelBtn {
       closeSignOutConfirmation();
       signingOut = true;
       clearIdleMonitor(true);
+      clearSessionStartedAt();
       showLoading("Signing out securely...");
       try {
         await submitRequest("logout", { silent:true });
@@ -16648,6 +16678,21 @@ body #orgChartEditor #orgCancelBtn {
     function startAuthorizationForUser(user) {
       if (!user) return;
       currentUser = user;
+      const isFreshGoogleSignIn = teamRerFreshGoogleSignInPending;
+      let sessionStartedAt = getSessionStartedAt(user);
+      if (isFreshGoogleSignIn || !sessionStartedAt) {
+        sessionStartedAt = Date.now();
+        setSessionStartedAt(sessionStartedAt, user);
+      }
+      if (Date.now() - sessionStartedAt >= SESSION_MAX_AGE_MS) {
+        clearSessionStartedAt(user);
+        clearIdleMonitor(true);
+        teamRerFreshGoogleSignInPending = false;
+        signOut(auth).catch(error => console.warn("Expired TEAM RER session cleanup:", error));
+        showLoginError("Your 24-hour session has expired. Please sign in again.");
+        hideLoading();
+        return;
+      }
     // Restore the Firebase session first so the server can identify the role.
     // The role-aware idle policy is applied once the authorize response arrives.
     if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
@@ -16675,7 +16720,6 @@ body #orgChartEditor #orgCancelBtn {
       hideLoading();
       showLoginError("Access verification could not be completed because the server did not respond in time. Please retry.");
     }, 75000);
-    const isFreshGoogleSignIn = teamRerFreshGoogleSignInPending;
     teamRerFreshGoogleSignInPending = false;
     teamRerShowPeeGeeIntroAfterAuthorization = isFreshGoogleSignIn;
     const authorizePayload = isFreshGoogleSignIn
