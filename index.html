@@ -16656,10 +16656,10 @@ body #orgChartEditor #orgCancelBtn {
       closeSignOutConfirmation();
       signingOut = true;
       clearIdleMonitor(true);
-      clearSessionStartedAt();
       showLoading("Signing out securely...");
       try {
         await submitRequest("logout", { silent:true });
+        clearSessionStartedAt();
         authorizedUser = null;
         currentUser = null;
         await stopTeamRerPresenceSession();
