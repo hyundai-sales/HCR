@@ -7352,7 +7352,7 @@ function sendTeamRerPushEvent_(action, params, user, responseResult) {
     creditApplication: ['Credit Application Generated', 'A Credit Application was generated.', 'creditHistoryPage', '', 'admins'],
     creditHistorySave: ['Credit Application Updated', 'A Credit Application record was updated.', 'creditHistoryPage', '', 'admins'],
     generate: ['PDF Generated', 'A PDF was generated from a TEAM RER module.', 'pdfPage', '', 'admins'],
-    priceListPdf: ['Price List PDF Generated', 'A Price List PDF was generated.'],
+    priceListPdf: ['Price List PDF Generated', 'A Price List PDF was generated.', 'pdfPage', '', 'admins'],
     vehicleQuotationPdf: ['Vehicle Quotation PDF Generated', 'A Vehicle Quotation PDF was generated.'],
     creditApplicationPdfLegacy: ['Credit Application PDF Generated', 'A Credit Application PDF was generated.'],
     creditHistoryPdf: ['Saved Application PDF Downloaded', 'A saved Credit Application PDF was opened or downloaded.'],
@@ -8383,7 +8383,14 @@ function doPost(e) {
     // Do not block the Price List PDF response on a separate push-sender URL.
     // The PDF payload must reach the browser as soon as generation and audit complete.
     // Keep sign-in verification independent of the optional push-notification service.
-    if (!isPriceListPdfGeneration && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    if (isPriceListPdfGeneration) {
+      try {
+        const pushResult = sendTeamRerPushEvent_('priceListPdf', params, auditUser, result);
+        console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=priceListPdf result=' + JSON.stringify(pushResult));
+      } catch (pushErr) {
+        console.warn('[TEAM_RER_PUSH_EVENT_RESULT] action=priceListPdf skipped/error: ' + String(pushErr));
+      }
+    } else if (params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser, result);
         console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' result=' + JSON.stringify(pushResult));
