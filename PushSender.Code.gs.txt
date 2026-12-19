@@ -38,6 +38,9 @@ function doPost(e) {
     const identity = verifyFirebaseIdToken_(payload.idToken);
     if (payload.action === 'register') {
       const role = lookupTeamRerRole_(payload.idToken);
+      if (role !== 'admin' && role !== 'super admin') {
+        return json_({ ok: false, error: 'Push notifications are available to Admin and Super Admin accounts only.' });
+      }
       const token = String(payload.fcmToken || '').trim();
       if (token.length < 80 || token.length > 5000) return json_({ ok: false, error: 'Invalid FCM token.' });
       saveToken_(identity.uid, identity.email, role, token);
