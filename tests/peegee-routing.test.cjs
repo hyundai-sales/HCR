@@ -29,6 +29,11 @@ const { classify, rowGroup, matchExact, findVehicle, normalizeYear } = context.m
 
 const cases = [
   ['What is my sales performance?', 'activity'],
+  ['who signed in today?', 'activity'],
+  ['How many users logged in yesterday?', 'activity'],
+  ['Which modules did an admin access today?', 'activity'],
+  ['Who were online in the past 7 days?', 'activity'],
+  ['what are the partner banks', 'module'],
   ['How does the STARGAZER perform on the highway?', 'general_automotive'],
   ['What is the engine performance of the STARGAZER?', 'vehicle_specs'],
   ['What is the closest competitor of the STARGAZER 1.5 GLS IVT?', 'competitor'],
