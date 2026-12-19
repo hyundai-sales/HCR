@@ -31,7 +31,7 @@ const cases = [
   ['What is my sales performance?', 'activity'],
   ['who signed in today?', 'activity'],
   ['How many users logged in yesterday?', 'activity'],
-  ['Which modules did an admin access today?', 'activity'],
+  ['Which modules did an admin access today?', 'activity'],\n  ['What modules did an admin open today?', 'activity'],
   ['Who were online in the past 7 days?', 'activity'],
   ['what are the partner banks', 'module'],
   ['How does the STARGAZER perform on the highway?', 'general_automotive'],
