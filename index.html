@@ -15820,10 +15820,34 @@ body #orgChartEditor #orgCancelBtn {
       return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value => value.toString(16).padStart(2,"0")).join("");
     }
 
+    function startPriceListPrinterProgressAnimation(stage, duration) {
+      if (!stage) return;
+      const startedAt = performance.now();
+      const tick = now => {
+        if (!stage.isConnected || stage.dataset.pdfReady === "true") return;
+        const elapsed = Math.max(0, now - startedAt);
+        const estimate = Math.min(94, 94 * elapsed / Math.max(1000, duration));
+        const current = Number(stage.dataset.progressPercent) || 0;
+        const percent = Math.max(current, estimate);
+        stage.dataset.progressPercent = String(percent);
+        const fill = stage.querySelector(".pdf-printer-progress-fill");
+        const label = stage.querySelector(".pdf-printer-progress-percent");
+        const track = stage.querySelector(".pdf-printer-progress-track");
+        if (fill) fill.style.width = percent + "%";
+        if (label) label.textContent = Math.floor(percent) + "%";
+        if (track) track.setAttribute("aria-valuenow", String(Math.floor(percent)));
+        stage.setAttribute("aria-label", "PDF generation approximately " + Math.floor(percent) + " percent");
+        if (percent < 94) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
     function setPriceListPrinterProgress(progress) {
       const stage = $("pdfPages")?.querySelector(".pdf-printing-stage");
       if (!stage) return;
-      const percent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
+      const reportedPercent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
+      const percent = Math.max(reportedPercent, Number(stage.dataset.progressPercent) || 0);
+      stage.dataset.progressPercent = String(percent);
       const paper = stage.querySelector(".pdf-print-paper");
       if (paper) {
         const currentFeed = Number.parseFloat(paper.style.getPropertyValue("--feed-progress")) || 0.15;
@@ -16060,6 +16084,7 @@ body #orgChartEditor #orgCancelBtn {
           : 55000;
         paper.style.setProperty("--feed-duration", feedDuration + "ms");
         paper.classList.add("is-feeding");
+        startPriceListPrinterProgressAnimation(loadingNotice, feedDuration);
         // Start immediately from 15%; the real PDF response remains the only
         // signal that completes the remaining paper.
         requestAnimationFrame(() => {
