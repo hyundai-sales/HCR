@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-19-push-click-no-reload-04 */
+   Release marker: 2026-12-19-push-route-queue-focus-05 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -63,24 +63,17 @@ self.addEventListener('notificationclick', event => {
     if (appClient) {
       try {
         const channel = new MessageChannel();
-        const acknowledged = new Promise(resolve => {
-          const timeout = setTimeout(() => resolve(false), 1200);
-          channel.port1.onmessage = messageEvent => {
-            clearTimeout(timeout);
-            resolve(messageEvent.data?.handled === true);
-          };
-        });
         appClient.postMessage({
           type: 'TEAM_RER_NOTIFICATION_NAVIGATE',
           route
         }, [channel.port2]);
-        if (await acknowledged) {
-          await appClient.focus();
-          return;
-        }
-      } catch (_) {}
-      // Do not navigate/reload an existing app window when route delivery
-      // is not acknowledged. That discards the live session and returns to Main Menu.
+      } catch (error) {
+        console.warn('TEAM RER notification route message failed:', error);
+      }
+      // Keep the authenticated app instance alive. Opening the scope URL again
+      // can restart authorization and discard the active module view.
+      await appClient.focus();
+      return;
     }
     await self.clients.openWindow(target.href);
   })());
