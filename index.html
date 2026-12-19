@@ -5944,6 +5944,58 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       setTimeout(restoreScroll, 1200);
       return true;
     }
+
+    function normalizeTeamRerPushRoute(route) {
+      if (!route || typeof route !== "object") return null;
+      const destination = String(route.destination || route.page || "").trim();
+      const allowed = ["userManagementPage","auditPage","creditHistoryPage","promoPage","appNav"];
+      if (!allowed.includes(destination)) return null;
+      const tab = destination === "promoPage" && String(route.tab || "") === "banig" ? "banig" : "";
+      return { page: destination, tab: tab, recordId: String(route.recordId || "").slice(0,120) };
+    }
+    function readPendingTeamRerPushRoute() {
+      try {
+        const url = new URL(window.location.href);
+        const raw = url.searchParams.get("teamrerPush");
+        if (raw) {
+          const route = normalizeTeamRerPushRoute(JSON.parse(raw));
+          if (route) localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route));
+          url.searchParams.delete("teamrerPush");
+          history.replaceState({}, "", url.pathname + url.search + url.hash);
+        }
+        const saved = normalizeTeamRerPushRoute(JSON.parse(localStorage.getItem("teamRerPendingPushRoute") || "null"));
+        if (saved) localStorage.removeItem("teamRerPendingPushRoute");
+        return saved;
+      } catch (_) { return null; }
+    }
+    function applyTeamRerPushRoute(route) {
+      route = normalizeTeamRerPushRoute(route);
+      if (!route) return false;
+      if (!authorizedUser || !currentUser) {
+        try { localStorage.setItem("teamRerPendingPushRoute", JSON.stringify(route)); } catch (_) {}
+        return false;
+      }
+      let page = route.page;
+      if (page === "userManagementPage" && !isSuperAdminSession()) {
+        page = isAdminSession() ? "auditPage" : "appNav";
+      }
+      if (page === "auditPage" && !isAdminSession()) page = "appNav";
+      if (page === "appNav") {
+        clearLastAppView();
+        APP_VIEW_PAGES.forEach(id => $(id)?.classList.add("hidden"));
+        $("appNav")?.classList.remove("hidden");
+        window.scrollTo(0,0);
+        return true;
+      }
+      saveLastAppView({ page, tab: page === "promoPage" ? "banig" : "", recordId: route.recordId || "" });
+      return restoreLastAppView();
+    }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", event => {
+        if (event.data?.type === "TEAM_RER_NOTIFICATION_NAVIGATE") applyTeamRerPushRoute(event.data.route);
+      });
+    }
+
     window.addEventListener("scroll",queueLastAppViewCapture,{passive:true});
     document.addEventListener("scroll",queueLastAppViewCapture,true);
     // Save the active worksheet/subpage and scroll position immediately before
@@ -8827,6 +8879,8 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         // Expose any permitted saved module immediately after authorization.
         // Module data and module-specific initialization still run after appData
         // arrives; this early step only prevents the Main Menu from flashing.
+        const pendingPushRoute = readPendingTeamRerPushRoute();
+        if (pendingPushRoute) saveLastAppView(pendingPushRoute);
         const savedStartupView = readLastAppView();
         const savedStartupPage = APP_VIEW_PAGES.includes(savedStartupView?.page)
           ? savedStartupView.page : "";
