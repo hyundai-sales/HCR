@@ -8183,6 +8183,25 @@ function doPost(e) {
       throw new Error('Invalid request identifier.');
     }
 
+    if (params.action === 'pushRecipientDirectory') {
+      const expectedSecret = String(PropertiesService.getScriptProperties().getProperty('PUSH_BRIDGE_SECRET') || '').trim();
+      if (!expectedSecret || String(params.secret || '') !== expectedSecret) throw new Error('Unauthorized push directory request.');
+      const info = getTeamRerUsersSheet_();
+      const rows = info.sheet.getLastRow() > 1
+        ? info.sheet.getRange(2, 1, info.sheet.getLastRow() - 1, info.headers.length).getValues()
+        : [];
+      const emailIndex = info.normalized.indexOf('email address');
+      const roleIndex = info.normalized.indexOf('role');
+      const activeIndex = info.normalized.indexOf('active');
+      const users = rows.map(row => ({
+        email: String(row[emailIndex] || '').trim().toLowerCase(),
+        role: normalizeTeamRerRole_(row[roleIndex]),
+        active: String(row[activeIndex] || '').trim().toLowerCase() === 'true'
+      })).filter(user => user.email && user.active);
+      return ContentService.createTextOutput(JSON.stringify({ success: true, users: users }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     const authStartedAt = Date.now();
     const user = authorizeTeamRerUser_(params.idToken);
     if (serverDiag) teamRerServerDiagMark_('authorizationMs', authStartedAt);
