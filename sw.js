@@ -20,20 +20,51 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(payload => {
-  // FCM webpush.notification payloads are displayed by Firebase/browser handling.
-  // Do not call showNotification() for those payloads; that creates a duplicate.
-  // Only manually display data-only payloads (which have no notification object).
-  if (payload && payload.notification) return;
-
   const data = (payload && payload.data) || {};
-  const title = data.title || 'TEAM RER';
+  const notification = (payload && payload.notification) || {};
+  const title = data.title || notification.title || 'TEAM RER';
   const options = {
-    body: data.body || 'You have a new notification.',
+    body: data.body || notification.body || 'You have a new notification.',
     icon: './icons/team-rer-192.png',
     badge: './icons/team-rer-192.png',
-    data: data
+    data: {
+      destination: data.destination || '',
+      tab: data.tab || '',
+      recordId: data.recordId || '',
+      link: data.link || (payload && payload.fcmOptions && payload.fcmOptions.link) || ''
+    },
+    tag: data.eventId || undefined,
+    renotify: false
   };
   return self.registration.showNotification(title, options);
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const route = {
+    destination: String(data.destination || ''),
+    tab: String(data.tab || ''),
+    recordId: String(data.recordId || '')
+  };
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const appClient = windows.find(client => {
+      try { return new URL(client.url).origin === self.location.origin; } catch (_) { return false; }
+    });
+    if (appClient) {
+      await appClient.focus();
+      appClient.postMessage({ type: 'TEAM_RER_NOTIFICATION_NAVIGATE', route });
+      return;
+    }
+    let target;
+    try {
+      target = new URL(data.link || './', self.location.origin);
+      if (target.origin !== self.location.origin) target = new URL('./', self.location.origin);
+    } catch (_) { target = new URL('./', self.location.origin); }
+    target.searchParams.set('teamrerPush', JSON.stringify(route));
+    await self.clients.openWindow(target.href);
+  })());
 });
 
 /* TEAM RER service worker cache/activation behavior */
