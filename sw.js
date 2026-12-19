@@ -1,5 +1,5 @@
 /* TEAM RER PWA service worker with Firebase background push support.
-   Release marker: 2026-12-19-push-click-app-scope-03 */
+   Release marker: 2026-12-19-push-click-no-reload-04 */
 
 // Firebase compat SDK is used here because service workers cannot use ES module imports
 // in this classic worker file.
@@ -79,13 +79,8 @@ self.addEventListener('notificationclick', event => {
           return;
         }
       } catch (_) {}
-      try {
-        const navigatedClient = await appClient.navigate(target.href);
-        if (navigatedClient) {
-          await navigatedClient.focus();
-          return;
-        }
-      } catch (_) {}
+      // Do not navigate/reload an existing app window when route delivery
+      // is not acknowledged. That discards the live session and returns to Main Menu.
     }
     await self.clients.openWindow(target.href);
   })());
