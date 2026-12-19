@@ -19489,7 +19489,19 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
 <style id="teamrer-all-modules-unified-glass-style">
 /* Shared visual polish for module landing titles and navigation/control cards only. No IDs, handlers, or workflows changed. */
 @media screen {
- #auditPage > .section-title,#userManagementPage > .section-title,#orgChartPage .section-title,#cplPage > .section-title,#promoPage > .section-title,#pdfPage > .section-title,#quotePage > .section-title,#creditHistoryPage > .section-title,body > #teamrerCplTitlePortal {
+ #auditPage > .section-title,#userManagementPage > .section-title,#orgChartPage .section-title,#cplPage > .section-title,#promoPage > .section-title,#pdfPage > .section-title,#quotePage > .section-title,#creditHistoryPage > .section-title,body > #teamrerCplTitlePortal
+ /* CPL must retain the same capsule whether its heading is portaled or still in its page. */
+ #appSection #cplPage > .section-title,body > #teamrerCplTitlePortal {
+  display:block!important;width:max-content!important;max-width:calc(100vw - 28px)!important;box-sizing:border-box!important;
+  margin:0!important;padding:10px 22px!important;text-align:center!important;
+  border:1px solid rgba(125,190,242,.62)!important;border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
+  color:#edf8ff!important;-webkit-text-fill-color:#edf8ff!important;text-shadow:0 1px 8px rgba(0,0,0,.25)!important;
+  box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+  text-decoration:none!important;
+ }
+ {
   display:block;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:20px auto 24px!important;padding:10px 22px!important;text-align:center;
   border:1px solid rgba(125,190,242,.62);border-radius:999px;background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48));
   color:#edf8ff;text-shadow:0 1px 8px rgba(0,0,0,.25);box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22);
