@@ -15301,110 +15301,7 @@ body.peegee-chat-open #adminManualLock.admin-manual-lock:hover {
 
 
 
-<style id="teamrer-org-one-viewport-modern-v1">
-/* One-viewport organizational directory; preserve the existing data hierarchy and editor. */
-html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
-  box-sizing:border-box!important;
-  display:flex!important;
-  flex-direction:column!important;
-  height:calc(100dvh - 150px)!important;
-  min-height:0!important;
-  max-height:calc(100dvh - 150px)!important;
-  margin:18px 0 0!important;
-  padding:30px 14px 8px!important;
-  overflow:hidden!important;
-}
-#orgChartPage .org-head{flex:0 0 auto!important;min-height:38px!important;margin:0 0 5px!important}
-#orgChartPage #backToMenuFromOrg{flex:0 0 auto!important;align-self:flex-start!important;min-height:28px!important;padding:4px 9px!important;font-size:11px!important}
-#orgChartPage #orgChartSummary{display:none!important}
-#orgChartPage #orgChartTree.org-tree{
-  display:flex!important;flex:1 1 auto!important;min-height:0!important;
-  width:100%!important;padding:3px 2px!important;gap:0!important;
-  overflow:hidden!important;align-content:space-evenly!important;
-}
-#orgChartPage #orgChartTree .org-level-wrap{flex:0 0 auto!important;width:100%!important;margin:0!important}
-#orgChartPage #orgChartTree .org-level-title,
-#orgChartPage #orgChartTree .org-reporting-label{display:none!important}
-#orgChartPage #orgChartTree .org-level{
-  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  gap:6px!important;width:100%!important;align-items:stretch!important;
-}
-#orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{
-  grid-template-columns:minmax(0, min(420px, 100%))!important;
-  justify-content:center!important;
-}
-#orgChartPage #orgChartTree .org-person{
-  position:relative!important;display:grid!important;
-  grid-template-columns:30px minmax(0,1fr)!important;
-  grid-template-rows:auto auto!important;align-content:center!important;align-items:center!important;
-  justify-items:start!important;column-gap:7px!important;row-gap:1px!important;
-  width:100%!important;max-width:none!important;min-width:0!important;min-height:46px!important;
-  padding:5px 22px 5px 7px!important;margin:0!important;
-  border:1px solid rgba(133,177,211,.28)!important;border-radius:10px!important;
-  background:linear-gradient(135deg,rgba(17,65,103,.82),rgba(7,35,62,.88))!important;
-  color:#edf7ff!important;box-shadow:0 3px 9px rgba(0,14,30,.12)!important;
-  text-align:left!important;
-}
-#orgChartPage #orgChartTree .org-avatar{
-  grid-column:1!important;grid-row:1 / span 2!important;
-  width:29px!important;height:29px!important;min-width:29px!important;
-  margin:0!important;border:1.5px solid rgba(185,222,249,.75)!important;
-}
-#orgChartPage #orgChartTree .org-avatar-empty{font-size:12px!important}
-#orgChartPage #orgChartTree .org-person strong{
-  grid-column:2!important;grid-row:1!important;display:block!important;
-  width:100%!important;min-width:0!important;font-size:10px!important;
-  line-height:1.12!important;font-weight:750!important;text-align:left!important;
-  overflow-wrap:anywhere!important;
-}
-#orgChartPage #orgChartTree .org-person>span{
-  grid-column:2!important;grid-row:2!important;display:block!important;
-  width:100%!important;min-width:0!important;font-size:8px!important;
-  line-height:1.1!important;color:#b9d5eb!important;text-align:left!important;
-  overflow-wrap:anywhere!important;
-}
-#orgChartPage #orgChartTree .org-edit-icon{
-  position:absolute!important;right:4px!important;top:50%!important;transform:translateY(-50%)!important;
-  width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
-  padding:3px!important;border-radius:6px!important;
-}
-#orgChartPage #orgChartTree .org-edit-icon svg{width:12px!important;height:12px!important}
-#orgChartPage #orgChartTree .org-level-connector{height:5px!important;min-height:5px!important;margin:1px auto!important}
-@media(min-width:900px){
-  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important}
-  #orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important}
-  #orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{grid-template-columns:minmax(0,min(520px,100%))!important}
-  #orgChartPage #orgChartTree .org-person{min-height:54px!important;grid-template-columns:36px minmax(0,1fr)!important;padding:7px 25px 7px 9px!important}
-  #orgChartPage #orgChartTree .org-avatar{width:34px!important;height:34px!important;min-width:34px!important}
-  #orgChartPage #orgChartTree .org-person strong{font-size:12px!important}
-  #orgChartPage #orgChartTree .org-person>span{font-size:10px!important}
-}
-@media(max-width:600px){
-  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
-    height:calc(100dvh - 132px)!important;max-height:calc(100dvh - 132px)!important;
-    margin:12px 0 0!important;padding:28px 7px 5px!important;
-  }
-  #orgChartPage .org-head{min-height:34px!important;margin-bottom:3px!important}
-  #orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
-  #orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{
-    grid-template-columns:minmax(0,min(360px,100%))!important;
-  }
-  #orgChartPage #orgChartTree .org-person{min-height:43px!important;padding:4px 19px 4px 5px!important;column-gap:5px!important}
-  #orgChartPage #orgChartTree .org-avatar{width:25px!important;height:25px!important;min-width:25px!important}
-  #orgChartPage #orgChartTree .org-person strong{font-size:9px!important;line-height:1.1!important}
-  #orgChartPage #orgChartTree .org-person>span{font-size:7.5px!important}
-  #orgChartPage #orgChartTree .org-edit-icon{right:2px!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;padding:2px!important}
-}
-@media(max-height:650px){
-  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
-    height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;
-    margin-top:8px!important;padding-top:24px!important;
-  }
-  #orgChartPage #orgChartTree .org-person{min-height:36px!important;padding-top:3px!important;padding-bottom:3px!important}
-  #orgChartPage #orgChartTree .org-avatar{width:22px!important;height:22px!important;min-width:22px!important}
-  #orgChartPage #orgChartTree .org-level-connector{height:3px!important;min-height:3px!important}
-}
-</style>
+
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
@@ -21273,6 +21170,110 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   render();
 })();
 </script>
+<style id="teamrer-org-one-viewport-modern-v1">
+/* One-viewport organizational directory; preserve the existing data hierarchy and editor. */
+html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  height:calc(100dvh - 150px)!important;
+  min-height:0!important;
+  max-height:calc(100dvh - 150px)!important;
+  margin:18px 0 0!important;
+  padding:30px 14px 8px!important;
+  overflow:hidden!important;
+}
+#orgChartPage .org-head{flex:0 0 auto!important;min-height:38px!important;margin:0 0 5px!important}
+#orgChartPage #backToMenuFromOrg{flex:0 0 auto!important;align-self:flex-start!important;min-height:28px!important;padding:4px 9px!important;font-size:11px!important}
+#orgChartPage #orgChartSummary{display:none!important}
+#orgChartPage #orgChartTree.org-tree{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;
+  width:100%!important;padding:3px 2px!important;gap:0!important;
+  overflow:hidden!important;align-content:space-evenly!important;
+}
+#orgChartPage #orgChartTree .org-level-wrap{flex:0 0 auto!important;width:100%!important;margin:0!important}
+#orgChartPage #orgChartTree .org-level-title,
+#orgChartPage #orgChartTree .org-reporting-label{display:none!important}
+#orgChartPage #orgChartTree .org-level{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:6px!important;width:100%!important;align-items:stretch!important;
+}
+#orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{
+  grid-template-columns:minmax(0, min(420px, 100%))!important;
+  justify-content:center!important;
+}
+#orgChartPage #orgChartTree .org-person{
+  position:relative!important;display:grid!important;
+  grid-template-columns:30px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;align-content:center!important;align-items:center!important;
+  justify-items:start!important;column-gap:7px!important;row-gap:1px!important;
+  width:100%!important;max-width:none!important;min-width:0!important;min-height:46px!important;
+  padding:5px 22px 5px 7px!important;margin:0!important;
+  border:1px solid rgba(133,177,211,.28)!important;border-radius:10px!important;
+  background:linear-gradient(135deg,rgba(17,65,103,.82),rgba(7,35,62,.88))!important;
+  color:#edf7ff!important;box-shadow:0 3px 9px rgba(0,14,30,.12)!important;
+  text-align:left!important;
+}
+#orgChartPage #orgChartTree .org-avatar{
+  grid-column:1!important;grid-row:1 / span 2!important;
+  width:29px!important;height:29px!important;min-width:29px!important;
+  margin:0!important;border:1.5px solid rgba(185,222,249,.75)!important;
+}
+#orgChartPage #orgChartTree .org-avatar-empty{font-size:12px!important}
+#orgChartPage #orgChartTree .org-person strong{
+  grid-column:2!important;grid-row:1!important;display:block!important;
+  width:100%!important;min-width:0!important;font-size:10px!important;
+  line-height:1.12!important;font-weight:750!important;text-align:left!important;
+  overflow-wrap:anywhere!important;
+}
+#orgChartPage #orgChartTree .org-person>span{
+  grid-column:2!important;grid-row:2!important;display:block!important;
+  width:100%!important;min-width:0!important;font-size:8px!important;
+  line-height:1.1!important;color:#b9d5eb!important;text-align:left!important;
+  overflow-wrap:anywhere!important;
+}
+#orgChartPage #orgChartTree .org-edit-icon{
+  position:absolute!important;right:4px!important;top:50%!important;transform:translateY(-50%)!important;
+  width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
+  padding:3px!important;border-radius:6px!important;
+}
+#orgChartPage #orgChartTree .org-edit-icon svg{width:12px!important;height:12px!important}
+#orgChartPage #orgChartTree .org-level-connector{height:5px!important;min-height:5px!important;margin:1px auto!important}
+@media(min-width:900px){
+  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important}
+  #orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important}
+  #orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{grid-template-columns:minmax(0,min(520px,100%))!important}
+  #orgChartPage #orgChartTree .org-person{min-height:54px!important;grid-template-columns:36px minmax(0,1fr)!important;padding:7px 25px 7px 9px!important}
+  #orgChartPage #orgChartTree .org-avatar{width:34px!important;height:34px!important;min-width:34px!important}
+  #orgChartPage #orgChartTree .org-person strong{font-size:12px!important}
+  #orgChartPage #orgChartTree .org-person>span{font-size:10px!important}
+}
+@media(max-width:600px){
+  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
+    height:calc(100dvh - 132px)!important;max-height:calc(100dvh - 132px)!important;
+    margin:12px 0 0!important;padding:28px 7px 5px!important;
+  }
+  #orgChartPage .org-head{min-height:34px!important;margin-bottom:3px!important}
+  #orgChartPage #orgChartTree .org-level{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+  #orgChartPage #orgChartTree .org-level-wrap:nth-child(-n+3) .org-level{
+    grid-template-columns:minmax(0,min(360px,100%))!important;
+  }
+  #orgChartPage #orgChartTree .org-person{min-height:43px!important;padding:4px 19px 4px 5px!important;column-gap:5px!important}
+  #orgChartPage #orgChartTree .org-avatar{width:25px!important;height:25px!important;min-width:25px!important}
+  #orgChartPage #orgChartTree .org-person strong{font-size:9px!important;line-height:1.1!important}
+  #orgChartPage #orgChartTree .org-person>span{font-size:7.5px!important}
+  #orgChartPage #orgChartTree .org-edit-icon{right:2px!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;padding:2px!important}
+}
+@media(max-height:650px){
+  html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
+    height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;
+    margin-top:8px!important;padding-top:24px!important;
+  }
+  #orgChartPage #orgChartTree .org-person{min-height:36px!important;padding-top:3px!important;padding-bottom:3px!important}
+  #orgChartPage #orgChartTree .org-avatar{width:22px!important;height:22px!important;min-width:22px!important}
+  #orgChartPage #orgChartTree .org-level-connector{height:3px!important;min-height:3px!important}
+}
+</style>
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
