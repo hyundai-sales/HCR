@@ -599,9 +599,16 @@ function writePriceListPdfProgress_(requestId, owner, percent, stage, status) {
 }
 
 function updatePriceListPdfProgress_(requestId, user, percent, stage, status) {
+  const id = String(requestId || '').trim();
   const owner = String(user && user.email || '').trim().toLowerCase();
-  if (!owner) throw new Error('Authenticated user is required for PDF progress.');
-  return writePriceListPdfProgress_(requestId, owner, percent, stage, status);
+  // Progress reporting is optional; it must never abort PDF generation.
+  if (!/^[a-f0-9-]{32,36}$/i.test(id) || !owner) return null;
+  try {
+    return writePriceListPdfProgress_(id, owner, percent, stage, status);
+  } catch (error) {
+    console.warn('[PRICE_LIST_PDF_PROGRESS] Update skipped: ' + (error && error.message || error));
+    return null;
+  }
 }
 
 function getPriceListPdfProgress_(user, requestId) {
@@ -8044,17 +8051,22 @@ function removeTeamRerAnnouncement_(user) {
 }
 function setPriceListPdfProgress_(requestId, percent, stage, status) {
   const id = String(requestId || '').trim();
-  if (!/^[a-f0-9-]{32,36}$/i.test(id)) return;
-  const key = priceListPdfProgressKey_(id);
-  const raw = CacheService.getScriptCache().get(key);
-  let existing = null;
-  if (raw) {
-    try { existing = JSON.parse(raw); } catch (_) {}
+  if (!/^[a-f0-9-]{32,36}$/i.test(id)) return null;
+  try {
+    const key = priceListPdfProgressKey_(id);
+    const raw = CacheService.getScriptCache().get(key);
+    let existing = null;
+    if (raw) {
+      try { existing = JSON.parse(raw); } catch (_) {}
+    }
+    // The authenticated web entry point creates the owner-scoped record first.
+    // Preserve that owner while the shared worksheet generator reports stages.
+    if (!existing || !existing.owner) return null;
+    return writePriceListPdfProgress_(id, existing.owner, percent, stage, status || 'processing');
+  } catch (error) {
+    console.warn('[PRICE_LIST_PDF_PROGRESS] Stage update skipped: ' + (error && error.message || error));
+    return null;
   }
-  // The authenticated web entry point creates the owner-scoped record first.
-  // Preserve that owner while the shared worksheet generator reports stages.
-  if (!existing || !existing.owner) return;
-  writePriceListPdfProgress_(id, existing.owner, percent, stage, status || 'processing');
 }
 
 // -----------------------------------------------------------------------------
