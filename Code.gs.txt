@@ -1279,7 +1279,8 @@ function recordTeamRerAudit_(user, action, params, status, errorText) {
       promoInventoryGet: ['Promotions & Vehicle Info Viewed', 'Promos and Vehicle Info'],
       promoInventorySave: ['Promotions / Vehicle Info Updated', 'Promos and Vehicle Info'],
       srpEditorSave: ['SRP Updated', 'SRP Editor'],
-      logout: ['Sign Out', 'Authentication']
+      logout: ['Sign Out', 'Authentication'],
+      moduleAccess: ['Module Accessed', String(params.module || 'Module').slice(0,80)]
     };
     const label = labels[actionKey] || [actionKey, 'System'];
     let detail = '';
@@ -5841,7 +5842,69 @@ function peeGeeActivityQueryReply_(user, message, priorMessages) {
       return 'Detailed sign-in and module-access reports are available to Super Admin only.';
     }
     if (asksModuleAccess) {
-      return 'Module-level access is not currently recorded in the audit log. I can verify sign-ins and workspace openings, but I cannot reliably identify which individual modules someone opened yet.';
+      try {
+        const usersInfo = getTeamRerUsersSheet_();
+        const lastUserRow = usersInfo.sheet.getLastRow();
+        const userRows = lastUserRow > 1 ? usersInfo.sheet.getRange(2,1,lastUserRow-1,usersInfo.headers.length).getValues() : [];
+        const emailIndex = usersInfo.normalized.indexOf('email address');
+        const nameIndex = usersInfo.normalized.indexOf('name');
+        const roleIndex = usersInfo.normalized.indexOf('role');
+        const activeIndex = usersInfo.normalized.indexOf('active');
+        const activeUsers = userRows.map(row => ({
+          email:String(row[emailIndex] || '').trim().toLowerCase(),
+          name:String(row[nameIndex] || '').trim(),
+          role:normalizeTeamRerRole_(row[roleIndex]),
+          active:/^(true|yes|1|active)$/i.test(String(row[activeIndex] || '').trim())
+        })).filter(item => item.email && item.active);
+        const requestedRole = /\bsuper admins?\b/.test(lower) ? 'super admin' : /\badmins?\b/.test(lower) ? 'admin' : '';
+        const nameMatches = requestedRole ? [] : activeUsers.filter(item => {
+          const name = peeGeeNormalizeKnowledgeText_(item.name);
+          return name.split(/\s+/).some(word => word.length > 2 && lower.includes(word));
+        });
+        if (!requestedRole && nameMatches.length > 1) {
+          return 'I found similar team-member names: ' + nameMatches.map(item => item.name).join(', ') + '. Which person should I check?';
+        }
+        if (!requestedRole && nameMatches.length === 0 && /\b(?:did|by|for)\b/.test(lower)) {
+          return 'I could not match that person to an active TEAM RER account. Try the person’s full or partial name.';
+        }
+        const targetUsers = requestedRole
+          ? activeUsers.filter(item => item.role === requestedRole)
+          : nameMatches.length === 1 ? nameMatches : activeUsers;
+        const targetEmails = new Set(targetUsers.map(item => item.email));
+        const audit = ensureTeamRerAuditSheet_();
+        const lastAuditRow = audit.getLastRow();
+        const auditRows = lastAuditRow > 1 ? audit.getRange(2,1,lastAuditRow-1,TEAM_RER_AUDIT_HEADERS_.length).getValues() : [];
+        const tz = 'Asia/Manila';
+        const todayKey = Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
+        const shiftDate = (key,days) => {
+          const parts = key.split('-').map(Number);
+          return Utilities.formatDate(new Date(Date.UTC(parts[0],parts[1]-1,parts[2]+days)),tz,'yyyy-MM-dd');
+        };
+        let startKey = todayKey, endKey = todayKey, periodLabel = 'today';
+        if (/\byesterday\b/.test(lower)) {
+          startKey = endKey = shiftDate(todayKey,-1); periodLabel = 'yesterday';
+        } else if (/\b(?:last 7 days|past 7 days)\b/.test(lower)) {
+          startKey = shiftDate(todayKey,-6); periodLabel = 'the last 7 days';
+        }
+        const accesses = auditRows.filter(row => {
+          const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+          if (!date || isNaN(date.getTime())) return false;
+          const dateKey = Utilities.formatDate(date,tz,'yyyy-MM-dd');
+          return /^module accessed$/i.test(String(row[4] || '').trim()) &&
+            targetEmails.has(String(row[2] || '').trim().toLowerCase()) &&
+            dateKey >= startKey && dateKey <= endKey;
+        });
+        const modules = [...new Set(accesses.map(row => String(row[5] || '').trim()).filter(Boolean))].sort();
+        const subject = requestedRole === 'admin' ? 'active Admin accounts' :
+          requestedRole === 'super admin' ? 'active Super Admin accounts' :
+          nameMatches.length === 1 ? nameMatches[0].name : 'active team accounts';
+        return modules.length
+          ? 'Modules accessed by ' + subject + ' for ' + periodLabel + ': ' + modules.join(', ') + '.'
+          : 'No module-access events were recorded for ' + subject + ' for ' + periodLabel + '. Module tracking starts when the updated app is deployed; older visits cannot be reconstructed.';
+      } catch (error) {
+        console.error('[PEEGEE_MODULE_ACCESS_REPORT] ' + String(error && error.message || error));
+        return 'Module-access activity could not be read right now. Please try again.';
+      }
     }
     if (asksPresenceHistory) {
       return 'Historical online presence is not retained in the audit log, so I cannot reliably reconstruct who was online during that period. Current online status is available in User Management.';
@@ -8262,6 +8325,11 @@ function doPost(e) {
     } else if (params.action === 'loginHistoryGet') {
       requireTeamRerSuperAdminAccess_(user);
       result.loginHistory = getTeamRerLoginHistory_(user);
+    } else if (params.action === 'moduleAccess') {
+      const moduleName = String(params.module || '').trim();
+      const allowedModules = ['Price List PDF','Vehicle Quotation','Credit Application','Credit Application History','Promotions and Vehicle Info','Activity Logs','User Management','PeeGee Knowledge Management','Organizational Chart','Client Probing Log'];
+      if (allowedModules.indexOf(moduleName) === -1) throw new Error('Invalid module access event.');
+      result.moduleAccess = { recorded:true };
     } else if (params.action === 'appData') {
       result.appData = getTeamRerAppData_(user);
     } else if (params.action === 'priceListTemplatePreview') {
@@ -8409,7 +8477,7 @@ function doPost(e) {
     // Do not block the Price List PDF response on a separate push-sender URL.
     // The PDF payload must reach the browser as soon as generation and audit complete.
     // Keep sign-in verification independent of the optional push-notification service.
-    if (!isPriceListPdfGeneration && params.action !== 'authorize' && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
+    if (!isPriceListPdfGeneration && params.action !== 'moduleAccess' && params.action !== 'authorize' && params.action !== 'priceListTemplatePreview' && params.action !== 'peeGeeActionUsageGet' && params.action !== 'hmpPdfJsImport' && params.action !== 'hmpPdfJsSourcesGet' && (isDedicatedPdfAction || !['generate','vehicleQuotationPdf','creditApplication'].includes(params.action))) {
       try {
         const pushResult = sendTeamRerPushEvent_(params.action, params, auditUser);
         console.log('[TEAM_RER_PUSH_EVENT_RESULT] action=' + params.action + ' result=' + JSON.stringify(pushResult));
