@@ -5359,12 +5359,15 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         if (!firebaseUser) throw new Error("Firebase sign-in session is unavailable. Sign in again.");
         const idToken = await firebaseUser.getIdToken(true);
         if (showProgress) showPushMessage("Submitting device registration...");
-        // Apps Script web-app responses are opaque in this cross-origin setup.
-        // Persist the token only after the POST has been issued successfully.
-        await fetch(TEAM_RER_PUSH_ENDPOINT, {
-          method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"},
-          body:JSON.stringify({action:"register", idToken:idToken, fcmToken:token})
+        const registrationResponse = await fetch(TEAM_RER_PUSH_ENDPOINT, {
+          method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+          body:new URLSearchParams({action:"register", idToken:idToken, fcmToken:token}).toString()
         });
+        if (!registrationResponse.ok) throw new Error("Push registration endpoint returned HTTP " + registrationResponse.status + ".");
+        const registrationResult = await registrationResponse.json().catch(() => null);
+        if (!registrationResult || registrationResult.ok !== true || registrationResult.registered !== true) {
+          throw new Error(registrationResult && registrationResult.error || "Push sender did not confirm device registration.");
+        }
         localStorage.setItem("TEAM_RER_FCM_PENDING_TOKEN", token);
         localStorage.setItem("TEAM_RER_FCM_PENDING_EMAIL", String(authorizedUser.email || ""));
         localStorage.setItem("TEAM_RER_FCM_REGISTERED_AT", String(Date.now()));
