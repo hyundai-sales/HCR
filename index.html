@@ -217,6 +217,26 @@
       border-radius:50%; background:#1685c4; box-shadow:0 0 8px rgba(22,133,196,.65);
       animation:pdfPrinterBlink .8s steps(1,end) infinite;
     }
+    #pdfPages .pdf-printer-progress {
+      position:absolute; z-index:5; top:66%; left:18%; right:18%;
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      pointer-events:none;
+    }
+    #pdfPages .pdf-printer-progress-track {
+      width:100%; height:5px; overflow:hidden; border-radius:99px;
+      background:rgba(49,81,107,.18); border:1px solid rgba(49,81,107,.2);
+      box-shadow:inset 0 1px 2px rgba(20,40,60,.16);
+    }
+    #pdfPages .pdf-printer-progress-fill {
+      width:0%; height:100%; border-radius:inherit;
+      background:linear-gradient(90deg,#1685c4,#53c9f5);
+      box-shadow:0 0 7px rgba(22,133,196,.48);
+      transition:width .3s ease;
+    }
+    #pdfPages .pdf-printer-progress-percent {
+      color:#31516b; font-size:10px; line-height:1; font-weight:800;
+      font-variant-numeric:tabular-nums; text-shadow:0 1px 0 rgba(255,255,255,.8);
+    }
     @keyframes pdfPaperFeed {
       0% { transform:translate(-50%,-165px); opacity:0; }
       12% { opacity:1; }
@@ -15811,7 +15831,13 @@ body #orgChartEditor #orgCancelBtn {
         paper.classList.add("is-feeding");
       }
       const status = stage.querySelector(".pdf-printer-status");
-      if (status && !stage.dataset.pdfReady) status.textContent = (progress?.stage || "Preparing document") + " · " + Math.round(percent) + "%";
+      const progressFill = stage.querySelector(".pdf-printer-progress-fill");
+      const progressPercent = stage.querySelector(".pdf-printer-progress-percent");
+      if (progressFill) progressFill.style.width = percent + "%";
+      if (progressPercent) progressPercent.textContent = Math.round(percent) + "%";
+      if (status && !stage.dataset.pdfReady) status.textContent = progress?.stage || "Printing your document…";
+      const progressTrack = stage.querySelector(".pdf-printer-progress-track");
+      if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(Math.round(percent)));
       stage.setAttribute("aria-label", "PDF generation " + Math.round(percent) + " percent");
     }
 
@@ -15945,6 +15971,12 @@ body #orgChartEditor #orgCancelBtn {
         : new Uint8Array(pendingPriceListPdfBytes);
       const paper = stage.querySelector(".pdf-print-paper");
       const status = stage.querySelector(".pdf-printer-status");
+      const progressFill = stage.querySelector(".pdf-printer-progress-fill");
+      const progressPercent = stage.querySelector(".pdf-printer-progress-percent");
+      const progressTrack = stage.querySelector(".pdf-printer-progress-track");
+      if (progressFill) progressFill.style.width = "100%";
+      if (progressPercent) progressPercent.textContent = "100%";
+      if (progressTrack) progressTrack.setAttribute("aria-valuenow", "100");
       const finishToPreview = () => {
         if (!stage.isConnected) return;
         if (status) status.textContent = "Opening generated PDF…";
@@ -16011,7 +16043,7 @@ body #orgChartEditor #orgCancelBtn {
         loadingNotice.className = "pdf-printing-stage";
         loadingNotice.setAttribute("role","status");
         loadingNotice.setAttribute("aria-label","Preparing PDF for printing");
-        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div><div class="pdf-printer-status">Printing your document…</div></div><div class="pdf-printer-tray"></div></div></div>';
+        loadingNotice.innerHTML = '<div class="pdf-print-scene"><div class="pdf-print-paper" aria-hidden="true"></div><div class="pdf-printer"><div class="pdf-printer-top"></div><div class="pdf-printer-slot"></div><div class="pdf-printer-front"><div class="pdf-printer-display"></div><div class="pdf-printer-status">Printing your document…</div><div class="pdf-printer-progress" aria-label="PDF generation progress"><div class="pdf-printer-progress-track" role="progressbar" aria-label="PDF generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pdf-printer-progress-fill"></div></div><span class="pdf-printer-progress-percent">0%</span></div></div><div class="pdf-printer-tray"></div></div></div>';
         startPriceListPrinterSound();
         const paper = loadingNotice.querySelector(".pdf-print-paper");
         populatePriceListPrinterPaperFromTemplate(paper);
