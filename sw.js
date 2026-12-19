@@ -48,28 +48,32 @@ self.addEventListener('notificationclick', event => {
     recordId: String(data.recordId || '')
   };
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const appClient = windows.find(client => {
-      try { return new URL(client.url).origin === self.location.origin; } catch (_) { return false; }
-    });
-    if (appClient) {
-      await appClient.focus();
-      appClient.postMessage({ type: 'TEAM_RER_NOTIFICATION_NAVIGATE', route });
-      return;
-    }
     let target;
     try {
       target = new URL(data.link || './', self.location.origin);
       if (target.origin !== self.location.origin) target = new URL('./', self.location.origin);
     } catch (_) { target = new URL('./', self.location.origin); }
     target.searchParams.set('teamrerPush', JSON.stringify(route));
+
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const appClient = windows.find(client => {
+      try {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin && url.pathname.startsWith(new URL('./', self.location).pathname);
+      } catch (_) { return false; }
+    });
+    if (appClient) {
+      await appClient.navigate(target.href);
+      await appClient.focus();
+      return;
+    }
     await self.clients.openWindow(target.href);
   })());
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-19-role-aware-push-navigation-01';
-const CACHE_NAME = 'team-rer-static-v13';
+const APP_RELEASE = '2026-12-19-role-aware-push-navigation-02';
+const CACHE_NAME = 'team-rer-static-v14';
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
   './manifest.webmanifest',
