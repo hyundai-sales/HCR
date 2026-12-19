@@ -16606,6 +16606,8 @@ body #orgChartEditor #orgCancelBtn {
       if (!edge || !toggle || !panel) return;
       const modulePages = { pdf:"pdfPage", quote:"quotePage", credit:"creditPage", history:"creditHistoryPage", promo:"promoPage", audit:"auditPage", users:"userManagementPage", knowledge:"peeGeeKnowledgePage", org:"orgChartPage", cpl:"cplPage" };
       const moduleButtons = { pdf:"pdfTabBtn", quote:"quoteTabBtn", credit:"creditTabBtn", history:"creditHistoryTabBtn", promo:"promoTabBtn", audit:"auditTabBtn", users:"userManagementTabBtn", knowledge:"peeGeeKnowledgeTabBtn", org:"orgChartTabBtn", cpl:"cplTabBtn" };
+      const moduleAccessNames = { pdf:"Price List PDF", quote:"Vehicle Quotation", credit:"Credit Application", history:"Credit Application History", promo:"Promotions and Vehicle Info", audit:"Activity Logs", users:"User Management", knowledge:"PeeGee Knowledge Management", org:"Organizational Chart", cpl:"Client Probing Log" };
+      let lastAccessLogged = "";
       const backButtons = { pdf:"backToMenuFromPdf", quote:"backToMenuFromQuote", credit:"backToMenuFromCredit", history:"backToMenuFromHistory", promo:"backToMenuFromPromo", audit:"backToMenuFromAudit", users:"backToMenuFromUsers", knowledge:"backToMenuFromPeeGeeKnowledge", org:"backToMenuFromOrg", cpl:"backToMenuFromCpl" };
       let activeModule = "";
       const closePanel = () => { edge.classList.remove("is-open"); toggle.setAttribute("aria-expanded","false"); toggle.setAttribute("aria-label","Open quick navigation"); };
@@ -16618,8 +16620,15 @@ body #orgChartEditor #orgCancelBtn {
           if (active) button.setAttribute("aria-current","page"); else button.removeAttribute("aria-current");
         });
       };
-      const showEdge = key => { edge.classList.add("is-visible"); setActive(key); };
-      const hideEdge = () => { edge.classList.remove("is-visible"); closePanel(); setActive(""); };
+      const showEdge = key => {
+        edge.classList.add("is-visible");
+        setActive(key);
+        if(key && key !== lastAccessLogged && moduleAccessNames[key] && typeof window.teamRerSubmitRequest === "function"){
+          lastAccessLogged = key;
+          window.teamRerSubmitRequest("moduleAccess",{module:moduleAccessNames[key],silent:true}).catch(()=>{});
+        }
+      };
+      const hideEdge = () => { edge.classList.remove("is-visible"); closePanel(); setActive(""); lastAccessLogged = ""; };
       const modulePageIds = Object.values(modulePages);
       const hideAllModulePages = () => modulePageIds.forEach(id => {
         const page = document.getElementById(id);
