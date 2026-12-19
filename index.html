@@ -5308,7 +5308,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const btn = panel.querySelector("#teamRerEnablePush");
       const status = panel.querySelector("#teamRerPushStatus");
       const showPushMessage = (message) => {
-        if (status) status.textContent = message;
+        if (status) {
+          status.textContent = message;
+          status.classList.remove("hidden");
+        }
         const active = Notification.permission === "granted" && !!localStorage.getItem("TEAM_RER_FCM_PENDING_TOKEN") && String(localStorage.getItem("TEAM_RER_FCM_PENDING_EMAIL") || "").toLowerCase() === String(authorizedUser && authorizedUser.email || "").toLowerCase();
         panel.classList.toggle("push-enabled", active);
         btn.setAttribute("aria-checked", String(active));
@@ -8911,7 +8914,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
           !(savedStartupPage === "userManagementPage" && !isSuperAdminSession()) &&
           !(savedStartupPage === "auditPage" && !isAdminSession()) &&
           !(savedStartupPage === "orgChartPage" && !canAccessOrgChartSession());
-        const startupPageToShow = teamRerShowPeeGeeIntroAfterAuthorization ? "" : (savedStartupPageAllowed ? savedStartupPage : "");
+        const startupPageToShow = pendingPushRoute ? (savedStartupPageAllowed ? savedStartupPage : "") : (teamRerShowPeeGeeIntroAfterAuthorization ? "" : (savedStartupPageAllowed ? savedStartupPage : ""));
         try { teamRerInstallPushPanel(); } catch (pushUiError) { console.warn("TEAM RER notification opt-in panel:", pushUiError); }
         // Defer vehicle catalog retrieval until a module that needs it is opened.
         // Worksheet and consultant metadata remain in the lightweight workspace response.
