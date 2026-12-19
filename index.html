@@ -15406,6 +15406,37 @@ body.peegee-chat-open #adminManualLock.admin-manual-lock:hover {
 
 
 
+
+<style id="teamrer-mobile-carousel-performance-v1">
+/* Mobile carousel only: reduce compositing cost and make horizontal swipes react sooner. */
+@media screen and (max-width:600px) {
+  #appSection #teamRerModuleCarousel .rer-carousel-stage {
+    touch-action:pan-y;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-card {
+    -webkit-backdrop-filter:blur(10px) saturate(125%)!important;
+    backdrop-filter:blur(10px) saturate(125%)!important;
+    transition:transform 190ms cubic-bezier(.2,.72,.25,1),opacity 150ms ease!important;
+    will-change:transform,opacity;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-card::before,
+  #appSection #teamRerModuleCarousel .rer-carousel-card::after {
+    pointer-events:none;
+  }
+  #appSection #teamRerModuleCarousel .rer-carousel-dots {
+    touch-action:manipulation;
+  }
+}
+@media screen and (max-width:600px) and (prefers-reduced-motion:reduce) {
+  #appSection #teamRerModuleCarousel .rer-carousel-card {
+    transition:none!important;
+    will-change:auto;
+  }
+}
+</style>
 </body>
 <style id="teamrer-management-promo-sticky-design-preservation-v3">
 /* Management Promo only: keep the original title/timeline styling; change positioning only. */
