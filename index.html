@@ -6335,10 +6335,11 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (idleSignOutInProgress || !currentUser) return;
       idleSignOutInProgress = true;
       clearIdleMonitor(true);
-      authorizedUser = null;
-      currentUser = null;
       showLoading("Signed out after 1 hour of inactivity...");
       try {
+        await submitRequest("logout", { silent:true });
+        authorizedUser = null;
+        currentUser = null;
         await stopTeamRerPresenceSession();
         await signOut(auth);
       } catch (error) {
@@ -16556,9 +16557,13 @@ body #orgChartEditor #orgCancelBtn {
       signingOut = true;
       clearIdleMonitor(true);
       showLoading("Signing out securely...");
-      authorizedUser = null;
-      currentUser = null;
-      try { await stopTeamRerPresenceSession(); await signOut(auth); }
+      try {
+        await submitRequest("logout", { silent:true });
+        authorizedUser = null;
+        currentUser = null;
+        await stopTeamRerPresenceSession();
+        await signOut(auth);
+      }
       catch (error) {
         signingOut = false;
         hideLoading();
