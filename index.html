@@ -6899,9 +6899,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       bubble.classList.remove("is-updating","is-visible");
       void bubble.offsetWidth;
       bubble.classList.add("is-visible","is-updating");
-      launcher.classList.add("peegee-nudge-attention");
       const previousEmotion = peeGeeData?.emotion || "Focused";
       setPeeGeeExpression("Happy");
+      launcher.classList.add("peegee-nudge-attention");
       if (peeGeeBubbleHideTimer) clearTimeout(peeGeeBubbleHideTimer);
       peeGeeBubbleHideTimer = setTimeout(() => {
         bubble.classList.remove("is-visible","is-updating");
@@ -31573,8 +31573,13 @@ body.peegee-module-mode #peeGeeBubble{
   transition:opacity .22s ease,transform .22s ease,visibility .22s ease!important;
   pointer-events:none!important;z-index:3!important;
 }
-#peeGeeBubble.is-visible{
-  opacity:1!important;visibility:visible!important;transform:translateY(-50%) scale(1)!important;
+#peeGeeBubble{
+  opacity:0!important;visibility:hidden!important;
+  transition:opacity .22s ease,visibility .22s ease!important;
+}
+#peeGeeBubble.is-visible{opacity:1!important;visibility:visible!important}
+body.peegee-module-mode #peeGeeBubble.is-visible{
+  transform:translateY(-50%) scale(1)!important;
 }
 #peeGeeBubble.is-updating{animation:peeGeeBubblePop .28s ease-out both!important}
 @keyframes peeGeeBubblePop{from{opacity:0;transform:translateY(-50%) scale(.94)}to{opacity:1;transform:translateY(-50%) scale(1)}}
