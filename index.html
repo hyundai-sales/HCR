@@ -22661,13 +22661,17 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    const dx=event.clientX-startX,dy=event.clientY-startY;
    // Track swipe intent without dragging the card under the finger.
    // This prevents quick taps from making the active card jump around.
-   if(!horizontalIntent&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25)horizontalIntent=true;
+   if(!horizontalIntent&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15)horizontalIntent=true;
+   if(horizontalIntent&&event.pointerType!=='mouse'&&window.matchMedia('(max-width:600px)').matches){
+    positionCards(false,dx);
+   }
   });
  function finishPointer(event,cancelled){
   if(pointerId===null||event.pointerId!==pointerId)return;
   const dx=event.clientX-startX,elapsed=Math.max(1,performance.now()-startTime),velocity=dx/elapsed;
-  const threshold=Math.max(34,stage.clientWidth*.105);
-  const shouldMove=!cancelled&&horizontalIntent&&(Math.abs(dx)>=threshold||(Math.abs(dx)>14&&Math.abs(velocity)>.48));
+  const mobileTouch=event.pointerType!=='mouse'&&window.matchMedia('(max-width:600px)').matches;
+  const threshold=mobileTouch?Math.max(22,stage.clientWidth*.07):Math.max(34,stage.clientWidth*.105);
+  const shouldMove=!cancelled&&horizontalIntent&&(Math.abs(dx)>=threshold||(Math.abs(dx)>12&&Math.abs(velocity)>(mobileTouch?.34:.48)));
   if(shouldMove){lastSwipeAt=Date.now();moveTo(idx+(dx<0?1:-1),true);}
   else positionCards(true,0);
   pointerId=null;horizontalIntent=false;
@@ -22732,6 +22736,20 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
 #appSection:has(#creditPage:not(.hidden)) .page-jump-controls,
 #appSection:has(#creditHistoryPage:not(.hidden)) .page-jump-controls {
   display:none!important;
+}
+</style>
+<style id="teamrer-mobile-carousel-performance">
+@media(max-width:600px){
+ #appSection #teamRerModuleCarousel .rer-carousel-card{
+  transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease!important;
+  will-change:transform,opacity;
+  -webkit-backdrop-filter:blur(10px) saturate(135%)!important;
+  backdrop-filter:blur(10px) saturate(135%)!important;
+  box-shadow:0 10px 22px rgba(0,35,80,.14),inset 0 1px 0 rgba(255,255,255,.88)!important;
+ }
+ #appSection #teamRerModuleCarousel .rer-carousel-card.is-active{
+  box-shadow:0 12px 25px rgba(0,48,91,.17),inset 0 1px 0 #fff!important;
+ }
 }
 </style>
 
