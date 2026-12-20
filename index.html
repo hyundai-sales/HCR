@@ -6747,10 +6747,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const carouselRect = carousel?.getBoundingClientRect();
       const gapTop = dashboardRect.bottom;
       const gapBottom = carouselRect && carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
-      widget.style.top = Math.round(gapTop + (gapBottom - gapTop) / 2) + "px";
-      widget.style.left = "auto";
-      widget.style.right = "clamp(18px,3vw,42px)";
-      widget.style.transform = "translateY(-50%)";
+      widget.style.setProperty("top", Math.round(gapTop + (gapBottom - gapTop) / 2) + "px", "important");
+      widget.style.setProperty("left", "auto", "important");
+      widget.style.setProperty("right", "clamp(18px,3vw,42px)", "important");
+      widget.style.setProperty("transform", "translateY(-50%)", "important");
     }
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
