@@ -22573,7 +22573,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    const offset=wrappedOffset(Number(card.dataset.index)),dist=Math.abs(offset);
    card.style.transition=animate?'':'none';
    const spread=window.matchMedia('(max-width:600px)').matches?38:58;
-   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*spread+'% '+(extraX<0?'-':'+')+' '+Math.abs(extraX)+'px)) translateZ('+(-dist*72)+'px) rotateY('+(offset*-18)+'deg) scale('+(dist===0?1:.92)+')';
+   const dragOffset=dist===0?extraX:0;
+   card.style.transform='translate(-50%,-50%) translateX(calc('+offset*spread+'% '+(dragOffset<0?'-':'+')+' '+Math.abs(dragOffset)+'px)) translateZ('+(-dist*72)+'px) rotateY('+(offset*-18)+'deg) scale('+(dist===0?1:.92)+')';
    card.style.opacity=dist<=1?(dist===0?'1':'.62'):'0';
    card.style.zIndex=String(10-dist);card.style.pointerEvents=dist<=1?'auto':'none';
   });
