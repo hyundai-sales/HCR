@@ -6741,9 +6741,16 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     function positionPeeGee() {
       const widget = $("peeGeeWidget");
       const dashboard = $("applicationsDashboard");
+      const carousel = $("teamRerModuleCarousel");
       if (!widget || !dashboard || widget.classList.contains("hidden")) return;
-      const rect = dashboard.getBoundingClientRect();
-      widget.style.top = Math.round(rect.bottom + 6) + "px";
+      const dashboardRect = dashboard.getBoundingClientRect();
+      const carouselRect = carousel?.getBoundingClientRect();
+      const gapTop = dashboardRect.bottom;
+      const gapBottom = carouselRect && carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
+      widget.style.top = Math.round(gapTop + (gapBottom - gapTop) / 2) + "px";
+      widget.style.left = "auto";
+      widget.style.right = "clamp(18px,3vw,42px)";
+      widget.style.transform = "translateY(-50%)";
     }
     function syncPeeGeeVisibility() {
       const widget = $("peeGeeWidget");
@@ -6766,7 +6773,12 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }
     }
     const peeGeeDashboard = $("applicationsDashboard");
-    if (peeGeeDashboard && "ResizeObserver" in window) new ResizeObserver(positionPeeGee).observe(peeGeeDashboard);
+    const peeGeeCarousel = $("teamRerModuleCarousel");
+    if ("ResizeObserver" in window) {
+      const peeGeePositionObserver = new ResizeObserver(positionPeeGee);
+      if (peeGeeDashboard) peeGeePositionObserver.observe(peeGeeDashboard);
+      if (peeGeeCarousel) peeGeePositionObserver.observe(peeGeeCarousel);
+    }
     window.addEventListener("resize", positionPeeGee, {passive:true});
     window.addEventListener("scroll", positionPeeGee, {passive:true});
     const peeGeeVisibilityObserver = new MutationObserver(syncPeeGeeVisibility);
@@ -6905,6 +6917,39 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (document.visibilityState !== "visible") return false;
       return true;
     }
+    let peeGeeNudgeAudioContext = null;
+    let peeGeeNudgeAudioUnlocked = false;
+    function unlockPeeGeeNudgeAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!peeGeeNudgeAudioContext) peeGeeNudgeAudioContext = new AudioContextClass();
+        if (peeGeeNudgeAudioContext.state === "suspended") peeGeeNudgeAudioContext.resume().then(() => { peeGeeNudgeAudioUnlocked = true; }).catch(() => {});
+        else peeGeeNudgeAudioUnlocked = true;
+      } catch (_) {}
+    }
+    document.addEventListener("pointerdown", unlockPeeGeeNudgeAudio, {passive:true});
+    document.addEventListener("keydown", unlockPeeGeeNudgeAudio);
+    function playPeeGeeNudgeSound() {
+      const context = peeGeeNudgeAudioContext;
+      if (!context || !peeGeeNudgeAudioUnlocked || context.state !== "running") return;
+      const now = context.currentTime;
+      [0, 0.16].forEach((offset, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const at = now + offset;
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(index ? 1046.5 : 784, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.075, at + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.19);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(at);
+        oscillator.stop(at + 0.2);
+        oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+      });
+    }
     function peeGeeShowContextualNudge() {
       if (!peeGeeCanShowContextNudge()) return false;
       const bubble = $("peeGeeBubble"), launcher = $("peeGeeLauncher");
@@ -6920,6 +6965,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       bubble.classList.remove("is-updating","is-visible");
       void bubble.offsetWidth;
       bubble.classList.add("is-visible","is-updating");
+      playPeeGeeNudgeSound();
       const previousEmotion = peeGeeData?.emotion || "Focused";
       setPeeGeeExpression("Happy");
       launcher.classList.add("peegee-nudge-attention");
