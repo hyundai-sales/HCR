@@ -6840,7 +6840,23 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       ]
     };
     let peeGeeRecentContext = null;
+    let peeGeePersonalActivityProfile = null;
     let peeGeeContextCount = Object.create(null);
+    function peeGeeApplyPersonalActivityProfile(profile) {
+      if (!profile || typeof profile !== "object") return;
+      peeGeePersonalActivityProfile = profile;
+      const counts = profile.counts && typeof profile.counts === "object" ? profile.counts : {};
+      const ranked = Object.entries(counts).sort((a,b) => Number(b[1]) - Number(a[1]));
+      if (ranked.length) peeGeeRecentContext = ranked[0][0];
+    }
+    function peeGeeLoadPersonalActivityProfile() {
+      const account = String(authorizedUser?.email || "").trim().toLowerCase();
+      if (!account) return;
+      submitRequest("peeGeePersonalActivityProfileGet", {silent:true}).then(result => {
+        if (String(authorizedUser?.email || "").trim().toLowerCase() !== account) return;
+        peeGeeApplyPersonalActivityProfile(result?.peeGeePersonalActivityProfile);
+      }).catch(error => console.warn("PeeGee personal activity profile unavailable:", error));
+    }
     let peeGeeNextNudgeAt = Date.now() + 3 * 1000;
     let peeGeeNudgeTimer = null;
     let peeGeeBubbleHideTimer = null;
@@ -7017,6 +7033,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }
       const result = await submitRequest("peeGeeGet", {payload:JSON.stringify({}),silent:true});
       if (!result || result.success === false || !result.peeGee) throw new Error(result?.error || "PeeGee activity data is unavailable.");
+      peeGeeLoadPersonalActivityProfile();
       peeGeeRender(result.peeGee, isRefresh);
     }
     function startPeeGeeRefresh() {
