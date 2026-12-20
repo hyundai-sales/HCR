@@ -6748,7 +6748,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         return;
       }
       const dashboard = $("applicationsDashboard");
-      const carousel = $("teamRerModuleCarousel");
+      const carousel = $("appNav");
       if (!dashboard || !carousel || widget.classList.contains("hidden")) return;
       const dashboardRect = dashboard.getBoundingClientRect();
       const carouselRect = carousel.getBoundingClientRect();
@@ -6783,7 +6783,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }
     }
     const peeGeeDashboard = $("applicationsDashboard");
-    const peeGeeCarousel = $("teamRerModuleCarousel") || document.querySelector(".rer-carousel-stage")?.parentElement;
+    const peeGeeCarousel = $("appNav");
     if ("ResizeObserver" in window) {
       const peeGeePositionObserver = new ResizeObserver(positionPeeGee);
       if (peeGeeDashboard) peeGeePositionObserver.observe(peeGeeDashboard);
