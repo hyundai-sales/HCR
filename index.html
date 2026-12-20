@@ -6741,13 +6741,13 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     function positionPeeGee() {
       const widget = $("peeGeeWidget");
       const dashboard = $("applicationsDashboard");
-      const carousel = $("teamRerModuleCarousel");
+      const carousel = $("teamRerModuleCarousel") || document.querySelector(".rer-carousel-stage")?.parentElement;
       if (!widget || !dashboard || widget.classList.contains("hidden")) return;
       const dashboardRect = dashboard.getBoundingClientRect();
       const carouselRect = carousel?.getBoundingClientRect();
       const gapTop = dashboardRect.bottom;
       const gapBottom = carouselRect && carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
-      widget.style.top = Math.round(gapTop + (gapBottom - gapTop) / 2) + "px";
+      widget.style.top = Math.round(gapTop + (gapBottom - gapTop) * 0.52) + "px";
       widget.style.left = "auto";
       widget.style.right = "clamp(18px,3vw,42px)";
       widget.style.transform = "translateY(-50%)";
