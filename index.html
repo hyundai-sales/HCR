@@ -6740,14 +6740,23 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     let peeGeeMessagePool = [];
     function positionPeeGee() {
       const widget = $("peeGeeWidget");
+      if (!widget) return;
+      // The module companion has its own header-right dock. Never carry Main Menu
+      // inline coordinates into a module or override its module-specific CSS.
+      if (document.body.classList.contains("peegee-module-mode")) {
+        ["top","left","right","transform"].forEach(property => widget.style.removeProperty(property));
+        return;
+      }
+      const nav = $("appNav"), section = $("appSection");
+      const onMainMenu = nav && !nav.classList.contains("hidden") && section && !section.classList.contains("hidden");
       const dashboard = $("applicationsDashboard");
-      const carousel = $("teamRerModuleCarousel") || document.querySelector(".rer-carousel-stage")?.parentElement;
-      if (!widget || !dashboard || widget.classList.contains("hidden")) return;
+      const carousel = $("teamRerModuleCarousel");
+      if (!onMainMenu || !dashboard || widget.classList.contains("hidden")) return;
       const dashboardRect = dashboard.getBoundingClientRect();
       const carouselRect = carousel?.getBoundingClientRect();
       const gapTop = dashboardRect.bottom;
       const gapBottom = carouselRect && carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
-      widget.style.setProperty("top", Math.round(gapTop + (gapBottom - gapTop) / 2) + "px", "important");
+      widget.style.setProperty("top", Math.round(gapTop + (gapBottom - gapTop) * 0.54) + "px", "important");
       widget.style.setProperty("left", "auto", "important");
       widget.style.setProperty("right", "clamp(18px,3vw,42px)", "important");
       widget.style.setProperty("transform", "translateY(-50%)", "important");
