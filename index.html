@@ -6868,10 +6868,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     document.addEventListener("click", event => {
       const target = event.target?.closest?.("button,a,[role='button']");
       if (!target || target.closest("#peeGeeWidget,#peeGeePanel")) return;
-      const label = [target.getAttribute("aria-label"),target.getAttribute("title"),target.innerText,target.textContent].filter(Boolean).join(" ").toLowerCase().replace(/\\s+/g," ");
+      const label = [target.getAttribute("aria-label"),target.getAttribute("title"),target.innerText,target.textContent].filter(Boolean).join(" ").toLowerCase().replace(/\s+/g," ");
       if (/price list|amortization/.test(label)) peeGeeRecordContextualActivity("priceList");
       else if (/promo|discount|cash back|cashback/.test(label)) peeGeeRecordContextualActivity("promos");
-      else if (/specification|\\bspecs\\b|vehicle details|vehicle features/.test(label)) peeGeeRecordContextualActivity("specs");
+      else if (/specification|\bspecs\b|vehicle details|vehicle features/.test(label)) peeGeeRecordContextualActivity("specs");
       else if (/credit application|new application|saved application/.test(label)) peeGeeRecordContextualActivity("application");
       else if (/vehicle quotation|quotation/.test(label)) peeGeeRecordContextualActivity("quotation");
     }, true);
