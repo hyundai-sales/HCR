@@ -6747,16 +6747,17 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         ["top","left","right","transform"].forEach(property => widget.style.removeProperty(property));
         return;
       }
-      const nav = $("appNav"), section = $("appSection");
-      const onMainMenu = nav && !nav.classList.contains("hidden") && section && !section.classList.contains("hidden");
       const dashboard = $("applicationsDashboard");
       const carousel = $("teamRerModuleCarousel");
-      if (!onMainMenu || !dashboard || widget.classList.contains("hidden")) return;
+      if (!dashboard || !carousel || widget.classList.contains("hidden")) return;
       const dashboardRect = dashboard.getBoundingClientRect();
-      const carouselRect = carousel?.getBoundingClientRect();
+      const carouselRect = carousel.getBoundingClientRect();
+      // Main Menu is the only view where both dashboard and module carousel are visible.
+      // appNav is intentionally hidden on mobile, so it must not gate this positioning.
+      if (dashboardRect.width < 2 || dashboardRect.height < 2 || carouselRect.width < 2 || carouselRect.height < 2) return;
       const gapTop = dashboardRect.bottom;
-      const gapBottom = carouselRect && carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
-      widget.style.setProperty("top", Math.round(gapTop + (gapBottom - gapTop) * 0.54) + "px", "important");
+      const gapBottom = carouselRect.top > gapTop ? carouselRect.top : gapTop + 150;
+      widget.style.setProperty("top", Math.round(gapTop + (gapBottom - gapTop) * 0.82) + "px", "important");
       widget.style.setProperty("left", "auto", "important");
       widget.style.setProperty("right", "clamp(18px,3vw,42px)", "important");
       widget.style.setProperty("transform", "translateY(-50%)", "important");
