@@ -22562,7 +22562,7 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
  hint.textContent='Swipe left or right • Tap the center card to open';
  host.append(stage,dots,hint);nav.insertBefore(host,nav.firstChild);
  let items=[],idx=0,lastSwipeAt=0;
- let pointerId=null,startX=0,startY=0,startTime=0,horizontalIntent=false;
+ let pointerId=null,startX=0,startY=0,startTime=0,horizontalIntent=false,dragFrame=0,pendingDragX=0;
  function wrappedOffset(i){
   let offset=i-idx;
   if(items.length>2){if(offset>items.length/2)offset-=items.length;if(offset<-items.length/2)offset+=items.length;}
@@ -22661,9 +22661,10 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    const dx=event.clientX-startX,dy=event.clientY-startY;
    // Track swipe intent without dragging the card under the finger.
    // This prevents quick taps from making the active card jump around.
-   if(!horizontalIntent&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15)horizontalIntent=true;
+   if(!horizontalIntent&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15){horizontalIntent=true;host.classList.add('is-dragging');}
    if(horizontalIntent&&event.pointerType!=='mouse'&&window.matchMedia('(max-width:600px)').matches){
-    positionCards(false,dx);
+    pendingDragX=dx;
+    if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;positionCards(false,pendingDragX);});
    }
   });
  function finishPointer(event,cancelled){
@@ -22672,6 +22673,8 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
   const mobileTouch=event.pointerType!=='mouse'&&window.matchMedia('(max-width:600px)').matches;
   const threshold=mobileTouch?Math.max(22,stage.clientWidth*.07):Math.max(34,stage.clientWidth*.105);
   const shouldMove=!cancelled&&horizontalIntent&&(Math.abs(dx)>=threshold||(Math.abs(dx)>12&&Math.abs(velocity)>(mobileTouch ? .34 : .48)));
+  if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
+  host.classList.remove('is-dragging');
   if(shouldMove){lastSwipeAt=Date.now();moveTo(idx+(dx<0?1:-1),true);}
   else positionCards(true,0);
   pointerId=null;horizontalIntent=false;
@@ -32553,6 +32556,10 @@ body > #teamrerCplTitlePortal{color:#edf8ff!important;-webkit-text-fill-color:#e
  }
  #appSection #teamRerModuleCarousel .rer-carousel-card.is-active{
   box-shadow:0 12px 25px rgba(0,48,91,.17),inset 0 1px 0 #fff!important;
+ }
+ #appSection #teamRerModuleCarousel.is-dragging .rer-carousel-card{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
  }
 }
 </style>
