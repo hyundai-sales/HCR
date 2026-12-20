@@ -30557,7 +30557,7 @@ body > #orgChartEditor #orgCancelBtn:active {
 }
 #appSection #orgChartPage #orgTitleTrigger{
   position:fixed!important;
-  top:calc(var(--teamrer-global-header-bottom,72px) + 8px)!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
   left:50%!important;
   right:auto!important;
   margin:0!important;
@@ -30642,14 +30642,21 @@ body > #orgChartEditor #orgCancelBtn:active {
 <style id="teamrer-org-chart-title-pill-color-match-user-management-v1">
 /* Match User Management title-pill colors only; preserve Organizational Chart sizing and positioning. */
 #appSection #orgChartPage > .org-head .section-title {
-  border-color:rgba(125,190,242,.62)!important;
+  box-sizing:border-box!important;
+  width:max-content!important;max-width:calc(100vw - 28px)!important;
+  margin:0!important;padding:10px 22px!important;text-align:center!important;
+  border:1px solid rgba(125,190,242,.62)!important;border-radius:999px!important;
   background:linear-gradient(135deg,rgba(230,246,255,.14),rgba(40,112,175,.22),rgba(5,28,52,.48))!important;
-  color:#edf8ff!important;
-  -webkit-text-fill-color:#edf8ff!important;
+  color:#edf8ff!important;-webkit-text-fill-color:#edf8ff!important;
+  font-family:inherit!important;font-size:clamp(16px,2.7vw,20px)!important;
+  font-weight:750!important;letter-spacing:.015em!important;line-height:1.3!important;
   text-shadow:0 1px 8px rgba(0,0,0,.25)!important;
   box-shadow:0 8px 24px rgba(0,12,30,.2),inset 0 1px 0 rgba(255,255,255,.22)!important;
   backdrop-filter:blur(18px) saturate(160%)!important;
   -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+}
+@media(max-width:560px){
+  #appSection #orgChartPage > .org-head .section-title{font-size:17px!important;padding:9px 18px!important}
 }
 </style>
 
@@ -32067,6 +32074,7 @@ html.teamrer-main-menu-viewport-locked body #appSection #appNav {
   margin:0!important;
   padding:38px 12px 6px!important;
   overflow:hidden!important;
+  justify-content:center!important;
 }
 #appSection #orgChartPage:not(.hidden) .org-head{
   height:0!important;min-height:0!important;margin:0!important;padding:0!important;
