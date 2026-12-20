@@ -6617,6 +6617,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     }
     window.teamRerSubmitRequest = (action, extra = {}) => submitRequest(action, extra);
     function submitRequest(action, extra = {}) {
+      peeGeeRecordRequestActivity(action, extra);
       const queuedAt = performance.now();
       return new Promise((resolve,reject) => {
         const run = () => {
@@ -6806,6 +6807,116 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const currentPath = new URL(headerMascot.src,location.href).pathname;
       if (!currentPath.endsWith("/" + asset)) headerMascot.src = asset;
     }
+    const peeGeeContextMessages = {
+      specs: [
+        "Checking out Hyundai features? I can help you compare models and variants!",
+        "Want to take a closer look at the specs? Ask me about engine, safety, comfort, or features.",
+        "Comparing Hyundai models? Let's find the details that matter to your customer!"
+      ],
+      promos: [
+        "Looking for a great deal? I can help you check the latest Hyundai promos!",
+        "Got a customer interested? Let's find the promo that fits their needs.",
+        "Want to compare available discounts and financing offers? I'm ready!"
+      ],
+      priceList: [
+        "Need another Price List? I can help you get the right PDF ready!",
+        "Preparing a customer quotation? Your Price List and amortization details are just a tap away.",
+        "Psst! Need a different Price List or amortization computation? Ask me!"
+      ],
+      application: [
+        "Working on a Credit Application? I can help with the process and requirements.",
+        "Need a hand with an application? Ask me before you move to the next step!",
+        "Let's get that Credit Application ready. I'm here if you need a quick guide!"
+      ],
+      quotation: [
+        "Preparing a vehicle quotation? I can help you check the available models and options.",
+        "Got a customer waiting for figures? Let's get that vehicle quotation ready!",
+        "Need help with a Hyundai quotation? PeeGee is just one tap away!"
+      ],
+      general: [
+        "Psst! Need a hand with your Hyundai sales tools? I'm right here!",
+        "Got a customer question? Let's work through it together!",
+        "Need vehicle info, promos, a PDF, or application help? Just tap me!"
+      ]
+    };
+    let peeGeeRecentContext = null;
+    let peeGeeContextCount = Object.create(null);
+    let peeGeeNextNudgeAt = Date.now() + 8 * 60 * 1000;
+    let peeGeeNudgeTimer = null;
+    let peeGeeBubbleHideTimer = null;
+    let peeGeeLastNudgeKey = "";
+    let peeGeeNudgeMessageIndex = Object.create(null);
+    function peeGeeRecordContextualActivity(type) {
+      if (!type || !peeGeeContextMessages[type]) return;
+      peeGeeRecentContext = type;
+      peeGeeContextCount[type] = (peeGeeContextCount[type] || 0) + 1;
+      peeGeeNextNudgeAt = Date.now() + 4 * 60 * 1000;
+    }
+    function peeGeeRecordRequestActivity(action) {
+      const map = {
+        generate:"priceList",
+        creditApplication:"application",
+        creditDraftAutoSave:"application",
+        creditHistorySave:"application",
+        creditHistoryPdf:"application",
+        vehicleQuotationPdf:"quotation",
+        vehicleQuotationVehiclesGet:"quotation",
+        promoInventoryGet:"promos"
+      };
+      peeGeeRecordContextualActivity(map[action]);
+    }
+    document.addEventListener("click", event => {
+      const target = event.target?.closest?.("button,a,[role='button']");
+      if (!target || target.closest("#peeGeeWidget,#peeGeePanel")) return;
+      const label = [target.getAttribute("aria-label"),target.getAttribute("title"),target.innerText,target.textContent].filter(Boolean).join(" ").toLowerCase().replace(/\\s+/g," ");
+      if (/price list|amortization/.test(label)) peeGeeRecordContextualActivity("priceList");
+      else if (/promo|discount|cash back|cashback/.test(label)) peeGeeRecordContextualActivity("promos");
+      else if (/specification|\\bspecs\\b|vehicle details|vehicle features/.test(label)) peeGeeRecordContextualActivity("specs");
+      else if (/credit application|new application|saved application/.test(label)) peeGeeRecordContextualActivity("application");
+      else if (/vehicle quotation|quotation/.test(label)) peeGeeRecordContextualActivity("quotation");
+    }, true);
+    function peeGeeCanShowContextNudge() {
+      const widget = $("peeGeeWidget"), panel = $("peeGeePanel");
+      if (!widget || widget.hidden || widget.classList.contains("hidden") || !panel?.hidden) return false;
+      if (document.body.classList.contains("peegee-chat-open")) return false;
+      if (document.visibilityState !== "visible") return false;
+      if (document.activeElement?.matches?.("input,textarea,select,[contenteditable='true']")) return false;
+      if (document.querySelector("[role='dialog']:not([hidden]),.modal-overlay:not(.hidden),#pdfPages .pdf-printing-stage")) return false;
+      return true;
+    }
+    function peeGeeShowContextualNudge() {
+      if (!peeGeeCanShowContextNudge()) return false;
+      const bubble = $("peeGeeBubble"), launcher = $("peeGeeLauncher");
+      if (!bubble || !launcher) return false;
+      const type = peeGeeRecentContext || "general";
+      const pool = peeGeeContextMessages[type] || peeGeeContextMessages.general;
+      let index = peeGeeNudgeMessageIndex[type] || 0;
+      let message = pool[index % pool.length];
+      if (message === peeGeeLastNudgeKey && pool.length > 1) message = pool[(index + 1) % pool.length];
+      peeGeeNudgeMessageIndex[type] = (pool.indexOf(message) + 1) % pool.length;
+      peeGeeLastNudgeKey = message;
+      bubble.textContent = message;
+      bubble.classList.remove("is-updating","is-visible");
+      void bubble.offsetWidth;
+      bubble.classList.add("is-visible","is-updating");
+      launcher.classList.add("peegee-nudge-attention");
+      const previousEmotion = peeGeeData?.emotion || "Focused";
+      setPeeGeeExpression("Happy");
+      if (peeGeeBubbleHideTimer) clearTimeout(peeGeeBubbleHideTimer);
+      peeGeeBubbleHideTimer = setTimeout(() => {
+        bubble.classList.remove("is-visible","is-updating");
+        launcher.classList.remove("peegee-nudge-attention");
+        setPeeGeeExpression(previousEmotion);
+      }, 6500);
+      return true;
+    }
+    function startPeeGeeContextualNudges() {
+      if (peeGeeNudgeTimer) return;
+      peeGeeNudgeTimer = setInterval(() => {
+        if (Date.now() < peeGeeNextNudgeAt || !peeGeeCanShowContextNudge()) return;
+        if (peeGeeShowContextualNudge()) peeGeeNextNudgeAt = Date.now() + 9 * 60 * 1000;
+      }, 30000);
+    }
     function peeGeeNotifyUser(title, body, tag) {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
       const options = {body:String(body || "").slice(0,220),icon:"./icons/icon-192.png",badge:"./icons/icon-192.png",tag:String(tag || "peegee-update"),renotify:false};
@@ -6896,8 +7007,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       setPeeGeeHeaderMood(data.emotion);
       peeGeeMessagePool = peeGeeBuildMessagePool(data, isRefresh);
       peeGeeMessageIndex = 0;
-      peeGeeShowNextMessage();
-      if (!peeGeeRotationTimer) peeGeeRotationTimer = setInterval(peeGeeShowNextMessage, 12000);
+      startPeeGeeContextualNudges();
     }
     async function loadPeeGee(isRefresh = false) {
       // The backend scopes activity by authenticated role: organization, team, or individual.
@@ -7950,6 +8060,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         panel.style.setProperty("--peegee-origin-y",y+"px");
       }
       function openChat(){
+        $("peeGeeBubble")?.classList.remove("is-visible","is-updating");
+        $("peeGeeLauncher")?.classList.remove("peegee-nudge-attention");
+        if(peeGeeBubbleHideTimer)clearTimeout(peeGeeBubbleHideTimer);
         syncPeeGeeQuickActionsRole();
         refreshPeeGeeShortcutUsage();
         if(peeGeeCloseFallback){clearTimeout(peeGeeCloseFallback);peeGeeCloseFallback=null;}
@@ -31448,7 +31561,33 @@ body:has(> #peeGeePanel:not([hidden])):has(#appSection #appNav:not(.hidden)) #ap
 /* PeeGee docks at the destination module after assistant-driven navigation. */
 body.peegee-module-mode #peeGeeWidget{position:fixed!important;top:calc(var(--teamrer-global-header-height,72px) + 7px)!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;width:76px!important;height:68px!important;max-width:76px!important;gap:0!important;transform:none!important;z-index:15000!important;pointer-events:none!important}
 body.peegee-module-mode #peeGeeLauncher{display:flex!important;flex:0 0 76px!important;width:76px!important;height:68px!important;pointer-events:auto!important;cursor:pointer!important}
-body.peegee-module-mode #peeGeeBubble{display:none!important}
+body.peegee-module-mode #peeGeeBubble{
+  display:block!important;position:absolute!important;
+  right:calc(100% + 9px)!important;left:auto!important;top:50%!important;bottom:auto!important;
+  width:min(260px,calc(100vw - 112px))!important;max-width:calc(100vw - 112px)!important;
+  padding:10px 12px!important;border:1px solid rgba(255,255,255,.95)!important;
+  border-radius:14px!important;background:rgba(255,255,255,.98)!important;color:#123b5d!important;
+  box-shadow:0 8px 24px rgba(0,35,70,.22)!important;font-size:11px!important;
+  line-height:1.4!important;text-align:center!important;white-space:normal!important;
+  opacity:0!important;visibility:hidden!important;transform:translateY(-50%) scale(.97)!important;
+  transition:opacity .22s ease,transform .22s ease,visibility .22s ease!important;
+  pointer-events:none!important;z-index:3!important;
+}
+#peeGeeBubble.is-visible{
+  opacity:1!important;visibility:visible!important;transform:translateY(-50%) scale(1)!important;
+}
+#peeGeeBubble.is-updating{animation:peeGeeBubblePop .28s ease-out both!important}
+@keyframes peeGeeBubblePop{from{opacity:0;transform:translateY(-50%) scale(.94)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+#peeGeeLauncher.peegee-nudge-attention .peegee-launcher-mascot{
+  animation:peeGeeNudgeWave .85s ease-in-out 2!important;transform-origin:50% 85%!important;
+}
+@keyframes peeGeeNudgeWave{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-7deg) translateY(-4px)}55%{transform:rotate(7deg) translateY(-6px)}80%{transform:rotate(-3deg) translateY(-2px)}}
+@media(max-width:480px){
+  body.peegee-module-mode #peeGeeBubble{right:calc(100% + 7px)!important;width:calc(100vw - 94px)!important;max-width:calc(100vw - 94px)!important;padding:9px 10px!important;font-size:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #peeGeeBubble.is-updating,#peeGeeLauncher.peegee-nudge-attention .peegee-launcher-mascot{animation:none!important}
+}
 body.peegee-module-mode #peeGeePanel{position:fixed!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) scale(1)!important}
 @media(max-width:480px){body.peegee-module-mode #peeGeeWidget{top:calc(var(--teamrer-global-header-height,72px) + 5px)!important;right:max(8px,env(safe-area-inset-right))!important;width:64px!important;height:58px!important;max-width:64px!important}body.peegee-module-mode #peeGeeLauncher{flex-basis:64px!important;width:64px!important;height:58px!important}body.peegee-module-mode #peeGeePanel{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) scale(1)!important}}
 </style>
