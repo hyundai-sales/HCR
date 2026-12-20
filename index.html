@@ -6841,7 +6841,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     };
     let peeGeeRecentContext = null;
     let peeGeeContextCount = Object.create(null);
-    let peeGeeNextNudgeAt = Date.now() + 8 * 60 * 1000;
+    let peeGeeNextNudgeAt = Date.now() + 15 * 1000;
     let peeGeeNudgeTimer = null;
     let peeGeeBubbleHideTimer = null;
     let peeGeeLastNudgeKey = "";
@@ -6850,7 +6850,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (!type || !peeGeeContextMessages[type]) return;
       peeGeeRecentContext = type;
       peeGeeContextCount[type] = (peeGeeContextCount[type] || 0) + 1;
-      peeGeeNextNudgeAt = Date.now() + 4 * 60 * 1000;
+      peeGeeNextNudgeAt = Date.now() + 5 * 1000;
     }
     function peeGeeRecordRequestActivity(action) {
       const map = {
@@ -6914,8 +6914,8 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (peeGeeNudgeTimer) return;
       peeGeeNudgeTimer = setInterval(() => {
         if (Date.now() < peeGeeNextNudgeAt || !peeGeeCanShowContextNudge()) return;
-        if (peeGeeShowContextualNudge()) peeGeeNextNudgeAt = Date.now() + 9 * 60 * 1000;
-      }, 30000);
+        if (peeGeeShowContextualNudge()) peeGeeNextNudgeAt = Date.now() + 60 * 1000;
+      }, 1000);
     }
     function peeGeeNotifyUser(title, body, tag) {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
