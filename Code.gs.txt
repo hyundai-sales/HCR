@@ -6922,6 +6922,42 @@ function getAuditLogs_(user, payloadText) {
   return { rows: rows, total: rows.length, capped: rows.length >= 500 };
 }
 
+function getPeeGeePersonalActivityProfile_(user) {
+  const email = String(user && user.email || '').trim().toLowerCase();
+  if (!email) throw new Error('Authenticated account is required.');
+  const sheet = ensureTeamRerAuditSheet_();
+  const last = sheet.getLastRow();
+  const profile = { counts: {}, recent: [], total: 0, updatedAt: new Date().toISOString() };
+  if (last < 2) return profile;
+  const start = Math.max(2, last - 4999);
+  const values = sheet.getRange(start, 1, last - start + 1, TEAM_RER_AUDIT_HEADERS_.length).getValues();
+  const now = Date.now();
+  const classify = action => {
+    const a = String(action || '').toLowerCase();
+    if (/generate|pricelist|price.?list|amortization/.test(a)) return 'priceList';
+    if (/creditapplication|creditdraft|credithistory/.test(a)) return 'application';
+    if (/vehiclequotation/.test(a)) return 'quotation';
+    if (/promo|srp|banig/.test(a)) return 'promos';
+    if (/vehicle|variant|model|spec/.test(a)) return 'specs';
+    return '';
+  };
+  values.forEach(row => {
+    if (String(row[2] || '').trim().toLowerCase() !== email || String(row[7] || '').toUpperCase() !== 'SUCCESS') return;
+    const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    if (!date || isNaN(date.getTime()) || now - date.getTime() > 180 * 86400000) return;
+    const category = classify(row[4]);
+    if (!category) return;
+    const ageDays = Math.max(0, (now - date.getTime()) / 86400000);
+    const weight = ageDays <= 7 ? 3 : ageDays <= 30 ? 2 : 1;
+    profile.counts[category] = (profile.counts[category] || 0) + weight;
+    profile.total++;
+    profile.recent.push({ category: category, timestamp: date.getTime() });
+  });
+  profile.recent.sort((a,b) => b.timestamp - a.timestamp);
+  profile.recent = profile.recent.slice(0, 12);
+  return profile;
+}
+
 function getUserActivityLogs_(user, payloadText) {
   requireTeamRerSuperAdminAccess_(user);
   let filter = {};
@@ -8350,6 +8386,8 @@ function doPost(e) {
       invalidateTeamRerWorksheetCache_();
     } else if (params.action === 'auditLogsGet') {
       result.auditLogs = getAuditLogs_(user, params.payload);
+    } else if (params.action === 'peeGeePersonalActivityProfileGet') {
+      result.peeGeePersonalActivityProfile = getPeeGeePersonalActivityProfile_(user);
     } else if (params.action === 'userActivityLogsGet') {
       result.userActivityLogs = getUserActivityLogs_(user, params.payload);
     } else if (params.action === 'peeGeeActionUsageGet') {
