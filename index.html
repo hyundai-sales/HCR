@@ -6903,8 +6903,6 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (!widget || widget.hidden || widget.classList.contains("hidden") || !panel?.hidden) return false;
       if (document.body.classList.contains("peegee-chat-open")) return false;
       if (document.visibilityState !== "visible") return false;
-      if (document.activeElement?.matches?.("input,textarea,select,[contenteditable='true']")) return false;
-      if (document.querySelector("[role='dialog']:not([hidden]),.modal-overlay:not(.hidden),#pdfPages .pdf-printing-stage")) return false;
       return true;
     }
     function peeGeeShowContextualNudge() {
