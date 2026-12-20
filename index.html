@@ -31574,10 +31574,10 @@ body.peegee-module-mode #peeGeeBubble{
   pointer-events:none!important;z-index:3!important;
 }
 #peeGeeBubble{
-  opacity:0!important;visibility:hidden!important;
+  display:none!important;opacity:0!important;visibility:hidden!important;
   transition:opacity .22s ease,visibility .22s ease!important;
 }
-#peeGeeBubble.is-visible{opacity:1!important;visibility:visible!important}
+#peeGeeBubble.is-visible{display:block!important;opacity:1!important;visibility:visible!important}
 body.peegee-module-mode #peeGeeBubble.is-visible{
   transform:translateY(-50%) scale(1)!important;
 }
