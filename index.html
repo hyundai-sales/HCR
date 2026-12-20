@@ -6842,6 +6842,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     let peeGeeRecentContext = null;
     let peeGeePersonalActivityProfile = null;
     let peeGeeContextCount = Object.create(null);
+    let peeGeeLastTrackedAt = Object.create(null);
     function peeGeeApplyPersonalActivityProfile(profile) {
       if (!profile || typeof profile !== "object") return;
       peeGeePersonalActivityProfile = profile;
@@ -6867,6 +6868,11 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       peeGeeRecentContext = type;
       peeGeeContextCount[type] = (peeGeeContextCount[type] || 0) + 1;
       peeGeeNextNudgeAt = Date.now() + 5 * 1000;
+      const lastTracked = Number(peeGeeLastTrackedAt[type]) || 0;
+      if (Date.now() - lastTracked > 60000) {
+        peeGeeLastTrackedAt[type] = Date.now();
+        submitRequest("peeGeePersonalActivityTrack", {payload:JSON.stringify({category:type}),silent:true}).catch(error => console.warn("PeeGee activity event not saved:", error));
+      }
     }
     function peeGeeRecordRequestActivity(action) {
       const map = {
