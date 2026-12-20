@@ -15237,10 +15237,7 @@ body>#teamRerAnnouncementConfirm.hidden{display:none!important}
     overscroll-behavior-y:auto!important;
     touch-action:pan-y!important;
   }
-  /* Existing title placement is top:-21px; move it down exactly 8px on mobile. */
-  #appSection #orgChartPage #orgTitleTrigger {
-    top:-13px!important;
-  }
+  /* Title position is shared with User Management below the measured global header. */
 }
 </style>
 
@@ -17295,6 +17292,15 @@ body #orgChartEditor #orgCancelBtn {
 /* Organizational Chart: clickable title pill and centered Add/Edit Position modal. */
 #orgChartPage .org-head{padding:0!important;min-height:58px!important;justify-content:center!important}
 #orgChartPage .org-head-title{width:100%!important}
+body:has(#appSection #orgChartPage:not(.hidden)) #appSection #orgChartPage #orgTitleTrigger{
+  position:fixed!important;
+  top:calc(var(--teamrer-global-header-height,72px) + 8px)!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  z-index:1401!important;
+  margin:0!important;
+}
 #orgChartPage .org-title-trigger{cursor:pointer!important;user-select:none!important}
 #orgChartPage .org-title-trigger:focus-visible{outline:2px solid #80bce8!important;outline-offset:4px!important}
 #orgChartPage #orgAddBtn{display:none!important}
@@ -21466,7 +21472,7 @@ html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
 #orgChartPage #orgChartTree.org-tree{
   display:flex!important;flex:1 1 auto!important;min-height:0!important;
   width:100%!important;padding:3px 2px!important;gap:0!important;
-  overflow:hidden!important;align-content:space-evenly!important;
+  overflow:hidden!important;justify-content:space-evenly!important;
 }
 #orgChartPage #orgChartTree .org-level-wrap{flex:0 0 auto!important;width:100%!important;margin:0!important}
 #orgChartPage #orgChartTree .org-level-title,
