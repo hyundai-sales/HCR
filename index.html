@@ -6302,7 +6302,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         return;
       }
       // Throttle writes while still keeping the rolling expiry current.
-      if (now - lastActivityWrite >= 15000 || !lastActivityWrite) {
+      if (now - lastActivityWrite >= 1000 || !lastActivityWrite) {
         saveLastActivity(now);
       }
     }
@@ -6453,7 +6453,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (!getLastActivity()) saveLastActivity(getSessionStartedAt() || Date.now());
       clearIdleMonitor(false);
       checkIdleTimeout();
-      idleCheckTimer = window.setInterval(checkIdleTimeout, 15000);
+      idleCheckTimer = window.setInterval(checkIdleTimeout, 1000);
     }
 
     // Capture user activity before module/chat handlers can stop propagation.
