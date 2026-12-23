@@ -5495,25 +5495,36 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     let loadingHideTimer = null;
     let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null,authParticleStartedAt=0;
     const authLogoImage=new Image();authLogoImage.crossOrigin="anonymous";authLogoImage.src="https://cdn.simpleicons.org/hyundai/FFFFFF";
-    const hyundaiAuthSound=new Audio("./assets/hyundai_sound.mp3");hyundaiAuthSound.preload="auto";hyundaiAuthSound.volume=.25;
-    let hyundaiAuthSoundUnlocked=false;
+    let hyundaiAuthAudioContext=null,hyundaiAuthAudioBuffer=null,hyundaiAuthAudioLoadPromise=null;
     function unlockHyundaiAuthSound(){
-      if(hyundaiAuthSoundUnlocked)return;
-      hyundaiAuthSound.muted=true;hyundaiAuthSound.volume=0;
       try{
-        const attempt=hyundaiAuthSound.play();
-        if(attempt&&attempt.then)attempt.then(()=>{
-          hyundaiAuthSound.pause();hyundaiAuthSound.currentTime=0;
-          hyundaiAuthSound.muted=false;hyundaiAuthSound.volume=.25;
-          hyundaiAuthSoundUnlocked=true;
-        }).catch(error=>{
-          hyundaiAuthSound.muted=false;hyundaiAuthSound.volume=.25;
-          console.debug("Hyundai auth sound unlock deferred:",error);
-        });
-      }catch(error){
-        hyundaiAuthSound.muted=false;hyundaiAuthSound.volume=.25;
-        console.debug("Hyundai auth sound unlock unavailable:",error);
-      }
+        const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+        if(!AudioContextClass)return;
+        if(!hyundaiAuthAudioContext||hyundaiAuthAudioContext.state==="closed")hyundaiAuthAudioContext=new AudioContextClass();
+        if(hyundaiAuthAudioContext.state==="suspended")hyundaiAuthAudioContext.resume().catch(error=>console.debug("Hyundai audio context resume:",error));
+        if(!hyundaiAuthAudioBuffer&&!hyundaiAuthAudioLoadPromise){
+          hyundaiAuthAudioLoadPromise=fetch("./assets/hyundai_sound.mp3").then(response=>{
+            if(!response.ok)throw new Error("Hyundai tone asset returned "+response.status);
+            return response.arrayBuffer();
+          }).then(data=>hyundaiAuthAudioContext.decodeAudioData(data)).then(buffer=>{
+            hyundaiAuthAudioBuffer=buffer;
+          }).catch(error=>{
+            hyundaiAuthAudioLoadPromise=null;
+            console.warn("Hyundai auth tone preload:",error);
+          });
+        }
+      }catch(error){console.debug("Hyundai auth audio unavailable:",error);}
+    }
+    function playHyundaiAuthSound(){
+      try{
+        const context=hyundaiAuthAudioContext;
+        if(!context||!hyundaiAuthAudioBuffer)return false;
+        if(context.state==="suspended")context.resume().catch(error=>console.warn("Hyundai audio resume:",error));
+        const source=context.createBufferSource(),gain=context.createGain();
+        source.buffer=hyundaiAuthAudioBuffer;gain.gain.value=.25;
+        source.connect(gain);gain.connect(context.destination);source.start(0);
+        return true;
+      }catch(error){console.warn("Hyundai auth sound playback:",error);return false;}
     }
     function stopAuthParticleAnimation(){if(authParticleFrame)cancelAnimationFrame(authParticleFrame);authParticleFrame=0;if(authParticleResize)window.removeEventListener("resize",authParticleResize);authParticleResize=null;}
     function startAuthParticleAnimation(){
@@ -5588,12 +5599,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const wait=Math.max(0,2600-(performance.now()-authParticleStartedAt));
       loadingHideTimer=window.setTimeout(()=>{
         $("authParticleStatus").textContent="ACCESS VERIFIED";overlay.classList.add("is-auth-success");
-        try{
-          hyundaiAuthSound.pause();hyundaiAuthSound.currentTime=0;
-          hyundaiAuthSound.muted=false;hyundaiAuthSound.volume=.25;
-          const p=hyundaiAuthSound.play();
-          if(p&&p.catch)p.catch(e=>console.warn("Hyundai sound playback blocked:",e));
-        }catch(e){console.warn("Hyundai sound playback:",e);}
+        if(!playHyundaiAuthSound())console.warn("Hyundai auth tone is not ready or audio playback is unavailable.");
         loadingHideTimer=window.setTimeout(()=>{stopAuthParticleAnimation();hideLoading();},820);
       },wait);
     }
@@ -21581,7 +21587,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const slides=Array.from(root.querySelectorAll(".peegee-intro-slide"));
   const count=document.getElementById("peeGeeIntroCount");
   const progress=document.getElementById("peeGeeIntroProgress");
-  const next=document.getElementById("peeGeeIntroNext");
   const next=document.getElementById("peeGeeIntroNext");
   let index=0,opened=false,lockedScrollY=0,bodyLockSnapshot=null,slideTimer=null;
   function lockOnboardingViewport(){
