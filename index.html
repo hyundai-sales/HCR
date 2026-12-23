@@ -9291,7 +9291,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         // Prioritize workspace hydration so Credit Application never waits for
         // PeeGee's optional knowledge catalogue or visual assets.
         const appStartupDataPromise = (async()=>{
-          window.setPeeGeeIntroLoadState?.("Loading TEAM RER workspace",0,19,false);
+          window.setPeeGeeIntroLoadState?.("Loading TEAM RER workspace",0,20,false);
           const peeGeeVisualPreload = Promise.resolve(window.preloadPeeGeeForIntro?.()).catch(error=>{
             console.warn("PeeGee visual preload:",error);
           });
@@ -9312,7 +9312,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
             setMessage($("resultMessage"),error.message || "Workspace data could not be loaded. Refresh and try again.","error");
             throw error;
           });
-          window.setPeeGeeIntroLoadState?.("Loading PeeGee resources",12,19,false);
+          window.setPeeGeeIntroLoadState?.("Loading PeeGee resources",12,20,false);
           await loadPeeGee().then(()=>{
             window.bumpPeeGeeIntroLoadState?.("PeeGee activity data ready");
           });
@@ -9322,7 +9322,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
             console.warn("PeeGee knowledge preload:",error);
           });
           await Promise.all([peeGeeVisualPreload,teamRerAssetPreload]);
-          window.setPeeGeeIntroLoadState?.("All required resources are ready",19,19,true);
+          window.setPeeGeeIntroLoadState?.("All required resources are ready",20,20,true);
         })().catch(error=>{
           console.warn("Onboarding preload:",error);
           window.setPeeGeeIntroLoadState?.("Some resources could not be loaded. Retry to continue.",0,1,false,true);
