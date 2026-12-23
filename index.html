@@ -5495,13 +5495,13 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     let loadingHideTimer = null;
     let authParticleFrame=0,authParticles=[],authParticleTargets=[],authParticleResize=null,authParticleStartedAt=0;
     const authLogoImage=new Image();authLogoImage.crossOrigin="anonymous";authLogoImage.src="https://cdn.simpleicons.org/hyundai/FFFFFF";
-    let hyundaiAuthAudioContext=null,hyundaiAuthAudioBuffer=null,hyundaiAuthAudioLoadPromise=null;
+    let hyundaiAuthAudioContext=null,hyundaiAuthAudioBuffer=null,hyundaiAuthAudioLoadPromise=null,hyundaiAuthAudioResumePromise=null;
     function unlockHyundaiAuthSound(){
       try{
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)return;
         if(!hyundaiAuthAudioContext||hyundaiAuthAudioContext.state==="closed")hyundaiAuthAudioContext=new AudioContextClass();
-        if(hyundaiAuthAudioContext.state==="suspended")hyundaiAuthAudioContext.resume().catch(error=>console.debug("Hyundai audio context resume:",error));
+        if(hyundaiAuthAudioContext.state==="suspended")hyundaiAuthAudioResumePromise=hyundaiAuthAudioContext.resume().catch(error=>{console.warn("Hyundai audio context resume:",error);return false;});
         if(!hyundaiAuthAudioBuffer&&!hyundaiAuthAudioLoadPromise){
           hyundaiAuthAudioLoadPromise=fetch("./assets/hyundai_sound.mp3").then(response=>{
             if(!response.ok)throw new Error("Hyundai tone asset returned "+response.status);
@@ -5516,11 +5516,15 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       }catch(error){console.debug("Hyundai auth audio unavailable:",error);}
     }
     function playHyundaiAuthSound(){
-      const play=()=>{
+      const play=async()=>{
         try{
           const context=hyundaiAuthAudioContext;
           if(!context||!hyundaiAuthAudioBuffer)return false;
-          if(context.state==="suspended")context.resume().catch(error=>console.warn("Hyundai audio resume:",error));
+          if(context.state==="suspended"){
+            hyundaiAuthAudioResumePromise=hyundaiAuthAudioResumePromise||context.resume();
+            await hyundaiAuthAudioResumePromise;
+          }
+          if(context.state!=="running")return false;
           const source=context.createBufferSource(),gain=context.createGain();
           source.buffer=hyundaiAuthAudioBuffer;gain.gain.value=.25;
           source.connect(gain);gain.connect(context.destination);source.start(0);
