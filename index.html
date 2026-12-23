@@ -6090,8 +6090,8 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     const appNavForViewObserver=$("appNav");
     if(appNavForViewObserver) appViewObserver.observe(appNavForViewObserver,{attributes:true,attributeFilter:["class"]});
 
-    // Every account has a fixed 24-hour session measured from successful sign-in.
-    // Activity never extends this deadline; Firebase local persistence survives app restarts.
+    // Every account has a rolling 24-hour session measured from its latest app activity.
+    // Firebase local persistence survives app restarts; activity extends the expiry deadline.
     const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
     const SESSION_STARTED_KEY_PREFIX = "teamRerSessionStarted:";
     const ADMIN_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -6428,15 +6428,15 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
 
     function checkIdleTimeout() {
       if (!currentUser || !authorizedUser) return;
-      const sessionStartedAt = getSessionStartedAt();
-      if (sessionStartedAt && Date.now() - sessionStartedAt >= SESSION_MAX_AGE_MS) {
+      const sessionActivityAt = getLastActivity() || getSessionStartedAt();
+      if (sessionActivityAt && Date.now() - sessionActivityAt >= SESSION_MAX_AGE_MS) {
         signOutForInactivity();
         return;
       }
       if (adminScreenLocked) return;
       const lastActivity = getLastActivity();
       if (!lastActivity) {
-        saveLastActivity();
+        saveLastActivity(sessionActivityAt || Date.now());
         return;
       }
       if (isAdminSession() && Date.now() - lastActivity >= ADMIN_LOCK_TIMEOUT_MS) {
@@ -6445,7 +6445,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     }
 
     function startIdleMonitor() {
-      if (!getLastActivity()) saveLastActivity();
+      if (!getLastActivity()) saveLastActivity(getSessionStartedAt() || Date.now());
       clearIdleMonitor(false);
       checkIdleTimeout();
       idleCheckTimer = window.setInterval(checkIdleTimeout, 15000);
@@ -16928,8 +16928,13 @@ body #orgChartEditor #orgCancelBtn {
       if (isFreshGoogleSignIn || !sessionStartedAt) {
         sessionStartedAt = Date.now();
         setSessionStartedAt(sessionStartedAt, user);
+        saveLastActivity(sessionStartedAt);
+      } else if (!getLastActivity()) {
+        // Migrate existing fixed-expiry sessions without granting extra time.
+        saveLastActivity(sessionStartedAt);
       }
-      if (Date.now() - sessionStartedAt >= SESSION_MAX_AGE_MS) {
+      const sessionActivityAt = getLastActivity() || sessionStartedAt;
+      if (Date.now() - sessionActivityAt >= SESSION_MAX_AGE_MS) {
         clearSessionStartedAt(user);
         clearIdleMonitor(true);
         teamRerFreshGoogleSignInPending = false;
@@ -21586,7 +21591,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     return preloadAssetGroup(assets,"Downloading PeeGee resources");
   }
   function preloadTeamRerResources(){
-    const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","hyundai-cainta-cover.jpg","icons/team-rer-192.png","icons/team-rer-512.png"];
+    const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","icons/team-rer-192.png","icons/team-rer-512.png"];
     // Audio is fetched and cached on first actual playback; it must not compete
     // with startup downloads or delay entry into the app.
     return preloadAssetGroup(requiredAssets,"Downloading TEAM RER resources");
