@@ -3917,11 +3917,11 @@ body > #peeGeeBackdrop[hidden]{display:none!important}
 #peeGeeIntro .peegee-intro-count{color:#a9c6dc;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #peeGeeIntro .peegee-intro-track{width:clamp(90px,17vw,190px);height:4px;overflow:hidden;border-radius:9px;background:rgba(174,213,240,.16)}
 #peeGeeIntro .peegee-intro-track span{display:block;width:16.666%;height:100%;border-radius:9px;background:linear-gradient(90deg,#1387c7,#67d1ff);transition:width .2s ease}
-#peeGeeIntro .peegee-intro-actions{display:flex;gap:8px}
-#peeGeeIntro .peegee-intro-actions button{width:auto;min-width:94px;min-height:42px;margin:0;padding:9px 16px;border-radius:11px;font-size:12px}
-#peeGeeIntro .peegee-intro-back{border:1px solid rgba(171,211,239,.25);background:rgba(255,255,255,.06);color:#d9eafa}
-#peeGeeIntro .peegee-intro-next{background:linear-gradient(135deg,#1388c8,#07528a);color:white;box-shadow:0 6px 17px rgba(0,94,154,.3)}
-#peeGeeIntro .peegee-intro-actions button:disabled{opacity:.35;cursor:default}
+#peeGeeIntro .peegee-intro-next{justify-self:center;min-width:130px;min-height:46px;margin:0;padding:11px 28px;border:1px solid rgba(151,220,255,.35);border-radius:13px;background:linear-gradient(135deg,#1388c8,#07528a);color:white;font-size:13px;font-weight:800;letter-spacing:.3px;box-shadow:0 8px 22px rgba(0,94,154,.35)}
+#peeGeeIntro .peegee-intro-next[hidden]{display:none!important}
+#peeGeeIntro .peegee-intro-bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#peeGeeIntro .peegee-intro-progress{grid-column:1/4;grid-row:1;justify-content:center}
+#peeGeeIntro .peegee-intro-next:not([hidden]){grid-column:2;grid-row:1}
 body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!important}
 @media(max-width:720px){
  #peeGeeIntro{padding:0}
@@ -3951,6 +3951,24 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
  #peeGeeIntro .peegee-intro-points{grid-template-columns:1fr}
  #peeGeeIntro .peegee-intro-copy>p:not(.peegee-intro-kicker){font-size:11px}
  #peeGeeIntro .peegee-intro-visual{min-height:165px}
+}
+#peeGeeIntro .peegee-intro-visual:has(.peegee-demo-window){min-height:0;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
+#peeGeeIntro .peegee-demo-window{position:relative;z-index:1;width:min(76%,330px);min-height:420px;max-width:330px;padding:14px 11px 16px;border:5px solid #101a25;border-radius:34px;background:linear-gradient(160deg,#0b2944,#061a2c);box-shadow:0 22px 42px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18);transform:perspective(900px) rotateY(-7deg) rotateZ(-3deg)}
+#peeGeeIntro .peegee-demo-window:before{content:"";position:absolute;top:6px;left:50%;width:62px;height:12px;transform:translateX(-50%);border-radius:0 0 10px 10px;background:#050c14}
+#peeGeeIntro .peegee-demo-bar{margin:13px 0 12px;padding-bottom:9px}
+#peeGeeIntro .peegee-demo-label{font-size:7px;letter-spacing:.7px}
+#peeGeeIntro .peegee-demo-question{max-width:91%;margin-bottom:10px;padding:9px 10px;font-size:10px;border-radius:12px 12px 4px 12px}
+#peeGeeIntro .peegee-demo-answer{gap:7px;padding:9px;font-size:9px;line-height:1.5;border-radius:4px 12px 12px 12px}
+#peeGeeIntro .peegee-demo-avatar{flex-basis:24px;width:24px;height:24px;border-radius:8px;font-size:10px}
+#peeGeeIntro .peegee-demo-source{margin:9px 0 0 30px;padding-top:7px;font-size:8px}
+#peeGeeIntro .peegee-demo-window:after{content:"";position:absolute;z-index:-1;left:-34px;bottom:-55px;width:95px;height:205px;border-radius:55px 45px 35px 35px;background:linear-gradient(110deg,#d99b78 0%,#f0b999 42%,#b8795d 100%);transform:rotate(25deg);box-shadow:inset -9px 0 13px rgba(85,39,25,.18)}
+@media(max-width:720px){
+ #peeGeeIntro .peegee-intro-visual:has(.peegee-demo-window){min-height:0;height:auto;padding:0}
+ #peeGeeIntro .peegee-demo-window{width:min(78%,290px);min-height:350px;padding:12px 9px;border-width:4px;border-radius:29px}
+ #peeGeeIntro .peegee-demo-bar{margin:12px 0 9px;padding-bottom:7px}
+ #peeGeeIntro .peegee-demo-question{font-size:9px;padding:8px}
+ #peeGeeIntro .peegee-demo-answer{font-size:8px;padding:8px}
+ #peeGeeIntro .peegee-demo-window:after{left:-28px;bottom:-43px;width:78px;height:160px}
 }
 @media(prefers-reduced-motion:reduce){
  #peeGeeIntro .peegee-intro-slide,#peeGeeIntro .peegee-intro-track span{transition:none!important}
@@ -4366,7 +4384,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       <div class="peegee-intro-download-meta"><span class="peegee-intro-download-label" id="peeGeeIntroLoadLabel">Preparing PeeGee</span><span class="peegee-intro-download-count" id="peeGeeIntroLoadCount">0%</span></div>
       <div class="peegee-intro-download-track"><span id="peeGeeIntroLoadBar"></span></div>
     </div>
-    <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><div class="peegee-intro-actions"><button type="button" class="peegee-intro-back" id="peeGeeIntroBack" disabled>Back</button><button type="button" class="peegee-intro-next" id="peeGeeIntroNext" disabled>Loading resources…</button></div></div>
+    <div class="peegee-intro-bottom"><div class="peegee-intro-progress"><span class="peegee-intro-count" id="peeGeeIntroCount">01 / 06</span><div class="peegee-intro-track"><span id="peeGeeIntroProgress"></span></div></div><button type="button" class="peegee-intro-next" id="peeGeeIntroNext" hidden>Start</button></div>
   </div>
 </div>
 
@@ -21543,9 +21561,9 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const slides=Array.from(root.querySelectorAll(".peegee-intro-slide"));
   const count=document.getElementById("peeGeeIntroCount");
   const progress=document.getElementById("peeGeeIntroProgress");
-  const back=document.getElementById("peeGeeIntroBack");
   const next=document.getElementById("peeGeeIntroNext");
-  let index=0,opened=false,touchStartX=0,lockedScrollY=0,bodyLockSnapshot=null;
+  const next=document.getElementById("peeGeeIntroNext");
+  let index=0,opened=false,touchStartX=0,lockedScrollY=0,bodyLockSnapshot=null,slideTimer=null;
   function lockOnboardingViewport(){
     lockedScrollY=window.scrollY||window.pageYOffset||0;
     bodyLockSnapshot={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,overflow:document.body.style.overflow};
@@ -21581,9 +21599,11 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     if(loadCount)loadCount.textContent=percent+"%";
     if(loadBar)loadBar.style.width=percent+"%";
     introReady=!!ready;introFailed=!!failed;
-    next.disabled=index===slides.length-1&&!introReady&&!introFailed;
-    next.textContent=index===slides.length-1?(introReady?"START CHAT":introFailed?"RETRY DOWNLOADS":"Loading resources…"):"Next";
+    next.hidden=!introReady&&!introFailed;
+    next.disabled=false;
+    next.textContent=introReady?"Start":"Retry downloads";
     next.classList.toggle("is-ready",introReady);
+    if(introReady||introFailed){clearInterval(slideTimer);slideTimer=null;}
   }
   window.setPeeGeeIntroLoadState=setLoadState;
   window.bumpPeeGeeIntroLoadState=label=>{
@@ -21632,13 +21652,10 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     slides.forEach((slide,i)=>{const active=i===index;slide.classList.toggle("is-active",active);slide.setAttribute("aria-hidden",String(!active));});
     count.textContent=String(index+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
     progress.style.width=((index+1)/slides.length*100)+"%";
-    back.disabled=index===0;
-    next.disabled=index===slides.length-1&&!introReady&&!introFailed;
-    next.textContent=index===slides.length-1?(introReady?"START CHAT":introFailed?"RETRY DOWNLOADS":"Loading resources…"):"Next";
   }
   function close(){
     if(!opened||!introReady)return;
-    opened=false;root.hidden=true;
+    opened=false;clearInterval(slideTimer);slideTimer=null;root.hidden=true;
     document.removeEventListener("keydown",onKeydown,true);
     document.removeEventListener("touchmove",blockOnboardingScroll,{capture:true});
     document.removeEventListener("wheel",blockOnboardingScroll,{capture:true});
@@ -21654,25 +21671,25 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     if(event.key==="ArrowRight"){event.preventDefault();advance(1);}
     else if(event.key==="ArrowLeft"){event.preventDefault();advance(-1);}
   }
-  function advance(delta){
-    const target=index+delta;
-    if(target<0)return;
-    if(target>=slides.length){if(introReady)close();return;}
-    index=target;render();
+  function advance(){
+    if(!opened||introReady||introFailed)return;
+    index=(index+1)%slides.length;
+    render();
   }
   window.showPeeGeeIntro=function(){
     if(opened)return;
     index=0;render();opened=true;root.hidden=false;
+    next.hidden=!introReady&&!introFailed;
     lockOnboardingViewport();
+    clearInterval(slideTimer);
+    if(!introReady&&!introFailed)slideTimer=setInterval(advance,3000);
     document.addEventListener("keydown",onKeydown,true);
     document.addEventListener("touchmove",blockOnboardingScroll,{capture:true,passive:false});
     document.addEventListener("wheel",blockOnboardingScroll,{capture:true,passive:false});
   };
-  back.addEventListener("click",()=>advance(-1));
   next.addEventListener("click",()=>{
     if(introFailed){location.reload();return;}
-    if(index===slides.length-1){if(introReady)close();return;}
-    advance(1);
+    if(introReady)close();
   });
   root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
   root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
