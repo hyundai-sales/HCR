@@ -4326,9 +4326,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         <div class="teamrer-login-emblem"><img src="https://cdn.simpleicons.org/hyundai/FFFFFF" alt="Hyundai"></div>
         <p class="teamrer-login-overline">HYUNDAI CAINTA</p>
         <h2 class="login-welcome-title">Your sales workspace.<br><span>One secure sign-in.</span></h2>
-        <p class="teamrer-login-description">Access your sales tools, vehicle information, promotions, and team resources in one place.</p>
+        
         <div class="teamrer-login-divider"><span>AUTHORIZED TEAM MEMBERS</span></div>
-        <button id="loginBtn" class="google" type="button"><span class="teamrer-google-mark" aria-hidden="true">G</span><span>Continue with Google</span></button>
+        <button id="loginBtn" class="google" type="button"><span class="teamrer-google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4.1 6v5h6.6c3.9-3.6 6.1-8.8 6.1-14.7z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4 16.1 4 9.2 8.5 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg></span><span>Continue with Google</span></button>
         <div id="loginMessage" class="message">Use your authorized HCR Sales Google account to continue.</div>
         <div class="teamrer-login-security"><span aria-hidden="true">▣</span> Secure authentication powered by Google</div>
       </section>
@@ -21746,6 +21746,37 @@ html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
   #orgChartPage #orgChartTree .org-person{min-height:36px!important;padding-top:3px!important;padding-bottom:3px!important}
   #orgChartPage #orgChartTree .org-avatar{width:22px!important;height:22px!important;min-width:22px!important}
   #orgChartPage #orgChartTree .org-level-connector{height:3px!important;min-height:3px!important}
+}
+</style>
+
+<style id="teamrer-login-copy-fit-google-mark-v1">
+/* Login-only: three balanced content rows after removing the secondary paragraph. */
+html body:has(#loginSection:not(.hidden)) #loginSection{
+  grid-template-rows:repeat(3,minmax(0,auto))!important;
+  align-content:center!important;
+  justify-items:stretch!important;
+  gap:clamp(16px,2.5svh,22px)!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{
+  width:100%!important;max-width:100%!important;margin:0!important;
+  font-size:clamp(25px,4.2svh,34px)!important;
+  line-height:1.18!important;letter-spacing:-.65px!important;
+  text-wrap:balance!important;overflow-wrap:normal!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-google-mark{
+  display:grid!important;place-items:center!important;
+  width:27px!important;height:27px!important;flex:0 0 27px!important;
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-google-mark svg{
+  display:block!important;width:27px!important;height:27px!important;overflow:visible!important;
+}
+html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
+  gap:12px!important;white-space:nowrap!important;
+}
+@media(max-height:650px){
+  html body:has(#loginSection:not(.hidden)) #loginSection{gap:12px!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{font-size:clamp(22px,4svh,29px)!important}
 }
 </style>
 </body>
