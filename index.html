@@ -6296,7 +6296,12 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     function recordUserActivity() {
       if (!currentUser || !authorizedUser || adminScreenLocked) return;
       const now = Date.now();
-      // Throttle writes while still keeping the shared timestamp current.
+      const previousActivity = getLastActivity() || getSessionStartedAt();
+      if (previousActivity && now - previousActivity >= SESSION_MAX_AGE_MS) {
+        signOutForInactivity();
+        return;
+      }
+      // Throttle writes while still keeping the rolling expiry current.
       if (now - lastActivityWrite >= 15000 || !lastActivityWrite) {
         saveLastActivity(now);
       }
