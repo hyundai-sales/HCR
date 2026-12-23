@@ -3976,6 +3976,20 @@ body.peegee-intro-open{overflow:hidden!important;overscroll-behavior:none!import
  #peeGeeIntro .peegee-demo-answer{font-size:8px;padding:8px}
  #peeGeeIntro .peegee-demo-window:after{left:-28px;bottom:-43px;width:78px;height:160px}
 }
+#peeGeeIntro .peegee-intro-visual:has(.peegee-demo-window){position:relative;width:min(100%,390px);height:min(100%,490px);min-height:0;aspect-ratio:2/3;margin:auto;padding:0;border:0;border-radius:0;background:url("./assets/peegee-phone-hand.svg") center center/contain no-repeat;box-shadow:none;overflow:visible}
+#peeGeeIntro .peegee-demo-window{position:absolute;left:25%;top:8%;width:61%;height:70%;min-height:0;max-width:none;display:flex;flex-direction:column;gap:5px;padding:7% 3% 3%;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;transform:perspective(900px) rotateY(-2deg) rotateZ(-1.5deg)}
+#peeGeeIntro .peegee-demo-window:before,#peeGeeIntro .peegee-demo-window:after{display:none}
+#peeGeeIntro .peegee-demo-bar{flex:0 0 auto;margin:8px 0 5px;padding-bottom:5px;gap:4px}
+#peeGeeIntro .peegee-demo-avatar{flex:0 0 19px;width:19px;height:19px;border-radius:6px}
+#peeGeeIntro .peegee-demo-head strong{font-size:7px}
+#peeGeeIntro .peegee-demo-head small{font-size:4.5px}
+#peeGeeIntro .peegee-demo-minimize{font-size:10px}
+#peeGeeIntro .peegee-demo-question{max-width:94%;margin:2px 0 4px auto;padding:5px 6px;font-size:6px;line-height:1.35;border-radius:8px 8px 3px 8px}
+#peeGeeIntro .peegee-demo-answer{gap:4px;padding:5px;font-size:5.5px;line-height:1.4;border-radius:3px 8px 8px 8px}
+#peeGeeIntro .peegee-demo-answer .peegee-demo-avatar{flex-basis:16px;width:16px;height:16px}
+#peeGeeIntro .peegee-demo-source{margin:3px 0 0 20px;padding-top:4px;font-size:5px}
+#peeGeeIntro .peegee-intro-visual:has(.peegee-demo-window) .peegee-demo-window:after{display:block;content:"";position:static;z-index:auto;width:100%;height:22px;min-height:22px;margin-top:auto;border:1px solid rgba(164,199,225,.28);border-radius:7px;background:rgba(5,24,41,.88);box-shadow:none;transform:none}
+@media(max-width:720px){#peeGeeIntro .peegee-intro-visual:has(.peegee-demo-window){width:min(100%,310px);height:min(43vh,370px);min-height:0;aspect-ratio:2/3;padding:0}#peeGeeIntro .peegee-demo-window{left:25%;top:8%;width:61%;height:70%;padding:7% 3% 3%}#peeGeeIntro .peegee-demo-bar{margin:7px 0 4px;padding-bottom:4px}#peeGeeIntro .peegee-demo-question{font-size:5.5px;padding:4px 5px}#peeGeeIntro .peegee-demo-answer{font-size:5px;padding:4px}}
 @media(prefers-reduced-motion:reduce){
  #peeGeeIntro .peegee-intro-slide,#peeGeeIntro .peegee-intro-track span{transition:none!important}
 }
