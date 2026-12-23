@@ -21779,6 +21779,69 @@ html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
   gap:12px!important;white-space:nowrap!important;
 }
 </style>
+
+<style id="teamrer-login-true-viewport-center-v1">
+/* Keep the Hyundai brand header at the top; center the complete sign-in panel
+   independently against the actual visible viewport. */
+@media screen{
+  html:has(body #loginSection:not(.hidden)),
+  body:has(#loginSection:not(.hidden)){
+    width:100%!important;height:100%!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+  body:has(#loginSection:not(.hidden)){
+    position:fixed!important;inset:0!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap{
+    display:block!important;position:fixed!important;inset:0!important;
+    box-sizing:border-box!important;width:100vw!important;
+    height:100vh!important;height:100svh!important;min-height:0!important;
+    max-height:100svh!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap>header.brand{
+    position:absolute!important;top:0!important;left:0!important;right:0!important;
+    z-index:5!important;width:100%!important;margin:0!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap>.card{
+    position:absolute!important;top:50%!important;left:50%!important;
+    transform:translate(-50%,-50%)!important;
+    box-sizing:border-box!important;display:block!important;
+    width:min(560px,calc(100vw - 28px))!important;
+    height:auto!important;min-height:0!important;
+    max-height:calc(100svh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    margin:0!important;padding:clamp(10px,2.5vw,18px)!important;
+    overflow:visible!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap>.card>#loginSection{
+    box-sizing:border-box!important;display:flex!important;
+    flex-direction:column!important;align-items:stretch!important;
+    justify-content:center!important;gap:clamp(7px,1.5svh,14px)!important;
+    width:100%!important;height:auto!important;min-height:0!important;
+    max-height:calc(100svh - 64px)!important;
+    margin:0!important;padding:clamp(16px,4vw,26px)!important;
+    overflow:visible!important;text-align:center!important;
+  }
+}
+@media screen and (max-width:600px){
+  body:has(#loginSection:not(.hidden)) main.wrap>.card{
+    width:calc(100vw - 28px)!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap>.card>#loginSection{
+    gap:clamp(6px,1.25svh,11px)!important;
+    padding:clamp(14px,4vw,22px)!important;
+  }
+}
+@media screen and (max-height:650px){
+  body:has(#loginSection:not(.hidden)) main.wrap>.card{
+    max-height:calc(100svh - 20px)!important;padding:8px!important;
+  }
+  body:has(#loginSection:not(.hidden)) main.wrap>.card>#loginSection{
+    gap:5px!important;padding:12px!important;
+  }
+}
+</style>
+
 </body>
 
 <style id="teamrer-mobile-one-screen-dashboard-final">
