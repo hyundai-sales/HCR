@@ -21760,13 +21760,7 @@ html.teamrer-org-chart-active body #orgChartPage:not(.hidden){
 </style>
 
 <style id="teamrer-login-copy-fit-google-mark-v1">
-/* Login-only: three balanced content rows after removing the secondary paragraph. */
-html body:has(#loginSection:not(.hidden)) #loginSection{
-  grid-template-rows:repeat(3,minmax(0,auto))!important;
-  align-content:center!important;
-  justify-items:stretch!important;
-  gap:clamp(16px,2.5svh,22px)!important;
-}
+/* Preserve the original eight login elements; only the headline and Google mark are refined. */
 html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{
   width:100%!important;max-width:100%!important;margin:0!important;
   font-size:clamp(25px,4.2svh,34px)!important;
@@ -21783,10 +21777,6 @@ html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-google-mark svg
 }
 html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
   gap:12px!important;white-space:nowrap!important;
-}
-@media(max-height:650px){
-  html body:has(#loginSection:not(.hidden)) #loginSection{gap:12px!important}
-  html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{font-size:clamp(22px,4svh,29px)!important}
 }
 </style>
 </body>
@@ -22133,6 +22123,85 @@ html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
 }
 </style>
 
+
+<style id="teamrer-login-mobile-eight-row-repair-v1">
+@media(max-width:600px){
+  html body:has(#loginSection:not(.hidden)) main.wrap{
+    grid-template-rows:88px minmax(0,1fr)!important;
+    gap:8px!important;
+    padding: max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand{
+    box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;height:88px!important;min-height:88px!important;max-height:88px!important;
+    margin:0!important;padding:7px 12px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .teamrer-brand-lockup{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:center!important;gap:12px!important;width:auto!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .logo{
+    display:block!important;width:46px!important;height:42px!important;flex:0 0 46px!important;
+    margin:0!important;object-fit:contain!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .teamrer-brand-copy h1{
+    margin:0!important;font-size:clamp(19px,5vw,24px)!important;line-height:1.12!important;
+    white-space:nowrap!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand .teamrer-brand-copy .app-caption{
+    margin:3px 0 0!important;font-size:13px!important;line-height:1.1!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>.card{
+    min-height:0!important;height:auto!important;max-height:none!important;
+    padding:12px 16px!important;overflow:hidden!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>.card>#loginSection{
+    display:grid!important;
+    grid-template-rows:repeat(8,min-content)!important;
+    grid-auto-rows:min-content!important;
+    align-content:center!important;justify-items:stretch!important;align-items:center!important;
+    gap:clamp(4px,1.1svh,8px)!important;
+    width:100%!important;height:100%!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:visible!important;text-align:center!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-eyebrow,
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-overline,
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-divider,
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security,
+  html body:has(#loginSection:not(.hidden)) #loginSection #loginMessage{margin:0!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-emblem{
+    display:grid!important;width:42px!important;height:42px!important;min-height:42px!important;
+    margin:0 auto!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-emblem img{
+    width:29px!important;height:29px!important;object-fit:contain!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{
+    font-size:clamp(22px,6vw,29px)!important;line-height:1.12!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{
+    width:100%!important;height:50px!important;min-height:50px!important;max-height:50px!important;
+    margin:0!important;flex:none!important;
+  }
+}
+@media(max-width:600px) and (max-height:650px){
+  html body:has(#loginSection:not(.hidden)) main.wrap{grid-template-rows:76px minmax(0,1fr)!important}
+  html body:has(#loginSection:not(.hidden)) main.wrap>header.brand{
+    height:76px!important;min-height:76px!important;max-height:76px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) main.wrap>.card{padding:8px 13px!important}
+  html body:has(#loginSection:not(.hidden)) main.wrap>.card>#loginSection{gap:3px!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-emblem{
+    width:34px!important;height:34px!important;min-height:34px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-emblem img{
+    width:24px!important;height:24px!important;
+  }
+  html body:has(#loginSection:not(.hidden)) #loginSection .login-welcome-title{font-size:22px!important}
+  html body:has(#loginSection:not(.hidden)) #loginSection #loginBtn{height:44px!important;min-height:44px!important;max-height:44px!important}
+}
+</style>
 </html>
 
 <style id="team-rer-activity-logs-role-visibility-guard">
