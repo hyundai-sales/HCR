@@ -21583,7 +21583,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   const progress=document.getElementById("peeGeeIntroProgress");
   const next=document.getElementById("peeGeeIntroNext");
   const next=document.getElementById("peeGeeIntroNext");
-  let index=0,opened=false,touchStartX=0,lockedScrollY=0,bodyLockSnapshot=null,slideTimer=null;
+  let index=0,opened=false,lockedScrollY=0,bodyLockSnapshot=null,slideTimer=null;
   function lockOnboardingViewport(){
     lockedScrollY=window.scrollY||window.pageYOffset||0;
     bodyLockSnapshot={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,overflow:document.body.style.overflow};
@@ -21628,7 +21628,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   window.setPeeGeeIntroLoadState=setLoadState;
   window.bumpPeeGeeIntroLoadState=label=>{
     introLoadDone++;
-    setLoadState(label,introLoadDone,19,false,false);
+    setLoadState(label,introLoadDone,20,false,false);
   };
   async function preloadAsset(src){
     const absolute=new URL(src,location.href).href;
@@ -21651,7 +21651,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
   async function preloadAssetGroup(assets,label){
     await Promise.all(assets.map(async src=>{
       const shortName=src.split("/").pop();
-      setLoadState("Downloading "+shortName,introLoadDone,19,false,false);
+      setLoadState("Downloading "+shortName,introLoadDone,20,false,false);
       await preloadAsset(src);
       window.bumpPeeGeeIntroLoadState?.("Downloaded "+shortName);
     }));
@@ -21661,7 +21661,7 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     return preloadAssetGroup(assets,"Downloading PeeGee resources");
   }
   function preloadTeamRerResources(){
-    const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","icons/team-rer-192.png","icons/team-rer-512.png"];
+    const requiredAssets=["HyundaiSansHeadOffice-Medium.ttf","HyundaiSansHeadOffice-Regular.ttf","HyundaiSansTextOffice-Bold.ttf","icons/team-rer-192.png","icons/team-rer-512.png","assets/peegee-phone-hand.svg"];
     // Audio is fetched and cached on first actual playback; it must not compete
     // with startup downloads or delay entry into the app.
     return preloadAssetGroup(requiredAssets,"Downloading TEAM RER resources");
@@ -21688,8 +21688,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     if(key==="f5"||((event.ctrlKey||event.metaKey)&&key==="r")){
       event.preventDefault();event.stopImmediatePropagation();return;
     }
-    if(event.key==="ArrowRight"){event.preventDefault();advance(1);}
-    else if(event.key==="ArrowLeft"){event.preventDefault();advance(-1);}
   }
   function advance(){
     if(!opened||introReady||introFailed)return;
@@ -21711,8 +21709,6 @@ body.peegee-chat-open > #peeGeePanel:not([hidden]) {
     if(introFailed){location.reload();return;}
     if(introReady)close();
   });
-  root.addEventListener("touchstart",event=>{touchStartX=event.changedTouches[0]?.clientX||0;},{passive:true});
-  root.addEventListener("touchend",event=>{const dx=(event.changedTouches[0]?.clientX||0)-touchStartX;if(Math.abs(dx)>65)advance(dx<0?1:-1);},{passive:true});
   render();
 })();
 </script>
