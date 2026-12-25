@@ -33014,3 +33014,63 @@ html body:has(#loginSection:not(.hidden)) #loginSection{
   }
 }
 </style>
+
+
+<style id="teamrer-iphone-landscape-main-menu-scroll-v2">
+/* iPhone landscape main menu remains naturally scrollable; module screens
+   retain their existing independent scrolling behavior. */
+@supports (-webkit-touch-callout:none) {
+  @media screen and (orientation:landscape) and (max-width:950px) and (max-height:520px) {
+    html:has(#appSection:not(.hidden) #appNav:not(.hidden)) {
+      height:auto!important;
+      min-height:100%!important;
+      overflow-x:hidden!important;
+      overflow-y:auto!important;
+      -webkit-overflow-scrolling:touch!important;
+      overscroll-behavior-y:auto!important;
+    }
+    body:has(#appSection:not(.hidden) #appNav:not(.hidden)) {
+      height:auto!important;
+      min-height:100svh!important;
+      overflow-x:hidden!important;
+      overflow-y:visible!important;
+      overscroll-behavior-y:auto!important;
+    }
+    body:has(#appSection:not(.hidden) #appNav:not(.hidden)) > .wrap {
+      height:auto!important;
+      min-height:100svh!important;
+    }
+    body:has(#appSection:not(.hidden) #appNav:not(.hidden)) > .wrap > .card {
+      height:auto!important;
+      min-height:calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+      overflow:visible!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) {
+      flex:1 0 auto!important;
+      min-height:0!important;
+      max-height:none!important;
+      overflow:visible!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav {
+      height:auto!important;
+      min-height:calc(100svh - 105px)!important;
+      max-height:none!important;
+      overflow:visible!important;
+      grid-template-rows:auto auto minmax(145px,auto) auto!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav nav.app-nav {
+      min-height:190px!important;
+      height:auto!important;
+      overflow:visible!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+      min-height:190px!important;
+      height:190px!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+      height:calc(100% - 18px)!important;
+      min-height:150px!important;
+    }
+  }
+}
+</style>
