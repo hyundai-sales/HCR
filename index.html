@@ -32840,3 +32840,177 @@ html body:has(#loginSection:not(.hidden)) #loginSection{
   backdrop-filter:none!important;
 }
 </style>
+
+
+<style id="teamrer-iphone-landscape-dashboard-fit-v1">
+/* iPhone Safari/PWA in landscape: use the short viewport as the constraint.
+   Keep desktop/tablet and all portrait layouts unchanged. */
+@supports (-webkit-touch-callout:none) {
+  @media screen and (orientation:landscape) and (max-width:950px) and (max-height:520px) {
+    html,body {
+      min-height:100%!important;
+      height:100%!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) {
+      height:100svh!important;
+      min-height:0!important;
+      padding:
+        max(4px,env(safe-area-inset-top))
+        max(8px,env(safe-area-inset-right))
+        max(4px,env(safe-area-inset-bottom))
+        max(8px,env(safe-area-inset-left))!important;
+      overflow:hidden!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) > .wrap {
+      width:100%!important;
+      height:100%!important;
+      min-height:0!important;
+      max-width:none!important;
+      margin:0 auto!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) > .wrap > .card {
+      display:flex!important;
+      flex-direction:column!important;
+      width:100%!important;
+      height:100%!important;
+      min-height:0!important;
+      padding:4px 8px!important;
+      overflow:hidden!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) .wrap > .card > .brand {
+      flex:0 0 auto!important;
+      margin:0 0 3px!important;
+      padding:0!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) .brand .logo {
+      width:38px!important;
+      height:25px!important;
+      margin:0 auto 1px!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) .brand h1 {
+      font-size:17px!important;
+      line-height:1.05!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) .brand .app-caption {
+      margin-top:1px!important;
+      font-size:9px!important;
+    }
+    body:not(.printing-quote):not(.printing-financing-quote) #appSection {
+      flex:1 1 0%!important;
+      width:100%!important;
+      min-height:0!important;
+      max-height:100%!important;
+      padding-bottom:max(4px,env(safe-area-inset-bottom))!important;
+      overflow:hidden!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav {
+      display:grid!important;
+      grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)!important;
+      grid-template-rows:auto auto minmax(0,1fr) auto!important;
+      grid-template-areas:
+        "welcome carousel"
+        "announcement carousel"
+        "applications carousel"
+        "signout carousel"!important;
+      align-items:stretch!important;
+      gap:4px 8px!important;
+      width:100%!important;
+      height:100%!important;
+      min-height:0!important;
+      max-height:100%!important;
+      padding:0 4px!important;
+      overflow:hidden!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome {
+      grid-area:welcome!important;
+      min-width:0!important;
+      min-height:42px!important;
+      margin:0!important;
+      padding:4px 8px!important;
+      overflow:hidden!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav > #teamRerAnnouncement {
+      grid-area:announcement!important;
+      height:42px!important;
+      min-height:0!important;
+      margin:0!important;
+      padding:2px 5px!important;
+      overflow:hidden!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav > #applicationsDashboard {
+      grid-area:applications!important;
+      align-self:stretch!important;
+      min-width:0!important;
+      min-height:0!important;
+      max-height:100%!important;
+      margin:0!important;
+      padding:5px 8px!important;
+      overflow:auto!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #appNav nav.app-nav {
+      grid-area:carousel!important;
+      display:flex!important;
+      min-width:0!important;
+      min-height:0!important;
+      height:100%!important;
+      margin:0!important;
+      overflow:hidden!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel {
+      width:100%!important;
+      max-width:100%!important;
+      min-width:0!important;
+      min-height:0!important;
+      height:100%!important;
+      margin:0!important;
+      padding:0!important;
+      overflow:visible!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-stage {
+      width:100%!important;
+      height:calc(100% - 18px)!important;
+      min-height:0!important;
+      perspective:1100px!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-card {
+      width:min(34vw,205px)!important;
+      min-width:0!important;
+      height:clamp(112px,39svh,164px)!important;
+      padding:8px!important;
+      gap:6px!important;
+      border-radius:18px!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon {
+      width:clamp(46px,12vh,58px)!important;
+      height:clamp(46px,12vh,58px)!important;
+      flex-basis:clamp(46px,12vh,58px)!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-icon svg {
+      width:68%!important;
+      height:68%!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-card-title {
+      font-size:clamp(11px,2.2vw,14px)!important;
+      line-height:1.12!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-dots {
+      margin:0!important;
+      gap:5px!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #teamRerModuleCarousel .rer-carousel-hint {
+      display:none!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) .main-menu-account-actions {
+      grid-area:signout!important;
+      min-width:0!important;
+      margin:0!important;
+      padding:0!important;
+    }
+    #appSection:has(#appNav:not(.hidden)) #logoutBtn {
+      min-height:27px!important;
+      padding:3px 10px!important;
+      font-size:10px!important;
+    }
+  }
+}
+</style>
