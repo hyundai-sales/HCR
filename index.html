@@ -22926,10 +22926,6 @@ body.rer-module-launching #teamRerModuleCarousel .rer-carousel-card:not(.is-acti
    // Track swipe intent without dragging the card under the finger.
    // This prevents quick taps from making the active card jump around.
    if(!horizontalIntent&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15){horizontalIntent=true;host.classList.add('is-dragging');}
-   if(horizontalIntent&&event.pointerType!=='mouse'&&window.matchMedia('(max-width:600px)').matches){
-    pendingDragX=dx;
-    if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;positionCards(false,pendingDragX);});
-   }
   });
  function finishPointer(event,cancelled){
   if(pointerId===null||event.pointerId!==pointerId)return;
@@ -33118,5 +33114,19 @@ html body:has(#loginSection:not(.hidden)) #loginSection{
       overflow:hidden!important;
     }
   }
+}
+</style>
+
+<style id="teamrer-main-menu-scroll-and-carousel-no-dip-v4">
+/* Keep the Main Menu fixed: its dashboard must not become an inner vertical scroller. */
+html.teamrer-main-menu-viewport-locked body #appSection #appNav > #applicationsDashboard {
+  overflow:hidden!important;
+  overflow-y:hidden!important;
+  overscroll-behavior:none!important;
+  touch-action:pan-x!important;
+}
+/* Keep card positions steady during the gesture; animate only after release. */
+#appSection #teamRerModuleCarousel.is-dragging .rer-carousel-card {
+  transition:none!important;
 }
 </style>
