@@ -136,6 +136,24 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  const isFirebaseModule = url.origin === 'https://www.gstatic.com'
+    && request.destination === 'script'
+    && url.pathname.startsWith('/firebasejs/11.6.0/');
+  if (isFirebaseModule) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
   if (url.origin !== self.location.origin || !url.pathname.startsWith(APP_SCOPE)) return;
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
