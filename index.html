@@ -17978,7 +17978,7 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
         });
 
         try {
-          updateRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+          updateRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
           if (updateRegistration.waiting && navigator.serviceWorker.controller) {
             showAppUpdatePrompt();
           }
