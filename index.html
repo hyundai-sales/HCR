@@ -5667,6 +5667,40 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     // It is never treated as proof of access: the server authorization request
     // still runs in the background, and every server action verifies access.
     const AUTH_SESSION_CACHE_KEY = "TEAM_RER_AUTH_SESSION_UI_V1";
+    const TEAM_RER_OFFLINE_DB = "TEAM_RER_OFFLINE_DATA_V1";
+    const TEAM_RER_OFFLINE_STORE = "records";
+    let teamRerOfflineDbPromise = null;
+    function openTeamRerOfflineDb() {
+      if (!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB is unavailable."));
+      if (!teamRerOfflineDbPromise) teamRerOfflineDbPromise = new Promise((resolve,reject) => {
+        const request = indexedDB.open(TEAM_RER_OFFLINE_DB,1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(TEAM_RER_OFFLINE_STORE)) db.createObjectStore(TEAM_RER_OFFLINE_STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Offline storage could not be opened."));
+      });
+      return teamRerOfflineDbPromise;
+    }
+    async function teamRerOfflineGet(key) {
+      const db = await openTeamRerOfflineDb();
+      return new Promise((resolve,reject) => {
+        const request = db.transaction(TEAM_RER_OFFLINE_STORE,"readonly").objectStore(TEAM_RER_OFFLINE_STORE).get(key);
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => reject(request.error || new Error("Offline data could not be read."));
+      });
+    }
+    async function teamRerOfflineSet(key,value) {
+      const db = await openTeamRerOfflineDb();
+      return new Promise((resolve,reject) => {
+        const transaction = db.transaction(TEAM_RER_OFFLINE_STORE,"readwrite");
+        transaction.objectStore(TEAM_RER_OFFLINE_STORE).put(value,key);
+        transaction.oncomplete = () => resolve(true);
+        transaction.onerror = () => reject(transaction.error || new Error("Offline data could not be saved."));
+        transaction.onabort = () => reject(transaction.error || new Error("Offline data save was interrupted."));
+      });
+    }
     function readCachedAuthorizedUser(firebaseUser) {
       try {
         const cached = JSON.parse(localStorage.getItem(AUTH_SESSION_CACHE_KEY) || "null");
@@ -5754,6 +5788,43 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       const localHour = new Date().getHours();
       $("userDetails").textContent = (localHour < 12 ? "Good morning" : localHour < 18 ? "Good afternoon" : "Good evening") + ", " + (greetingName || "there") + "!";
       updateTeamRerProfile();
+      if (offline) hydrateOfflineReferenceData().catch(error => console.warn("Offline data hydration:",error));
+    }
+    async function hydrateOfflineReferenceData() {
+      const email = String(authorizedUser?.email || "").trim().toLowerCase();
+      if (!email) return;
+      const [appData,vehicles,orgChart] = await Promise.all([
+        teamRerOfflineGet("appData:" + email).catch(() => null),
+        teamRerOfflineGet("vehicleCatalog").catch(() => null),
+        teamRerOfflineGet("orgChart").catch(() => null)
+      ]);
+      if (appData && String(authorizedUser?.email || "").trim().toLowerCase() === email) {
+        const worksheets = Array.isArray(appData.worksheets) ? appData.worksheets : [];
+        const consultants = Array.isArray(appData.consultants) ? appData.consultants : [];
+        if (worksheets.length) {
+          fillSelect($("worksheet"),worksheets,"Choose worksheet");
+          $("worksheet").value = worksheets.includes("Price List") ? "Price List" : worksheets[0];
+          renderPriceListWorksheetButtons(worksheets);
+          updatePriceListActionAvailability();
+        }
+        if (consultants.length) {
+          fillSelect($("consultant"),consultants,"Select consultant");
+          fillSelect($("creditConsultant"),consultants,"Select Sales Consultant");
+          syncCreditConsultantForRole();
+        }
+      }
+      if (Array.isArray(vehicles) && vehicles.length) {
+        quotationVehicles = vehicles;
+        quotationVehiclesLoaded = true;
+      }
+      if (Array.isArray(orgChart) && orgChart.length) {
+        orgChartRecords = orgChart;
+        orgChartSkeletonRecords = orgChart;
+        orgChartPositionRecords = orgChart.map(record => ({
+          name:String(record.name || "").trim(),position:String(record.position || "").trim()
+        })).filter(record => record.name);
+        if (!$("orgChartPage").classList.contains("hidden")) renderOrgChart();
+      }
     }
     let teamRerProfileExpanded = false;
     function getTeamRerProfilePosition() {
@@ -9382,6 +9453,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         const data = event.data.vehicleQuotationVehicles || [];
         quotationVehicles = data;
         quotationVehiclesLoaded = true;
+        teamRerOfflineSet("vehicleCatalog",data).catch(error => console.warn("Vehicle catalog cache:",error));
         const models = [...new Set(quotationVehicles.map(v => v.model))].sort();
         fillSelect($("quoteModel"), models, "Choose vehicle model");
         if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
@@ -9390,6 +9462,11 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
 
       if (action === "appData") {
         const data = event.data.appData;
+        const offlineEmail = String(authorizedUser?.email || "").trim().toLowerCase();
+        if (offlineEmail) teamRerOfflineSet("appData:" + offlineEmail,{
+          worksheets:Array.isArray(data.worksheets) ? data.worksheets : [],
+          consultants:Array.isArray(data.consultants) ? data.consultants : []
+        }).catch(error => console.warn("Workspace data cache:",error));
         syncUserManagementVisibility();
         // Preserve the user's active worksheet when background appData refreshes.
         // Price List remains the fallback only when no valid worksheet is selected.
@@ -9530,6 +9607,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
           localStorage.setItem(ORG_POSITION_CACHE_KEY,JSON.stringify(orgChartPositionRecords));
           localStorage.setItem(ORG_CHART_CACHE_KEY,JSON.stringify(orgChartSkeletonRecords));
         } catch (_) {}
+        teamRerOfflineSet("orgChart",orgChartRecords).catch(error => console.warn("Organizational Chart cache:",error));
         updateTeamRerProfile();
         if (!$("orgChartPage").classList.contains("hidden")) {
           measureTeamRerDiagnosticRender(action, () => {
@@ -13610,6 +13688,19 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         orgHost.getAttribute("aria-busy") === "true" &&
         !!orgHost.querySelector(".org-skeleton-card");
       if (!preserveExistingSkeleton || !hasVisibleSkeleton) showOrgChartSkeleton();
+      if (!navigator.onLine) {
+        orgChartLoading = false;
+        if (Array.isArray(orgChartRecords) && orgChartRecords.length) renderOrgChart();
+        else if (Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length) {
+          orgChartRecords = orgChartSkeletonRecords;
+          renderOrgChart();
+        } else {
+          const host = $("orgChartTree");
+          if (host) { host.replaceChildren(); host.setAttribute("aria-busy","false"); }
+          setMessage($("orgChartMessage"),"No Organizational Chart has been cached on this device yet. Connect to the internet once to download it.","error");
+        }
+        return Promise.resolve();
+      }
       return submitRequest("orgChartGet", {silent:true}).catch(error => {
         orgChartLoading = false;
         const host = $("orgChartTree");
