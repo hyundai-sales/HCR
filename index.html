@@ -5702,7 +5702,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       // startup, before the live appData response completes. This is only a
       // visual loading state; saved application records still require the
       // normal server-authorized creditHistoryList request in restoreLastAppView().
-      const savedStartupView = readLastAppView();
+      const savedStartupView = arguments[2] ? null : readLastAppView();
       if (savedStartupView && savedStartupView.page === "creditHistoryPage") {
         $("appNav").classList.add("hidden");
         $("creditHistoryPage").classList.remove("hidden");
@@ -17025,6 +17025,21 @@ body #orgChartEditor #orgCancelBtn {
         hideLoading();
         return;
       }
+      if (!navigator.onLine) {
+        const cachedUser = readCachedAuthorizedUser(user);
+        if (cachedUser) {
+          // Offline mode exposes only the cached app shell. Server-backed actions
+          // remain unavailable until the existing authorization flow succeeds online.
+          showCachedWorkspace(user, cachedUser, true);
+          hideLoading();
+        } else {
+          $("loginSection").classList.remove("hidden");
+          $("appSection").classList.add("hidden");
+          $("loginMessage").textContent = "You're offline. Connect to the internet to verify your TEAM RER account.";
+          hideLoading();
+        }
+        return;
+      }
     // Restore the Firebase session first so the server can identify the role.
     // The role-aware idle policy is applied once the authorize response arrives.
     if (authorizationInProgress || pendingAction === "authorize" || authorizedUser) return;
@@ -17111,6 +17126,13 @@ body #orgChartEditor #orgCancelBtn {
 
       startAuthorizationForUser(user);
     });
+
+    window.addEventListener("online", () => {
+      if (!currentUser || authorizationInProgress) return;
+      authorizedUser = null;
+      startAuthorizationForUser(currentUser);
+    });
+
     // TEAM RER Edge Panel: reuse the existing module navigation handlers.
     (() => {
       const edge = document.getElementById("teamRerEdgeNav");
