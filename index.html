@@ -13692,20 +13692,35 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         orgHost.getAttribute("aria-busy") === "true" &&
         !!orgHost.querySelector(".org-skeleton-card");
       if (!preserveExistingSkeleton || !hasVisibleSkeleton) showOrgChartSkeleton();
-      if (!navigator.onLine) {
-        orgChartLoading = false;
-        if (Array.isArray(orgChartRecords) && orgChartRecords.length) renderOrgChart();
-        else if (Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length) {
-          orgChartRecords = orgChartSkeletonRecords;
+      const loadCachedChart = async () => {
+        if (Array.isArray(orgChartRecords) && orgChartRecords.length) return orgChartRecords;
+        const cached = await teamRerOfflineGet("orgChart").catch(() => null);
+        if (Array.isArray(cached) && cached.length) {
+          orgChartRecords = cached;
+          orgChartSkeletonRecords = cached;
+          orgChartPositionRecords = cached.map(record => ({
+            name:String(record.name || "").trim(),position:String(record.position || "").trim()
+          })).filter(record => record.name);
           renderOrgChart();
-        } else {
-          const host = $("orgChartTree");
-          if (host) { host.replaceChildren(); host.setAttribute("aria-busy","false"); }
-          setMessage($("orgChartMessage"),"No Organizational Chart has been cached on this device yet. Connect to the internet once to download it.","error");
+          return cached;
         }
-        return Promise.resolve();
-      }
-      return submitRequest("orgChartGet", {silent:true}).catch(async error => {
+        return [];
+      };
+      return loadCachedChart().then(cachedRecords => {
+        if (!navigator.onLine) {
+          orgChartLoading = false;
+          if (!cachedRecords.length && Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length) {
+            orgChartRecords = orgChartSkeletonRecords;
+            renderOrgChart();
+          } else if (!cachedRecords.length) {
+            const host = $("orgChartTree");
+            if (host) { host.replaceChildren(); host.setAttribute("aria-busy","false"); }
+            setMessage($("orgChartMessage"),"No Organizational Chart has been cached on this device yet. Connect to the internet once to download it.","error");
+          }
+          return;
+        }
+        return submitRequest("orgChartGet", {silent:true});
+      }).catch(async error => {
         orgChartLoading = false;
         const cached = await teamRerOfflineGet("orgChart").catch(() => null);
         if (Array.isArray(cached) && cached.length) {
@@ -16010,18 +16025,23 @@ body #orgChartEditor #orgCancelBtn {
       const loading=document.createElement("option");loading.value="";loading.textContent="Loading vehicles...";modelSelect.appendChild(loading);
       modelSelect.disabled=true;
       try{
-        let data;
-        if (!navigator.onLine) {
-          data = quotationVehicles.length ? quotationVehicles : await teamRerOfflineGet("vehicleCatalog");
-          if (!Array.isArray(data) || !data.length) throw new Error("No vehicle catalog is cached on this device yet. Connect once to download it.");
+        let data = quotationVehicles.length ? quotationVehicles : await teamRerOfflineGet("vehicleCatalog");
+        if (Array.isArray(data) && data.length) {
           quotationVehicles = data;
           quotationVehiclesLoaded = true;
-        } else {
-          const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
-          data=response.vehicleQuotationVehicles||[];
-          quotationVehicles=data;
-          quotationVehiclesLoaded=true;
+          const cachedModels = [...new Set(data.map(vehicle => vehicle.model))].sort();
+          fillSelect(modelSelect,cachedModels,"Choose vehicle model");
+          modelSelect.disabled = false;
+          if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
         }
+        if (!navigator.onLine) {
+          if (!Array.isArray(data) || !data.length) throw new Error("No vehicle catalog is cached on this device yet. Connect once to download it.");
+          return;
+        }
+        const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
+        data=response.vehicleQuotationVehicles||[];
+        quotationVehicles=data;
+        quotationVehiclesLoaded=true;
         const models=[...new Set(data.map(v=>v.model))].sort();
         fillSelect(modelSelect,models,"Choose vehicle model");
         modelSelect.disabled=false;
