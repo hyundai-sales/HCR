@@ -16035,61 +16035,67 @@ body #orgChartEditor #orgCancelBtn {
       const modelSelect=$("quoteModel");
       if(!modelSelect)return;
       modelSelect.replaceChildren();
-      const loading=document.createElement("option");loading.value="";loading.textContent="Loading vehicles...";modelSelect.appendChild(loading);
+      const loading=document.createElement("option");
+      loading.value="";
+      loading.textContent="Loading vehicles...";
+      modelSelect.appendChild(loading);
       modelSelect.disabled=true;
-      try{
-        let data = quotationVehicles.length ? quotationVehicles : null;
-        if (!Array.isArray(data) || !data.length) data = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
-        if (!Array.isArray(data) || !data.length) {
-          try { data = JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY) || "[]"); }
-          catch (_) { data = []; }
-        }
-        if (Array.isArray(data) && data.length) {
-          quotationVehicles = data;
-          quotationVehiclesLoaded = true;
-          const cachedModels = [...new Set(data.map(vehicle => vehicle.model))].sort();
-          fillSelect(modelSelect,cachedModels,"Choose vehicle model");
-          modelSelect.disabled = false;
-          if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
-        }
-        if (!navigator.onLine) {
-          if (!Array.isArray(data) || !data.length) throw new Error("No vehicle catalog is cached on this device yet. Connect once to download it.");
-          return;
-        }
-        const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
-        data=response.vehicleQuotationVehicles||[];
+
+      const applyCatalog = data => {
+        if (!Array.isArray(data) || !data.length) return false;
         quotationVehicles=data;
         quotationVehiclesLoaded=true;
-        teamRerOfflineSet("vehicleCatalog",data).catch(error => console.warn("Vehicle catalog cache:",error));
-        try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(data)); }
-        catch (error) { console.warn("Vehicle catalog local cache:",error); }
-        const models=[...new Set(data.map(v=>v.model))].sort();
+        const models=[...new Set(data.map(vehicle=>String(vehicle.model||"").trim()).filter(Boolean))].sort();
         fillSelect(modelSelect,models,"Choose vehicle model");
         modelSelect.disabled=false;
-        if($("creditFormFields").dataset.built==="yes")refreshCreditVehicleDropdowns();
-      }catch(err){
-        let cached = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
-        if (!Array.isArray(cached) || !cached.length) {
-          try {
-            const localCached = JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY) || "[]");
-            if (Array.isArray(localCached) && localCached.length) cached = localCached;
-          } catch (_) {}
-        }
-        if (Array.isArray(cached) && cached.length) {
-          quotationVehicles = cached;
-          quotationVehiclesLoaded = true;
-          const models = [...new Set(cached.map(vehicle => vehicle.model))].sort();
-          fillSelect(modelSelect,models,"Choose vehicle model");
-          modelSelect.disabled = false;
-          if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
-          if (typeof showTeamRerDynamicIsland === "function") showTeamRerDynamicIsland("Showing the last saved vehicle catalog. Reconnect to refresh.");
+        if ($("creditFormFields")?.dataset.built==="yes") refreshCreditVehicleDropdowns();
+        return models.length>0;
+      };
+
+      try {
+        if (!navigator.onLine) {
+          let cached=quotationVehicles;
+          if (!Array.isArray(cached)||!cached.length) cached=await teamRerOfflineGet("vehicleCatalog").catch(()=>null);
+          if (!Array.isArray(cached)||!cached.length) {
+            try { cached=JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY)||"[]"); }
+            catch (_) { cached=[]; }
+          }
+          if (!applyCatalog(cached)) throw new Error("No vehicle catalog is saved on this device yet. Connect to the internet to download it.");
           return;
         }
+
+        // Online startup must never wait for IndexedDB before requesting the live catalog.
+        const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
+        const liveCatalog=Array.isArray(response?.vehicleQuotationVehicles)?response.vehicleQuotationVehicles:[];
+        if (!applyCatalog(liveCatalog)) throw new Error("The server returned an empty vehicle catalog.");
+        teamRerOfflineSet("vehicleCatalog",liveCatalog).catch(error=>console.warn("Vehicle catalog cache:",error));
+        try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(liveCatalog)); }
+        catch (error) { console.warn("Vehicle catalog local cache:",error); }
+      } catch(err) {
+        if (!navigator.onLine) {
+          let cached=await teamRerOfflineGet("vehicleCatalog").catch(()=>null);
+          if (!Array.isArray(cached)||!cached.length) {
+            try { cached=JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY)||"[]"); }
+            catch (_) { cached=[]; }
+          }
+          if (applyCatalog(cached)) {
+            if (typeof showTeamRerDynamicIsland==="function") showTeamRerDynamicIsland("Showing the last saved vehicle catalog.");
+            return;
+          }
+        }
         modelSelect.replaceChildren();
-        const failed=document.createElement("option");failed.value="__retry__";failed.textContent="Vehicle catalog unavailable — connect and retry";modelSelect.appendChild(failed);
+        const failed=document.createElement("option");
+        failed.value="__retry__";
+        failed.textContent="Vehicle catalog unavailable — tap to retry";
+        modelSelect.appendChild(failed);
         modelSelect.disabled=false;
-        modelSelect.onchange=()=>{if(modelSelect.value==="__retry__"){modelSelect.onchange=null;initializeVehicleQuotationVehicles();}};
-        if(typeof showTeamRerDynamicIsland==="function")showTeamRerDynamicIsland(err&&err.message?err.message:"Unable to load vehicles. Please retry.");
+        modelSelect.onchange=()=>{
+          if(modelSelect.value==="__retry__"){
+            modelSelect.onchange=null;
+            initializeVehicleQuotationVehicles();
+          }
+        };
+        if(typeof showTeamRerDynamicIsland==="function") showTeamRerDynamicIsland(err?.message||"Unable to load vehicles. Please retry.");
       }
     }
 
