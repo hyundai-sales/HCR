@@ -5856,8 +5856,14 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     $("teamRerAccountSettingsBtn").addEventListener("click",()=>{$("teamRerProfileDetails").classList.remove("hidden");updateTeamRerProfile()});
     let pendingAction = null;
     let previewLoadPending = false;
-    let quotationVehicles = [];
-    let quotationVehiclesLoaded = false;
+    const VEHICLE_CATALOG_CACHE_KEY = "TEAM_RER_VEHICLE_CATALOG_V1";
+    let quotationVehicles = (() => {
+      try {
+        const cached = JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY) || "[]");
+        return Array.isArray(cached) ? cached : [];
+      } catch (_) { return []; }
+    })();
+    let quotationVehiclesLoaded = quotationVehicles.length > 0;
     let quotationConsultantDetails = [];
     // Shared, role-scoped consultant directory reused across app modules.
     let salesConsultantDirectory = [];
@@ -9454,6 +9460,8 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         quotationVehicles = data;
         quotationVehiclesLoaded = true;
         teamRerOfflineSet("vehicleCatalog",data).catch(error => console.warn("Vehicle catalog cache:",error));
+        try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(data)); }
+        catch (error) { console.warn("Vehicle catalog local cache:",error); }
         const models = [...new Set(quotationVehicles.map(v => v.model))].sort();
         fillSelect($("quoteModel"), models, "Choose vehicle model");
         if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
@@ -13694,7 +13702,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (!preserveExistingSkeleton || !hasVisibleSkeleton) showOrgChartSkeleton();
       const loadCachedChart = async () => {
         if (Array.isArray(orgChartRecords) && orgChartRecords.length) return orgChartRecords;
-        const cached = await teamRerOfflineGet("orgChart").catch(() => null);
+        let cached = Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length
+          ? orgChartSkeletonRecords : null;
+        if (!cached) cached = await teamRerOfflineGet("orgChart").catch(() => null);
         if (Array.isArray(cached) && cached.length) {
           orgChartRecords = cached;
           orgChartSkeletonRecords = cached;
@@ -16026,6 +16036,7 @@ body #orgChartEditor #orgCancelBtn {
       modelSelect.disabled=true;
       try{
         let data = quotationVehicles.length ? quotationVehicles : await teamRerOfflineGet("vehicleCatalog");
+        if ((!Array.isArray(data) || !data.length) && quotationVehicles.length) data = quotationVehicles;
         if (Array.isArray(data) && data.length) {
           quotationVehicles = data;
           quotationVehiclesLoaded = true;
@@ -16042,6 +16053,9 @@ body #orgChartEditor #orgCancelBtn {
         data=response.vehicleQuotationVehicles||[];
         quotationVehicles=data;
         quotationVehiclesLoaded=true;
+        teamRerOfflineSet("vehicleCatalog",data).catch(error => console.warn("Vehicle catalog cache:",error));
+        try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(data)); }
+        catch (error) { console.warn("Vehicle catalog local cache:",error); }
         const models=[...new Set(data.map(v=>v.model))].sort();
         fillSelect(modelSelect,models,"Choose vehicle model");
         modelSelect.disabled=false;
