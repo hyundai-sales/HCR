@@ -16083,7 +16083,26 @@ body #orgChartEditor #orgCancelBtn {
           return;
         }
 
-        // Online startup must never wait for IndexedDB before requesting the live catalog.
+        // Show the last successful catalog immediately, then refresh it silently.
+        // This avoids making the user wait for Apps Script on every module visit.
+        let savedCatalog=quotationVehicles;
+        if (!Array.isArray(savedCatalog)||!savedCatalog.length) {
+          try { savedCatalog=JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY)||"[]"); }
+          catch (_) { savedCatalog=[]; }
+        }
+        if (applyCatalog(savedCatalog)) {
+          submitRequest("vehicleQuotationVehiclesGet",{silent:true}).then(response=>{
+            const liveCatalog=Array.isArray(response?.vehicleQuotationVehicles)?response.vehicleQuotationVehicles:[];
+            if (!liveCatalog.length) return;
+            applyCatalog(liveCatalog);
+            teamRerOfflineSet("vehicleCatalog",liveCatalog).catch(error=>console.warn("Vehicle catalog cache:",error));
+            try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(liveCatalog)); }
+            catch (error) { console.warn("Vehicle catalog local cache:",error); }
+          }).catch(error=>console.warn("Vehicle catalog background refresh:",error));
+          return;
+        }
+
+        // First use on a device: no local catalog exists, so fetch the live data.
         const response=await Promise.race([
           submitRequest("vehicleQuotationVehiclesGet",{silent:true}),
           new Promise((_,reject)=>window.setTimeout(()=>reject(new Error("Vehicle catalog request timed out. Please retry.")),25000))
