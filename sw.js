@@ -80,8 +80,8 @@ self.addEventListener('notificationclick', event => {
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-28-offline-shell-v1';
-const CACHE_NAME = 'team-rer-static-v15';
+const APP_RELEASE = '2026-12-28-offline-shell-v2';
+const CACHE_NAME = 'team-rer-static-v16';
 const APP_ROOT = new URL('./', self.location).href;
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
