@@ -80,18 +80,23 @@ self.addEventListener('notificationclick', event => {
 });
 
 /* TEAM RER service worker cache/activation behavior */
-const APP_RELEASE = '2026-12-19-push-click-no-reload-04';
-const CACHE_NAME = 'team-rer-static-v14';
+const APP_RELEASE = '2026-12-28-offline-shell-v1';
+const CACHE_NAME = 'team-rer-static-v15';
+const APP_ROOT = new URL('./', self.location).href;
 const APP_SCOPE = new URL('./', self.location).pathname;
 const STATIC_FILES = [
-  './manifest.webmanifest',
-  './icons/team-rer-192.png',
-  './icons/team-rer-512.png',
-  './icons/team-rer-512-maskable.png'
+  new URL('manifest.webmanifest', APP_ROOT).href,
+  new URL('icons/team-rer-192.png', APP_ROOT).href,
+  new URL('icons/team-rer-512.png', APP_ROOT).href,
+  new URL('icons/team-rer-512-maskable.png', APP_ROOT).href
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_FILES)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.add(APP_ROOT);
+    await Promise.allSettled(STATIC_FILES.map(file => cache.add(file)));
+  })());
 });
 
 self.addEventListener('message', event => {
@@ -133,17 +138,31 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(APP_SCOPE)) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request));
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(APP_ROOT, response.clone());
+        return response;
+      } catch (_) {
+        return await cache.match(APP_ROOT) || Response.error();
+      }
+    })());
     return;
   }
   const relativePath = url.pathname.slice(APP_SCOPE.length);
-  if (!CACHEABLE_ASSETS.has(relativePath)) return;
+  const cacheableDestination = ['script','style','image','font','audio','video','manifest'].includes(request.destination);
+  if (!CACHEABLE_ASSETS.has(relativePath) && !cacheableDestination) return;
   event.respondWith((async()=>{
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
     if (cached) return cached;
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request,response.clone());
-    return response;
+    try {
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request,response.clone());
+      return response;
+    } catch (_) {
+      return cached || Response.error();
+    }
   })());
 });
