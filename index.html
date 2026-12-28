@@ -13705,11 +13705,22 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         }
         return Promise.resolve();
       }
-      return submitRequest("orgChartGet", {silent:true}).catch(error => {
+      return submitRequest("orgChartGet", {silent:true}).catch(async error => {
         orgChartLoading = false;
+        const cached = await teamRerOfflineGet("orgChart").catch(() => null);
+        if (Array.isArray(cached) && cached.length) {
+          orgChartRecords = cached;
+          orgChartSkeletonRecords = cached;
+          orgChartPositionRecords = cached.map(record => ({
+            name:String(record.name || "").trim(),position:String(record.position || "").trim()
+          })).filter(record => record.name);
+          renderOrgChart();
+          setMessage($("orgChartMessage"),"Showing the last saved Organizational Chart. Reconnect to refresh.","success");
+          return;
+        }
         const host = $("orgChartTree");
         if (host) { host.replaceChildren(); host.setAttribute("aria-busy", "false"); }
-        setMessage($("orgChartMessage"), error.message, "error");
+        setMessage($("orgChartMessage"), error.message || "No cached Organizational Chart is available on this device.", "error");
       });
     }
     function renderOrgChart() {
@@ -16016,8 +16027,19 @@ body #orgChartEditor #orgCancelBtn {
         modelSelect.disabled=false;
         if($("creditFormFields").dataset.built==="yes")refreshCreditVehicleDropdowns();
       }catch(err){
+        const cached = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
+        if (Array.isArray(cached) && cached.length) {
+          quotationVehicles = cached;
+          quotationVehiclesLoaded = true;
+          const models = [...new Set(cached.map(vehicle => vehicle.model))].sort();
+          fillSelect(modelSelect,models,"Choose vehicle model");
+          modelSelect.disabled = false;
+          if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
+          if (typeof showTeamRerDynamicIsland === "function") showTeamRerDynamicIsland("Showing the last saved vehicle catalog. Reconnect to refresh.");
+          return;
+        }
         modelSelect.replaceChildren();
-        const failed=document.createElement("option");failed.value="__retry__";failed.textContent="Failed to load — tap to retry";modelSelect.appendChild(failed);
+        const failed=document.createElement("option");failed.value="__retry__";failed.textContent="Vehicle catalog unavailable — connect and retry";modelSelect.appendChild(failed);
         modelSelect.disabled=false;
         modelSelect.onchange=()=>{if(modelSelect.value==="__retry__"){modelSelect.onchange=null;initializeVehicleQuotationVehicles();}};
         if(typeof showTeamRerDynamicIsland==="function")showTeamRerDynamicIsland(err&&err.message?err.message:"Unable to load vehicles. Please retry.");
