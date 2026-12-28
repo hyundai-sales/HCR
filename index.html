@@ -4416,10 +4416,9 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
             <p class="welcome-eyebrow" id="welcomeRoleLabel"></p>
             <p class="userline" id="userDetails"></p>
             
-            <div class="teamrer-xmas-countdown" id="teamrerChristmasCountdown" aria-label="Countdown to Christmas Day 2026">
-              <img id="teamRerSantaPeek" src="./santa-peeking.png" alt="" aria-hidden="true">
-              <div class="teamrer-xmas-kicker">✦ CHRISTMAS DAY ✦</div>
-              <div class="teamrer-xmas-year">2026</div>
+            <div class="teamrer-xmas-countdown" id="teamrerChristmasCountdown" aria-label="Countdown to New Year 2027">
+              <div class="teamrer-xmas-kicker">✦ NEW YEAR 2027 ✦</div>
+              <div class="teamrer-xmas-year">2027</div>
               <div class="teamrer-xmas-clock" aria-live="off">
                 <span><b id="teamrerXmasDays">--</b><small>DAYS</small></span>
                 <i>:</i><span><b id="teamrerXmasHours">--</b><small>HRS</small></span>
@@ -5473,7 +5472,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
     // Available values: "CHRISTMAS", "NEW_YEAR", "VALENTINES", "SUMMER", "NORMAL".
     // Each theme is visual-only; it does not alter forms, mappings, calculations, or requests.
 
-    const SEASONAL_THEME = "CHRISTMAS";
+    const SEASONAL_THEME = "NEW_YEAR";
     document.body.dataset.season = SEASONAL_THEME;
 
     // TEAM RER now uses the dark appearance permanently.
@@ -19575,20 +19574,24 @@ html.teamrer-org-chart-active body #orgChartPage #orgChartTree{
 }
 </style>
 
-<script id="teamrer-christmas-countdown-script">
+<script id="teamrer-new-year-countdown-script">
 (function(){
-  if(window.__teamRerChristmasCountdown2026)return;
-  window.__teamRerChristmasCountdown2026=true;
-  const target=Date.UTC(2026,11,24,16,0,0); // Dec 25, 2026 at 12:00 AM Philippines time
+  if(window.__teamRerNewYearCountdown2027)return;
+  window.__teamRerNewYearCountdown2027=true;
+  const target=Date.UTC(2026,11,31,16,0,0); // Jan 1, 2027 at 12:00 AM Philippines time
   const ids=['teamrerXmasDays','teamrerXmasHours','teamrerXmasMinutes','teamrerXmasSeconds'];
   function tick(){
     const root=document.getElementById('teamrerChristmasCountdown');
     if(!root)return;
-    let remaining=Math.max(0,target-Date.now());
+    const now=new Date();
+    const isNewYear=now.getFullYear()===2027&&now.getMonth()===0&&now.getDate()===1;
+    const greeting=root.closest('.dashboard-welcome');
+    if(greeting)greeting.classList.toggle('teamrer-new-year-live',isNewYear);
+    const remaining=Math.max(0,target-Date.now());
     const day=86400000,hour=3600000,minute=60000;
     const values=[Math.floor(remaining/day),Math.floor((remaining%day)/hour),Math.floor((remaining%hour)/minute),Math.floor((remaining%minute)/1000)];
     ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=String(values[i]).padStart(2,'0')});
-    if(remaining===0){const label=root.querySelector('.teamrer-xmas-kicker');if(label)label.textContent='MERRY CHRISTMAS!';}
+    if(remaining===0){const label=root.querySelector('.teamrer-xmas-kicker');if(label)label.textContent=isNewYear?'HAPPY NEW YEAR!':'NEW YEAR 2027';}
   }
   tick();window.setInterval(tick,1000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
@@ -33128,5 +33131,37 @@ html.teamrer-main-menu-viewport-locked body #appSection #appNav > #applicationsD
 /* Keep card positions steady during the gesture; animate only after release. */
 #appSection #teamRerModuleCarousel.is-dragging .rer-carousel-card {
   transition:none!important;
+}
+</style>
+
+
+<style id="teamrer-new-year-2027-main-menu-seasonal">
+/* New Year 2027: remove Christmas-only visuals without changing the dashboard layout. */
+body[data-season="NEW_YEAR"] .seasonal-decor,
+body[data-season="NEW_YEAR"] #teamRerChristmasSnow { display:none!important; }
+#appSection #teamrerChristmasCountdown { padding-left:12px!important; }
+#appSection .dashboard-welcome.teamrer-new-year-live {
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+}
+#appSection .dashboard-welcome.teamrer-new-year-live::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    linear-gradient(115deg,rgba(0,36,70,.46),rgba(0,49,91,.24) 58%,rgba(0,31,62,.48)),
+    url("https://images.unsplash.com/photo-1672615153160-6895b7bf7af3?auto=format&fit=crop&w=1800&q=85") center 46%/cover no-repeat;
+  opacity:.96;
+  animation:teamrerNewYearFireworksGlow 4.8s ease-in-out infinite alternate;
+}
+@keyframes teamrerNewYearFireworksGlow {
+  from { filter:brightness(.88) saturate(1.02); }
+  to { filter:brightness(1.12) saturate(1.18); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #appSection .dashboard-welcome.teamrer-new-year-live::before { animation:none!important; }
 }
 </style>
