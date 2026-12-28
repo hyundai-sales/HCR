@@ -5816,6 +5816,13 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       if (Array.isArray(vehicles) && vehicles.length) {
         quotationVehicles = vehicles;
         quotationVehiclesLoaded = true;
+        const modelSelect = $("quoteModel");
+        if (modelSelect) {
+          const models = [...new Set(vehicles.map(vehicle => String(vehicle.model || "").trim()).filter(Boolean))].sort();
+          fillSelect(modelSelect, models, "Choose vehicle model");
+          modelSelect.disabled = models.length === 0;
+        }
+        if ($("creditFormFields")?.dataset.built === "yes") refreshCreditVehicleDropdowns();
       }
       if (Array.isArray(orgChart) && orgChart.length) {
         orgChartRecords = orgChart;
