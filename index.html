@@ -13701,7 +13701,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         !!orgHost.querySelector(".org-skeleton-card");
       if (!preserveExistingSkeleton || !hasVisibleSkeleton) showOrgChartSkeleton();
       const loadCachedChart = async () => {
-        if (Array.isArray(orgChartRecords) && orgChartRecords.length) return orgChartRecords;
+        if (Array.isArray(orgChartRecords) && orgChartRecords.length) {
+          renderOrgChart();
+          return orgChartRecords;
+        }
         let cached = Array.isArray(orgChartSkeletonRecords) && orgChartSkeletonRecords.length
           ? orgChartSkeletonRecords : null;
         if (!cached) cached = await teamRerOfflineGet("orgChart").catch(() => null);
@@ -16035,8 +16038,12 @@ body #orgChartEditor #orgCancelBtn {
       const loading=document.createElement("option");loading.value="";loading.textContent="Loading vehicles...";modelSelect.appendChild(loading);
       modelSelect.disabled=true;
       try{
-        let data = quotationVehicles.length ? quotationVehicles : await teamRerOfflineGet("vehicleCatalog");
-        if ((!Array.isArray(data) || !data.length) && quotationVehicles.length) data = quotationVehicles;
+        let data = quotationVehicles.length ? quotationVehicles : null;
+        if (!Array.isArray(data) || !data.length) data = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
+        if (!Array.isArray(data) || !data.length) {
+          try { data = JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY) || "[]"); }
+          catch (_) { data = []; }
+        }
         if (Array.isArray(data) && data.length) {
           quotationVehicles = data;
           quotationVehiclesLoaded = true;
@@ -16061,7 +16068,13 @@ body #orgChartEditor #orgCancelBtn {
         modelSelect.disabled=false;
         if($("creditFormFields").dataset.built==="yes")refreshCreditVehicleDropdowns();
       }catch(err){
-        const cached = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
+        let cached = await teamRerOfflineGet("vehicleCatalog").catch(() => null);
+        if (!Array.isArray(cached) || !cached.length) {
+          try {
+            const localCached = JSON.parse(localStorage.getItem(VEHICLE_CATALOG_CACHE_KEY) || "[]");
+            if (Array.isArray(localCached) && localCached.length) cached = localCached;
+          } catch (_) {}
+        }
         if (Array.isArray(cached) && cached.length) {
           quotationVehicles = cached;
           quotationVehiclesLoaded = true;
