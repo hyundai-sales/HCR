@@ -5690,7 +5690,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       try { localStorage.removeItem(AUTH_SESSION_CACHE_KEY); } catch (_) {}
       clearSalesConsultantDirectory();
     }
-    function showCachedWorkspace(firebaseUser, cachedUser) {
+    function showCachedWorkspace(firebaseUser, cachedUser, offline = false) {
       authorizedUser = cachedUser;
       // Show only the cached shell/menu. No protected data is loaded from this
       // cache; live authorization and appData retrieval follow immediately.
@@ -5702,7 +5702,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
       // startup, before the live appData response completes. This is only a
       // visual loading state; saved application records still require the
       // normal server-authorized creditHistoryList request in restoreLastAppView().
-      const savedStartupView = arguments[2] ? null : readLastAppView();
+      const savedStartupView = offline ? null : readLastAppView();
       if (savedStartupView && savedStartupView.page === "creditHistoryPage") {
         $("appNav").classList.add("hidden");
         $("creditHistoryPage").classList.remove("hidden");
