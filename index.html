@@ -9462,9 +9462,13 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         teamRerOfflineSet("vehicleCatalog",data).catch(error => console.warn("Vehicle catalog cache:",error));
         try { localStorage.setItem(VEHICLE_CATALOG_CACHE_KEY,JSON.stringify(data)); }
         catch (error) { console.warn("Vehicle catalog local cache:",error); }
-        const models = [...new Set(quotationVehicles.map(v => v.model))].sort();
-        fillSelect($("quoteModel"), models, "Choose vehicle model");
-        if ($("creditFormFields").dataset.built === "yes") refreshCreditVehicleDropdowns();
+        const models = [...new Set(quotationVehicles.map(v => String(v.model || "").trim()).filter(Boolean))].sort();
+        const modelSelect = $("quoteModel");
+        if (modelSelect) {
+          fillSelect(modelSelect, models, models.length ? "Choose vehicle model" : "Vehicle catalog is empty");
+          modelSelect.disabled = false;
+        }
+        if ($("creditFormFields")?.dataset.built === "yes") refreshCreditVehicleDropdowns();
         return;
       }
 
@@ -16031,7 +16035,15 @@ body #orgChartEditor #orgCancelBtn {
     function showQuoteHeendyLoading(){const ov=$('quoteHeendyOverlay');$('quoteHeendyImg').src=($('creditHeendyBuddyImage')&&$('creditHeendyBuddyImage').src)||'';$('quoteHeendyTitle').textContent='Preparing your quotation';$('quoteHeendyMsg').textContent='Preparing the quotation for you...';$('quoteHeendyFill').style.width='12%';$('quoteHeendyClose').classList.remove('show');ov.classList.add('show');playQuoteHeendySound(false);let v=12;window.__quoteHeendyProgress=setInterval(()=>{v=Math.min(v+Math.random()*9,92);$('quoteHeendyFill').style.width=v+'%';},550);}
     function showQuoteHeendySuccess(quoteType){clearInterval(window.__quoteHeendyProgress);$('quoteHeendyFill').style.width='100%';$('quoteHeendyTitle').textContent='Quotation PDF Ready!';$('quoteHeendyMsg').textContent='Your quotation has been generated and downloaded successfully.';const action=$('quoteHeendyClose');action.textContent=(quoteType==='cash'||quoteType==='bankpo')?'OPEN PDF':'Close';action.classList.add('show');playQuoteHeendySound(true);}
     function hideQuoteHeendy(){clearInterval(window.__quoteHeendyProgress);$('quoteHeendyOverlay').classList.remove('show');}
+    let vehicleQuotationCatalogLoadPromise = null;
     async function initializeVehicleQuotationVehicles(){
+      if (vehicleQuotationCatalogLoadPromise) return vehicleQuotationCatalogLoadPromise;
+      vehicleQuotationCatalogLoadPromise = initializeVehicleQuotationVehiclesInternal().finally(() => {
+        vehicleQuotationCatalogLoadPromise = null;
+      });
+      return vehicleQuotationCatalogLoadPromise;
+    }
+    async function initializeVehicleQuotationVehiclesInternal(){
       const modelSelect=$("quoteModel");
       if(!modelSelect)return;
       modelSelect.replaceChildren();
@@ -16065,7 +16077,10 @@ body #orgChartEditor #orgCancelBtn {
         }
 
         // Online startup must never wait for IndexedDB before requesting the live catalog.
-        const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
+        const response=await Promise.race([
+          submitRequest("vehicleQuotationVehiclesGet",{silent:true}),
+          new Promise((_,reject)=>window.setTimeout(()=>reject(new Error("Vehicle catalog request timed out. Please retry.")),25000))
+        ]);
         const liveCatalog=Array.isArray(response?.vehicleQuotationVehicles)?response.vehicleQuotationVehicles:[];
         if (!applyCatalog(liveCatalog)) throw new Error("The server returned an empty vehicle catalog.");
         teamRerOfflineSet("vehicleCatalog",liveCatalog).catch(error=>console.warn("Vehicle catalog cache:",error));
