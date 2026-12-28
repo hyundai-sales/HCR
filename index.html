@@ -5870,7 +5870,7 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
         return Array.isArray(cached) ? cached : [];
       } catch (_) { return []; }
     })();
-    let quotationVehiclesLoaded = quotationVehicles.length > 0;
+    let quotationVehiclesLoaded = false;
     let quotationConsultantDetails = [];
     // Shared, role-scoped consultant directory reused across app modules.
     let salesConsultantDirectory = [];
