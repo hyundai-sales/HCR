@@ -9830,6 +9830,10 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
           );
         }
         pendingPriceListPdfBytes = pdfBytes;
+        const cacheEmail = String(authorizedUser?.email || "").trim().toLowerCase();
+        if (cacheEmail) teamRerOfflineSet("priceListPdf:" + cacheEmail + ":" + responseKey,{
+          bytes:pdfBytes,fileName:result.fileName || worksheetFileName,savedAt:Date.now()
+        }).catch(error => console.warn("Price List PDF offline cache:",error));
         const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
         pendingPriceListPdfUrl = URL.createObjectURL(pdfBlob);
         setMessage(
@@ -15995,10 +15999,18 @@ body #orgChartEditor #orgCancelBtn {
       const loading=document.createElement("option");loading.value="";loading.textContent="Loading vehicles...";modelSelect.appendChild(loading);
       modelSelect.disabled=true;
       try{
-        const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
-        const data=response.vehicleQuotationVehicles||[];
-        quotationVehicles=data;
-        quotationVehiclesLoaded=true;
+        let data;
+        if (!navigator.onLine) {
+          data = quotationVehicles.length ? quotationVehicles : await teamRerOfflineGet("vehicleCatalog");
+          if (!Array.isArray(data) || !data.length) throw new Error("No vehicle catalog is cached on this device yet. Connect once to download it.");
+          quotationVehicles = data;
+          quotationVehiclesLoaded = true;
+        } else {
+          const response=await submitRequest("vehicleQuotationVehiclesGet",{silent:true});
+          data=response.vehicleQuotationVehicles||[];
+          quotationVehicles=data;
+          quotationVehiclesLoaded=true;
+        }
         const models=[...new Set(data.map(v=>v.model))].sort();
         fillSelect(modelSelect,models,"Choose vehicle model");
         modelSelect.disabled=false;
@@ -16823,6 +16835,30 @@ body #orgChartEditor #orgCancelBtn {
       if (details.error) {
         if (openWhenReady) setMessage($("resultMessage"), details.error, "error");
         return Promise.resolve(null);
+      }
+      if (!navigator.onLine) {
+        const email = String(authorizedUser?.email || "").trim().toLowerCase();
+        const cacheKey = "priceListPdf:" + email + ":" + details.key;
+        return teamRerOfflineGet(cacheKey).then(cached => {
+          if (!cached || !cached.bytes) throw new Error("No saved " + details.worksheet + " PDF is available offline for this consultant. Generate it once while online.");
+          const bytes = new Uint8Array(cached.bytes);
+          pendingPriceListPdfBytes = bytes;
+          if (pendingPriceListPdfUrl) URL.revokeObjectURL(pendingPriceListPdfUrl);
+          pendingPriceListPdfUrl = URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+          $("downloadLink").href = pendingPriceListPdfUrl;
+          $("downloadLink").download = cached.fileName || (details.worksheet + ".pdf");
+          $("downloadLink").classList.remove("hidden");
+          $("viewBtn").disabled = false;
+          $("viewBtn").textContent = "View PDF";
+          $("viewBtn").dataset.viewUrl = "ready";
+          priceListPdfGenerationKey = details.key;
+          if (openWhenReady) openPriceListPdfPreview();
+          setMessage($("resultMessage"),details.worksheet + " PDF loaded from this device's offline cache.","success");
+          return bytes;
+        }).catch(error => {
+          if (openWhenReady) setMessage($("resultMessage"),error.message,"error");
+          return null;
+        });
       }
       if (pendingPriceListPdfBytes && priceListPdfGenerationKey === details.key) {
         if (openWhenReady) openPriceListPdfPreview();
