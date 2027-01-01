@@ -4416,16 +4416,6 @@ body:has(#loginSection:not(.hidden)) #loginSection .teamrer-login-security{margi
             <p class="welcome-eyebrow" id="welcomeRoleLabel"></p>
             <p class="userline" id="userDetails"></p>
             
-            <div class="teamrer-xmas-countdown" id="teamrerChristmasCountdown" aria-label="Countdown to New Year 2027">
-              <div class="teamrer-xmas-kicker">✦ NEW YEAR 2027 ✦</div>
-              <div class="teamrer-xmas-year">2027</div>
-              <div class="teamrer-xmas-clock" aria-live="off">
-                <span><b id="teamrerXmasDays">--</b><small>DAYS</small></span>
-                <i>:</i><span><b id="teamrerXmasHours">--</b><small>HRS</small></span>
-                <i>:</i><span><b id="teamrerXmasMinutes">--</b><small>MIN</small></span>
-                <i>:</i><span><b id="teamrerXmasSeconds">--</b><small>SEC</small></span>
-              </div>
-            </div>
           </div>
           <div id="teamRerAnnouncement" class="teamrer-announcement" aria-label="Announcement">
   <div class="teamrer-announcement-mascot" aria-hidden="true">
@@ -33428,5 +33418,21 @@ body[data-season="NEW_YEAR"] #teamRerChristmasSnow { display:none!important; }
 }
 @media(prefers-reduced-motion:reduce) {
   #appSection .dashboard-welcome.teamrer-new-year-live::before { animation:none!important; }
+}
+</style>
+
+
+<style id="teamrer-remove-expired-new-year-countdown">
+/* The 2027 countdown has ended; restore the dashboard greeting to full width. */
+#appSection .dashboard-welcome{padding-right:22px!important;min-height:0!important;}
+@media screen and (min-width:900px){
+  #appSection:has(#appNav:not(.hidden)) #appNav > .dashboard-welcome{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:min-content min-content min-content!important;
+    padding:15px 22px!important;
+  }
+}
+@media(max-width:600px){
+  #appSection .dashboard-welcome{padding:16px!important;min-height:0!important;}
 }
 </style>
